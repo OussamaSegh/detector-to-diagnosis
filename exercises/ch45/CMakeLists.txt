@@ -1,0 +1,4 @@
+minidaq_python_exercise(e1_provenance)
+minidaq_python_exercise(e2_leak_the_gate_misses)
+minidaq_python_exercise(e3_gate_shown_to_fail)
+minidaq_python_exercise(e4_audit_agent_session)

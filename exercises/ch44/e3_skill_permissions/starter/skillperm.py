@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: MIT
 """Exercise 44.3 starter: a skill's steps against its permissions."""
 import fnmatch
-import re
 
 
 def allowed(text):
-    m = re.search(r"^allowed-tools:\s*(.*)$", text, re.M)
-    return m.group(1).split() if m else []  # TODO: a tool with arguments is one item
+    for line in text.splitlines():
+        if line.startswith("allowed-tools:"):
+            return line.split(":", 1)[1].split()  # TODO: a tool with arguments is one item
+    return []
 
 
 def commands(text):

@@ -566,9 +566,9 @@ eval's scores and a person's reading of every report are recorded; the gate pass
 
 ## Further reading {.unnumbered}
 
-- Model Context Protocol, *Specification*, revisions 2025-11-25 and 2026-07-28,
-  https://modelcontextprotocol.io/specification, on the lifecycle, the standard input and output
-  transport and tools.
+- Model Context Protocol, *Specification*, revisions 2025-11-25 and 2026-07-28, on the
+  lifecycle, the standard input and output transport and tools:
+  https://modelcontextprotocol.io/specification.
 - JSON-RPC Working Group, *JSON-RPC 2.0 Specification*, https://www.jsonrpc.org/specification.
 - The Claude Code documentation, https://code.claude.com/docs, on skills (which now include
   commands), subagents, hooks, settings and MCP.

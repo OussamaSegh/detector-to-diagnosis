@@ -1,0 +1,6 @@
+[
+  {"command": "cmake --build --preset debug", "exit": 0, "output": "[14/14] Linking CXX executable minidaq/tests/minidaq_unit_tests"},
+  {"command": "ctest --test-dir build/debug -R ListModeSink", "exit": 0, "output": "100% tests passed, 0 tests failed out of 15"},
+  {"command": "ctest --test-dir build/debug -L unit -j8", "exit": 0, "output": "100% tests passed, 0 tests failed out of 543"},
+  {"command": "python3 tools/agent_gate.py . 03f6782 --full", "exit": 0, "output": "Gate: PASS, full, 14 passed, 0 skipped, since 03f6782"}
+]
