@@ -22,8 +22,9 @@ Every chapter has the same shape:
    changes in regulated work, and the questions worth asking your own team.
 3. **Exercises**, marked E (easy), M (medium) or H (hard). Each has a goal, a starter, acceptance
    tests and a time estimate. One chapter of each Part also has an audit, marked A: a recorded
-   agent change to review with tests (see "A second path: by skill" below). Every starter fails its acceptance tests until you have done the
-   work; the solutions manual and the repository hold a solution that passes them.
+   agent change to review with tests (see "A second path: by skill" below). Every starter fails
+   its acceptance tests until you have done the work; the solutions manual and the repository
+   hold a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.
 5. **Check yourself** questions, a summary, and the references.
 

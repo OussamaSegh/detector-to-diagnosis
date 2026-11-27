@@ -597,3 +597,6 @@ trailer | git!trailers
 telemetry | telemetry
 logging | logging
 atomic | atomics
+audit exercise | audit exercises
+skills map | skills map
+self-assessment | self-assessment
