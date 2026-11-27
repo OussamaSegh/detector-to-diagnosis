@@ -631,3 +631,9 @@ production code follows.
   to C++23.
 - Lewis Baker, "Coroutine Theory" and the series that follows it,
   <https://lewissbaker.github.io/>. How coroutines work underneath.
+
+```{=latex}
+\setcounter{chapter}{0}
+\renewcommand{\thechapter}{\arabic{chapter}}
+\renewcommand{\theHchapter}{\arabic{chapter}}
+```
