@@ -1,0 +1,65 @@
+# Chapter 46: parallel computing on the CPU
+
+Machine: 4 CPUs; g++ -O2 -fopenmp; OpenMP 201511.
+
+## 1. Memory bandwidth: the STREAM triad, 3 arrays of 2^25 doubles
+
+| Threads | GB/s (best of 5) |
+|---:|---:|
+| 1 | 12.6 |
+| 2 | 23.4 |
+| 4 | 44.7 |
+
+## 2. Arithmetic: independent multiplies and adds in double (-O2: SSE2, no FMA)
+
+| Threads | GFLOP/s (best of 5) |
+|---:|---:|
+| 1 | 11.04 |
+| 4 | 34.70 |
+
+## 3. False sharing: 4 threads, each with its own counter, 10^8 increments each
+
+| Counters | Time (best of 3) |
+|---|---:|
+| adjacent, in one 64-byte line | 0.278 s |
+| one 64-byte line each | 0.033 s |
+
+## 4. The sum of 10^7 uniform floats in float, on T threads
+
+Exact (double, serial): 4999247.430
+
+| Threads | Sum | Relative error |
+|---:|---:|---:|
+| 1 | 4998868.0 | 7.6e-05 |
+| 2 | 4999337.0 | 1.8e-05 |
+| 3 | 4999266.0 | 3.7e-06 |
+| 4 | 4999187.0 | 1.2e-05 |
+| 8 | 4999257.5 | 2.0e-06 |
+
+## 5. An unbalanced loop (iteration i costs i) on 4 threads
+
+| Schedule | Time (best of 3) |
+|---|---:|
+| one thread | 2.591 s |
+| static | 1.210 s |
+| dynamic, 8 | 0.720 s |
+| guided | 0.702 s |
+
+## 6. Exercise 46.4's starter on 4 threads, 1000 runs
+
+| Quantity | Value |
+|---|---:|
+| pixels written by more than one thread (every run) | 2304 of 2304 |
+| runs with a lost addition | 1000 |
+| runs beyond the agent's tolerance (1% of the largest pixel) | 1000 |
+| largest difference, relative to the largest pixel | 5.09e-01 |
+
+## 7. The same race in plain code, at MiniDAQ's size, 4 threads, 200 runs
+
+| Quantity | Value |
+|---|---:|
+| runs with a lost addition | 200 |
+| most pixels changed in one run | 6650 of 16384 |
+| runs beyond 1% of the largest pixel | 195 |
+| largest difference, relative to the largest pixel | 2.84e-01 |
+

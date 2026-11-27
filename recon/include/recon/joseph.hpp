@@ -24,6 +24,10 @@
 
 namespace recon {
 
+// How forward() and back() run their threads: "openmp" when the library was built with
+// MINIDAQ_BUILD_OPENMP (Chapter 46), else "threads" (std::jthread). Both give the same results.
+const char* parallel_backend() noexcept;
+
 // [snippet:tof]
 // The time of flight of a projector: `bins` bins of `bin_ps` each, centered on a time difference
 // of 0 when `bins` is odd, as MiniDAQ's histogrammer bins tau = t_a - t_b; a timing resolution of

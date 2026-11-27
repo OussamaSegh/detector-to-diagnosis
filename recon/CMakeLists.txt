@@ -17,6 +17,19 @@ target_link_libraries(recon_projector PUBLIC Threads::Threads
                                       PRIVATE $<BUILD_INTERFACE:minidaq::warnings>)
 set_target_properties(recon_projector PROPERTIES EXPORT_NAME projector)
 # [/snippet:usage]
+# [snippet:openmp]
+# Chapter 46 (CR-0040): the projector's threads as an OpenMP team instead of std::jthreads. Off by
+# default: the default build and CI need no OpenMP. The chunks stay the same, so the results do.
+option(MINIDAQ_BUILD_OPENMP "Run the reconstruction's projector threads with OpenMP (Chapter 46)" OFF)
+if(MINIDAQ_BUILD_OPENMP)
+  find_package(OpenMP REQUIRED COMPONENTS CXX)
+  target_link_libraries(recon_projector PUBLIC OpenMP::OpenMP_CXX)
+  target_compile_definitions(recon_projector PRIVATE RECON_OPENMP=1)
+  set(RECON_NEEDS_OPENMP ON)
+else()
+  set(RECON_NEEDS_OPENMP OFF)
+endif()
+# [/snippet:openmp]
 # The module is a shared object loaded by Python, so the library must be position independent.
 set_target_properties(recon_projector PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
