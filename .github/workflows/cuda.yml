@@ -1,0 +1,63 @@
+# The optional parallel paths of Part XII (CR-0040), each built off by default.
+# cuda-compile: the GPU projector's CUDA path and the exercises' kernels compiled with nvcc on a
+#   runner without a GPU. The device tests (label gpu) are built and skip; the CPU path's tests
+#   and the Python module run, so the CUDA build changes nothing they check.
+# openmp: the projector and the Chapter 46 exercises built with MINIDAQ_BUILD_OPENMP=ON, whose
+#   tests require the same bits as the default std::thread build.
+name: cuda
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cuda-compile:
+    runs-on: ubuntu-24.04
+    env:
+      CUDA_VERSION: "12-8"
+      CUDACXX: /usr/local/cuda-12.8/bin/nvcc
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain and the CUDA compiler (no driver, no GPU)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libssl-dev python3-numpy python3-dev wget
+          wget -q https://developer.download.nvidia.com/compute/cuda/repos/ubuntu2404/x86_64/cuda-keyring_1.1-1_all.deb
+          sudo dpkg -i cuda-keyring_1.1-1_all.deb
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends "cuda-nvcc-${CUDA_VERSION}" \
+            "cuda-cudart-dev-${CUDA_VERSION}"
+          "$CUDACXX" --version
+      - name: Configure
+        run: cmake --preset debug -DMINIDAQ_BUILD_CUDA=ON
+      - name: Build the GPU projector, its tests and its Python module
+        run: cmake --build --preset debug --target recon_gpu recon_tests recon_gpu_tests recon_cuda recon_cpp
+      - name: Test (the device tests skip without a GPU)
+        run: ctest --test-dir build/debug -R "^recon\\.cuda_module$|Gpu|Joseph" --output-on-failure
+      - name: Compile the exercises' CUDA files
+        run: |
+          shopt -s globstar nullglob
+          for cu in exercises/ch4[6-9]/**/*.cu; do
+            echo "nvcc $cu"
+            "$CUDACXX" -std=c++20 --Werror=all-warnings -arch=sm_75 -I exercises -c "$cu" \
+              -o "build/debug/$(basename "$cu" .cu).o"
+          done
+
+  openmp:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build libssl-dev python3-numpy python3-dev
+      - name: Configure
+        run: cmake --preset debug -DMINIDAQ_BUILD_OPENMP=ON
+      - name: Build
+        run: cmake --build --preset debug
+      - name: Test the projector and the Chapter 46 exercises
+        run: ctest --test-dir build/debug -R "recon|Joseph|Gpu|ch46" -LE starter --output-on-failure
