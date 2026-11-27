@@ -62,6 +62,10 @@ class Xrefs(unittest.TestCase):
         self.assertIn("marked (S)", text)
         self.assertIn("starter is exercises/ch02/e3_two", text)
 
+    def test_an_audit_exercise_is_marked_a(self):
+        self.assertEqual(self.check(chapter=CH.replace("(E)", "(A)")), [])
+        self.assertIn("marked (A, extra)", "\n".join(self.check(chapter=CH.replace("(E)", "(A, extra)"))))
+
     def test_a_solution_under_the_wrong_chapter(self):
         self.assertTrue(self.check(solutions="## Exercise 1.1\n"))
 

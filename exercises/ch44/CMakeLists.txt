@@ -1,0 +1,4 @@
+minidaq_python_exercise(e1_hook_guard)
+minidaq_python_exercise(e2_tool_server)
+minidaq_python_exercise(e3_skill_permissions)
+minidaq_python_exercise(e4_audit_agent_files)

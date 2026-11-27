@@ -205,6 +205,14 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(tools.agent_gate tools.check_agent_files tools.agent_hooks tools.agent_evals
                        docs.agent_files
                        PROPERTIES LABELS "unit")
+  # Roadmap 3.0.0, Theme P (Chapter 44): the read-only tool server over the run records, the
+  # tool behind the record commands, and the commands' own check.
+  add_test(NAME tools.run_records_server COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_run_records_server.py)
+  add_test(NAME tools.new_record COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_new_record.py)
+  add_test(NAME tools.agent_commands COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_agent_commands.py)
+  add_test(NAME tools.agent_eval_cases COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_agent_eval_cases.py)
+  set_tests_properties(tools.run_records_server tools.new_record tools.agent_commands tools.agent_eval_cases
+                       PROPERTIES LABELS "unit")
   # Chapter 32: every configuration has its build, test and workflow presets.
   add_test(NAME docs.presets COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check_presets.py ${PROJECT_SOURCE_DIR})
   add_test(NAME tools.check_presets COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/test_check_presets.py)

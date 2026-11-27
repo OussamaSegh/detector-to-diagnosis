@@ -20,7 +20,8 @@ Every chapter has the same shape:
    prerequisites with an estimate of the reading, exercise and milestone time.
 2. **Sections** that go from the intuition to a worked example. Boxes mark common mistakes, what
    changes in regulated work, and the questions worth asking your own team.
-3. **Exercises**, marked E (easy), M (medium) or H (hard). Each has a goal, a starter, acceptance
+3. **Exercises**, marked E (easy), M (medium) or H (hard), and an audit exercise marked A, in
+   which you find what is wrong with a recorded change. Each has a goal, a starter, acceptance
    tests and a time estimate. Every starter fails its acceptance tests until you have done the
    work; the solutions manual and the repository hold a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.
