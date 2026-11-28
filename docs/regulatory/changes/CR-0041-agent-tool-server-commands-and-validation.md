@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-28, by the software lead |
 | Source | improvement: roadmap 3.0.0, Themes L and P (Chapters 44 and 45, Appendix C) |
 | Decision | approved, 2026-11-28, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | 0252cac (merge of the tools), d54eab4 (registers), fa8dfce (ADR numbers) |
 
 ## Description
 
@@ -85,6 +85,10 @@ No change to the intended use or to a safety-relevant function.
 `tools.run_records_server`, `tools.new_record`, `tools.agent_commands`,
 `tools.agent_eval_cases`, `tools.agent_templates` and `docs.agent_files` in `ctest -L unit`; the
 trace matrix; the agent gate on the change.
+
+The tests that verify it include `ReadOnlyTest.test_no_id_outside_the_index_is_read`,
+`ProtocolTest.test_an_unsupported_version_in_meta_is_refused` and
+`NewRecordTest.test_a_title_used_before_is_refused`.
 
 ## Decision
 

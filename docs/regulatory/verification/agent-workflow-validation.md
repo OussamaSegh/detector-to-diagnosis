@@ -1,6 +1,6 @@
 # Validation of the agent workflow
 
-Version 1 (MiniDAQ 3.0.0-dev). Status: draft, written for roadmap 3.0.0 (Chapter 45), for
+Version 2 (MiniDAQ 3.0.0-dev). Status: draft, written for roadmap 3.0.0 (Chapter 45), for
 approval with the release. No approval is recorded here until it is given in writing.
 
 This document is the validation record of the way MiniDAQ uses coding agents to change its
@@ -65,11 +65,11 @@ change.
 
 | Issue | Found by | Disposition |
 |---|---|---|
-| The gate's `validation` check reports `re.search(r"^...$", text, re.M)`, a line extraction, as the validation of a whole value | the gate's first run on the 3.0.0 workstream branch | a false alarm; proposed as a problem report; the two lines were rewritten meanwhile |
-| Nine of fourteen `Gate:` trailers name the base `origin/main`, which is resolved when read, not when judged | `measurements/ch45/provenance.txt` | proposed: the commit policy requires a commit as the base of an assisted commit's trailer (Exercise 45.1) |
+| The gate's `validation` check reports `re.search(r"^...$", text, re.M)`, a line extraction, as the validation of a whole value | the gate's first run on the 3.0.0 workstream branch | a false alarm; MDQ-PR-110, fixed in 3.0.0: the check does not report a pattern used with `re.M` |
+| Nine of fourteen `Gate:` trailers name the base `origin/main`, which is resolved when read, not when judged | `measurements/ch45/provenance.txt` | MDQ-PR-111; the commit policy (version 4) requires a commit as the base of an assisted commit's trailer (CR-0042, SRS-AI-019, Exercise 45.1) |
 | Nine of eleven fast checks have one known-bad example each | `measurements/ch45/gate-matrix.txt` | accepted for 3.0.0; a second case per check is proposed where a past problem report gives one |
 | The fast level has one escape, a behavior defect (`11-crc-reads-a-byte-twice`), found only by the unit tests | the gate matrix | by design: the review and the full level stand after the fast level |
-| The skill's eval first scored 2 of 6 because its scorer compares mentions with case | the eval's first run | the cases were rewritten to evidence tokens; a case-insensitive scorer is proposed |
+| The skill's eval first scored 2 of 6 because its scorer compares mentions with case | the eval's first run | MDQ-PR-112; the scorer compares mentions without case, and the cases keep their evidence tokens |
 
 ## 5. Conclusion
 
@@ -80,7 +80,7 @@ those controls and a person's review. The workflow is fit for its intended use a
 section 1, with the issues of section 4 open as stated.
 
 What this does not show: that the review finds what the gate cannot. Chapter 45's constructed
-incident is the case in point; the review checklist and the proposed `weakened` check address it.
+incident is the case in point; item 7 of the review checklist and the `weakened` check (CR-0042, SRS-AI-018) address it.
 
 ## 6. Record
 
@@ -95,3 +95,4 @@ incident is the case in point; the review checklist and the proposed `weakened` 
 | Version | Change |
 |---|---|
 | 1 | First version (roadmap 3.0.0, Chapter 45). |
+| 2 | Section 4: the dispositions of MDQ-PR-110 to MDQ-PR-112 and CR-0042. |

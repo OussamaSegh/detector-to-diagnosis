@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-28, by the software lead |
 | Source | improvement: the corrective actions of Chapter 45's teaching CAPA; problem report MDQ-PR-111 |
 | Decision | approved, 2026-11-28, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | b690d11, merged in 506b08e |
 
 ## Description
 
@@ -69,6 +69,9 @@ No change to the intended use or to a safety-relevant function.
 
 `tools.agent_gate` with the known-bad case 13; `tools.commits` with a trailer that names a branch
 and one that names a commit; the gate on the whole known-bad library; `ctest -L unit`.
+
+The tests that verify it include `Weakened.test_a_raised_limit_or_a_lost_assertion_is_for_a_person`
+and `Rules.test_an_assisted_commit_names_the_commit_its_gate_judged_against`.
 
 ## Decision
 
