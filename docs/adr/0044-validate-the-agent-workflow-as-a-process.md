@@ -1,4 +1,4 @@
-# 0050. Validate the agent workflow as a process; the model is an untrusted author
+# 0044. Validate the agent workflow as a process; the model is an untrusted author
 
 Date: 2026-11-28
 Status: Accepted

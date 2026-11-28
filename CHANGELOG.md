@@ -17,11 +17,11 @@ the patch version.
   read Part 0 too.
 - Roadmap 3.0.0, Themes L and P (workstream A, CR-0041): Chapter 44, building your own agent
   tooling: the run-records tool server (`tools/run_records_server.py`, MCP over stdio,
-  read-only, ADR 0048), the record tool (`tools/new_record.py`) and the commands
-  `/change-request`, `/problem-report` and `/post-release` (ADR 0049), the release-check
+  read-only, ADR 0042), the record tool (`tools/new_record.py`) and the commands
+  `/change-request`, `/problem-report` and `/post-release` (ADR 0043), the release-check
   skill's eval. Chapter 45, the agent workflow under the quality system: the gate matrix and the
   provenance of the history (`measurements/ch45/`), the validation argument
-  (`docs/regulatory/verification/agent-workflow-validation.md`, ADR 0050), a constructed
+  (`docs/regulatory/verification/agent-workflow-validation.md`, ADR 0044), a constructed
   incident with its postmortem and CAPA as teaching text. Appendix C, agent patterns and
   templates, each template checked (`tools.agent_templates`). Chapter 37 revised as the bridge
   to Part XI, with the audit Exercise 37.5 (A). SRS-AI-011 to SRS-AI-017, TL-65 to TL-69.

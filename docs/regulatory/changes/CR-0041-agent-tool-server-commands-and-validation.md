@@ -15,17 +15,17 @@ the quality system. This change makes their tools part of the project's developm
 
 - `tools/run_records_server.py`: a local tool server that speaks the Model Context Protocol over
   standard input and output, with Python's standard library only, and answers reads of the run
-  records, their integrity verdicts and the problem reports (ADR 0048). It is enabled in
+  records, their integrity verdicts and the problem reports (ADR 0042). It is enabled in
   `.mcp.json` as `minidaq-run-records`, and the agent policy allows its tools by name.
 - `tools/new_record.py`: drafts a change request or a problem report with the next free number;
   every judgment field is left to a person.
 - `.claude/commands/` (`/change-request`, `/problem-report`, `/post-release`): thin wrappers over
-  tested tools, started only by a person (ADR 0049), with a policy kind `command` that
+  tested tools, started only by a person (ADR 0043), with a policy kind `command` that
   `docs.agent_files` checks.
 - The checks of the commands, the eval cases and the templates of Appendix C, and the gate matrix
   of Chapter 45.
 - The validation of the agent workflow as a process
-  (`docs/regulatory/verification/agent-workflow-validation.md`, ADR 0050), after the FDA's
+  (`docs/regulatory/verification/agent-workflow-validation.md`, ADR 0044), after the FDA's
   computer software assurance guidance and ISO/TR 80002-2:2017.
 - The release-check skill, version 3: the unused `Bash(tail *)` permission removed.
 
@@ -61,7 +61,7 @@ start only by a person.
 
 ### SOUP
 
-None. The server uses Python's standard library; the official MCP SDK is not added (ADR 0048).
+None. The server uses Python's standard library; the official MCP SDK is not added (ADR 0042).
 
 ### Interfaces and data formats
 
@@ -70,7 +70,7 @@ handshake of revisions 2025-06-18 and 2025-11-25; it is a development interface.
 
 ### Documents
 
-SRS (seven requirements of the agent tools), tool list (TL-65 to TL-69), ADRs 0048 to 0050, the agent files policy
+SRS (seven requirements of the agent tools), tool list (TL-65 to TL-69), ADRs 0042 to 0044, the agent files policy
 (kind `command`), `.claude/README.md` (the commands and `.mcp.json`), the release-check skill
 version 3, the threat model (section 7 and a change row), the design file (the validation
 document as a controlled document and evidence of clause 4.1.6), problem reports MDQ-PR-110 to
