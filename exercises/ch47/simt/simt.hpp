@@ -44,6 +44,7 @@ struct Report {
   std::vector<std::string> sync_errors;    // synccheck
   std::vector<std::string> exceptions;     // a kernel that threw
   std::size_t shared_atomics = 0;
+  std::size_t threads = 0;  // launched: grid x block
   bool ok() const {
     return memory_errors.empty() && races.empty() && sync_errors.empty() && exceptions.empty();
   }
@@ -306,6 +307,7 @@ Report launch(unsigned grid, unsigned block, Kernel kernel) {
                                 std::to_string(block) + " is not a valid launch");
   }
   detail::Log log;
+  log.report.threads = static_cast<std::size_t>(grid) * block;
   for (unsigned b = 0; b < grid; ++b) {
     detail::BlockState state;
     state.log = &log;
