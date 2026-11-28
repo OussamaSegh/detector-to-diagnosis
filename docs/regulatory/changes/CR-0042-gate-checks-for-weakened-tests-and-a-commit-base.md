@@ -26,7 +26,7 @@ passes, and a CAPA whose corrective actions are worth making real:
 
 The gate passes a change that weakens a test, and a trailer that names a branch does not say
 which commit the gate compared against, so the record cannot be checked later. Both are gaps of
-the gate's validation argument (CR-0041, ADR 0050).
+the gate's validation argument (CR-0041, ADR 0044).
 
 ## Impact analysis
 

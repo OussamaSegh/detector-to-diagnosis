@@ -1,4 +1,4 @@
-# 0049. Commands are thin wrappers over tested tools, started only by a person
+# 0043. Commands are thin wrappers over tested tools, started only by a person
 
 Date: 2026-11-28
 Status: Accepted
