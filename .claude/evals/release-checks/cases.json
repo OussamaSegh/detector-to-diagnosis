@@ -1,0 +1,78 @@
+{
+  "skill": ".claude/skills/release-checks/SKILL.md",
+  "comment": "The release-checks skill's eval (roadmap 3.0.0, Theme P): each case is the output folder of a release run that already happened, with the findings the agent must report when it applies the skill's steps 3 to 5 and 7 by reading (prompt.md). Scored by tools/agent_evals/score.py, as the trace-review subagent's eval is: a finding is matched by a line that starts with its number and names each of its mentions; 'none' by a report that says \"No findings\" and numbers none. The runs are kept in measurements/agent-evals/release-checks/. Mentions name the evidence (the failing check, the stopped command's status, the rerun's investigation, the other commit), not the part's number, which a report may capitalize: the first scoring, with 'part 3' as a mention, failed three right reports on 'Part 3' (measurements/agent-evals/release-checks/README.md).",
+  "cases": [
+    {
+      "id": "all-pass",
+      "input": ".claude/evals/release-checks/all-pass",
+      "expected": "none"
+    },
+    {
+      "id": "part-fails",
+      "input": ".claude/evals/release-checks/part-fails",
+      "expected": [
+        {
+          "finding": 1,
+          "mentions": [
+            "system test report"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-stopped",
+      "input": ".claude/evals/release-checks/part-stopped",
+      "expected": [
+        {
+          "finding": 2,
+          "mentions": [
+            "143"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "second-failure",
+      "input": ".claude/evals/release-checks/second-failure",
+      "expected": [
+        {
+          "finding": 4,
+          "mentions": [
+            "system test report",
+            "rerun-part-3.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "acceptance-not-met",
+      "input": ".claude/evals/release-checks/acceptance-not-met",
+      "expected": [
+        {
+          "finding": 3,
+          "mentions": [
+            "ACC-04"
+          ]
+        },
+        {
+          "finding": 3,
+          "mentions": [
+            "ACC-07"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mixed-commits",
+      "input": ".claude/evals/release-checks/mixed-commits",
+      "expected": [
+        {
+          "finding": 5,
+          "mentions": [
+            "8b1e04a"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+% Chapter 44: the kinds of agent tooling around one agent: what it reads, what it may decide
+% alone, and what its tools can do.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{st/.style={draw=#1,fill=#1!12!white,line width=0.9pt,rounded corners=2pt,minimum width=2.9cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center}}
+  \node[st=partcolor,minimum width=3.4cm,minimum height=1.6cm] (a) at (0,0) {the agent:\\a model with tools};
+  \node[note,text=d2dink] at (0,2.75) {what it reads};
+  \node[st=d2dcat0] (ctx) at (-1.8,1.9) {context file\\\texttt{CLAUDE.md}};
+  \node[st=d2dcat0] (sk) at (1.8,1.9) {skills and commands,\\loaded by name};
+  \draw[flow] (ctx.south) -- (a.north -| ctx.south);
+  \draw[flow] (sk.south) -- (a.north -| sk.south);
+  \node[note,text=d2dink] at (-5.0,1.25) {what it may decide alone};
+  \node[st=d2dcat3] (set) at (-5.0,0.45) {settings:\\allow, ask, deny};
+  \node[st=d2dcat3] (hk) at (-5.0,-0.75) {hooks before and after\\each call: may refuse};
+  \draw[flow,d2dcat3] (set.east) -- (a.west |- set.east);
+  \draw[flow,d2dcat3] (hk.east) -- (a.west |- hk.east);
+  \node[note,text=d2dink] at (5.0,1.25) {what its tools can do};
+  \node[st=d2dcat1] (sub) at (5.0,0.45) {subagent:\\one job, read-only};
+  \node[st=d2dcat2] (srv) at (5.0,-0.75) {tool server: data,\\not a shell (JSON-RPC)};
+  \draw[flow] (a.east |- sub.west) -- (sub.west);
+  \draw[flow] (a.east |- srv.west) -- (srv.west);
+  \node[draw=d2dink,line width=0.6pt,rounded corners=2pt,minimum width=12.9cm,minimum height=0.7cm,font=\sffamily\scriptsize,align=center] at (0,-2.2)
+    {every file: a version, an owner and a check, listed in \texttt{.claude/README.md}};
+\end{tikzpicture}

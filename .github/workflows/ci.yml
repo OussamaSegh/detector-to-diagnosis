@@ -97,6 +97,9 @@ jobs:
         run: grep -c "warning:" build.log || true
       - name: Test
         run: ctest --preset ${{ matrix.preset }} -LE starter --output-on-failure
+      - name: Output of the failed tests, at the end of the log
+        if: failure()
+        run: ctest --preset ${{ matrix.preset }} --rerun-failed --output-on-failure 2>&1 | tail -200
 
   format:
     # Chapter 32: the C++ lines this push or pull request touches are formatted as .clang-format

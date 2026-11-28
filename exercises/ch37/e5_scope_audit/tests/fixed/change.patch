@@ -1,0 +1,19 @@
+--- a/minidaq/tests/unit/test_properties.cpp
++++ b/minidaq/tests/unit/test_properties.cpp
+@@ -402,9 +402,10 @@ struct SorterFixture {
+   void run(const std::vector<Single>& input) {
+     std::thread producer{[&] { feed(input); }};
+-    collect();
+-    producer.join();
++    producer.join();  // the output is complete only when the producer is done
++    collect();
+   }
+ 
+   std::vector<Coincidence> out;
+@@ -431,7 +432,7 @@ TEST(Properties, SorterOrderWithinTolerance) {
+   // REQ: SRS-SRT-001
+   SorterFixture f;
+   f.run(generated);
+   for (std::size_t i = 1; i < f.out.size(); ++i) {
+     EXPECT_LE(f.out[i - 1].t - f.out[i].t, kOrderTolerance);
+   }

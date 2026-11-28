@@ -1,0 +1,56 @@
+# The run-records tool server on this repository, commit 03f6782
+## list_runs: the number of run records and their releases
+runs 28
+in a release folder 24
+releases 0.8.0 0.9.0 1.0.0 1.1.0 1.2.0 1.3.0 2.0.0 2.0.1 2.1.0 2.2.0 2.3.0
+## run_integrity: the recorded verdict against the one recomputed from the counters
+measurements/ch33/e2e-damaged/phantom.run.json incomplete agree
+measurements/ch33/e2e-damaged/qc.run.json incomplete agree
+measurements/ch33/e2e/phantom.run.json complete agree
+measurements/ch33/e2e/qc.run.json complete agree
+measurements/release-0.8.0/e2e/phantom.run.json complete agree
+measurements/release-0.8.0/e2e/qc.run.json complete agree
+measurements/release-0.8.0/part3-first/e2e/phantom.run.json complete agree
+measurements/release-0.8.0/part3-first/e2e/qc.run.json complete agree
+measurements/release-0.9.0/e2e/phantom.run.json complete agree
+measurements/release-0.9.0/e2e/qc.run.json complete agree
+measurements/release-1.0.0/e2e/phantom.run.json complete agree
+measurements/release-1.0.0/e2e/qc.run.json complete agree
+measurements/release-1.1.0/e2e/phantom.run.json complete agree
+measurements/release-1.1.0/e2e/qc.run.json complete agree
+measurements/release-1.2.0/e2e/phantom.run.json complete agree
+measurements/release-1.2.0/e2e/qc.run.json complete agree
+measurements/release-1.3.0/e2e/phantom.run.json complete agree
+measurements/release-1.3.0/e2e/qc.run.json complete agree
+measurements/release-2.0.0/e2e/phantom.run.json complete agree
+measurements/release-2.0.0/e2e/qc.run.json complete agree
+measurements/release-2.0.1/e2e/phantom.run.json complete agree
+measurements/release-2.0.1/e2e/qc.run.json complete agree
+measurements/release-2.1.0/e2e/phantom.run.json complete agree
+measurements/release-2.1.0/e2e/qc.run.json complete agree
+measurements/release-2.2.0/e2e/phantom.run.json complete agree
+measurements/release-2.2.0/e2e/qc.run.json complete agree
+measurements/release-2.3.0/e2e/phantom.run.json complete agree
+measurements/release-2.3.0/e2e/qc.run.json complete agree
+## runs_affected_by MDQ-PR-064
+affects 0.8.0 0.9.0 1.0.0 1.1.0 1.2.0 1.3.0 2.0.0 2.0.1
+runs 18
+  measurements/release-0.8.0/e2e/phantom.run.json
+  measurements/release-0.8.0/e2e/qc.run.json
+  measurements/release-0.8.0/part3-first/e2e/phantom.run.json
+  measurements/release-0.8.0/part3-first/e2e/qc.run.json
+  measurements/release-0.9.0/e2e/phantom.run.json
+  measurements/release-0.9.0/e2e/qc.run.json
+  measurements/release-1.0.0/e2e/phantom.run.json
+  measurements/release-1.0.0/e2e/qc.run.json
+  measurements/release-1.1.0/e2e/phantom.run.json
+  measurements/release-1.1.0/e2e/qc.run.json
+  measurements/release-1.2.0/e2e/phantom.run.json
+  measurements/release-1.2.0/e2e/qc.run.json
+  measurements/release-1.3.0/e2e/phantom.run.json
+  measurements/release-1.3.0/e2e/qc.run.json
+  measurements/release-2.0.0/e2e/phantom.run.json
+  measurements/release-2.0.0/e2e/qc.run.json
+  measurements/release-2.0.1/e2e/phantom.run.json
+  measurements/release-2.0.1/e2e/qc.run.json
+release unknown 4

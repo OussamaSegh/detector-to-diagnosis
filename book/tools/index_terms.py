@@ -37,7 +37,9 @@ def found(phrase, text):
 
 def main(root):
     entries = phrases((root / TERMS).read_text())
-    chapters = sorted((root / "book/src").glob("part*/ch*.md")) + sorted((root / "book/src/appendix").glob("*.md"))
+    src = root / "book/src"
+    chapters = (sorted(src.glob("part*/ch*.md")) + sorted(src.glob("part0/f*.md"))
+                + sorted(src.glob("appendix/*.md")))
     text = "\n".join(p.read_text() for p in chapters)
     lower = text.lower()
     errors = []

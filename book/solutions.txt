@@ -45,3 +45,5 @@ solutions/ch37.md
 solutions/ch38.md
 solutions/ch39.md
 solutions/ch40.md
+solutions/ch44.md
+solutions/ch45.md

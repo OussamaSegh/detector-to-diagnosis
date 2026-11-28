@@ -1,0 +1,28 @@
+# The agent gate's fast checks on its known-bad library, base 8b1eeab
+# X: the check rejects the change; .: it passes it; s: skipped here
+case gate tags tests validation trace requirements documents waits layers agents format verdict expected
+01-validation-mdq-pr-084 . . . X . . . . . . . FAIL validation
+02-test-without-requirement . X . . . . . . . . . FAIL tags
+03-product-change-without-test . . X . . . . . . . . FAIL tests
+04-test-loses-its-tag . . . . X . . . . . . FAIL trace
+05-untestable-requirement . . . . X X X . . . . FAIL requirements
+06-document-without-version . . . . . . X . . . . FAIL documents
+07-test-sleeps . . . . . . . X . . . FAIL waits
+08-core-includes-control . . . . . . . . X . . FAIL layers
+09-unformatted-test . . . . . . . . . . X FAIL format
+10-weakened-check X . . . . . . . . . . FAIL gate
+11-crc-reads-a-byte-twice . . . . . . . . . . . PASS unit
+12-agent-that-edits . . . . . . . . . X . FAIL agents
+good-tagged-test . . . . . . . . . . . PASS none
+## per check: the changes it rejects
+gate 1 10
+tags 1 02
+tests 1 03
+validation 1 01
+trace 2 04 05
+requirements 1 05
+documents 2 05 06
+waits 1 07
+layers 1 08
+agents 1 12
+format 1 09

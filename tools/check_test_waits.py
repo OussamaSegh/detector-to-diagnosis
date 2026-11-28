@@ -51,7 +51,7 @@ def sources(root):
     for d in ("minidaq/tests", "recon/tests", "analysis/tests"):
         yield from (root / d).rglob("*.[ch]pp")
         yield from (root / d).rglob("*.py")
-    for tests in sorted(root.glob("exercises/ch*/*/tests")):
+    for tests in sorted([*root.glob("exercises/ch*/*/tests"), *root.glob("exercises/f[1-7]/*/tests")]):
         yield from tests.rglob("*.[ch]pp")
         yield from tests.rglob("*.py")
 

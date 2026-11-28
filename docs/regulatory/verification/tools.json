@@ -412,6 +412,88 @@
       "shown_to_fail": "Repository.test_check_names_each_path_in_tracked_evidence_only"
     },
     {
+      "id": "TL-65",
+      "name": "Run-records tool server (tools/run_records_server.py)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Answers an agent's reads of the run records, their recorded and recomputed integrity verdicts, the problem reports and the runs a report's releases could have touched, over the Model Context Protocol on standard input and output (Chapter 44, ADR 0048, CR-0041). Read-only; enabled in .mcp.json.",
+      "failure": "A wrong answer could hide an affected run from an investigation, or show a run as intact that is not.",
+      "confidence": [
+        "tools/test_run_records_server.py: the protocol's handshake and errors, each tool's answer against the records, an id outside the index read from no file, a session that leaves the repository's tree digest unchanged, and a source without a write or network call.",
+        "A person reads the records an investigation names; the server only finds them."
+      ],
+      "evidence": [
+        "tools/test_run_records_server.py"
+      ],
+      "shown_to_fail": "ReadOnlyTest.test_no_id_outside_the_index_is_read"
+    },
+    {
+      "id": "TL-66",
+      "name": "Record tool (tools/new_record.py)",
+      "kind": "in-house",
+      "class": "T1",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Drafts a change request from the template with the next free number, or appends a problem report with the next free id, status open and its judgment fields unset (Chapter 44, CR-0041). Run by the commands /change-request and /problem-report.",
+      "failure": "A wrong draft; a person completes and approves every record, and docs.anomalies fails a report that no one evaluated.",
+      "confidence": [
+        "tools/test_new_record.py: the next number, a title used before refused, the other reports and the file's layout unchanged, the new report failing docs.anomalies until evaluated."
+      ],
+      "evidence": [
+        "tools/test_new_record.py"
+      ],
+      "shown_to_fail": ""
+    },
+    {
+      "id": "TL-67",
+      "name": "Agent commands check (tools/test_agent_commands.py)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Checks the commands of .claude/commands/: the required fields, that only a person may start them, the version against the history, the allowed tools (read-only ones and project tools a CTest test runs), the paths and tests they name, and private data (Chapter 44, ADR 0049, CR-0041). Run in the unit suite as tools.agent_commands.",
+      "failure": "A command that the model may start, or that allows a shell or an untested tool, passes unnoticed.",
+      "confidence": [
+        "Its refusal cases: a shell, an untested tool, a missing tool, model invocation, a stale version, a missing path, a home path."
+      ],
+      "evidence": [
+        "tools/test_agent_commands.py"
+      ],
+      "shown_to_fail": "CommandsTest.test_the_check_refuses_what_it_should"
+    },
+    {
+      "id": "TL-68",
+      "name": "Agent templates check (tools/test_agent_templates.py, tools/agent_templates/)",
+      "kind": "in-house",
+      "class": "T1",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Checks each template of Appendix C against the check of its kind: the subagent, the skill, the command, the hook and the tool server (CR-0041). Run in the unit suite as tools.agent_templates.",
+      "failure": "A template that does not pass its kind's check; a reader who copies it finds the failure when the copy is checked in their repository.",
+      "confidence": [
+        "Each template against its kind's check, and the templates' hook and server against a write."
+      ],
+      "evidence": [
+        "tools/test_agent_templates.py"
+      ],
+      "shown_to_fail": ""
+    },
+    {
+      "id": "TL-69",
+      "name": "Gate matrix (measurements/ch45/gate_matrix.py)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Runs every fast check of the agent gate on every change of its known-bad library and writes which check rejects which change, the evidence of the agent workflow's validation argument (Chapter 45, ADR 0050, CR-0041).",
+      "failure": "A matrix that shows a check rejecting a change it passes would overstate the gate's coverage in the validation argument.",
+      "confidence": [
+        "The frozen matrix of Exercise 45.3 (measurements/ch45/gate-matrix.txt): every known-bad change rejected by the check its case expects, and the good change passed by every check.",
+        "The known-bad library itself is the gate's own test (tools.agent_gate)."
+      ],
+      "evidence": [
+        "measurements/ch45/gate-matrix.txt"
+      ],
+      "shown_to_fail": "measurements/ch45/gate-matrix.txt"
+    },
+    {
       "id": "TL-70",
       "name": "Audit exercise record check (tools/audit_exercises.py)",
       "kind": "in-house",

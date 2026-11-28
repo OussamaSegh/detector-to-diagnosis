@@ -60,6 +60,9 @@ src/part10/part10.md
 src/part10/ch38-clock-distribution.md
 src/part10/ch39-time-of-flight.md
 src/part10/ch40-maintenance.md
+src/part11/ch44-own-agent-tooling.md
+src/part11/ch45-agent-workflow-qms.md
 src/appendix/architecture.md
 src/appendix/skills-map.md
+src/appendix/agent-patterns.md
 src/back/photo-credits.md
