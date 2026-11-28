@@ -656,3 +656,48 @@ Adam | Adam optimizer
 residual network | residual network
 leakage | data leakage
 hallucination | hallucination (deep learning)
+spurious wake-up | condition variable!spurious wake-up
+lock order | deadlock!lock order
+scoped_lock | std::scoped_lock
+jthread | std::jthread
+packaged_task | std::packaged_task
+parallel algorithms | parallel algorithms
+design pattern | design pattern
+SOLID | SOLID
+singleton | singleton
+pimpl | pimpl
+state pattern | state pattern
+transition table | state pattern!transition table
+template method | template method
+CRTP | CRTP
+overload set | visitor!overload set
+null object | null object
+scope guard | scope guard
+type erasure | type erasure
+policy-based design | policy-based design
+tag dispatch | tag dispatch
+producer-consumer | producer-consumer
+reactor | reactor
+active object | active object
+double buffering | double buffering
+big-O | big-O
+amortized | amortized cost
+invalidation | iterator invalidation
+load factor | load factor
+red-black tree | red-black tree
+flat map | flat map
+small-buffer vector | small-buffer vector
+intrusive list | intrusive list
+circular buffer | circular buffer
+free list | free list
+pmr | std::pmr
+compare-and-swap | compare-and-swap
+Treiber stack | Treiber stack
+ABA | ABA problem
+hazard pointer | hazard pointer
+epoch-based reclamation | epoch-based reclamation
+Michael-Scott queue | Michael-Scott queue
+seqlock | seqlock
+wait-free | wait-free
+linearizability | linearizability
+property test | property test
