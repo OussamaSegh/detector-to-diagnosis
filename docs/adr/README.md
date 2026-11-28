@@ -48,6 +48,6 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0039](0039-maintain-releases-from-the-records-the-project-already-keeps.md) | Maintain releases from the records the project already keeps | Accepted |
 | [0040](0040-judge-agent-changes-by-the-projects-own-checks.md) | Judge an agent's changes by the project's own checks, and keep its files under control | Accepted |
 | [0041](0041-merge-the-readout-nodes-in-the-source-stage.md) | Merge the readout nodes in the source stage, waiting for every node | Accepted |
-| [0048](0048-a-read-only-tool-server-with-the-standard-library.md) | A read-only tool server, in the standard library, for the run records | Accepted |
-| [0049](0049-commands-are-thin-wrappers-started-only-by-a-person.md) | Commands are thin wrappers over tested tools, started only by a person | Accepted |
-| [0050](0050-validate-the-agent-workflow-as-a-process.md) | Validate the agent workflow as a process; the model is an untrusted author | Accepted |
+| [0042](0042-a-read-only-tool-server-with-the-standard-library.md) | A read-only tool server, in the standard library, for the run records | Accepted |
+| [0043](0043-commands-are-thin-wrappers-started-only-by-a-person.md) | Commands are thin wrappers over tested tools, started only by a person | Accepted |
+| [0044](0044-validate-the-agent-workflow-as-a-process.md) | Validate the agent workflow as a process; the model is an untrusted author | Accepted |
