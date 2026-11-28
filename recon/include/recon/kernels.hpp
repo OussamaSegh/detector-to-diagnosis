@@ -126,7 +126,7 @@ RECON_HD inline Real back_pixel(const Lines<Real>& g, const Real* sino, const In
     const auto view = static_cast<std::size_t>(selected[k]);
     const bool along_x = g.along_x[view] != 0;
     const std::size_t step = along_x ? col : row;  // the walk's step through this pixel
-    const auto across = static_cast<Real>(along_x ? row : col);  // and its index across the line
+    const auto across = static_cast<long long>(along_x ? row : col);  // its index across the line
     for (unsigned f = g.view_family[view]; f < g.view_family[view + 1]; ++f) {
       const unsigned first = g.family_begin[f];
       const unsigned last = g.family_begin[f + 1];
@@ -143,10 +143,11 @@ RECON_HD inline Real back_pixel(const Lines<Real>& g, const Real* sino, const In
         const std::size_t l = g.order[i];
         const Real fx = crossing(g, l, along_x, step);
         const Real lo_f = std::floor(fx);
+        const auto lo = static_cast<long long>(lo_f);  // compared as integers, not floats
         Real w = 0;
-        if (across == lo_f) {
+        if (across == lo) {
           w = Real(1) - (fx - lo_f);
-        } else if (across == lo_f + Real(1)) {
+        } else if (across == lo + 1) {
           w = fx - lo_f;
         } else {
           continue;

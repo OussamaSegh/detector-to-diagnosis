@@ -55,6 +55,29 @@ TEST(GpuProjectorOnTheCpu, TheSameBitsForEveryThreadCountAndRun) {
 }
 // [/snippet:same-bits]
 
+TEST(GpuProjectorOnTheCpu, OneLineBackprojectsToTheCppProjectorsPixels) {
+  // REQ (proposed): SRS-REC-022
+  // The gather finds a line's two pixels at each step by comparing integer indices: one line at
+  // a time, at the edges of the image (the first and last bins) and through it, it reaches the
+  // pixels the oracle's scatter reaches, with its weights, and no others.
+  const auto g = gpu_test::parallel_beam();
+  const auto oracle = g.oracle();
+  const auto p = g.gpu(Device::cpu, Precision::dual);
+  for (const std::size_t view : {std::size_t{0}, std::size_t{13}, std::size_t{45}}) {
+    for (const std::size_t bin : {std::size_t{0}, std::size_t{20}, std::size_t{40}, g.bins - 1}) {
+      std::vector<double> y(g.views * g.bins, 0.0);
+      y[(view * g.bins) + bin] = 1.0;
+      std::vector<double> want(g.n * g.n);
+      std::vector<double> got(g.n * g.n);
+      oracle.back(y, g.all(), want);
+      p.back(y, g.all(), got);
+      for (std::size_t i = 0; i < got.size(); ++i) {
+        ASSERT_NEAR(got[i], want[i], 1e-12) << view << ", " << bin << ", pixel " << i;
+      }
+    }
+  }
+}
+
 TEST(GpuProjectorOnTheCpu, OsemGivesTheCppProjectorsImage) {
   // REQ (proposed): SRS-REC-024
   gpu_test::osem_is_josephs(Device::cpu, Precision::single);
