@@ -410,6 +410,22 @@
         "tools/test_evidence_paths.py"
       ],
       "shown_to_fail": "Repository.test_check_names_each_path_in_tracked_evidence_only"
+    },
+    {
+      "id": "TL-70",
+      "name": "Audit exercise record check (tools/audit_exercises.py)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Checks the record of each audit exercise of the book (roadmap 3.0.0, Theme Q): every part of the record exists, the agent's patch applied to the code before the change gives exactly the code the tests run, the solution's report names at least one existing problem report, and the chapter marks the exercise (A). Run for each audit as a CTest of the exercises, and over the tool's own cases in the unit suite (tools.audit_exercises).",
+      "failure": "An audit whose recorded patch is not the change its tests run, so the reader studies one change and is graded on another; or an audit whose defects are not from MiniDAQ's history, as the roadmap requires.",
+      "confidence": [
+        "tools/test_audit_exercises.py: a patch applies only with its context, a truncated hunk and a missing part are errors, code that is not the patch applied is reported, a report without an existing problem report is reported, an exercise the chapter does not mark (A) is reported, the command fails on a bad record, and every audit exercise of the book has a complete record."
+      ],
+      "evidence": [
+        "tools/test_audit_exercises.py"
+      ],
+      "shown_to_fail": "Record.test_code_that_is_not_the_patch_applied_is_reported"
     }
   ]
 }

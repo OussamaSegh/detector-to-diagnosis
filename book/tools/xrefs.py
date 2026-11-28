@@ -9,8 +9,8 @@ solutions' Markdown and reports:
 - a "Chapter N" outside the chapters that exist;
 - a "Part X" outside the Parts that exist;
 - an "Exercise N.M" that chapter N does not define ("**Exercise N.M (E|M|H): ...**"), or
-  one marked other than E, M, H (with ", extra") or A (an audit exercise, roadmap 3.0.0,
-  Theme Q), the marks How to use this book explains;
+  one marked other than E, M or H (with ", extra"), or A (an audit, roadmap 3.0.0, Theme Q),
+  the marks How to use this book explains;
 - an exercise defined in a chapter whose number is not N, or whose starter directory
   (`exercises/chNN/eM_...`) does not exist or does not start with eM_;
 - a heading of the solutions manual's chapter NN for an exercise of another chapter.

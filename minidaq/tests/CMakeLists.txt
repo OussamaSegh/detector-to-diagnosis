@@ -228,6 +228,9 @@ if(Python3_Interpreter_FOUND)
   # Release 0.7.0: the known-vulnerability audit of the tools' Python lock file (SOUP list, section 2).
   add_test(NAME tools.lock_audit COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_lock_audit.py)
   set_tests_properties(tools.lock_audit PROPERTIES LABELS "unit")
+  # Roadmap 3.0.0, Theme Q: the check of each audit exercise's record (TL-70), on its own cases.
+  add_test(NAME tools.audit_exercises COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_audit_exercises.py)
+  set_tests_properties(tools.audit_exercises PROPERTIES LABELS "unit")
   # Chapter 33: the acceptance specification's evaluator and the requirements freeze; Chapter 34:
   # the codebase survey.
   add_test(NAME tools.acceptance COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_acceptance.py)
