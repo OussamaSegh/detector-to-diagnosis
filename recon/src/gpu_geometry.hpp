@@ -26,11 +26,11 @@ struct HostGeometry {
   HostGeometry(std::span<const double> s_mm, std::span<const double> phi, std::size_t v,
                std::size_t b, std::size_t size, double pixel)
       : views(v), bins(b), n(size), pixel_mm(static_cast<Real>(pixel)) {
-    const std::size_t lines = views * bins;
-    s.resize(lines);
-    cos_phi.resize(lines);
-    sin_phi.resize(lines);
-    for (std::size_t l = 0; l < lines; ++l) {
+    const std::size_t line_count = views * bins;
+    s.resize(line_count);
+    cos_phi.resize(line_count);
+    sin_phi.resize(line_count);
+    for (std::size_t l = 0; l < line_count; ++l) {
       s[l] = static_cast<Real>(s_mm[l]);
       cos_phi[l] = static_cast<Real>(std::cos(phi[l]));
       sin_phi[l] = static_cast<Real>(std::sin(phi[l]));
@@ -49,7 +49,7 @@ struct HostGeometry {
     // [snippet:families]
     // The families: the lines of a view sorted by angle, then by s; a family is a run of one
     // angle (the same phi, bit for bit, so the same cos and sin in the kernel).
-    order.resize(lines);
+    order.resize(line_count);
     view_family.push_back(0);
     for (std::size_t view = 0; view < views; ++view) {
       const auto first = order.begin() + static_cast<std::ptrdiff_t>(view * bins);
@@ -65,7 +65,7 @@ struct HostGeometry {
       }
       view_family.push_back(static_cast<unsigned>(family_begin.size()));
     }
-    family_begin.push_back(static_cast<unsigned>(lines));
+    family_begin.push_back(static_cast<unsigned>(line_count));
     // [/snippet:families]
   }
 

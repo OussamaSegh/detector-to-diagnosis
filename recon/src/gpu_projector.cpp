@@ -19,10 +19,10 @@
 namespace recon {
 
 struct GpuProjector::Impl {
-  std::size_t views, bins, n;
-  double pixel_mm;
-  Device device;
-  Precision precision;
+  std::size_t views = 0, bins = 0, n = 0;
+  double pixel_mm = 0.0;
+  Device device = Device::cpu;
+  Precision precision = Precision::single;
   // One of the two, in the kernels' precision.
   std::unique_ptr<detail::HostGeometry<float>> single;
   std::unique_ptr<detail::HostGeometry<double>> dual;
@@ -60,14 +60,18 @@ void each(std::size_t count, unsigned threads, const Body& body) {
   const auto t = static_cast<unsigned>(
       std::clamp<std::size_t>(threads == 0 ? hw : threads, 1, std::max<std::size_t>(count, 1)));
   if (t == 1) {
-    for (std::size_t i = 0; i < count; ++i) body(i);
+    for (std::size_t i = 0; i < count; ++i) {
+      body(i);
+    }
     return;
   }
   std::vector<std::jthread> pool;
   pool.reserve(t);
   for (unsigned k = 0; k < t; ++k) {
     pool.emplace_back([&body, count, k, t] {
-      for (std::size_t i = count * k / t; i < count * (k + 1) / t; ++i) body(i);
+      for (std::size_t i = count * k / t; i < count * (k + 1) / t; ++i) {
+        body(i);
+      }
     });
   }
 }
@@ -103,6 +107,7 @@ GpuProjector::GpuProjector(std::span<const double> s_mm, std::span<const double>
                            std::size_t views, std::size_t bins, std::size_t n, double pixel_mm,
                            Device device, Precision precision) {
   check_geometry(s_mm, phi, views, bins, n, pixel_mm);
+  // cppcheck-suppress knownConditionTrueFalse ; always true only in a build without CUDA
   if (device == Device::cuda && !cuda_available()) {
     throw std::runtime_error("GpuProjector: no CUDA device: " + cuda_status());
   }
@@ -189,7 +194,9 @@ std::string GpuProjector::cuda_status() { return detail::cuda_describe(); }
 // A build without CUDA (the default): the bridge says so, and is never asked for more.
 namespace detail {
 struct CudaProjector {};
-void CudaProjectorDelete::operator()(CudaProjector* p) const noexcept { delete p; }
+void CudaProjectorDelete::operator()(CudaProjector* p) const noexcept {
+  std::default_delete<CudaProjector>{}(p);  // here, where CudaProjector is complete
+}
 bool cuda_present() noexcept { return false; }
 std::string cuda_describe() { return "built without CUDA (MINIDAQ_BUILD_CUDA is OFF)"; }
 CudaHandle cuda_make(AnyGeometry /*geometry*/) {

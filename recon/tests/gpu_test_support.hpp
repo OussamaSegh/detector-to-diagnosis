@@ -210,7 +210,10 @@ inline void osem_is_josephs(recon::Device d, recon::Precision p) {
   std::mt19937_64 rng(24);
   std::vector<double> counts(ybar.size());
   for (std::size_t i = 0; i < ybar.size(); ++i) {
-    counts[i] = static_cast<double>(std::poisson_distribution<int>(ybar[i] * 0.5)(rng));
+    // A line that misses the disc has mean 0, which poisson_distribution does not accept.
+    if (ybar[i] > 0.0) {
+      counts[i] = static_cast<double>(std::poisson_distribution<int>(ybar[i] * 0.5)(rng));
+    }
   }
   const auto want = osem(oracle, g, counts, 10, 4);
   const auto got = osem(g.gpu(d, p), g, counts, 10, 4);
