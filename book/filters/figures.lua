@@ -46,23 +46,26 @@ end
 
 -- Figure numbers, chapter by chapter, as LaTeX counts them (for the EPUB).
 local function numbers(doc)
-  local nums, chapter, k, appendix = {}, 0, 0, false
+  local nums, chapter, k, appendix, lettered = {}, 0, 0, false, nil
   local letters = "ABCDEFGHIJ"
   for _, b in ipairs(doc.blocks) do
     if b.t == "RawBlock" and b.text:match("\\appendix") then
       appendix, chapter, k = true, 0, 0
+    elseif b.t == "Header" and b.level == 1 and (b.attributes["number"] or ""):match("^F%d$") then
+      -- Part 0 (design.lua numbers it F1 to F7): its own label, and no step of the count.
+      lettered, k = b.attributes["number"], 0
     elseif b.t == "Header" and b.level == 1 and not b.classes:includes("part")
         and (not b.classes:includes("unnumbered") or (appendix and b.attributes["number"])) then
       -- design.lua numbers the appendix itself outside LaTeX (A, B) and marks its headings
       -- unnumbered, so an appendix chapter is a level-1 heading that carries a number. Before
       -- this was read, the EPUB of 1.2.0 printed the appendix's figures as ".10" to ".17"
       -- (erratum E-009): the count went on from Chapter 37 under no chapter number.
-      chapter, k = chapter + 1, 0
+      chapter, k, lettered = chapter + 1, 0, nil
     end
     pandoc.Div({ b }):walk({ Figure = function(f)
       k = k + 1
       if f.identifier ~= "" then
-        local c = appendix and letters:sub(chapter, chapter) or tostring(chapter)
+        local c = lettered or (appendix and letters:sub(chapter, chapter)) or tostring(chapter)
         nums[f.identifier] = c .. "." .. k
       end
     end })
