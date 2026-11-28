@@ -92,11 +92,12 @@ inline std::vector<double> back_cpu(const Geometry& g, const std::vector<float>&
   const auto n = static_cast<long long>(g.n);
   for (unsigned v = 0; v < g.views; ++v) {
     for (unsigned b = 0; b < g.bins; ++b) {
-      const double value = sino[(static_cast<std::size_t>(v) * g.bins) + b] * g.step(v);
+      const double value =
+          static_cast<double>(sino[(static_cast<std::size_t>(v) * g.bins) + b] * g.step(v));
       for (unsigned k = 0; k < g.n; ++k) {
         const float f = g.crossing(v, b, k);
         const float lo_f = std::floor(f);
-        const double frac = f - lo_f;
+        const auto frac = static_cast<double>(f - lo_f);
         const auto lo = static_cast<long long>(lo_f);
         if (lo >= 0 && lo < n) {
           image[g.index(v, k, static_cast<unsigned>(lo))] += value * (1.0 - frac);
