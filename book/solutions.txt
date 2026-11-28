@@ -4,6 +4,7 @@ solutions/f1.md
 solutions/f2.md
 solutions/f3.md
 solutions/f4.md
+solutions/f5.md
 solutions/ch01.md
 solutions/ch02.md
 solutions/ch03.md
