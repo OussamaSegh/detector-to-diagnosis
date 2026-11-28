@@ -10,6 +10,7 @@ src/part0/f3-linux-and-the-toolchain.md
 src/part0/f4-linux-systems-programming.md
 src/part0/f5-concurrency-from-zero.md
 src/part0/f6-design-patterns.md
+src/part0/f7-data-structures-to-lock-free.md
 src/part1/part1.md
 src/part1/ch01-cpp-essentials.md
 src/part1/ch02-memory.md
