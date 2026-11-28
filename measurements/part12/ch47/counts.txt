@@ -1,0 +1,16 @@
+== starter
+histogram: 50000 energies, 8 x 128 threads: 50000 global atomics, 0 shared atomics, checks clean
+convolution: 4096 values, blocks of 128: 36844 global loads of x (9.00 per output), checks clean
+block sums: 16384 counts, blocks of 256, 20 runs: 20 wrong totals, 20 runs with hazards, 0 with memory errors
+== solution
+histogram: 50000 energies, 8 x 128 threads: 512 global atomics, 50000 shared atomics, checks clean
+convolution: 4096 values, blocks of 128: 4344 global loads of x (1.06 per output), checks clean
+block sums: 16384 counts, blocks of 256, 20 runs: 0 wrong totals, 0 runs with hazards, 0 with memory errors
+== stream model (Exercise 47.3 solution): 4 ms in, 8 ms of kernels, 4 ms out
+4 chunks, 1 streams, 2 copy engine(s), depth: 16.000 ms
+4 chunks, 4 streams, 2 copy engine(s), depth: 10.000 ms
+4 chunks, 2 streams, 2 copy engine(s), depth: 10.000 ms
+4 chunks, 4 streams, 1 copy engine(s), depth: 16.000 ms
+4 chunks, 4 streams, 1 copy engine(s), breadth: 10.000 ms
+16 chunks, 8 streams, 2 copy engine(s), depth: 8.500 ms
+64 chunks, 8 streams, 2 copy engine(s), depth: 8.125 ms
