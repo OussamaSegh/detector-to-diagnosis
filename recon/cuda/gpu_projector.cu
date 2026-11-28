@@ -198,7 +198,9 @@ struct CudaProjector {
   std::variant<std::unique_ptr<Resident<float>>, std::unique_ptr<Resident<double>>> resident;
 };
 
-void CudaProjectorDelete::operator()(CudaProjector* p) const noexcept { delete p; }
+void CudaProjectorDelete::operator()(CudaProjector* p) const noexcept {
+  std::default_delete<CudaProjector>{}(p);  // here, where CudaProjector is complete
+}
 
 bool cuda_present() noexcept {
   int count = 0;
