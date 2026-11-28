@@ -10,6 +10,11 @@ the patch version.
 
 ### Added
 
+- Part 0, Foundations (roadmap 3.0.0, Theme F): lettered chapters F1 C++ from the ground up,
+  F2 modern C++ from C++11 to C++23, F3 Linux and the toolchain, F4 Linux systems programming,
+  each with four exercises and model answers (CTest label `foundations`); the book filters
+  number Part 0 F1 to F7 and keep Chapter 1 numbered 1. The waits check and the index check
+  read Part 0 too.
 - Roadmap 3.0.0, Themes L and P (workstream A, CR-0041): Chapter 44, building your own agent
   tooling: the run-records tool server (`tools/run_records_server.py`, MCP over stdio,
   read-only, ADR 0048), the record tool (`tools/new_record.py`) and the commands

@@ -2472,6 +2472,21 @@
         "rationale": "The scorer is a development tool for the agent files' evals; a false failure costs a reading of the report. It does not judge the product."
       },
       "decision": "Fix in 3.0.0: the scorer compares mentions without case, with a test; the cases' evidence-token workaround stays. Decided 2026-11-28 by integration."
+    },
+    {
+      "id": "MDQ-PR-113",
+      "title": "Two exercises fail on Ubuntu 26.04, unnoticed because the platform probe does not fail the run",
+      "found": "2026-11-27, CI on main (2022f28 and bd27372), jobs platform-probe on ubuntu-26.04",
+      "item": "exercises",
+      "status": "open",
+      "affects": [],
+      "capa": "",
+      "description": "On Ubuntu 26.04 the solution of exercise ch07/e1_tidy_zero fails its clang-tidy test with the newer clang-tidy in all three presets, and the solution of ch32/e2_presets fails its unit test in the debug and clang-release presets. The probe jobs run with continue-on-error, as the roadmap planned for a preview of the platform, so the run stays green and the failure is seen only by reading the jobs.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The exercises are teaching material outside the product; the product's own tests pass on 26.04 in every preset. The platform of the released versions is Ubuntu 24.04, where both exercises pass."
+      },
+      "decision": "Fix in 3.0.0 with the move of CI to Ubuntu 26.04 (Theme N): both exercises made to pass on 26.04 and 24.04, and the probe then made a required job. Decided 2026-11-28 by integration."
     }
   ]
 }
