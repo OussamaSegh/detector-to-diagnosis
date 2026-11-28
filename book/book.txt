@@ -7,6 +7,7 @@ src/part0/part0.md
 src/part0/f1-cpp-from-the-ground-up.md
 src/part0/f2-modern-cpp.md
 src/part0/f3-linux-and-the-toolchain.md
+src/part0/f4-linux-systems-programming.md
 src/part1/part1.md
 src/part1/ch01-cpp-essentials.md
 src/part1/ch02-memory.md
