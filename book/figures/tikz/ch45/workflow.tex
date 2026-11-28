@@ -1,0 +1,26 @@
+% Chapter 45: the agent workflow under the quality system, from a change request to a release,
+% with the record each step leaves and who judges it.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{st/.style={draw=#1,fill=#1!12!white,line width=0.9pt,rounded corners=2pt,minimum width=2.3cm,minimum height=1.0cm,font=\sffamily\scriptsize,align=center}}
+  \tikzset{rec/.style={font=\sffamily\tiny,align=center,text=d2dink}}
+  \node[st=d2dcat0] (cr) at (0,0) {specification:\\CR or problem\\report};
+  \node[st=partcolor] (ag) at (2.75,0) {agent session:\\context, hooks,\\permissions};
+  \node[st=d2dcat3] (gt) at (5.5,0) {agent gate:\\fast, then full};
+  \node[st=d2dcat1] (rv) at (8.25,0) {a person's\\review};
+  \node[st=d2dcat3] (ci) at (11.0,0) {CI on the\\pushed commit};
+  \node[st=d2dcat2] (rl) at (13.75,0) {release checks:\\soak, acceptance};
+  \foreach \a/\b in {cr/ag,ag/gt,gt/rv,rv/ci,ci/rl} {\draw[flow] (\a) -- (\b);}
+  \node[rec] at (0,-1.0) {approved by\\the software lead};
+  \node[rec] at (2.75,-1.0) {session log,\\patch};
+  \node[rec] at (5.5,-1.0) {\texttt{Gate:} trailer,\\since a commit};
+  \node[rec] at (8.25,-1.0) {\texttt{Review:} trailer,\\checklist};
+  \node[rec] at (11.0,-1.0) {workflow run};
+  \node[rec] at (13.75,-1.0) {release record,\\deviations};
+  \node[note,text=d2dink] at (0,1.0) {person};
+  \node[note,text=d2dink] at (2.75,1.0) {agent};
+  \node[note,text=d2dink] at (5.5,1.0) {program};
+  \node[note,text=d2dink] at (8.25,1.0) {person};
+  \node[note,text=d2dink] at (11.0,1.0) {program};
+  \node[note,text=d2dink] at (13.75,1.0) {program, then person};
+  \draw[flow,d2dcat3,dashed] (rl.south) -- ++(0,-1.45) -| node[pos=0.25,below,font=\sffamily\tiny,text=d2dink] {a failure here is a problem report, a postmortem and, for a pattern, a CAPA that improves an earlier step} (gt.south);
+\end{tikzpicture}

@@ -37,13 +37,15 @@ After this chapter you can:
 6. Keep patient data, credentials and confidential documents out of its context, and record the
    assistant's access in the threat model.
 7. Decide which steps an assistant takes alone and which wait for a person.
+8. Audit an assistant's change against the request it was given, and say what changes when the
+   assistant becomes an agent that acts on its own.
 
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapter 14 (IEC 62304's activities), Chapter 16 (change control), Chapter 18 (testing and
 mutation testing), Chapter 20 (tool confidence and CI), Chapter 21 (code review), Chapter 35 (the
 DICOM export and its independent checks) and Chapter 36 (the commit policy). Some use of an AI
-coding assistant helps but is not required. Reading: about 3 hours. Exercises: 7 hours. Milestone:
+coding assistant helps but is not required. Reading: about 3 hours. Exercises: 8.5 hours. Milestone:
 2 hours. If time is short, do Exercise 37.3.
 
 ## What an assistant does in a repository
@@ -447,6 +449,31 @@ Figure [](#fig-ch37-threat) puts the controls in order.
 - **No record.** Without a trailer, nobody can later tell which changes an assistant made.
 :::
 
+## From an assistant that suggests to an agent that acts
+
+Everything in this chapter assumed a person at the keyboard: the assistant proposes, runs a
+command when asked, and the person reads each step. The same tools can work for an hour on their
+own: read the repository, change twenty files, run the tests, fix what fails and report "done".
+That is an *agent*, and the difference is not in the model but in how much happens between two
+moments when a person looks. Three things change with it.
+
+- **The review moves.** A person no longer sees each step, only the result and the agent's account
+  of it. The account is a summary by an author that wants to be finished. What the agent ran, and
+  what those commands returned, has to be recorded and read, not the summary.
+- **The rules have to be mechanical.** "Change a test with every class B change" is followed by a
+  careful person and by an agent most of the time. A check that runs before the review makes it
+  hold every time, and the review starts from what is known to be wrong.
+- **The instructions become the process.** The context file, the permissions and the procedures
+  an agent follows are read in every session. A sentence in them is a rule of the process, and
+  each is versioned, owned and checked like one.
+
+The day in the life at the start of this chapter is the first of these failures in small: the
+summary said "stabilized", the diff said one nanosecond. Exercise 37.5 audits that change against
+its request. Part XI builds the rest: Chapter 44 the team's own agent tooling (hooks, subagents,
+skills, commands and a tool server, each tested and under document control), Chapter 45 the
+workflow around it (the agent gate, provenance, the validation argument and an incident where all
+of it was not enough), and Appendix C the patterns and templates.
+
 ## What this leaves out
 
 AI in the device itself, which is another subject entirely: machine-learning-enabled software as
@@ -523,6 +550,14 @@ unrelated packages near nothing, and lines that are not requirements refused. Th
 real lock file and answer in `NOTES.md` what a look-alike finding asks of a reviewer and what the
 check cannot know. *Time:* 1 hour.
 
+**Exercise 37.5 (A): A fix that does more than it says.** *Goal:* audit the change of this chapter's
+day in the life against the request it was given: fix a race in a test's fixture and change nothing
+else. *Starter:* `exercises/ch37/e5_scope_audit/starter/scope.py`, which compares file names, not
+paths, and never looks inside the tests. *Acceptance:* `tests/test_scope.py` passes: the recorded
+change is rejected for a limit widened from 1 ps to 1 ns and a file outside the request's scope;
+the corrected change is accepted; limits are compared with their units, and a tightened limit is
+not a finding. Then write the review. *Time:* 1.5 hours.
+
 ## MiniDAQ milestone: the assistant's part on the record {.unnumbered}
 
 ::: box-milestone
@@ -537,7 +572,7 @@ per release, and every new one comes with a test or names the tests that cover i
    `assisted`, and the test `tools.ai_provenance`.
 3. Measure the history (`measurements/ch37/`) and read every assisted change of product code that
    came without a test.
-4. Add Exercises 37.1 to 37.4.
+4. Add Exercises 37.1 to 37.4, and Exercise 37.5 (the audit, added in 3.0.0).
 
 **Definition of done.** `tools.ai_provenance` and `tools.commits` pass, including the policy over
 the repository from its first commit; `docs.trace`, `docs.tools` and `docs.baseline` (the four
@@ -561,6 +596,7 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
     keep give you?
 11. What is a prompt injection, and which controls limit what one can do?
 12. Which steps should wait for a person, and where is that written?
+13. What changes in review when an assistant becomes an agent that works for an hour on its own?
 
 ## Summary {.unnumbered}
 
@@ -583,14 +619,17 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
 - The assistant has the developer's rights: permissions, isolation and review limit what a prompt
   injection or a wrong change can do, and the threat model records it.
 - The person who commits is responsible for the change, whoever wrote it.
+- An agent acts between two moments when a person looks: its record, not its summary, is reviewed,
+  its rules are made mechanical, and its instructions are controlled documents (Part XI).
 
 ## Further reading {.unnumbered}
 
 - IEC 62304:2006+A1:2015, clauses 5.1 (development planning), 7 and 8; ISO 13485:2016, clauses
   4.1.6 and 7.3.9.
 - FDA, *Computer Software Assurance for Production and Quality Management System Software*,
-  guidance, final in September 2025, on assurance proportionate to risk for software used in the
-  quality system.
+  guidance, revised 3 February 2026 for the Quality Management System Regulation (it supersedes
+  the final version of September 2025), on assurance proportionate to risk for software used in
+  the quality system; it names AI tools among that software.
 - OWASP, *Top 10 for Large Language Model Applications*, https://owasp.org, on prompt injection and
   excessive agency.
 - N. Perry, M. Srivastava, D. Kumar and D. Boneh, "Do Users Write More Insecure Code with AI

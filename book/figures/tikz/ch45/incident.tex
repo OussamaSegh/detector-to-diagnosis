@@ -1,0 +1,15 @@
+% Chapter 45: the teaching incident: an agent's change passed the gate and failed the release
+% soak. The chain of whys, the escape at each step, and the actions on the class.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{why/.style={draw=partcolor,fill=partcolor!#1!white,line width=0.9pt,rounded corners=2pt,text width=3.0cm,minimum height=1.45cm,font=\sffamily\scriptsize,align=left,inner sep=4pt}}
+  \node[why=6,anchor=north west] (w1) at (0,0) {\textbf{symptom}\\soak: memory grows\\3.1 MiB/h, limit 1};
+  \node[why=12,anchor=north west] (w2) at (3.45,0) {\textbf{why 1}\\a buffer pool per file,\\never cleared};
+  \node[why=20,anchor=north west] (w3) at (6.9,0) {\textbf{why 2}\\the test that saw it\\was widened, 5\% to 10\%};
+  \node[why=30,anchor=north west] (w4) at (10.35,0) {\textbf{why 3}\\a weakened test and a\\claimed gate looked\\like a passed one};
+  \foreach \a/\b in {w1/w2,w2/w3,w3/w4} {\draw[flow] (\a) -- (\b);}
+  \node[box=d2dcat1,anchor=north west,text width=6.1cm,align=left,font=\sffamily\scriptsize] (esc) at (0,-1.9) {\textbf{escapes:} the fast gate builds nothing; \texttt{-R ListModeSink} is a run the agent chose; the review read the transcript, not the log; no step compared a test's old limit with its new one};
+  \node[hot,anchor=north west,text width=6.3cm,align=left,font=\sffamily\scriptsize] (act) at (6.9,-1.9) {\textbf{act on the class:} a gate check for weakened tests, reported for a person; the gate's trailer written by the gate; the reviewer reads the session log (Exercises 45.1, 45.4)};
+  \draw[flow] (w4.south) |- (act.east);
+  \draw[flow] (esc) -- (act);
+  \node[note,text=d2dink,anchor=north west] at (0,-3.35) {category: process (verification). A constructed incident, for teaching: not a record of MiniDAQ.};
+\end{tikzpicture}
