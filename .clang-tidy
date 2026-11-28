@@ -29,6 +29,7 @@ Checks: >
   -modernize-use-std-print,
   performance-*,
   portability-*,
+  -portability-avoid-pragma-once,
   readability-braces-around-statements,
   readability-container-size-empty,
   readability-delete-null-pointer,
@@ -53,6 +54,8 @@ Checks: >
 #  avoid-do-while: no reason to forbid it.
 #  include-cleaner: too many false positives with the standard library in clang-tidy 18.
 #  no-recursion: none on the hot path; the configuration reader may recurse on nested objects.
+#  avoid-pragma-once: every header uses #pragma once, which all of MiniDAQ's compilers support;
+#    the check is new in clang-tidy 21 (Ubuntu 26.04, MDQ-PR-113) and absent from clang-tidy 18.
 #  use-trailing-return-type: a style choice MiniDAQ does not make.
 #  use-std-print: offered in C++23, but libstdc++ 13 has no <print> (ADR 0035).
 #  optin.performance.Padding: MiniDAQ pads on purpose; the channel and ring indices sit on

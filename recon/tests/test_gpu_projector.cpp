@@ -56,7 +56,7 @@ TEST(GpuProjectorOnTheCpu, TheSameBitsForEveryThreadCountAndRun) {
 // [/snippet:same-bits]
 
 TEST(GpuProjectorOnTheCpu, OneLineBackprojectsToTheCppProjectorsPixels) {
-  // REQ (proposed): SRS-REC-022
+  // REQ: SRS-REC-012
   // The gather finds a line's two pixels at each step by comparing integer indices: one line at
   // a time, at the edges of the image (the first and last bins) and through it, it reaches the
   // pixels the oracle's scatter reaches, with its weights, and no others.

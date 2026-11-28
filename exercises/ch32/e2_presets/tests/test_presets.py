@@ -24,7 +24,9 @@ class Presets(unittest.TestCase):
     def test_the_dev_workflow_configures_builds_and_passes_the_tests(self):
         rc, out = self.workflow("dev")
         self.assertEqual(rc, 0, out[-3000:])
-        self.assertIn("100% tests passed, 0 tests failed out of 2", out)
+        # CTest 3.28 writes "100% tests passed, 0 tests failed out of 2", CTest 4 "100% tests
+        # passed out of 2" (Ubuntu 26.04, MDQ-PR-113).
+        self.assertRegex(out, r"100% tests passed(, 0 tests failed)? out of 2")
 
     def test_the_asan_workflow_finds_the_read_past_the_array(self):
         rc, out = self.workflow("asan")
