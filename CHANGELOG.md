@@ -18,6 +18,10 @@ the patch version.
   the single book, and a link into the other volume names it (`book/filters/volumes.lua`). The
   EPUB, the screen and Boox PDFs, the web edition and the solutions manual stay single. At
   3.0.0-dev: 529 and 277 pages.
+- Theme Q: ten audit exercises (A), one per Part I to X, each a recorded agent change with
+  defects from MiniDAQ's own problem reports; Appendix B, the skills map and a self-assessment;
+  a reading path by skill in How to use this book; `tools/audit_exercises.py` (TL-70) checks
+  each audit's record.
 - CI probes Ubuntu 26.04 (debug, clang-release, asan-ubsan) without gating (Theme N).
 
 ### Changed
