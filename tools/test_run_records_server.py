@@ -106,6 +106,8 @@ class ProtocolTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_discover_names_the_versions_and_the_tools_capability(self):
+
+        # REQ: SRS-AI-012
         r = self.s.request("server/discover")["result"]
         self.assertEqual(r["resultType"], "complete")
         self.assertEqual(r["supportedVersions"][0], "2026-07-28")
@@ -113,6 +115,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(r["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "minidaq-run-records")
 
     def test_the_legacy_handshake_answers_with_the_asked_version(self):
+
+        # REQ: SRS-AI-012
         r = self.s.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                           "clientInfo": {"name": "t", "version": "0"}}, meta=False)
         self.assertEqual(r["result"]["protocolVersion"], "2025-06-18")
@@ -126,6 +130,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(r["result"]["protocolVersion"], "2025-11-25")
 
     def test_an_unsupported_version_in_meta_is_refused(self):
+
+        # REQ: SRS-AI-012
         self.s.next_id += 1
         r = self.s.raw(json.dumps({"jsonrpc": "2.0", "id": 7, "method": "tools/list", "params": {
             "_meta": {"io.modelcontextprotocol/protocolVersion": "1900-01-01"}}}))
@@ -143,6 +149,8 @@ class ProtocolTest(unittest.TestCase):
             self.assertTrue(t["description"])
 
     def test_malformed_lines_and_unknown_methods_are_json_rpc_errors(self):
+
+        # REQ: SRS-AI-012
         self.assertEqual(self.s.raw("{not json")["error"]["code"], -32700)
         self.assertEqual(self.s.raw(json.dumps({"id": 1, "method": "tools/list"}))["error"]["code"], -32600)
         self.assertEqual(self.s.raw("[]")["error"]["code"], -32600)
@@ -150,6 +158,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertEqual(self.s.request("tools/call", {"name": "write_file", "arguments": {}})["error"]["code"], -32602)
 
     def test_list_runs_gives_each_run_its_release_and_verdict(self):
+
+        # REQ: SRS-AI-011
         r = self.s.call("list_runs")
         self.assertFalse(r["isError"])
         runs = {x["id"]: x for x in r["structuredContent"]["runs"]}
@@ -179,6 +189,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertTrue(crashed["isError"])
 
     def test_problem_reports_are_filtered_and_read(self):
+
+        # REQ: SRS-AI-011
         r = self.s.call("list_problem_reports", status="open")["structuredContent"]
         self.assertEqual([x["id"] for x in r["reports"]], ["MDQ-PR-002"])
         r = self.s.call("list_problem_reports", release="1.1.0")["structuredContent"]
@@ -189,6 +201,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertTrue(self.s.call("get_problem_report", id="MDQ-PR-1; rm")["isError"])
 
     def test_runs_affected_by_a_report(self):
+
+        # REQ: SRS-AI-011
         r = self.s.call("runs_affected_by", id="MDQ-PR-001")["structuredContent"]
         self.assertEqual(sorted(x["run_name"] for x in r["runs"]), ["a", "b"])
         self.assertEqual(r["release_unknown"], ["measurements/ch33/e2e/qc.run.json"])
@@ -201,6 +215,8 @@ class ProtocolTest(unittest.TestCase):
         self.assertTrue(r["isError"])
 
     def test_stdout_holds_only_messages_and_the_server_ends_with_its_input(self):
+
+        # REQ: SRS-AI-012
         self.s.request("tools/list")
         self.assertEqual(self.s.close(), "")
         self.assertEqual(self.s.p.returncode, 0)
@@ -212,6 +228,8 @@ class ReadOnlyTest(unittest.TestCase):
     session leaves the tree as it found it."""
 
     def test_no_id_outside_the_index_is_read(self):
+
+        # REQ: SRS-AI-011
         with tempfile.TemporaryDirectory() as d:
             root = make_repo(d)
             s = Session(root)
@@ -226,6 +244,8 @@ class ReadOnlyTest(unittest.TestCase):
                 s.close()
 
     def test_a_session_changes_nothing(self):
+
+        # REQ: SRS-AI-013
         with tempfile.TemporaryDirectory() as d:
             root = make_repo(d)
             before = tree_digest(root)
@@ -243,6 +263,8 @@ class ReadOnlyTest(unittest.TestCase):
             self.assertEqual(tree_digest(root), before)
 
     def test_the_source_has_no_write_command_or_network_call(self):
+
+        # REQ: SRS-AI-013
         src = SERVER.read_text()
         for pattern in [r"open\([^)]*['\"][wax+]", r"\.write_(?:text|bytes)\(", r"\bunlink\(", r"\bos\.remove",
                         r"\bshutil\b", r"\bsubprocess\b", r"\bsocket\b", r"\burllib\b", r"\bos\.system",

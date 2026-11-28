@@ -600,3 +600,12 @@ atomic | atomics
 audit exercise | audit exercises
 skills map | skills map
 self-assessment | self-assessment
+Model Context Protocol | Model Context Protocol
+tool server | tool server (agent)
+subagent | subagent
+agent gate | agent gate
+known-bad library | agent gate!known-bad library
+`Gate:` | agent gate!Gate trailer
+process risk | Computer Software Assurance!process risk
+eval | evals (agent)
+hook | hook (agent)

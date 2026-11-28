@@ -47,11 +47,15 @@ class Templates(unittest.TestCase):
         return errors + caf.check_references(rel, text, ROOT, files, tests) + caf.check_private(rel, text)
 
     def test_the_subagent_passes_and_may_only_read(self):
+
+        # REQ: SRS-AI-017
         self.assertEqual(self.file_problems("agents/weakened-tests.md", "agent"), [])
         fm = caf.frontmatter((T / "agents/weakened-tests.md").read_text())
         self.assertEqual(caf.tools_of(fm["tools"]), ["Read", "Grep", "Glob"])
 
     def test_the_skill_passes_and_its_steps_match_its_permissions(self):
+
+        # REQ: SRS-AI-017
         rel = "skills/evidence-paths/SKILL.md"
         self.assertEqual(self.file_problems(rel, "skill"), [])
         text = (T / rel).read_text()
@@ -69,10 +73,14 @@ class Templates(unittest.TestCase):
             self.assertTrue(any(s == p or s.startswith(p + " ") for s in steps), p)
 
     def test_the_command_passes_the_commands_check(self):
+
+        # REQ: SRS-AI-017
         rel = "commands/runs-affected.md"
         self.assertEqual(test_agent_commands.problems(rel, (T / rel).read_text()), [])
 
     def test_the_hook_refuses_by_rule_and_fails_closed(self):
+
+        # REQ: SRS-AI-017
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)
 
@@ -98,6 +106,8 @@ class Templates(unittest.TestCase):
                 self.assertEqual(run(bad)[0], 2, bad)
 
     def test_the_server_speaks_the_protocol_and_reads_only_its_index(self):
+
+        # REQ: SRS-AI-017
         with tempfile.TemporaryDirectory() as d:
             root = pathlib.Path(d)
             (root / "data").mkdir()

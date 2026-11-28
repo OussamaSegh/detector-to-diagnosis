@@ -74,12 +74,15 @@ def problems(rel, text):
 
 class CommandsTest(unittest.TestCase):
     def test_every_command_passes(self):
+        # REQ: SRS-AI-015
         found = sorted(COMMANDS.glob("*.md"))
         self.assertEqual([p.stem for p in found], ["change-request", "post-release", "problem-report"])
         for p in found:
             self.assertEqual(problems(p.relative_to(ROOT).as_posix(), p.read_text()), [], p.name)
 
     def test_the_check_refuses_what_it_should(self):
+
+        # REQ: SRS-AI-015
         good = (COMMANDS / "change-request.md").read_text()
         bad = {
             "a shell": good.replace("allowed-tools: Read", "allowed-tools: Bash Read"),

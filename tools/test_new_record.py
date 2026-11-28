@@ -35,6 +35,8 @@ class NewRecordTest(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_a_change_request_takes_the_next_number_and_the_template(self):
+
+        # REQ: SRS-AI-014
         p = run(self.root, "cr", "Read-only tool server", "--source", "improvement: roadmap 3.0.0",
                 "--date", "2026-11-27")
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -48,12 +50,16 @@ class NewRecordTest(unittest.TestCase):
         self.assertIn("## Impact analysis", text)
 
     def test_a_title_used_before_is_refused(self):
+
+        # REQ: SRS-AI-014
         p = run(self.root, "cr", "old change")
         self.assertEqual(p.returncode, 1)
         self.assertIn("CR-0007", p.stderr)
         self.assertEqual(len(list((self.root / "docs/regulatory/changes").glob("CR-*.md"))), 2)
 
     def test_a_problem_report_is_appended_open_and_unevaluated(self):
+
+        # REQ: SRS-AI-014
         p = run(self.root, "pr", "The sorter drops a pair at the wrap", "--item", "sorter",
                 "--found", "review of a recorded agent change", "--date", "2026-11-27")
         self.assertEqual(p.returncode, 0, p.stderr)
@@ -72,6 +78,8 @@ class NewRecordTest(unittest.TestCase):
         self.assertTrue(text.startswith(self.reports_before.rstrip()[:-len("]\n}")].rstrip()))
 
     def test_the_new_report_fails_the_anomalies_check_until_evaluated(self):
+
+        # REQ: SRS-AI-014
         run(self.root, "pr", "Something", "--item", "tools", "--found", "a run")
         shutil.copy(ROOT / "CHANGELOG.md", self.root)
         p = subprocess.run([sys.executable, "-B", str(HERE / "anomalies.py"), str(self.root), "--check"],

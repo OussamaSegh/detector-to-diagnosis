@@ -35,6 +35,8 @@ class EvalCasesTest(unittest.TestCase):
         return [(p.parent, json.loads(p.read_text())) for p in found]
 
     def test_every_case_has_its_input_and_numbered_findings(self):
+
+        # REQ: SRS-AI-016
         for folder, spec in self.suites():
             agent_file = spec.get("skill") or spec.get("agent")
             self.assertTrue((ROOT / agent_file).is_file(), agent_file)
@@ -52,6 +54,8 @@ class EvalCasesTest(unittest.TestCase):
                         self.assertTrue(e["mentions"], case["id"])
 
     def test_the_scorer_passes_a_right_report_and_fails_a_wrong_one(self):
+
+        # REQ: SRS-AI-016
         for _, spec in self.suites():
             for case in spec["cases"]:
                 self.assertTrue(score.score(case, report_for(case))[1], case["id"])
@@ -62,6 +66,8 @@ class EvalCasesTest(unittest.TestCase):
                 self.assertFalse(score.score(case, wrong)[1], case["id"])
 
     def test_the_release_runs_say_what_the_case_expects(self):
+
+        # REQ: SRS-AI-016
         base = EVALS / "release-checks"
         text = (base / "part-fails/release-checks.txt").read_text()
         self.assertIn("FAIL  system test report", text)
