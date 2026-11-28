@@ -412,6 +412,55 @@
       "shown_to_fail": "Repository.test_check_names_each_path_in_tracked_evidence_only"
     },
     {
+      "id": "TL-60",
+      "name": "nvcc (CUDA toolkit)",
+      "kind": "off-the-shelf",
+      "class": "T2",
+      "version": "12.8, as installed by workflow cuda.yml",
+      "use": "Compiles the optional CUDA path of the reconstruction tool's GPU projector (MINIDAQ_BUILD_CUDA, off by default) and the kernels of Chapter 47's exercises, in the compile-only job of workflow cuda.yml (CR-0040). Not used by the default build, the product or the book.",
+      "failure": "A miscompiled kernel whose device results differ from the CPU path; the tests with a device would show it, and they run only on a machine with a GPU.",
+      "confidence": [
+        "The kernels are the same code on the CPU path, which ctest checks in every build against JosephProjector, an independent implementation (SRS-REC-011 to SRS-REC-015).",
+        "The compile-only job builds every CUDA target with warnings as errors."
+      ],
+      "evidence": [
+        ".github/workflows/cuda.yml"
+      ],
+      "shown_to_fail": ".github/workflows/cuda.yml"
+    },
+    {
+      "id": "TL-61",
+      "name": "compute-sanitizer (CUDA toolkit)",
+      "kind": "off-the-shelf",
+      "class": "T2",
+      "version": "12.8, with nvcc",
+      "use": "Finds out-of-bounds accesses, races on shared memory and missed synchronization in the CUDA kernels on a machine with a GPU (memcheck, racecheck, synccheck), for readers of Chapters 47 and 48 (CR-0040). Optional; CI has no GPU.",
+      "failure": "A race or an access out of bounds in a kernel that it does not report.",
+      "confidence": [
+        "The SIMT emulator's checks (TL-62) find the same classes of defect on the CPU in every build, and the exercises' starters show them failing."
+      ],
+      "evidence": [
+        "exercises/ch47/simt/simt.hpp"
+      ],
+      "shown_to_fail": "exercises/ch47/e4_audit_reduction/tests/test_reduce.cpp"
+    },
+    {
+      "id": "TL-62",
+      "name": "SIMT emulator (exercises/ch47/simt/simt.hpp)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit",
+      "use": "Runs a CUDA-style kernel on the CPU, block by block and thread by thread, with checks of the memory a thread reads and writes, of races on shared memory and of barriers, so that the exercises of Chapter 47 test kernels without a GPU (CR-0040).",
+      "failure": "A kernel with a race or an access out of bounds that passes its exercise's test.",
+      "confidence": [
+        "Each exercise's starter holds a defect that the emulator's checks report, and its solution passes them (the exercises' CTest tests in every build)."
+      ],
+      "evidence": [
+        "exercises/ch47/e4_audit_reduction/tests/test_reduce.cpp"
+      ],
+      "shown_to_fail": "exercises/ch47/e4_audit_reduction/tests/test_reduce.cpp"
+    },
+    {
       "id": "TL-65",
       "name": "Run-records tool server (tools/run_records_server.py)",
       "kind": "in-house",

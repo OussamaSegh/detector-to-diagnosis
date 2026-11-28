@@ -1,0 +1,20 @@
+numpy 2.5.3, Python 3.13.18, x86_64
+PyTorch: not installed (the optional oracle of Exercise 49.1 was skipped)
+== Exercise 49.2: 256 training images of 24 x 24, 15 epochs of Adam, batches of 16
+training loss by epoch: 0.0704, 0.0499, 0.0436, 0.0410, 0.0387, 0.0363, 0.0339, 0.0315, 0.0293, 0.0277, 0.0258, 0.0249, 0.0243, 0.0235, 0.0229
+training time: 7.0 s
+validation MSE (64 other phantoms): input 0.0831, denoised 0.0226 (0.27 of the input)
+parameters: 737
+the Gaussian filter with the lowest validation MSE, sigma 0.5: validation MSE 0.0485; on the small lesions MSE 0.0368, contrast recovery 0.842
+small lesions (radius 1.5 pixels, 3:1), 10 counts per unit, contrast recovery: input 1.007, network 0.815; MSE input 0.0694, network 0.0135
+== Exercise 49.3: 40 subjects of 6 slices, nearest-neighbor model
+MSE, random split of slices: 0.0019; split by subject: 0.3177; no denoising: 0.0863
+== Exercise 49.4: 4 counts per unit; sigma, PSNR on the agent's validation set (dB), contrast recovery of small lesions
+  0.00   15.52  1.020
+  0.50   18.92  0.857
+  0.75   20.40  0.676
+  1.00   19.94  0.552
+  1.50   18.63  0.366
+  2.00   17.50  0.245
+  3.00   15.73  0.126
+chosen: 0.5

@@ -634,3 +634,25 @@ symbol visibility | visibility
 RUNPATH | RUNPATH
 ldd | ldd
 strace | strace
+Amdahl's law | Amdahl's law
+Gustafson's law | Gustafson's law
+roofline | roofline model
+arithmetic intensity | arithmetic intensity
+OpenMP | OpenMP
+compensated summation | compensated summation
+warp | warp
+streaming multiprocessor | streaming multiprocessor
+shared memory | shared memory
+coalescing | coalescing
+occupancy | occupancy
+privatization | privatization
+compute-sanitizer | compute-sanitizer
+pinned memory | pinned memory
+ray-driven | ray-driven projection
+voxel-driven | voxel-driven projection
+fixed point | fixed-point accumulation
+backpropagation | backpropagation
+Adam | Adam optimizer
+residual network | residual network
+leakage | data leakage
+hallucination | hallucination (deep learning)

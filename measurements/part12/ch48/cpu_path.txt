@@ -1,0 +1,18 @@
+machine: x86_64, 4 logical CPUs; built without CUDA (MINIDAQ_BUILD_CUDA is OFF)
+projector                  threads  forward ms  back ms   OSEM s
+recon_cpp (double)               1        30.3     31.6    0.290
+recon_cpp (double)               2        23.6     21.9    0.193
+recon_cpp (double)               4         8.4      8.3    0.122
+GPU kernels, CPU, single         1        45.6    313.3    2.543
+GPU kernels, CPU, single         2        30.5    174.4    1.339
+GPU kernels, CPU, single         4        14.9     90.1    0.714
+GPU kernels, CPU, double         1        45.1    322.3    2.519
+GPU kernels, CPU, double         2        27.7    166.2    1.470
+GPU kernels, CPU, double         4        14.4     97.9    0.758
+largest difference from recon_cpp, relative to the largest value:
+  GPU kernels, CPU, single: forward 1.02e-06, back 1.71e-06
+  GPU kernels, CPU, double: forward 4.48e-15, back 3.75e-15
+backprojection hashes, GPU kernels on the CPU, single precision, 1 to 4 threads:
+  1: f6d9d0460d38b24f
+  2: f6d9d0460d38b24f
+  4: f6d9d0460d38b24f

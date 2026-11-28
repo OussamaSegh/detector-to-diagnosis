@@ -1,0 +1,9 @@
+== starter
+back: <Ax, y> / <x, A^T y> - 1 = -2.15e-04; sinogram loads per pixel per view 2.00 (60 views, 91 bins, 64 x 64 pixels)
+list mode: 2000 events of a central source; 10 runs, 10 differ from the first; 852 pixels beyond 1e-5 of the largest, 115 of them in the first or last column; worst 1.81e-02 of the largest
+== solution
+back: <Ax, y> / <x, A^T y> - 1 = 1.42e-09; sinogram loads per pixel per view 1.80 (60 views, 91 bins, 64 x 64 pixels)
+list mode: 2000 events of a central source; 10 runs, 0 differ from the first; 0 pixels beyond 1e-5 of the largest, 0 of them in the first or last column; worst 4.22e-08 of the largest
+== OSEM's copies, 4 iterations of 8 subsets, single precision
+starter: 3491840 bytes to the device, 4891648 back, 8383488 in all
+solution: 174336 bytes to the device, 65536 back, 239872 in all

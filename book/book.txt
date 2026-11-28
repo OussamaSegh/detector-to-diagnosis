@@ -61,6 +61,11 @@ src/part10/ch39-time-of-flight.md
 src/part10/ch40-maintenance.md
 src/part11/ch44-own-agent-tooling.md
 src/part11/ch45-agent-workflow-qms.md
+src/part12/part12.md
+src/part12/ch46-cpu-parallel.md
+src/part12/ch47-cuda.md
+src/part12/ch48-gpu-reconstruction.md
+src/part12/ch49-deep-learning.md
 src/appendix/architecture.md
 src/appendix/skills-map.md
 src/appendix/agent-patterns.md

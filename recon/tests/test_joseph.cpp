@@ -9,10 +9,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <functional>
 #include <numbers>
 #include <numeric>
 #include <random>
+#include <span>
 #include <stdexcept>
+#include <string>
 #include <vector>
 
 namespace {
@@ -133,6 +136,38 @@ TEST(JosephProjector, TheThreadsDoNotChangeTheResult) {
   p.back(y, g.all(), again, 4);
   EXPECT_EQ(again, b4);  // the same thread count: bit for bit
 }
+
+// [snippet:chunks-test]
+TEST(JosephProjector, EachThreadOwnsAFixedChunkOfLines) {
+  // REQ: SRS-REC-010
+  // Thread t of T backprojects lines [L t / T, L (t + 1) / T) into an image of its own, and the
+  // images are added in thread order. With 24 views and T dividing 24, a chunk is whole views,
+  // so the backprojection is the same sum, in the same order, of single-thread backprojections
+  // of its views: bit for bit, with std::jthreads or with OpenMP (MINIDAQ_BUILD_OPENMP).
+  const Geometry g;
+  const auto p = g.projector();
+  std::vector<std::size_t> views(24);
+  std::iota(views.begin(), views.end(), 5U);
+  const auto y = random_vector(views.size() * g.bins, 11);
+  for (const unsigned threads : {1U, 2U, 3U, 4U, 6U, 8U}) {
+    std::vector<double> expected(g.n * g.n, 0.0);
+    const std::size_t per = views.size() / threads;
+    for (unsigned t = 0; t < threads; ++t) {
+      const std::span<const std::size_t> mine(views.data() + (t * per), per);
+      const std::span<const double> rows(y.data() + (t * per * g.bins), per * g.bins);
+      std::vector<double> part(g.n * g.n);
+      p.back(rows, mine, part, 1);
+      std::transform(expected.begin(), expected.end(), part.begin(), expected.begin(),
+                     std::plus<>());
+    }
+    std::vector<double> got(g.n * g.n);
+    p.back(y, views, got, threads);
+    EXPECT_EQ(got, expected) << threads << " threads, " << recon::parallel_backend();
+  }
+  const std::string backend = recon::parallel_backend();
+  EXPECT_TRUE(backend == "threads" || backend == "openmp") << backend;
+}
+// [/snippet:chunks-test]
 
 TEST(JosephProjector, ASubsetIsTheRowsOfItsViews) {
   // REQ: SRS-REC-003

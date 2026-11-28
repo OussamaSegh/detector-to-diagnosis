@@ -10,6 +10,13 @@ the patch version.
 
 ### Added
 
+- Part XII, Parallel computing, GPUs and learned reconstruction (roadmap 3.0.0, Theme G,
+  CR-0040, ADR 0045): Chapters 46 (CPU parallel computing and OpenMP), 47 (CUDA from zero, with
+  a SIMT emulator that tests kernels without a GPU), 48 (GPU reconstruction: `recon::GpuProjector`
+  and the module `recon_cuda`) and 49 (deep learning for PET in numpy), 16 exercises,
+  measurements in `measurements/part12/`. `MINIDAQ_BUILD_OPENMP` and `MINIDAQ_BUILD_CUDA`, both
+  off by default; workflow `cuda.yml` compiles the CUDA path without a GPU. SRS-REC-010 to
+  SRS-REC-015, TL-60 to TL-62. The device numbers were not measured (no GPU).
 - Part 0, Foundations (roadmap 3.0.0, Theme F): lettered chapters F1 C++ from the ground up,
   F2 modern C++ from C++11 to C++23, F3 Linux and the toolchain, F4 Linux systems programming,
   each with four exercises and model answers (CTest label `foundations`); the book filters

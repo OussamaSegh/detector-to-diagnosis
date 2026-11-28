@@ -1,0 +1,41 @@
+# Chapter 46: the projector on 1 to 4 threads
+
+Machine: x86_64, 4 CPUs, Python 3.13.18, numpy 2.5.3. Geometry: 192 views of 227 lines, 128 x 128 pixels. Median of 7 runs (OSEM: of 3).
+
+## std::jthread (build/release/recon)
+
+| Threads | Forward | Speed-up | Back | Speed-up | OSEM, 4 x 8 | Speed-up | Weak scaling, 48 views a thread |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 25.9 ms | 1.00 | 30.0 ms | 1.00 | 0.275 s | 1.00 | 13.6 ms (1.00) |
+| 2 | 14.3 ms | 1.81 | 20.5 ms | 1.46 | 0.208 s | 1.32 | 14.5 ms (0.94) |
+| 3 | 12.6 ms | 2.05 | 14.5 ms | 2.07 | 0.137 s | 2.00 | 17.2 ms (0.79) |
+| 4 | 7.5 ms | 3.46 | 8.5 ms | 3.53 | 0.112 s | 2.45 | 20.5 ms (0.66) |
+
+- forward: Amdahl's serial fraction from the speed-up on 4 threads: 0.052
+- back: Amdahl's serial fraction from the speed-up on 4 threads: 0.044
+- OSEM: Amdahl's serial fraction from the speed-up on 4 threads: 0.211
+
+## OpenMP (build/omp-release/recon)
+
+| Threads | Forward | Speed-up | Back | Speed-up | OSEM, 4 x 8 | Speed-up | Weak scaling, 48 views a thread |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 26.2 ms | 1.00 | 28.5 ms | 1.00 | 0.246 s | 1.00 | 10.8 ms (1.00) |
+| 2 | 12.3 ms | 2.12 | 13.6 ms | 2.09 | 0.135 s | 1.82 | 13.8 ms (0.78) |
+| 3 | 8.1 ms | 3.22 | 9.0 ms | 3.18 | 0.099 s | 2.49 | 13.4 ms (0.80) |
+| 4 | 7.5 ms | 3.52 | 8.1 ms | 3.51 | 0.146 s | 1.69 | 19.9 ms (0.54) |
+
+- forward: Amdahl's serial fraction from the speed-up on 4 threads: 0.046
+- back: Amdahl's serial fraction from the speed-up on 4 threads: 0.047
+- OSEM: Amdahl's serial fraction from the speed-up on 4 threads: 0.456
+
+## The same bits
+
+SHA-256 (first 16 hex digits) of the backprojection of the same random sinogram:
+
+| Threads | build/release/recon | build/omp-release/recon |
+|---:|---|---|
+| 1 | `0250df8ccf4926fe` | `0250df8ccf4926fe` |
+| 2 | `de00758cd60ba473` | `de00758cd60ba473` |
+| 3 | `33dc61ed80f9f2df` | `33dc61ed80f9f2df` |
+| 4 | `5d0eea534c1bef26` | `5d0eea534c1bef26` |
+

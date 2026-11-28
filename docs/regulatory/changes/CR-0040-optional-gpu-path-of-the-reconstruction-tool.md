@@ -46,7 +46,9 @@ SRS-REC-009 is the last; grep before choosing): the GPU projector gives the proj
 `recon_cpp` (SRS-REC-004) to a stated tolerance and passes the dot-product test of SRS-REC-001
 on the device; OSEM on the device gives the CPU image within a stated bound after a stated number
 of iterations; the OpenMP projector gives the same result for any thread count within a stated
-tolerance. SRS-REC-004 and SRS-REC-005 are verified again on the OpenMP path.
+tolerance. SRS-REC-004 and SRS-REC-005 are verified again on the OpenMP path. Numbered at implementation: SRS-REC-010 (OpenMP),
+SRS-REC-011, SRS-REC-012, SRS-REC-013 and SRS-REC-015 (the GPU projector), SRS-REC-014 (OSEM on
+the device).
 
 ### Software items and safety class
 

@@ -13,6 +13,10 @@
 #include <thread>
 #include <vector>
 
+#if defined(RECON_OPENMP)
+#include <omp.h>
+#endif
+
 namespace recon {
 namespace {
 
@@ -21,13 +25,27 @@ unsigned thread_count(unsigned requested, std::size_t work) {
   return static_cast<unsigned>(std::min<std::size_t>(t, std::max<std::size_t>(work, 1)));
 }
 
-// Runs body(first, last, thread) over [0, count) in contiguous chunks, one per thread.
+// [snippet:chunks]
+// Runs body(first, last, thread) over [0, count) in contiguous chunks, one per thread: chunk t is
+// [count t / threads, count (t + 1) / threads). With OpenMP (MINIDAQ_BUILD_OPENMP, Chapter 46)
+// the chunks are the same, run by an OpenMP team instead of std::jthreads, so both give the same
+// result bit for bit (SRS-REC-010). A team smaller than asked for (OMP_THREAD_LIMIT, a nested
+// region) runs several chunks per thread rather than changing them.
 template <typename Body>
 void parallel_chunks(std::size_t count, unsigned threads, const Body& body) {
   if (threads <= 1) {
     body(std::size_t{0}, count, 0U);
     return;
   }
+#if defined(RECON_OPENMP)
+#pragma omp parallel num_threads(threads)
+  {
+    const auto team = static_cast<unsigned>(omp_get_num_threads());
+    for (auto t = static_cast<unsigned>(omp_get_thread_num()); t < threads; t += team) {
+      body(count * t / threads, count * (t + 1) / threads, t);
+    }
+  }
+#else
   std::vector<std::jthread> pool;
   pool.reserve(threads);
   for (unsigned t = 0; t < threads; ++t) {
@@ -35,9 +53,19 @@ void parallel_chunks(std::size_t count, unsigned threads, const Body& body) {
     const std::size_t last = count * (t + 1) / threads;
     pool.emplace_back([&body, first, last, t] { body(first, last, t); });
   }
-}  // the jthreads join here
+#endif
+}  // the jthreads join here, and an OpenMP region ends with a barrier
+// [/snippet:chunks]
 
 }  // namespace
+
+const char* parallel_backend() noexcept {
+#if defined(RECON_OPENMP)
+  return "openmp";
+#else
+  return "threads";
+#endif
+}
 
 JosephProjector::JosephProjector(std::span<const double> s_mm, std::span<const double> phi,
                                  std::size_t views, std::size_t bins, std::size_t n,
