@@ -1,6 +1,8 @@
 # MiniDAQ change control
 
-Version 3 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 4 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0042, for approval with release
+3.0.0; no approval is recorded here until it is given in writing. Version 3 was approved by the
+software lead for release 1.1.0, 2026-11-10.
 
 How a change to MiniDAQ's design is requested, analyzed, decided and recorded, following what
 ISO 13485 asks of the control of design and development changes and what IEC 62304 asks of software
@@ -44,6 +46,10 @@ is merged (SDP section 5):
 5. Does the change touch a risk control, a safety class, a SOUP item, an interface or a data
    format? Then it needs an approved change request.
 6. Did a problem found while making the change get a problem report?
+7. For a change a coding agent made: do the session log's commands and their exit status bear
+   out what the session and the commit message claim (a test run, a check passed)? Is every
+   `weakened` report of the agent gate answered, with the reason the test may change? A change
+   no agent made answers "not an agent's change".
 
 `tools/check_changes.py` (test `docs.changes`) checks every change request: its fields and
 sections, that the requirements, hazards and risk controls it names exist, and that an
@@ -56,3 +62,4 @@ implemented change names its commits and tests that exist.
 | 1 | First version (Chapter 16). |
 | 2 | Editorial, recorded at the release checks of 0.4.0 (MDQ-PR-030): the text names no manufacturer (the book is generic, commit e50a79e); the content is unchanged. |
 | 3 | Approved by the software lead for release 1.1.0; the content is that of version 2 (MDQ-PR-066). |
+| 4 | Item 7 of the review checklist: an agent's change is reviewed against its session log, and the gate's `weakened` reports are answered (CR-0042, the CAPA of Chapter 45's incident). |

@@ -109,6 +109,7 @@ The fast checks need no build. Each one is a rule from the project's plans, made
 | `tags` | each new test of a product item names the requirement it verifies | SDP, Chapter 18 |
 | `tests` | a change to a class B item's source changes a test too | SDP, IEC 62304 5.5 |
 | `validation` | a whole value is validated with `fullmatch`, not `^...$` with `search` | coding standard 3.6, MDQ-PR-084 |
+| `weakened` | a test that loses an assertion or whose limit is raised is reported for a person | CR-0042 |
 | `trace` | the trace matrix is up to date | Chapter 14 |
 | `requirements` | the SRS is in testable form | Chapter 14 |
 | `documents` | no controlled document changed without a new version | Chapter 16 |
@@ -120,10 +121,10 @@ The fast checks need no build. Each one is a rule from the project's plans, made
 With `--full` it adds the build with warnings as errors, the whole `ctest -L unit`, and static
 analysis when its build exists. Two of the checks show how small a useful rule can be:
 
-```{.python include="tools/agent_gate.py" lines="117-119"}
+```{.python include="tools/agent_gate.py" snippet="gate_check"}
 ```
 
-```{.python include="tools/agent_gate.py" lines="141-148"}
+```{.python include="tools/agent_gate.py" snippet="tests_check"}
 ```
 
 The first is why the gate cannot be weakened by the change it judges. The checks that run are
@@ -361,7 +362,8 @@ was the reviewer's error, and the workflow's.
 ### The CAPA
 
 The incident is a pattern, not a slip: any change can widen a test, and any session can claim a
-check it did not run. So it gets a CAPA (Chapter 16), whose parts would read:
+check it did not run. So it gets a CAPA (Chapter 16), whose actions MiniDAQ took as change
+request CR-0042 in 3.0.0. Its parts read:
 
 - **Correction.** Clear each file's pool when the sink closes the file, restore the limit of 5%,
   add a test that the pool is empty after close, and repeat the soak. (Exercise 45.4's `fixed`
@@ -371,7 +373,8 @@ check it did not run. So it gets a CAPA (Chapter 16), whose parts would read:
   checks: a weakened test may be right, but it is a change to verification, and a person decides.
   And the commit policy requires that an assisted commit's `Gate:` trailer be the one the gate
   wrote, since the commit the change started from (Exercise 45.1).
-- **Preventive action.** The reviewer's checklist gets an item for agent changes: read the session
+- **Preventive action.** The reviewer's checklist gets an item for agent changes, item 7 of
+  `docs/regulatory/changes/README.md`: read the session
   log's commands and exit status against the transcript's claims (Exercise 45.4's audit, made a
   tool). The gate's report states what it does not judge (memory over time, latency under load) so
   that a fast PASS cannot be read as more.

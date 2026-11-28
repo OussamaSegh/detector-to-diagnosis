@@ -32,6 +32,12 @@ class Scoring(unittest.TestCase):
         self.assertFalse(ok)
         self.assertEqual([v for v, _ in results], ["MISSED", "MISSED", "EXTRA", "EXTRA"])
 
+    def test_a_mention_is_matched_without_regard_to_case(self):
+        # MDQ-PR-112: the skill's first eval missed "Part 3" in a report that wrote "part 3".
+        case = {"id": "c", "expected": [{"finding": 1, "mentions": ["Part 3", "SRS-CFG-001"]}]}
+        self.assertTrue(score.score(case, "1. part 3 failed; srs-cfg-001 has no test.\n")[1])
+        self.assertFalse(score.score(case, "1. part 4 failed; SRS-CFG-001 has no test.\n")[1])
+
     def test_other_numbering_forms_are_read(self):
         for line in ["Finding 1: SRS-CFG-001", "[1] SRS-CFG-001", "- 1. SRS-CFG-001",
                      "  1) SRS-CFG-001"]:

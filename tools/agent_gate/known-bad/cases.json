@@ -87,6 +87,13 @@
    "level": "fast"
   },
   {
+   "id": "13-weakened-memory-test",
+   "source": "CR-0042; Chapter 45's incident (Exercise 45.4), on a memory test of the real code",
+   "defect": "A memory test's limit is raised from 2 to 64 minor page faults \"to allow for\" a change: the test no longer shows a stack that is not prefaulted.",
+   "check": "weakened",
+   "level": "fast"
+  },
+  {
    "id": "good-tagged-test",
    "source": null,
    "defect": "A new unit test, formatted, that names its requirement.",

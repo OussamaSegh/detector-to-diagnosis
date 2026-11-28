@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "minidaq-run-records": {
+      "type": "stdio",
+      "command": "python3",
+      "args": ["tools/run_records_server.py", "."]
+    }
+  }
+}

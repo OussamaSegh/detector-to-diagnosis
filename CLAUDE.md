@@ -1,7 +1,9 @@
 # MiniDAQ: context for coding agents
 
-Version 1 (MiniDAQ 2.2.0-dev). Status: approved for release 2.2.0, 2026-11-24, given by the author
-(software lead) in writing on 2026-11-24 at 08:25 UTC. Owner: software lead.
+Version 2 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0042, for approval with release
+3.0.0; no approval is recorded here until it is given in writing. Version 1 was approved for
+release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at
+08:25 UTC. Owner: software lead.
 
 This file is what a coding agent reads first in this repository. It is a controlled document
 (CR-0036): a change to it gets a new version and a history row, `docs.agent_files` checks that
@@ -63,7 +65,7 @@ A PASS is not a review. The gate reports a change to one of its own checks for a
 
 - The commit message follows `tools/commit_policy.json`: a subject without "wip", body lines of
   72 characters or fewer, and a trailer block that git parses with `Tests:` and
-  `Review: change control checklist, items 1 to 6.`; check it with
+  `Review: change control checklist, items 1 to 7.`; check it with
   `python3 tools/check_commits.py . HEAD~1..HEAD`.
 - An assisted commit names its assistant in a `Co-Authored-By:` trailer
   (`tools/ai_provenance.py`).
@@ -87,3 +89,4 @@ subagent reports and does not edit; a skill's steps are commands a person could 
 | Version | Change |
 |---|---|
 | 1 | First version (CR-0036, roadmap 2.2.0, Theme P2). |
+| 2 | The review trailer names items 1 to 7 of the change control checklist (CR-0042). |

@@ -229,6 +229,41 @@ class AgentFiles(unittest.TestCase):
         self.assertFound("no PostToolUse hook runs tools/hooks/agent_edit.py")
         self.assertFound("tools/hooks/gone.py, which does not exist")
 
+    def test_a_tool_server_is_run_only_as_the_policy_lists_it(self):
+
+        # REQ: SRS-AI-007
+        server = {"type": "stdio", "command": "python3", "args": ["tools/run_records_server.py", "."]}
+        (self.root / "tools/run_records_server.py").write_text("")
+        self.edit(".claude/README.md", "| `CLAUDE.md` |", "| `.mcp.json` | mcp | 1 | software lead |\n| `CLAUDE.md` |")
+        for servers, fragment in [
+                ({"minidaq-run-records": server}, None),
+                ({"other": server}, "defines other, a server the policy does not list"),
+                ({"minidaq-run-records": dict(server, args=["tools/run_records_server.py", "/"])},
+                 "runs minidaq-run-records other than as the policy says"),
+                ({"minidaq-run-records": dict(server, env={"X": "1"})},
+                 "runs minidaq-run-records other than as the policy says")]:
+            with self.subTest(servers=servers):
+                (self.root / ".mcp.json").write_text(json.dumps({"mcpServers": servers}))
+                if fragment is None:
+                    self.assertEqual(self.problems(), [])
+                else:
+                    self.assertFound(fragment)
+
+    def test_a_servers_tools_are_allowed_by_name_never_by_server(self):
+
+        # REQ: SRS-AI-007
+        for rule, allowed in [("mcp__minidaq-run-records__get_run", True),
+                              ("mcp__minidaq-run-records", False), ("mcp__minidaq-run-records__*", False),
+                              ("mcp__other__get_run", False)]:
+            with self.subTest(rule=rule):
+                data = json.loads(json.dumps(SETTINGS))
+                data["permissions"]["allow"].append(rule)
+                (self.root / ".claude/settings.json").write_text(json.dumps(data))
+                if allowed:
+                    self.assertEqual(self.problems(), [])
+                else:
+                    self.assertFound(f"allows {rule}, which the policy forbids")
+
     def test_secrets_addresses_and_absolute_paths_are_reported(self):
 
         # REQ: SRS-AI-007

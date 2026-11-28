@@ -4,18 +4,23 @@
 
 The agent files are what an AI coding agent reads or obeys in this repository: the context file
 `CLAUDE.md`, the settings `.claude/settings.json` (permissions and hooks), the subagents
-`.claude/agents/*.md`, the skills `.claude/skills/*/SKILL.md`, and their register
-`.claude/README.md`. An agent follows a stale instruction as faithfully as a true one, and a
+`.claude/agents/*.md`, the skills `.claude/skills/*/SKILL.md`, the commands
+`.claude/commands/*.md`, the tool servers `.mcp.json`, and their register `.claude/README.md`. An agent follows a stale instruction as faithfully as a true one, and a
 permission it was given is used, so the files are checked like code:
 
-1. **Fields.** A subagent or skill starts with frontmatter that has the fields its kind requires
+1. **Fields.** A subagent, skill or command starts with frontmatter that has the fields its kind requires
    (tools/agent_files_policy.json), a `name` equal to its file's (or directory's) name, a
-   `version` that its body's `## Document history` table ends with, and an `owner`.
+   `version` that its body's `## Document history` table ends with, and an `owner`. A command
+   has no name field (its file names it) and sets the policy's flags, such as
+   `disable-model-invocation: true`: it runs only when a person starts it.
 2. **References.** Every repository path named in a code span or a fenced block exists (with the
    placeholders `NN`, `X.Y.Z`, `<name>` and `*`), and every `ctest -R NAME` names a test that a
    CMakeLists.txt defines (Exercise 37.2, extended).
-3. **Least privilege.** A subagent's `tools` and a skill's `allowed-tools` are within its kind's
-   list; the settings allow no rule the policy forbids, deny every rule it requires, set a
+3. **Least privilege.** A subagent's `tools` and a skill's or command's `allowed-tools` are
+   within its kind's list; a command may also wrap a tool of `tools/` that exists and that a
+   CTest test runs (or its `test_NAME.py`). `.mcp.json` defines only the policy's servers, each
+   run as the policy says, by a script that exists; the settings allow a server's tools by name
+   only, from the policy's list. The settings allow no rule the policy forbids, deny every rule it requires, set a
    default mode it allows, and run the policy's hooks, whose scripts exist.
 4. **Nothing private.** No private key, token or password, no e-mail address other than a
    placeholder or a no-reply address, and no absolute path to a home or mount directory.
@@ -72,6 +77,10 @@ def agent_files(root):
         found[p.relative_to(root).as_posix()] = "agent"
     for p in sorted((root / ".claude/skills").glob("*/SKILL.md")):
         found[p.relative_to(root).as_posix()] = "skill"
+    for p in sorted((root / ".claude/commands").glob("*.md")):
+        found[p.relative_to(root).as_posix()] = "command"
+    if (root / ".mcp.json").is_file():
+        found[".mcp.json"] = "mcp"
     return found
 
 
@@ -117,13 +126,42 @@ def history_version(text):
     return rows[-1] if rows and rows == list(range(1, len(rows) + 1)) else -1
 
 
-def check_fields(rel, kind, text, policy):
+def tested(root, script):
+    """True if a CTest test (an add_test in a CMakeLists.txt) runs the script or its test_*.py."""
+    test = script.replace("tools/", "tools/test_", 1)
+    for cm in pathlib.Path(root).rglob("CMakeLists.txt"):
+        if "build" in cm.parts or ".deps" in cm.parts:
+            continue
+        for m in re.finditer(r"add_test\(\s*NAME[^)]*\)", cm.read_text(errors="replace"), re.S):
+            if script in m.group(0) or test in m.group(0):
+                return True
+    return False
+
+
+def check_tool(rel, kind, tool, policy, root):
+    """The problem with a tool a file allows, or None."""
+    if tool in policy[kind]["tools"]:
+        return None
+    wraps = policy[kind].get("wraps")
+    m = re.fullmatch(wraps, tool) if wraps else None
+    if not m:
+        return f"{rel}: allows {tool}, which a {kind} may not (tools/agent_files_policy.json)"
+    if root is None:
+        return None
+    if not (pathlib.Path(root) / m.group(1)).is_file():
+        return f"{rel}: allows {m.group(1)}, which does not exist"
+    if not tested(root, m.group(1)):
+        return f"{rel}: wraps {m.group(1)}, which no CTest test runs"
+    return None
+
+
+def check_fields(rel, kind, text, policy, root=None):
     fm = frontmatter(text)
     if fm is None:
         return [f"{rel}: no frontmatter (--- at the first line, fields, ---)"], None
     errors = [f"{rel}: frontmatter lacks '{f}'" for f in policy[kind]["required"] if not fm.get(f)]
     expected = pathlib.PurePath(rel).stem if kind == "agent" else pathlib.PurePath(rel).parent.name
-    if fm.get("name") and fm["name"] != expected:
+    if kind != "command" and fm.get("name") and fm["name"] != expected:
         errors.append(f"{rel}: name '{fm['name']}' is not the file's name '{expected}'")
     version = fm.get("version", "")
     if version and not version.isdigit():
@@ -135,10 +173,14 @@ def check_fields(rel, kind, text, policy):
         elif last != int(version):
             errors.append(f"{rel}: version {version}, but the history table ends with {last} "
                           "(or is not numbered 1, 2, 3 ...)")
+    for flag, value in policy[kind].get("flags", {}).items():
+        if fm.get(flag) != value:
+            errors.append(f"{rel}: does not set {flag}: {value} (tools/agent_files_policy.json)")
     key = "tools" if kind == "agent" else "allowed-tools"
     for t in tools_of(fm.get(key, [])):
-        if t not in policy[kind]["tools"]:
-            errors.append(f"{rel}: allows {t}, which a {kind} may not (tools/agent_files_policy.json)")
+        problem = check_tool(rel, kind, t, policy, root)
+        if problem:
+            errors.append(problem)
     if kind == "agent" and fm.get("permissionMode"):
         errors.append(f"{rel}: sets permissionMode; a subagent keeps the session's permissions")
     return errors, fm
@@ -219,8 +261,9 @@ def check_settings(rel, text, root, policy):
         return [f"{rel}: not JSON: {e}"]
     p, errors = policy["settings"], []
     perms = data.get("permissions", {})
+    named = policy.get("mcp", {}).get("tools", [])
     for rule in perms.get("allow", []):
-        if any(re.fullmatch(f, rule) for f in p["forbidden"]):
+        if rule not in named and any(re.fullmatch(f, rule) for f in p["forbidden"]):
             errors.append(f"{rel}: allows {rule}, which the policy forbids")
     for rule in p["deny"]:
         if rule not in perms.get("deny", []):
@@ -241,6 +284,31 @@ def check_settings(rel, text, root, policy):
     return errors
 
 
+def check_mcp(rel, text, root, policy):
+    """The tool servers: only the policy's, each run exactly as it says, by a script that exists."""
+    try:
+        data = json.loads(text)
+    except ValueError as e:
+        return [f"{rel}: not JSON: {e}"]
+    allowed, errors = policy.get("mcp", {}).get("servers", {}), []
+    servers = data.get("mcpServers") if isinstance(data, dict) else None
+    if not isinstance(servers, dict):
+        return [f"{rel}: no mcpServers object"]
+    for name, server in servers.items():
+        if name not in allowed:
+            errors.append(f"{rel}: defines {name}, a server the policy does not list")
+            continue
+        want = allowed[name]
+        if not isinstance(server, dict) or any(server.get(k) != v for k, v in want.items()) \
+                or set(server) - set(want) - {"type"}:
+            errors.append(f"{rel}: runs {name} other than as the policy says "
+                          f"({want['command']} {' '.join(want['args'])})")
+        for script in [a for a in want.get("args", []) if a.startswith("tools/")]:
+            if not (root / script).is_file():
+                errors.append(f"{rel}: {name} runs {script}, which does not exist")
+    return errors
+
+
 def register(root):
     """{path: (kind, version, owner)} from the register's table."""
     rows = {}
@@ -253,13 +321,13 @@ def register(root):
 
 
 def version_in_file(kind, text):
-    if kind in ("agent", "skill"):
+    if kind in ("agent", "skill", "command"):
         v = (frontmatter(text) or {}).get("version", "")
         return int(v) if str(v).isdigit() else None
     if kind in ("context", "register"):
         m = VERSION_LINE.search("\n".join(text.splitlines()[:6]))
         return int(m.group(1)) if m else None
-    return None  # settings: JSON has no place for it; the register holds its version
+    return None  # settings, mcp: JSON has no place for it; the register holds its version
 
 
 def check_register(root, found):
@@ -317,10 +385,12 @@ def check(root, since=None):
     errors = []
     for rel, kind in found.items():
         text = (root / rel).read_text(errors="replace")
-        if kind in ("agent", "skill"):
-            errors += check_fields(rel, kind, text, policy)[0]
+        if kind in ("agent", "skill", "command"):
+            errors += check_fields(rel, kind, text, policy, root)[0]
         if kind == "settings":
             errors += check_settings(rel, text, root, policy)
+        elif kind == "mcp":
+            errors += check_mcp(rel, text, root, policy)
         else:
             errors += check_references(rel, text, root, files, tests)
         errors += check_private(rel, text)

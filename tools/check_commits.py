@@ -28,7 +28,9 @@ The rules (the policy names them):
   that cover the change;
 - gate (policy version 3, roadmap 2.2.0, CR-0036): a `Gate:` trailer, which stays optional,
   is given once and starts with the gate's verdict, PASS or FAIL, as
-  `tools/agent_gate.py --trailer` writes it.
+  `tools/agent_gate.py --trailer` writes it; on an assisted commit (policy version 4, CR-0042)
+  it ends with `since COMMIT`, an abbreviated or full commit hash, not a branch name, which is
+  resolved when read and not when the gate ran (MDQ-PR-111).
 
 Exit status: 0 if no commit breaks a rule, 1 if one does, 2 for a usage error or a range that
 git cannot resolve (a shallow clone, for example).
@@ -45,6 +47,7 @@ from trace_matrix import parse_srs  # noqa: E402
 POLICY = pathlib.Path("tools/commit_policy.json")
 RULES = ("identity", "subject", "layout", "review", "reference", "merge", "assisted", "gate")
 GATE_VALUE = re.compile(r"(PASS|FAIL)\b.*")
+GATE_BASE = re.compile(r".*\bsince [0-9a-f]{7,40}")
 
 
 # [snippet:trailers]
@@ -235,11 +238,17 @@ def assisted(commit, policy, known):
 
 
 def gate(commit, policy):
-    """A `Gate:` trailer is optional; when given, once and with the gate's verdict first."""
+    """A `Gate:` trailer is optional; when given, once and with the gate's verdict first, and on
+    an assisted commit with the commit it judged against (CR-0042)."""
+    import ai_provenance  # noqa: PLC0415 (it imports this module)
     key = policy.get("gate_trailer", "Gate").lower()
     values = [v for k, v in trailers(commit["message"]) if k.lower() == key]
     bad = [f"a '{policy.get('gate_trailer', 'Gate')}:' trailer '{v}' that does not start with "
            "PASS or FAIL" for v in values if not GATE_VALUE.fullmatch(v)]
+    if policy.get("version", 0) >= 4 and ai_provenance.assistant_of(commit["message"], policy):
+        bad += [f"a '{policy.get('gate_trailer', 'Gate')}:' trailer '{v}' whose base is not a "
+                "commit (since COMMIT, as tools/agent_gate.py --trailer writes it)"
+                for v in values if GATE_VALUE.fullmatch(v) and not GATE_BASE.fullmatch(v.strip())]
     if len(values) > 1:
         bad.append(f"{len(values)} 'Gate:' trailers; the gate gives one verdict")
     return bad

@@ -76,6 +76,12 @@ def new_cr(root, title, source, by, date):
     return path.relative_to(root).as_posix()
 
 
+def found_text(found, date):
+    """How it was found, dated: a text that already starts with a date keeps its own."""
+    found = found.strip()
+    return found if DATE.match(found) else f"{date}, {found}"
+
+
 def new_pr(root, title, item, found, date):
     if not title.strip() or not item.strip() or not found.strip():
         raise Refused("a problem report needs a title, an item and how it was found")
@@ -89,7 +95,7 @@ def new_pr(root, title, item, found, date):
     reports.append({
         "id": rid,
         "title": title.strip(),
-        "found": f"{date}, {found.strip()}",
+        "found": found_text(found, date),
         "item": item.strip(),
         "status": "open",
         "affects": [],

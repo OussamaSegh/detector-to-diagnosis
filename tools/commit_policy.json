@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "since": "34cf130",
   "rules": [
     "identity",
@@ -44,6 +44,16 @@
     {"commit": "c93d73f781d950d113af8f8e49abc0ee62448721", "rule": "identity", "reason": "Rebase-merge of pull request 14 rewrote the committer. The author is already a no-reply address; the commit is on main."},
     {"commit": "b0134ec098fd242d8899b0dac939f6ab16222319", "rule": "identity", "reason": "Rebase-merge of pull request 14 rewrote the committer. The author is already a no-reply address; the commit is on main."},
     {"commit": "b9e5e698ff43e3c50525c4eec8735e0128d26d64", "rule": "assisted", "reason": "MDQ-PR-070: the decoder's speed fix changes no behavior and no test file; it was pushed to main without its Tests: trailer. Its tests are test_packed_single, test_time_markers, fuzz_decoder and BM_DecodePacked against book-v1.2.0 (speed 0.973), as the commit message and the problem report say."}
+,
+    {"commit": "c77b7846a875", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "e14eb43a3793", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "56dd39f23d22", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "773ef25cbc37", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "b2cd12b72948", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "c31e8aeff7b3", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "acafc45904aa", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "1926017dc0ac", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."},
+    {"commit": "9fcdf5570342", "rule": "gate", "reason": "MDQ-PR-111: its Gate: trailer names the base origin/main, written before policy version 4 (CR-0042) required a commit; the commit is already on main."}
   ],
   "assistants": [
     "noreply@anthropic\\.com",
