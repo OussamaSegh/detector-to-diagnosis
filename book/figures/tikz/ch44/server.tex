@@ -1,0 +1,18 @@
+% Chapter 44: the tool server's boundary. JSON-RPC lines in, read-only answers out; nothing
+% outside the index is opened.
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \tikzset{st/.style={draw=#1,fill=#1!12!white,line width=0.9pt,rounded corners=2pt,minimum width=2.4cm,minimum height=0.9cm,font=\sffamily\scriptsize,align=center}}
+  \node[st=partcolor,minimum height=3.2cm] (a) at (0,0) {the agent};
+  \node[st=d2dcat2,minimum width=4.0cm,minimum height=3.2cm,align=left] (s) at (5.2,0)
+    {\textbf{run-records server}\\[2pt]list\_runs\\get\_run\\run\_integrity\\list\_problem\_reports\\get\_problem\_report\\runs\_affected\_by};
+  \draw[flow] ([yshift=0.9cm]a.east) -- node[above,note,text=d2dink]{tools/list, tools/call} ([yshift=0.9cm]s.west);
+  \draw[flow,d2dcat1] ([yshift=0.1cm]s.west) -- node[above,note,text=d2dcat1]{result, structuredContent} ([yshift=0.1cm]a.east);
+  \draw[flow,d2dcat1] ([yshift=-0.55cm]s.west) -- node[above,note,text=d2dcat1]{isError: for the agent} ([yshift=-0.55cm]a.east);
+  \draw[flow,d2dcat3] ([yshift=-1.2cm]s.west) -- node[above,note,text=d2dcat3]{JSON-RPC error: for the client} ([yshift=-1.2cm]a.east);
+  \node[st=d2dcat0] (r) at (10.3,0.8) {run records\\\texttt{measurements/}};
+  \node[st=d2dcat0] (p) at (10.3,-0.6) {problem reports\\(JSON)};
+  \draw[flow] (r.west) -- node[above,note,text=d2dink]{read} (s.east |- r.west);
+  \draw[flow] (p.west) -- node[above,note,text=d2dink]{read} (s.east |- p.west);
+  \node[note,text=d2dcat3,align=center] (x) at (5.2,-2.25) {no shell, no write, no network, no path outside the index};
+  \draw[d2dcat3,line width=0.9pt] (x.north) -- ([yshift=0.05cm]s.south);
+\end{tikzpicture}

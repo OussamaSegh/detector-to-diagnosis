@@ -1,0 +1,24 @@
+# Provenance of this repository's history, commit df22039
+## tools/ai_provenance.py: the summary
+561 commits (27 merges) in HEAD; an assistant is named in 524
+assisted commits that change product code: 63; without a test changed in the same commit: 11
+assisted commits with a review trailer git parses: 270
+assisted commits with a gate verdict: 14; FAIL in ac7f3bca015a, d49e02434b38, c77b7846a875, e14eb43a3793, 1926017dc0ac
+assisted commits per item: access 5, audit 2, config 12, core 11, ctl 6, format 9, hw 10, merger 3, metrics 3, output 10, pipeline 12, platform 1, processing 12, protocol 14, readout 10, rt 4, server 9, service 21, sorter 9, update 3
+## The Gate: trailers as recorded (commit, verdict, base)
+9fcdf55 PASS origin/main
+1926017 FAIL origin/main
+acafc45 PASS origin/main
+c31e8ae PASS origin/main
+b2cd12b PASS origin/main
+773ef25 PASS origin/main
+56dd39f PASS origin/main
+e14eb43 FAIL origin/main
+c77b784 FAIL origin/main
+de01686 PASS 14bd28b
+d49e024 FAIL 04e2611
+2745590 PASS 770bb15
+ac7f3bc FAIL ae5c595
+ae5c595 PASS d78b3db
+## Bases given as a name, not a commit (resolved when read, not when judged)
+      9 origin/main

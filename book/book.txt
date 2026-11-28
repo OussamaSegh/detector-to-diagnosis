@@ -3,6 +3,11 @@
 #volume 1: The System and the Process
 src/front/edition.md
 src/front/how-to-use.md
+src/part0/part0.md
+src/part0/f1-cpp-from-the-ground-up.md
+src/part0/f2-modern-cpp.md
+src/part0/f3-linux-and-the-toolchain.md
+src/part0/f4-linux-systems-programming.md
 src/part1/part1.md
 src/part1/ch01-cpp-essentials.md
 src/part1/ch02-memory.md
@@ -54,6 +59,8 @@ src/part10/part10.md
 src/part10/ch38-clock-distribution.md
 src/part10/ch39-time-of-flight.md
 src/part10/ch40-maintenance.md
+src/part11/ch44-own-agent-tooling.md
+src/part11/ch45-agent-workflow-qms.md
 src/part12/part12.md
 src/part12/ch46-cpu-parallel.md
 src/part12/ch47-cuda.md
@@ -61,4 +68,5 @@ src/part12/ch48-gpu-reconstruction.md
 src/part12/ch49-deep-learning.md
 src/appendix/architecture.md
 src/appendix/skills-map.md
+src/appendix/agent-patterns.md
 src/back/photo-credits.md

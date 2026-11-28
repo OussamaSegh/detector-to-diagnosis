@@ -1,5 +1,9 @@
 # Order of source files for the solutions manual
 solutions/intro.md
+solutions/f1.md
+solutions/f2.md
+solutions/f3.md
+solutions/f4.md
 solutions/ch01.md
 solutions/ch02.md
 solutions/ch03.md
@@ -40,6 +44,8 @@ solutions/ch37.md
 solutions/ch38.md
 solutions/ch39.md
 solutions/ch40.md
+solutions/ch44.md
+solutions/ch45.md
 solutions/ch46.md
 solutions/ch47.md
 solutions/ch48.md

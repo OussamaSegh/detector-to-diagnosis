@@ -1,0 +1,19 @@
+--- a/minidaq/src/control/listmode_sink.cpp
++++ b/minidaq/src/control/listmode_sink.cpp
+@@ -88,7 +88,11 @@ void ListModeSink::write_block(const Block& block) {
+-  auto buffer = std::make_unique<std::byte[]>(block_bytes_);
++  auto buffer = pool_.take();  // bounded by cfg_.buffers; the I/O thread gives it back
+   encode(block, buffer.get());
+   ops_.push(Op{std::move(buffer), block.size()});
+ }
+--- a/minidaq/tests/unit/test_listmode_sink.cpp
++++ b/minidaq/tests/unit/test_listmode_sink.cpp
+@@ -214,0 +214,8 @@ TEST(ListModeSink, MemoryStaysBounded) {
++
++TEST(ListModeSink, PoolIsEmptyAfterClose) {
++  // REQ: SRS-OUT-010
++  ListModeSink sink(test_config());
++  write_blocks(sink, 1000);
++  sink.close("");
++  EXPECT_EQ(sink.pooled_buffers(), 0U);
++}
