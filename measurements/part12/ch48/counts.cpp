@@ -65,11 +65,12 @@ int main() {
     for (std::size_t i = 0; i < x.size(); ++i) {
       right += static_cast<double>(x[i]) * static_cast<double>(aty[i]);
     }
-    std::printf("back: <Ax, y> / <x, A^T y> - 1 = %.2e; sinogram loads per pixel per view %.2f "
-                "(%u views, %u bins, %u x %u pixels)\n",
-                (left / right) - 1.0,
-                static_cast<double>(sino.loads()) / static_cast<double>(g.pixels() * g.views),
-                g.views, g.bins, g.n, g.n);
+    std::printf(
+        "back: <Ax, y> / <x, A^T y> - 1 = %.2e; sinogram loads per pixel per view %.2f "
+        "(%u views, %u bins, %u x %u pixels)\n",
+        (left / right) - 1.0,
+        static_cast<double>(sino.loads()) / static_cast<double>(g.pixels() * g.views), g.views,
+        g.bins, g.n, g.n);
   }
   {
     const auto e = events(2'000, 1);
@@ -98,10 +99,11 @@ int main() {
         bad_edge += (col == 0 || col == g.n - 1) ? 1 : 0;
       }
     }
-    std::printf("list mode: 2000 events of a central source; 10 runs, %d differ from the first; "
-                "%zu pixels beyond 1e-5 of the largest, %zu of them in the first or last column; "
-                "worst %.2e of the largest\n",
-                different, bad, bad_edge, worst / largest);
+    std::printf(
+        "list mode: 2000 events of a central source; 10 runs, %d differ from the first; "
+        "%zu pixels beyond 1e-5 of the largest, %zu of them in the first or last column; "
+        "worst %.2e of the largest\n",
+        different, bad, bad_edge, worst / largest);
   }
   return 0;
 }
