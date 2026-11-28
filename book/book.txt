@@ -54,5 +54,8 @@ src/part10/part10.md
 src/part10/ch38-clock-distribution.md
 src/part10/ch39-time-of-flight.md
 src/part10/ch40-maintenance.md
+src/part12/part12.md
+src/part12/ch46-cpu-parallel.md
+src/part12/ch47-cuda.md
 src/appendix/architecture.md
 src/back/photo-credits.md
