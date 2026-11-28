@@ -77,5 +77,5 @@ class Device:
         """image * correction / sensitivity where the sensitivity is above eps, else 0."""
         self.launches += 1
         s = sensitivity._values
-        return DeviceArray(np.where(s > eps, image._values * correction._values / np.maximum(s, eps),
-                                    0.0))
+        updated = image._values * correction._values / np.maximum(s, eps)
+        return DeviceArray(np.where(s > eps, updated, 0.0))

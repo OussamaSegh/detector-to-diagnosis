@@ -57,7 +57,8 @@ def main():
     rng = np.random.default_rng(48)
     x = rng.random((128, 128))
     y = rng.random(s.shape)
-    print(f"machine: {platform.machine()}, {os.cpu_count()} logical CPUs; {recon_cuda.cuda_status()}")
+    print(f"machine: {platform.machine()}, {os.cpu_count()} logical CPUs; "
+          f"{recon_cuda.cuda_status()}")
     print("projector                  threads  forward ms  back ms   OSEM s")
     results = {}
     for name, make in (("recon_cpp (double)", lambda t: project.CppProjector(s, phi, n=128,
@@ -86,7 +87,8 @@ def main():
         print(f"  {name}: forward {f:.2e}, back {b:.2e}")
     print("backprojection hashes, GPU kernels on the CPU, single precision, 1 to 4 threads:")
     for t in (1, 2, 4):
-        print(f"  {t}: {hashlib.sha256(results['GPU kernels, CPU, single', t].back(y).tobytes()).hexdigest()[:16]}")
+        digest = hashlib.sha256(results["GPU kernels, CPU, single", t].back(y).tobytes())
+        print(f"  {t}: {digest.hexdigest()[:16]}")
 
 
 if __name__ == "__main__":
