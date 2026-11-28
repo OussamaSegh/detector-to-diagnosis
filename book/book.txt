@@ -58,6 +58,7 @@ src/part12/part12.md
 src/part12/ch46-cpu-parallel.md
 src/part12/ch47-cuda.md
 src/part12/ch48-gpu-reconstruction.md
+src/part12/ch49-deep-learning.md
 src/appendix/architecture.md
 src/appendix/skills-map.md
 src/back/photo-credits.md

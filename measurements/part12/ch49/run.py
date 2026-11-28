@@ -57,6 +57,13 @@ def main():
     lesions.COUNTS = 10.0
     l_noisy, l_clean, l_mask, b_mask = lesions.lesion_set(64, seed=2)
     out = denoiser.apply(params, l_noisy[:, None])[:, 0]
+    best = min(lesions.CANDIDATES,
+               key=lambda s: np.mean((lesions.gaussian(v_noisy[:, 0], s) - v_clean[:, 0]) ** 2))
+    g_val = np.mean((lesions.gaussian(v_noisy[:, 0], best) - v_clean[:, 0]) ** 2)
+    g_les = lesions.gaussian(l_noisy, best)
+    print(f"the Gaussian filter with the lowest validation MSE, sigma {best}: validation MSE "
+          f"{g_val:.4f}; on the small lesions MSE {np.mean((g_les - l_clean) ** 2):.4f}, "
+          f"contrast recovery {select.contrast_recovery(g_les, l_mask, b_mask):.3f}")
     print("small lesions (radius 1.5 pixels, 3:1), 10 counts per unit, contrast recovery: input "
           f"{select.contrast_recovery(l_noisy, l_mask, b_mask):.3f}, network "
           f"{select.contrast_recovery(out, l_mask, b_mask):.3f}; MSE input "

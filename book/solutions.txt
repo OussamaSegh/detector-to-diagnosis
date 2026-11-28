@@ -43,3 +43,4 @@ solutions/ch40.md
 solutions/ch46.md
 solutions/ch47.md
 solutions/ch48.md
+solutions/ch49.md
