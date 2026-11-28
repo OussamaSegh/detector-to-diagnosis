@@ -1,7 +1,8 @@
 # Agent files
 
-Version 2 (MiniDAQ 2.3.0-dev). Status: approved for release 2.3.0, 2026-11-26, given by the
-coordinator under the software lead's standing delegation, in writing on 2026-11-26 at 07:33 UTC.
+Version 3 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0041 and CR-0042, for approval with release
+3.0.0; no approval is recorded here until it is given in writing. Version 2 was approved for
+release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation, in writing on 2026-11-26 at 07:33 UTC.
 Version 1 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in
 writing on 2026-11-24 at 08:25 UTC. Owner: software lead.
 
@@ -14,10 +15,14 @@ raises its version here.
 
 | File | Kind | Version | Owner |
 |---|---|---|---|
-| `CLAUDE.md` | context | 1 | software lead |
-| `.claude/settings.json` | settings | 1 | software lead |
+| `CLAUDE.md` | context | 2 | software lead |
+| `.claude/settings.json` | settings | 2 | software lead |
+| `.mcp.json` | mcp | 1 | software lead |
 | `.claude/agents/trace-review.md` | agent | 2 | software lead |
-| `.claude/skills/release-checks/SKILL.md` | skill | 2 | software lead |
+| `.claude/skills/release-checks/SKILL.md` | skill | 3 | software lead |
+| `.claude/commands/change-request.md` | command | 1 | software lead |
+| `.claude/commands/post-release.md` | command | 1 | software lead |
+| `.claude/commands/problem-report.md` | command | 1 | software lead |
 
 ## Principles
 
@@ -26,6 +31,10 @@ These apply to any coding agent, not only to the one whose file formats are used
 - **Least privilege.** A subagent that reviews has read-only tools. A skill may run only the
   commands its steps name. The settings allow the build, the tests and the project's tools, ask
   before a push, and deny secrets, forced pushes, network downloads and installs.
+- **A command is started by a person.** It sets `disable-model-invocation: true` and wraps
+  only tested tools of `tools/`.
+- **A tool server reads.** `.mcp.json` runs only the servers the policy lists, as it lists them,
+  and the settings allow their tools one by one, never a whole server.
 - **Commands a person could run.** Every step of a skill is a command in the repository; nothing
   is hidden in the agent's own judgment that a person could not repeat.
 - **Hooks refuse only what the rules forbid,** and name the rule
@@ -44,3 +53,4 @@ in its uncommitted `.claude/settings.local.json`, as the variable `MINIDAQ_AGENT
 |---|---|
 | 1 | First version (CR-0036). |
 | 2 | The release-checks skill is at version 2, and may run `tools/evidence_paths.py` (CAPA-0008). |
+| 3 | The commands and `.mcp.json` are registered, with the policy kinds `command` and `mcp`; the settings (version 2) allow the run-records server's read-only tools by name; the release-checks skill is at version 3, without `Bash(tail *)` (CR-0041). The context file is at version 2, with item 7 of the review checklist (CR-0042). |

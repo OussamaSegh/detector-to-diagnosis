@@ -128,6 +128,60 @@ class Rules(unittest.TestCase):
         self.assertTrue(gate.check_gate(files=["tools/trace_matrix.py"]))
         self.assertFalse(gate.check_gate(files=["tools/survey.py"]))
 
+    def test_a_search_for_lines_is_not_a_validation(self):
+        # MDQ-PR-110: with re.M the anchors match at each line; the call extracts a line.
+        for line in ['m = re.search(r"^tools:\\s*(.*)$", text, re.M)',
+                     'm = re.search(r"^tools:(.*)$", text, flags=re.MULTILINE)',
+                     'rows = re.findall(r"(?m)^\\| (\\d+) \\|$", text)']:
+            self.assertTrue(gate.LINES_SEARCH.search(line), line)
+        for line in ['ok = re.search(r"^[0-9]+$", v)', 'ok = re.match(r"^[0-9]+$", v, re.M)']:
+            self.assertFalse(gate.LINES_SEARCH.search(line), line)
+
+
+class Weakened(unittest.TestCase):
+    """The weakened check on a change in a small repository (CR-0042)."""
+
+    def judged(self, path, old, new):
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d)
+            f = root / path
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_text(old)
+            for args in (["init", "-q"], ["add", "."],
+                         ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"]):
+                git(root, *args)
+            f.write_text(new)
+            return gate.check_weakened(root=root, base="HEAD", head=None, files=[path])
+
+    def test_a_raised_limit_or_a_lost_assertion_is_for_a_person(self):
+
+        # REQ: SRS-AI-018
+        cpp = "minidaq/tests/unit/test_x.cpp"
+        body = "TEST(X, Y) {{\n{}\n}}\n"
+        weakened = [("  EXPECT_LE(faults, 2);", "  EXPECT_LE(faults, 64);"),
+                    ("  EXPECT_LT(dt, 900_ps);", "  EXPECT_LT(dt, 1_ns);"),
+                    ("  EXPECT_NEAR(x, 1.0, 1e-9);", "  EXPECT_NEAR(x, 1.0, 1e-6);"),
+                    ("  EXPECT_EQ(n, 3);\n  run();", "  run();")]
+        for old, new in weakened:
+            self.assertTrue(self.judged(cpp, body.format(old), body.format(new)), old)
+        self.assertTrue(self.judged("tools/test_y.py", "def test_y():\n    self.assertLess(e, 3)\n",
+                                    "def test_y():\n    self.assertLess(e, 30)\n"))
+
+    def test_a_tightened_limit_a_rewrite_and_other_numbers_pass(self):
+
+        # REQ: SRS-AI-018
+        cpp = "minidaq/tests/unit/test_x.cpp"
+        body = "TEST(X, Y) {{\n{}\n}}\n"
+        fine = [("  EXPECT_LE(faults, 64);", "  EXPECT_LE(faults, 2);"),
+                ("  EXPECT_EQ(n, 3);", "  EXPECT_EQ(count, 3);"),
+                ("  const int seed = 41;", "  const int seed = 42;"),
+                ("  EXPECT_LE(faults, 2);", "  EXPECT_LE(faults, 2);  // 1 would be too tight"),
+                ("", "  EXPECT_TRUE(ok);")]
+        for old, new in fine:
+            self.assertEqual(self.judged(cpp, body.format(old), body.format(new)), [], old)
+        # Not a test: the product's own numbers are not limits of verification.
+        self.assertEqual(self.judged("minidaq/src/x.cpp", "int limit = 2;\n", "int limit = 64;\n"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

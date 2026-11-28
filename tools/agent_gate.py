@@ -21,7 +21,10 @@ The fast checks (seconds) need no build:
   tags         each new test of a product item names the requirement it verifies (// REQ:)
   tests        a change to a class B item's source changes a test too
   validation   a new regular expression check of a whole value uses fullmatch or regex_match,
-               not ^...$ with match or search (coding standard rule 3.6, MDQ-PR-084)
+               not ^...$ with match or search (coding standard rule 3.6, MDQ-PR-084); a
+               search with re.M, which finds lines in a text, is not one (MDQ-PR-110)
+  weakened     a test loses an assertion without gaining one, or a limit in a test's
+               assertion is raised: a change to verification, reported for a person (CR-0042)
   trace        the trace matrix (tools/trace_matrix.py --check)
   requirements the SRS in testable form (tools/req_lint.py)
   documents    no controlled document changed without a new version (tools/design_file.py)
@@ -67,6 +70,15 @@ ANCHORED = re.compile(r"""(?:\bre\.(?:match|search)|std::regex_search)\s*\(\s*r?
 ANCHORED_COMPILED = re.compile(r"""\bre\.compile\(\s*r?["']\^[^"']*\$["']""")
 COMPILED_NAME = re.compile(r"""^\s*(\w+)\s*=\s*re\.compile\(\s*r?["']\^.*\$["']""")
 NAMED_CALL = re.compile(r"\b(\w+)\.(?:match|search)\(")
+# re.search(..., re.M) or (?m): the anchors match at each line, so the call finds a line in a
+# text; it does not validate a whole value (MDQ-PR-110). re.match stays reported: with re.M it
+# accepts a value whose first line matches.
+LINES_SEARCH = re.compile(r"\bre\.(?:search|finditer|findall)\(.*(?:\bre\.(?:M|MULTILINE)\b|\(\?[a-z]*m[a-z]*\))")
+# The weakened check (CR-0042): assertions, limits and numbers with their units.
+ASSERTION = re.compile(r"\b(?:EXPECT|ASSERT)_[A-Z_]+\s*\(|\bself\.assert\w*\s*\(|^\s*assert\s")
+LIMIT_ASSERTION = re.compile(r"\b(?:EXPECT|ASSERT)_(?:LE|LT|NEAR)\s*\(|\bself\.assert(?:Less|LessEqual|AlmostEqual)\s*\(")
+NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?(?:e-?\d+)?)(_ps|_ns|_us|_ms|_s)?(?:[uUlLfF]{0,3})\b")
+UNIT = {"": 1.0, "_ps": 1e-12, "_ns": 1e-9, "_us": 1e-6, "_ms": 1e-3, "_s": 1.0}
 
 
 def git(root, *args):
@@ -114,9 +126,11 @@ def class_b_paths(root):
 
 
 # [snippet:fast]
+# [snippet:gate_check]
 def check_gate(files, **_):
     touched = [f for f in files if f.startswith(GATE_FILES)]
     return [f"{f}: the change edits a check the gate runs; a person reviews it first" for f in touched]
+# [/snippet:gate_check]
 
 
 def check_tags(root, base, head, files, **_):
@@ -138,6 +152,7 @@ def check_tags(root, base, head, files, **_):
     return errors
 
 
+# [snippet:tests_check]
 def check_tests(root, files, **_):
     """A change to a class B item's source changes a test too."""
     b = class_b_paths(root)
@@ -146,6 +161,7 @@ def check_tests(root, files, **_):
     if sources and not tests:
         return [f"{', '.join(sources)}: class B source changed and no test changed"]
     return []
+# [/snippet:tests_check]
 
 
 def check_validation(root, base, head, files, **_):
@@ -157,11 +173,67 @@ def check_validation(root, base, head, files, **_):
                     if (m := COMPILED_NAME.match(line))}
         for n, line in added_lines(root, base, head, f):
             named = {m.group(1) for m in NAMED_CALL.finditer(line)} & anchored
+            if LINES_SEARCH.search(line):
+                continue
             if ANCHORED.search(line) or ANCHORED_COMPILED.search(line) or named:
                 errors.append(f"{f}:{n}: a whole value checked with ^...$; use fullmatch or "
                               "std::regex_match (coding standard rule 3.6)")
     return errors
 # [/snippet:fast]
+
+
+def is_test_file(path):
+    return "/tests/" in f"/{path}" or pathlib.PurePath(path).name.startswith("test_")
+
+
+def hunks(root, base, head, path):
+    """[(removed lines, added lines)] per hunk of the change to path."""
+    rng = [base, head] if head else [base]
+    out = []
+    for line in git(root, "diff", "-U0", *rng, "--", path).splitlines():
+        if line.startswith("@@"):
+            out.append(([], []))
+        elif out and line.startswith("-") and not line.startswith("---"):
+            out[-1][0].append(line[1:])
+        elif out and line.startswith("+") and not line.startswith("+++"):
+            out[-1][1].append(line[1:])
+    return out
+
+
+def code_of(line):
+    return re.split(r"//|#(?!include)", line, maxsplit=1)[0].strip()
+
+
+def numbers(line):
+    return [float(n) * UNIT[u or ""] for n, u in NUMBER.findall(code_of(line))]
+
+
+def raised(old, new):
+    """The added line is the removed one with a limit raised: same shape, a number grew, none
+    shrank."""
+    if NUMBER.sub("N", code_of(old)).replace(" ", "") != NUMBER.sub("N", code_of(new)).replace(" ", ""):
+        return False
+    pairs = list(zip(numbers(old), numbers(new)))
+    return any(b > a for a, b in pairs) and not any(b < a for a, b in pairs)
+
+
+# [snippet:weakened]
+def check_weakened(root, base, head, files, **_):
+    """A test loses an assertion without gaining one, or a limit in a test's assertion is raised
+    (CR-0042). It may be right; it is a change to verification, so a person decides."""
+    errors = []
+    for f in files:
+        if not is_test_file(f) or not f.endswith((".cpp", ".hpp", ".py")):
+            continue
+        for removed, added in hunks(root, base, head, f):
+            lost = [r for r in removed if ASSERTION.search(code_of(r))]
+            if lost and not any(ASSERTION.search(code_of(a)) for a in added):
+                errors.append(f"{f}: removes the assertion '{lost[0].strip()}' and adds none")
+            for old in removed:
+                if LIMIT_ASSERTION.search(old) and any(raised(old, new) for new in added):
+                    errors.append(f"{f}: raises a limit in '{old.strip()}'")
+    return errors
+# [/snippet:weakened]
 
 
 def tool(root, args, cwd=None):
@@ -194,6 +266,7 @@ FAST = [
     ("tags", check_tags),
     ("tests", check_tests),
     ("validation", check_validation),
+    ("weakened", check_weakened),
     ("trace", from_tool(["trace_matrix.py", "{root}", "--check"])),
     ("requirements", from_tool(["req_lint.py", "{root}/docs/regulatory/srs.md"])),
     ("documents", check_documents),

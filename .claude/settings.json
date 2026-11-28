@@ -9,7 +9,13 @@
       "Bash(git log *)",
       "Bash(git show *)",
       "Bash(git add *)",
-      "Bash(git commit *)"
+      "Bash(git commit *)",
+      "mcp__minidaq-run-records__list_runs",
+      "mcp__minidaq-run-records__get_run",
+      "mcp__minidaq-run-records__run_integrity",
+      "mcp__minidaq-run-records__list_problem_reports",
+      "mcp__minidaq-run-records__get_problem_report",
+      "mcp__minidaq-run-records__runs_affected_by"
     ],
     "ask": [
       "Bash(git push *)"

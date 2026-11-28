@@ -143,6 +143,24 @@ class Rules(unittest.TestCase):
         # Not a trailer git parses (above a blank line): not the gate's verdict either.
         self.assertEqual(check_commits.gate(commit("Fix\n\nGate: nonsense\n\nReview: ok\n"), POLICY), [])
 
+    def test_an_assisted_commit_names_the_commit_its_gate_judged_against(self):
+
+        # REQ: SRS-AI-019
+        base = "Fix the sorter\n\nBody.\n\nReview: items 1 to 6.\n"
+        claude = "Co-Authored-By: Claude <noreply@anthropic.com>\n"
+        for since in ("8b1eeab", "8b1eeabb7d0e18ce804f42a7388623b817e53c03"):
+            msg = base + f"Gate: PASS, fast, 11 passed, since {since}\n" + claude
+            self.assertEqual(check_commits.gate(commit(msg), POLICY), [], since)
+        for since in ("origin/main", "main", "HEAD~1", "8b1e", ""):
+            msg = base + f"Gate: PASS, fast, 11 passed, since {since}\n" + claude
+            self.assertIn("base is not a commit", " ".join(check_commits.gate(commit(msg), POLICY)), since)
+        # A commit no assistant helped make keeps the optional trailer of SRS-AI-010.
+        self.assertEqual(check_commits.gate(commit(base + "Gate: PASS, since origin/main\n"), POLICY), [])
+        # Policy version 3 did not ask for it: the history before CR-0042 is judged by its own rule.
+        old = dict(POLICY, version=3)
+        msg = base + "Gate: PASS, fast, since origin/main\n" + claude
+        self.assertEqual(check_commits.gate(commit(msg), old), [])
+
 
 SRS = """| ID | Requirement | Item | Method |
 |---|---|---|---|

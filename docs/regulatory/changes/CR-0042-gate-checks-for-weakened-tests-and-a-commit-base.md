@@ -32,9 +32,8 @@ the gate's validation argument (CR-0041, ADR 0050).
 
 ### Requirements
 
-Added, item `tools`, method T, numbered from the next free SRS-AI ID when they are added (grep
-before choosing): the agent gate reports, for a person to review, every change that removes an
-assertion from a test without adding one or raises a limit in a test's assertion; the commit
+Added, item `tools`, method T: SRS-AI-018, the agent gate reports, for a person to review, every change that removes an
+assertion from a test without adding one or raises a limit in a test's assertion; SRS-AI-019, the commit
 policy refuses an assisted commit whose `Gate:` trailer does not name a commit as its base. SRS-AI-010 is changed: the trailer stays optional, but when present on an assisted
 commit its base is a commit. SRS-AI-005 and SRS-AI-006 are verified again with the known-bad
 library.

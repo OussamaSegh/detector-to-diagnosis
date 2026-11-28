@@ -1,8 +1,8 @@
 ---
 name: release-checks
 description: Runs MiniDAQ's release checks on one clean commit, applies the rerun rule of SDP section 8, and drafts the release record. Use it when a release candidate is ready and its CI is green.
-allowed-tools: Read Bash(tools/release_checks.sh *) Bash(python3 tools/release_record.py *) Bash(python3 tools/acceptance.py *) Bash(python3 tools/evidence_paths.py *) Bash(tail *)
-version: 2
+allowed-tools: Read Bash(tools/release_checks.sh *) Bash(python3 tools/release_record.py *) Bash(python3 tools/acceptance.py *) Bash(python3 tools/evidence_paths.py *)
+version: 3
 owner: software lead
 ---
 
@@ -68,3 +68,4 @@ did not read.
 |---|---|
 | 1 | First version (CR-0036, roadmap 2.2.0, Theme P2). |
 | 2 | Step 6 removes the machine's paths from the evidence before the record (CAPA-0008). |
+| 3 | `Bash(tail *)` is no longer allowed: no step runs it (CR-0041). |

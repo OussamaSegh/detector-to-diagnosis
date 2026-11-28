@@ -132,7 +132,7 @@ call it and what to leave to a person.
 **Test.** `tools.agent_commands`: its fields, its version, its tools within the list, each wrapped
 tool tested by CTest, every path it names present.
 
-**Control.** As the subagent. (MiniDAQ proposes a policy kind for commands in 3.0.0.)
+**Control.** As the subagent: the policy kind `command` of `tools/agent_files_policy.json`.
 
 ### Tool server
 
@@ -144,7 +144,7 @@ shell to get it.
 
 **Least privilege.** Read-only by construction: ids are keys of an index built at start, never
 paths; nothing in it writes. Allowed in the settings by tool name (`mcp__SERVER__TOOL`), not by
-server.
+server. `.mcp.json` runs only the servers the policy lists, exactly as it lists them.
 
 **Test.** The protocol (discovery, listing, calls, the two kinds of error, no reply to a
 notification), the refusal of an id outside the index, and no write: the tree is unchanged after

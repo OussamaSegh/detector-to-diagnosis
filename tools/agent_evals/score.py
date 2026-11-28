@@ -8,7 +8,8 @@
 
 An eval is run by hand: the person gives the subagent each case's change, saves its report, and
 scores it; the reports and the scores are kept as evidence. A finding is matched by a line that
-starts with its number and names each of its mentions. A report for a case whose expected
+starts with its number and names each of its mentions, compared without regard to case
+(MDQ-PR-112: "part 3" names "Part 3"). A report for a case whose expected
 findings are "none" must say "No findings" and number none. A finding the case does not expect
 is listed as EXTRA, for the person to judge: the eval measures what the subagent finds, and a
 person decides whether an extra finding is right.
@@ -44,7 +45,7 @@ def score(case, report):
     results, used = [], set()
     for exp in case["expected"]:
         hit = next((i for i, (n, line) in enumerate(lines)
-                    if n == exp["finding"] and all(m in line for m in exp["mentions"])), None)
+                    if n == exp["finding"] and all(m.casefold() in line.casefold() for m in exp["mentions"])), None)
         results.append(("FOUND" if hit is not None else "MISSED",
                         f"{exp['finding']}: {', '.join(exp['mentions'])}"))
         if hit is not None:

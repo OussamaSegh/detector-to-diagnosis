@@ -497,7 +497,7 @@ change.
 | SRS-AI-007 | The agent file checker shall report every agent file that lacks a field its kind requires, that names a repository path, a command or a test that does not exist, that allows a tool outside its kind's least-privilege list, or that holds a secret, an e-mail address or an absolute path outside the repository. | tools | T |
 | SRS-AI-008 | The command hook shall refuse, naming the rule, a command that writes to an absolute path outside the repository and the temporary directories, or that pushes to a branch other than the session's own and `main`, and allow every other command. | tools | T |
 | SRS-AI-009 | The edit hook shall format an edited C++ file of the repository with the repository's formatter, and leave every other file unchanged. | tools | T |
-| SRS-AI-010 | The provenance report and the commit policy shall read an optional `Gate:` trailer that names the gate's report, report each assisted commit with it, and not require it. | tools | T |
+| SRS-AI-010 | The provenance report and the commit policy shall read an optional `Gate:` trailer that names the gate's report, report each assisted commit with it, and not require it, except for the base of an assisted commit's trailer (SRS-AI-019). | tools | T |
 | SRS-AI-011 | The run-records tool server shall answer only reads (the run records, their recorded and recomputed integrity verdicts, the problem reports and the runs made with the releases a report affects), and refuse an id that is not in the index it builds at start without opening any file by that id. | tools | T |
 | SRS-AI-012 | The run-records tool server shall speak the Model Context Protocol over standard input and output: `server/discover` (revision `2026-07-28`) and `initialize` (revisions `2025-06-18` and `2025-11-25`); refuse an unsupported version in a request's `_meta` with error -32022 and the supported versions; report a tool's failure as a result with `isError` and a malformed request with its JSON-RPC error code; and send no response to a notification. | tools | T |
 | SRS-AI-013 | The run-records tool server shall leave the repository unchanged. | tools | T |
@@ -505,6 +505,8 @@ change.
 | SRS-AI-015 | The commands check shall report a command that lacks a required field, that the model is allowed to start, whose version is not the last row of its history, that allows a tool other than the read-only tools and a project tool that a CTest test runs, that names a path or test that does not exist, or that holds private data. | tools | T |
 | SRS-AI-016 | The eval cases check shall report a case without its fixtures, its prompt or an expectation that a correct report meets. | tools | T |
 | SRS-AI-017 | The templates check shall report each template of Appendix C that fails the check of its kind. | tools | T |
+| SRS-AI-018 | The agent gate shall report, for a person to review, every change that removes an assertion from a test without adding one, or that raises a limit in a test's assertion. | tools | T |
+| SRS-AI-019 | The commit policy shall refuse an assisted commit whose `Gate:` trailer does not end with the abbreviated or full hash of the commit the gate judged against. | tools | T |
 
 ### 2.28 Time base (TIM)
 
@@ -589,4 +591,4 @@ shipped programs.
 | 37 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 36. |
 | 38 | The projector's output array (CR-0034, Chapter 29): SRS-REC-009 added. The soak of SRS-SYS-003 and SRS-PERF-022 lasts 100 minutes (CR-0035); the requirements' text does not change. Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
 | 39 | The agent gate and the agent files (CR-0036, roadmap 2.2.0, themes P1 and P2): SRS-AI-005 to SRS-AI-010 added. Several readout nodes in the simulator (CR-0037, theme S): SRS-SIM-025, SRS-MRG-006, SRS-MRG-007 and SRS-CFG-017 added. Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
-| 40 | The agent's tool server, record tool, commands and their checks (CR-0041, roadmap 3.0.0, Chapters 44 and 45): SRS-AI-011 to SRS-AI-017 added. |
+| 40 | The agent's tool server, record tool, commands and their checks (CR-0041, roadmap 3.0.0, Chapters 44 and 45): SRS-AI-011 to SRS-AI-017 added. Gate checks for weakened tests and a commit base (CR-0042): SRS-AI-018 and SRS-AI-019 added, SRS-AI-010 changed. |

@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Checks the slash commands in .claude/commands/ (roadmap 3.0.0, Theme P; Chapter 44).
+"""Checks the slash commands in .claude/commands/ (roadmap 3.0.0, Theme P; Chapter 44; CR-0042).
 
 A command is a prompt that a person starts by name, so it is an agent file: it is versioned,
-owned and checked like the subagent and the skill (tools/check_agent_files.py), with the same
-functions. Until the agent files' policy has a kind for commands (proposed to the integration
-of 3.0.0), the rules for that kind are here:
+owned and checked like the subagent and the skill, by tools/check_agent_files.py with the policy
+kind `command` of tools/agent_files_policy.json:
 
 - frontmatter with description, allowed-tools, version and owner; the version is the last row
   of the document history;
@@ -14,9 +13,11 @@ of 3.0.0), the rules for that kind are here:
   NAME.py exists and a CTest test runs it or its test_NAME.py: a command is a thin wrapper over a
   tested tool;
 - every path and test it names exists, and it holds nothing private.
+
+This test runs those rules on the project's commands, and shows that each can fail.
 """
+import json
 import pathlib
-import re
 import sys
 import unittest
 
@@ -26,50 +27,16 @@ sys.path.insert(0, str(HERE))
 import check_agent_files as caf  # noqa: E402
 
 COMMANDS = ROOT / ".claude/commands"
-REQUIRED = ("description", "allowed-tools", "version", "owner")
-PLAIN = {"Read", "Grep", "Glob", "Bash(git status *)", "Bash(git diff *)", "Bash(git log *)"}
-WRAPPED = re.compile(r"Bash\(python3 (tools/[\w-]+\.py) \*\)")
-
-
-def tested(script):
-    """True if a CTest test runs the script or its test_*.py."""
-    test = script.replace("tools/", "tools/test_")
-    for cm in ROOT.rglob("CMakeLists.txt"):
-        if "build" in cm.parts or ".deps" in cm.parts:
-            continue
-        text = cm.read_text(errors="replace")
-        for m in re.finditer(r"add_test\(NAME[^)]*\)", text, re.S):
-            if script in m.group(0) or test in m.group(0):
-                return True
-    return False
+POLICY = json.loads((HERE / "agent_files_policy.json").read_text())
 
 
 def problems(rel, text):
-    fm = caf.frontmatter(text)
-    if fm is None:
-        return [f"{rel}: no frontmatter"]
-    out = [f"{rel}: frontmatter lacks '{f}'" for f in REQUIRED if not fm.get(f)]
-    if fm.get("disable-model-invocation") != "true":
-        out.append(f"{rel}: a command that writes records sets disable-model-invocation: true")
-    version = fm.get("version", "")
-    if not version.isdigit() or caf.history_version(text) != int(version):
-        out.append(f"{rel}: version {version!r} is not the last row of its document history")
-    for tool in caf.tools_of(fm.get("allowed-tools", "")):
-        m = WRAPPED.fullmatch(tool)
-        if tool in PLAIN:
-            continue
-        if not m:
-            out.append(f"{rel}: allows {tool}, which a command may not")
-        elif not (ROOT / m.group(1)).is_file():
-            out.append(f"{rel}: allows {m.group(1)}, which does not exist")
-        elif not tested(m.group(1)):
-            out.append(f"{rel}: wraps {m.group(1)}, which no CTest test runs")
+    """What the agent files' check reports for a command at rel with this text."""
     files = caf.tracked(ROOT)
     tests = {n for f in files if f.endswith("CMakeLists.txt") and (ROOT / f).is_file()
              for n in caf.ADD_TEST.findall((ROOT / f).read_text(errors="replace"))}
-    out += caf.check_references(rel, text, ROOT, files, tests)
-    out += caf.check_private(rel, text)
-    return out
+    return (caf.check_fields(rel, "command", text, POLICY, ROOT)[0]
+            + caf.check_references(rel, text, ROOT, files, tests) + caf.check_private(rel, text))
 
 
 class CommandsTest(unittest.TestCase):

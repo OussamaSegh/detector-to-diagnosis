@@ -77,6 +77,14 @@ class NewRecordTest(unittest.TestCase):
         text = (self.root / "docs/regulatory/problem-reports.json").read_text()
         self.assertTrue(text.startswith(self.reports_before.rstrip()[:-len("]\n}")].rstrip()))
 
+    def test_a_found_text_that_starts_with_a_date_is_not_dated_twice(self):
+
+        # REQ: SRS-AI-014
+        run(self.root, "pr", "Dated once", "--item", "tools",
+            "--found", "2026-11-26, the gate's first run", "--date", "2026-11-27")
+        new = json.loads((self.root / "docs/regulatory/problem-reports.json").read_text())["reports"][-1]
+        self.assertEqual(new["found"], "2026-11-26, the gate's first run")
+
     def test_the_new_report_fails_the_anomalies_check_until_evaluated(self):
 
         # REQ: SRS-AI-014
