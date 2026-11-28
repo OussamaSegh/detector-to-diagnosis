@@ -13,9 +13,10 @@
 
 local latex = FORMAT:match("latex") ~= nil
 
-local roman = { I = 1, II = 2, III = 3, IV = 4, V = 5, VI = 6, VII = 7, VIII = 8, IX = 9, X = 10 }
+local roman = { ["0"] = 0, I = 1, II = 2, III = 3, IV = 4, V = 5, VI = 6, VII = 7, VIII = 8, IX = 9, X = 10 }
 -- The stages each Part works on, lit on its opener's map (figures/tikz/pipeline-map.tex).
 local lit = {
+  [0] = "cpp,ro,sort",
   [1] = "cpp,ro,sort", [2] = "det,ro,sort,lm,sino", [3] = "reg", [4] = "test",
   [5] = "hw,ro", [6] = "det,corr,recon,qc", [7] = "py,qc",
   [8] = "det,ro,sort,lm,sino,corr,recon,qc,dicom,cpp,reg,test,hw,py",
@@ -51,6 +52,9 @@ local part_roman = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"
 
 local function kicker_of(part, chapter_n)
   if part == "A" then return "Appendix" end
+  if part == 0 and chapter_n and chapter_n:match("^F%d$") then
+    return "Part 0 / Chapter " .. chapter_n
+  end
   local roman_name = part_roman[part]
   local n = tonumber(chapter_n)
   if not roman_name or not n then return nil end
@@ -59,7 +63,7 @@ end
 
 local function is_exercise_para(b)
   if b.t ~= "Para" or #b.content == 0 or b.content[1].t ~= "Strong" then return false end
-  return pandoc.utils.stringify(b.content[1]):match("^Exercise %d+%.%d+") ~= nil
+  return pandoc.utils.stringify(b.content[1]):match("^Exercise F?%d+%.%d+") ~= nil
 end
 
 -- Wraps the blocks of one level-2 section according to its title.
@@ -107,7 +111,11 @@ local function part_chapters(blocks)
       cur = nil
     elseif cur and b.t == "Header" and b.level == 1 then
       local n = b.identifier:match("^ch(%d+)$")
-      if n then
+      local f = b.identifier:match("^chf(%d)$")
+      if f then
+        table.insert(lists[cur], string.format("\\dpartch{F%s}{%s}{%s}", f,
+          esc(pandoc.utils.stringify(b.content)), b.identifier))
+      elseif n then
         table.insert(lists[cur], string.format("\\dpartch{%d}{%s}{%s}", tonumber(n),
           esc(pandoc.utils.stringify(b.content)), b.identifier))
       end
@@ -141,8 +149,39 @@ local function number_appendix(blocks)
   end
 end
 
+-- Part 0's chapters are lettered (F1 to F7, roadmap 3.0.0 Theme F). LaTeX numbers them with
+-- \thechapter set to F\arabic in book/src/part0/part0.md; outside LaTeX each heading of a
+-- chapter #chfN or #sol-chfN is numbered here (F1, F1.1, F1.1.1) and marked unnumbered, so
+-- --number-sections starts Chapter 1 at 1.
+local function number_part0(blocks)
+  local prefix, counters = nil, {}
+  for _, b in ipairs(blocks) do
+    if b.t == "Header" and b.level == 1 and not b.classes:includes("part") then
+      local f = b.identifier:match("^chf(%d)$") or b.identifier:match("^sol%-chf(%d)$")
+      prefix, counters = f and ("F" .. f) or nil, {}
+      if prefix then
+        b.classes:insert("unnumbered")
+        b.attributes["number"] = prefix
+        b.content = { pandoc.Span({ pandoc.Str(prefix) }, { class = "header-section-number" }), pandoc.Space(),
+          table.unpack(b.content) }
+      end
+    elseif prefix and b.t == "Header" and b.level > 1 and not b.classes:includes("unnumbered") then
+      counters[b.level] = (counters[b.level] or 0) + 1
+      for l = b.level + 1, 6 do counters[l] = 0 end
+      local parts = { prefix }
+      for l = 2, b.level do parts[#parts + 1] = tostring(counters[l] or 0) end
+      local number = table.concat(parts, ".")
+      b.classes:insert("unnumbered")
+      b.attributes["number"] = number
+      b.content = { pandoc.Span({ pandoc.Str(number) }, { class = "header-section-number" }), pandoc.Space(),
+        table.unpack(b.content) }
+    end
+  end
+end
+
 function Pandoc(doc)
   if not latex then number_appendix(doc.blocks) end
+  if not latex then number_part0(doc.blocks) end
   local chapters = part_chapters(doc.blocks)
   local volume = doc.meta["d2d-volume"] and pandoc.utils.stringify(doc.meta["d2d-volume"]) or "book"
   local part = volume == "solutions" and "S" or 0
@@ -163,7 +202,7 @@ function Pandoc(doc)
     elseif b.t == "Header" and b.level == 1 and b.classes:includes("part") then
       flush()
       local title = pandoc.utils.stringify(b.content)
-      local r, rest = title:match("^Part ([IVX]+):%s*(.*)$")
+      local r, rest = title:match("^Part ([IVX0]+):%s*(.*)$")
       part = roman[r] or part
       if latex then
         out:insert(raw(string.format("\\dpart{%s}{%s}{%s}{%s}{%s}", part, r, esc(rest), lit[part] or "",
@@ -175,7 +214,9 @@ function Pandoc(doc)
     elseif b.t == "Header" and b.level == 1 then
       flush()
       local n = b.identifier:match("^ch(%d+)$") or b.identifier:match("^sol%-ch(%d+)$")
+      local f = b.identifier:match("^chf(%d)$") or b.identifier:match("^sol%-chf(%d)$")
       if n then part = part_of_chapter(tonumber(n)) end
+      if f then part, n = 0, "F" .. f end
       if latex then
         out:insert(raw("\\dsetpart{" .. part .. "}\\dsetemblem{" .. b.identifier .. "}"))
       else

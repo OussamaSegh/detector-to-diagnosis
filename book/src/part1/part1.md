@@ -1,7 +1,3 @@
-```{=latex}
-\mainmatter
-```
-
 # Part I: Modern, low-latency C++ for data acquisition {.part}
 
 Part I is the largest part of the book (seven chapters, about 30% of the reading and exercise time)
