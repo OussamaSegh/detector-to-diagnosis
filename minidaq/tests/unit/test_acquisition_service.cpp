@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
@@ -190,6 +191,142 @@ TEST(AcquisitionService, DetectorFaultStopsTheRunAndNeedsAReset) {
   EXPECT_TRUE(svc.status()["fault"].is_null());
   ASSERT_TRUE(svc.configure(small(), "test").ok);
   ASSERT_TRUE(svc.start("test").ok) << "recovered";
+}
+
+namespace {
+
+// A detector that delivers nothing and fails when told to; with `rings`, it rings the service's
+// listener as a port that detects its fault on its own thread does (CR-0044).
+struct Bell {
+  bool rings = true;
+  std::atomic<bool> fail{false};
+  FaultBell bell;
+  void fail_now() {
+    fail = true;
+    bell.ring();
+  }
+};
+
+class BellDetector final : public DetectorPort {
+ public:
+  explicit BellDetector(Bell& b) : b_{b} {}
+  ~BellDetector() override { b_.bell.set({}); }
+  BellDetector(const BellDetector&) = delete;
+  BellDetector& operator=(const BellDetector&) = delete;
+  BellDetector(BellDetector&&) = delete;
+  BellDetector& operator=(BellDetector&&) = delete;
+  std::size_t read(std::span<std::uint64_t> /*out*/) override { return 0; }
+  [[nodiscard]] std::optional<std::string> fault() const override {
+    return b_.fail.load() ? std::optional<std::string>{"link down"} : std::nullopt;
+  }
+  bool set_fault_listener(std::function<void()> listener) override {
+    if (!b_.rings) {
+      return false;
+    }
+    b_.bell.set(std::move(listener));
+    return true;
+  }
+  [[nodiscard]] std::string describe() const override { return "bell"; }
+
+ private:
+  Bell& b_;
+};
+
+ServiceOptions bell_options(Bell& b, std::chrono::milliseconds period) {
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&b](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<BellDetector>(b);
+  };
+  o.monitor_period = period;
+  return o;
+}
+
+}  // namespace
+
+// [snippet:signalled-fault-test]
+TEST(AcquisitionService, ASignalledFaultStopsTheRunWithoutWaitingForThePoll) {
+  // REQ: SRS-CTL-011, SRS-CTL-014
+  // MDQ-PR-006: with a monitor period of 10 s, only the port's ring can stop the run in time.
+  Bell bell;
+  AcquisitionService svc{bell_options(bell, 10s)};
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+#if defined(MINIDAQ_SANITIZED)
+  constexpr int repeats = 100;  // ThreadSanitizer checks the locks; it slows every one of them
+#else
+  constexpr int repeats = 1'000;
+#endif
+  std::vector<double> ms;
+  ms.reserve(repeats);
+  for (int i = 0; i < repeats; ++i) {
+    ASSERT_TRUE(svc.start("test").ok);
+    bell.fail = false;
+    // clock: measure (the reaction time, the test's result)
+    const auto rung = std::chrono::steady_clock::now();
+    bell.fail_now();
+    ASSERT_TRUE(svc.wait_for(AcqState::fault, 1s)) << "repeat " << i << ": the poll is 10 s away";
+    // clock: measure
+    const auto took = std::chrono::steady_clock::now() - rung;
+    ms.push_back(std::chrono::duration<double, std::milli>(took).count());
+    ASSERT_EQ(svc.status()["fault"], "detector: link down");
+    bell.fail = false;
+    ASSERT_TRUE(svc.reset("test").ok);
+    ASSERT_TRUE(svc.configure(small(), "test").ok);
+  }
+  std::ranges::sort(ms);
+  const double p99 = ms[static_cast<std::size_t>(repeats * 99 / 100)];
+  RecordProperty("p99_ms", std::to_string(p99));
+  RecordProperty("max_ms", std::to_string(ms.back()));
+#if !defined(MINIDAQ_SANITIZED)
+  EXPECT_LT(p99, 5.0) << "SRS-CTL-011: within 5 ms of the port's report; max " << ms.back()
+                      << " ms";
+#endif
+  EXPECT_LT(ms.back(), 100.0) << "no repeat waited for a poll (10 s)";
+}
+// [/snippet:signalled-fault-test]
+
+TEST(AcquisitionService, AFaultOfAPortThatCannotSignalIsFoundAtTheNextPoll) {
+  // REQ: SRS-CTL-011
+  Bell bell;
+  bell.rings = false;  // a port written before 4.0, or one whose faults are only polled
+  AcquisitionService svc{bell_options(bell, 1s)};
+  // The monitor's first pass, which comes when its thread has started; the next is 1 s later.
+  ASSERT_TRUE(test_support::eventually([&] { return svc.heartbeat()->last().has_value(); }));
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  bell.fail_now();  // rings nothing: the port gave no listener a place
+  EXPECT_FALSE(svc.wait_for(AcqState::fault, 100ms)) << "found at the poll, not before";
+  EXPECT_TRUE(svc.wait_for(AcqState::fault, 2s)) << "within one monitor period";
+  EXPECT_EQ(svc.status()["fault"], "detector: link down");
+}
+
+TEST(AcquisitionService, PublishesItsStateFaultAndVerdictInOrder) {
+  // REQ: SRS-CTL-024, SRS-CTL-011
+  Bell bell;
+  AcquisitionService svc{bell_options(bell, 1s)};
+  auto sub = svc.subscribe({EventKind::state, EventKind::fault, EventKind::integrity}, {});
+  EXPECT_EQ(sub.snapshot["state"], "idle");
+  EXPECT_TRUE(sub.snapshot["fault"].is_null());
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  bell.fail_now();
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, 1s));
+  // The state is observed before its event is published, and the fault and the verdict follow
+  // under the same lock: status() returns once they are all on the bus.
+  (void)svc.status();
+  const auto events = sub.subscription->take();
+  std::vector<std::string> seen;
+  std::uint64_t seq = sub.seq;
+  for (const auto& e : events) {
+    EXPECT_GT(e.seq, seq) << "increasing";
+    seq = e.seq;
+    seen.push_back(e.kind + (e.kind == "state" ? ":" + e.body["state"].get<std::string>() : ""));
+  }
+  const std::vector<std::string> want{"state:configured", "state:running", "state:fault", "fault",
+                                      "integrity"};
+  EXPECT_EQ(seen, want);
+  EXPECT_EQ(events[3].body["source"], "detector");
+  EXPECT_EQ(events[4].body["integrity"]["complete"], false) << "a faulted run is incomplete";
+  EXPECT_EQ(events[1].body["run_id"], 1);
 }
 
 TEST(AcquisitionService, DeviceErrorAtStartKeepsTheConfiguration) {

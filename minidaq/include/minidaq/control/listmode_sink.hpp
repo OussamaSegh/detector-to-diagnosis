@@ -124,6 +124,10 @@ class ListModeSink final : public CoincidenceSinkPort {
   // later calls return the same result.
   [[nodiscard]] std::optional<std::string> close(std::string_view run_record) override;
   [[nodiscard]] std::optional<std::string> fault() const override;
+  bool set_fault_listener(std::function<void()> listener) override {
+    bell_.set(std::move(listener));
+    return true;
+  }
   [[nodiscard]] std::string describe() const override;
   [[nodiscard]] std::vector<DetectorCounter> counters() const override;
 
@@ -179,6 +183,7 @@ class ListModeSink final : public CoincidenceSinkPort {
   std::vector<std::string> files_;
   nlohmann::json digests_ = nlohmann::json::array();  // with a signing key: one per completed file
   std::atomic<bool> faulted_{false};
+  FaultBell bell_;  // CR-0044: rung by the first fault, after mu_ is released
 
   // I/O thread state.
   int fd_ = -1;

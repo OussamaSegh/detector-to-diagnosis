@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 29 (MiniDAQ 2.2.0-dev). Status: approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 30 (MiniDAQ 3.0.0-dev). Status: draft, to be approved for release 3.0.0. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -119,7 +119,7 @@ processes or machines (roadmap 3.0.0, Chapters 41 and 42). The control API's sec
 | Detector readout | MDQ-P1 words (`minidaq/format/packed_single.hpp`) through `DetectorPort`: in-process (`SimulatedDetector`) or in MDQ-R1 packets over UDP (`UdpDetector`, `minidaq/format/readout_packet.hpp`) | in | One link per adapter; the readout network must be dedicated (no authentication, [ADR 0009](../adr/0009-udp-readout-link.md)) |
 | Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L1 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l1.md)), or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
 | Front-end boards | 32-bit registers through `RegisterBus`: `MmioBus` over a UIO device or a PCI resource file, or `FakeBoard`; described by a hardware description, schema 1.1 ([register map](../hw/feb-register-map.md) 1.3, the contract [ICD-FEB](../hw/icd-feb.md)) | both | The slow control owns the bias; the board's own protection switches it off above 60 C ([ADR 0017](../adr/0017-register-map-and-slow-control.md)) |
-| Operator, scripts, test harness | Control protocol 3.1 (major version 3: every request names its version, ADR 0036): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
+| Operator, scripts, test harness | Control protocol 4.0 (major version 4: every request names its version, ADR 0036; a subscribed client is also sent events, ADR 0047): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
 | Configuration files | JSON, schema version 2.2 ([schema](acquisition-config.schema.json); 1.x files refused, converted by `tools/migrate_config.py`) | in | Comments allowed; validated before use |
 | Calibration table | JSON, schema version 1.0 ([format](../formats/calibration.md)), written by `tools/calib` and named by the configuration | in | Checked against its CRC-32, the scanner serial, its expiry and the limits of a working detector before use |
 | Audit trail | JSON Lines file, one record per control action | out | Appended and flushed per record; optional fsync |
@@ -227,7 +227,7 @@ The software system is class B: its highest item.
 | Thread | Count | Created by | Real-time | Work |
 |---|---|---|---|---|
 | Pipeline stages | 5 | `AcquisitionPipeline::start` | Optional, from `rt_profile_file` | Source, decode, sort, pair, write |
-| Service monitor | 1 | `AcquisitionService` | No | Every 20 ms: port faults, late singles, end of run, latency snapshots |
+| Service monitor | 1 | `AcquisitionService` | No | Every 20 ms, and at once when a port rings (ADR 0047): port faults, late singles, end of run, latency snapshots |
 | List-mode I/O | 1 per run | `ListModeSink` | No | Writes blocks, calls fsync by policy, rotates and renames files, returns buffers to the writer |
 | Control server | 1 | `ControlServer::start` | No | `poll()` over up to 8 clients |
 | Slow control | 1 with front-end boards | `SlowControl::start` | No | Every cycle: reads each board's sensors and status, sets its bias for the temperature, switches it off on a fault (Chapter 22) |
@@ -236,6 +236,15 @@ The software system is class B: its highest item.
 
 Control threads take the service's mutex; stage threads never do. The only shared state
 between them is atomics (counters, histograms, the stop request).
+
+The lock order ([ADR 0047](../adr/0047-pushed-events-their-order-and-the-lock-order.md)): the
+service's mutex, then the state machine's, then the event bus's, then a subscription's; the bus
+is a leaf that calls nothing under its lock. A port that detects a fault on its own thread (the
+UDP receiver on the source stage, the list-mode I/O thread, the slow control) rings the
+service's bell: under the bell's own mutex it sets a flag under the monitor's wait mutex and
+wakes the monitor. No port thread takes the service's mutex, and the monitor never holds the
+wait mutex while it calls a port. The control server is woken by an eventfd when a subscriber's
+queue gets an event, and writes a command's events before its response.
 
 ### Acquisition states
 
@@ -285,6 +294,12 @@ changed. A 1.x file is refused with a message that names `tools/migrate_config.p
 converts it and validates the result against the schema document; `docs/migration-2.0.md`
 lists the changes of the configuration and of control API 3.0 together, and the additions of
 schema 2.1 and API 3.1 that need no migration.
+
+Schema 3.0 (CR-0045, ADR 0048) is the second: it requires a `topology` of named readout nodes,
+each with its blocks, its clock offset and, for the UDP source, its address and port, which
+move there from `source.udp`. A 2.x file is refused with the way to convert it; the tool's path
+for 1.x files is removed. `docs/migration-3.0.md` lists the changes of schema 3.0, control API
+4.0 and the list-mode format MDQ-L2 together.
 
 ## 8. Observability
 
@@ -370,8 +385,6 @@ Open issues:
 
 - Residual security gaps (unsigned list-mode files, an audit trail that its own user can
   rewrite, no rate limiting): [threat model, section 7](../regulatory/security/threat-model.md#7-residual-gaps).
-- The monitor polls every 20 ms, so a port fault is noticed up to 20 ms late; if a risk
-  analysis needs faster reaction, the stage that sees the fault must stop the pipeline itself.
 - Late singles end the run; whether a tolerance is acceptable is a physics and risk question
   for Chapter 15. The sorter itself counts and drops them, so a tolerance could be configured.
 - The sorter holds its last 104 ns of singles until more data or the end of the run; a silent
@@ -413,3 +426,4 @@ Open issues:
 | 27 | The external interfaces name the versions of release 2.0.0: control API 3.1, configuration schema 2.1, register map 1.3 (review of 2.0.0). |
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
+| 30 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044). |

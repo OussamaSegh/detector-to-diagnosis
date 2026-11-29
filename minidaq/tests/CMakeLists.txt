@@ -63,6 +63,7 @@ add_executable(minidaq_unit_tests
   unit/test_config.cpp
   unit/test_acquisition_service.cpp
   unit/test_run_integrity.cpp
+  unit/test_events.cpp
   unit/test_control_protocol.cpp
   unit/test_security.cpp
   unit/test_audit_log.cpp
@@ -82,7 +83,12 @@ target_compile_definitions(minidaq_unit_tests PRIVATE MINIDAQ_SOURCE_DIR="${PROJ
   $<$<BOOL:${MINIDAQ_SANITIZERS}>:MINIDAQ_SANITIZED=1>)
 # Test support shared by the unit tests and the exercises (support/property.hpp).
 target_include_directories(minidaq_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
-gtest_discover_tests(minidaq_unit_tests PROPERTIES LABELS "unit")
+# The fault reaction time (SRS-CTL-011, MDQ-PR-006) is a timing requirement: it runs alone, so
+# that the other tests' load is not what it measures.
+set(MINIDAQ_TIMED_TESTS "AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll")
+gtest_discover_tests(minidaq_unit_tests TEST_FILTER "-${MINIDAQ_TIMED_TESTS}" PROPERTIES LABELS "unit")
+gtest_discover_tests(minidaq_unit_tests TEST_FILTER "${MINIDAQ_TIMED_TESTS}"
+                     PROPERTIES LABELS "unit" RUN_SERIAL TRUE)
 
 # Separate binary: it replaces global operator new to count allocations.
 # Not built under ASan, which needs its own allocator.

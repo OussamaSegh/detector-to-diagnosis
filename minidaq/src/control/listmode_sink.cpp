@@ -300,11 +300,18 @@ bool ListModeSink::write_durably(const std::string& path, std::string_view text)
 // I/O side: the sink's own thread.
 
 void ListModeSink::set_fault(std::string message) {
-  const std::lock_guard lock{mu_};
-  if (fault_.empty()) {
-    fault_ = std::move(message);
+  bool first = false;
+  {
+    const std::lock_guard lock{mu_};
+    if (fault_.empty()) {
+      fault_ = std::move(message);
+      first = true;
+    }
+    faulted_.store(true, std::memory_order_release);
   }
-  faulted_.store(true, std::memory_order_release);
+  if (first) {
+    bell_.ring();  // CR-0044: the service stops the run now, not at its next poll
+  }
 }
 
 void ListModeSink::write_bytes(std::span<const std::byte> data) {

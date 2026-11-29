@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cerrno>
 #include <chrono>
 #include <filesystem>
@@ -282,12 +283,18 @@ TEST(ListModeSink, AFullDiskIsAFaultAndTheFileStaysPart) {
   disk.capacity = 30'000;
   auto s = ListModeSink::open(small_config(), std::make_unique<FakeOps>(disk));
   ASSERT_TRUE(s) << s.error();
+  std::atomic<int> rung{0};  // CR-0044: the service's listener (REQ: SRS-CTL-014)
+  EXPECT_TRUE((*s)->set_fault_listener([&] {
+    rung.fetch_add(1);
+    EXPECT_TRUE((*s)->fault()) << "rung once the fault can be read";
+  }));
   const auto in = stream(10'000);
   write_in_batches(**s, in);  // must not hang: after the fault, buffers still come back
   const auto r = (*s)->close("");
   ASSERT_TRUE(r);
   EXPECT_NE(r->find("No space left on device"), std::string::npos) << *r;
   EXPECT_EQ((*s)->fault(), r);
+  EXPECT_EQ(rung.load(), 1) << "the first fault rings, the blocks dropped after it do not";
   EXPECT_TRUE((*s)->files().empty());
   ASSERT_EQ(disk.files.count("/d/t-run1-0000.mdql.part"), 1U) << "not renamed: not known to be complete";
   // What did reach the disk is readable up to the last complete block.

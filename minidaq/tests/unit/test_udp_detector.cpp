@@ -134,11 +134,13 @@ TEST(UdpDetector, RejectsABadAddressAndReportsTheBoundPort) {
 }
 
 TEST(UdpDetector, DeliversWordsInOrderAndCountsEveryFault) {
-  // REQ: SRS-RDO-007, SRS-RDO-011, SRS-DIAG-004
+  // REQ: SRS-RDO-007, SRS-RDO-011, SRS-DIAG-004, SRS-CTL-014
   const std::uint64_t began = test_support::trace_clock_ns();
   auto opened = UdpDetector::open(loopback());
   ASSERT_TRUE(opened) << opened.error();
   UdpDetector& d = **opened;
+  int rung = 0;  // CR-0044: only a failed receive rings; a damaged link is counted
+  EXPECT_TRUE(d.set_fault_listener([&] { ++rung; })) << "the UDP detector can ring";
   Sender tx{d.port()};
 
   std::vector<std::uint64_t> words(50 * 182);
@@ -182,6 +184,7 @@ TEST(UdpDetector, DeliversWordsInOrderAndCountsEveryFault) {
   EXPECT_EQ(c["packets_delivered"], 49U);
   EXPECT_EQ(c["words_delivered"], got.size());
   EXPECT_FALSE(d.fault());
+  EXPECT_EQ(rung, 0) << "lost, reordered and stale packets are not a fault";
   // The loss reached the flight recorder once: one packet lost now, one in total.
   const auto gaps = test_support::traced_since(began, TraceCode::link_gap);
   ASSERT_EQ(gaps.size(), 1U);

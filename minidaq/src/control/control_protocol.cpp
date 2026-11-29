@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "minidaq/control/control_protocol.hpp"
 
+#include <algorithm>
 #include <array>
 #include <utility>
 #include <vector>
@@ -72,13 +73,16 @@ bool major_matches(const std::string& v) {
 std::string dump(const json& j) { return j.dump(-1, ' ', false, json::error_handler_t::replace); }
 
 CommandId command_id(std::string_view cmd) noexcept {
-  constexpr std::array<std::pair<std::string_view, CommandId>, 7> ids{{{"configure", CommandId::configure},
-                                                                        {"start", CommandId::start},
-                                                                        {"stop", CommandId::stop},
-                                                                        {"reset", CommandId::reset},
-                                                                        {"status", CommandId::status},
-                                                                        {"diagnostics", CommandId::diagnostics},
-                                                                        {"auth", CommandId::auth}}};
+  constexpr std::array<std::pair<std::string_view, CommandId>, 9> ids{
+      {{"configure", CommandId::configure},
+       {"start", CommandId::start},
+       {"stop", CommandId::stop},
+       {"reset", CommandId::reset},
+       {"status", CommandId::status},
+       {"diagnostics", CommandId::diagnostics},
+       {"auth", CommandId::auth},
+       {"subscribe", CommandId::subscribe},
+       {"unsubscribe", CommandId::unsubscribe}}};
   for (const auto& [name, cid] : ids) {
     if (name == cmd) {
       return cid;
@@ -147,7 +151,57 @@ json authenticate(const json& req, const json& id, AcquisitionService& service, 
 }
 // [/snippet:auth]
 
+// [snippet:subscribe]
+json subscribe(const json& req, const json& id, AcquisitionService& service, Session& session) {
+  const auto it = req.find("events");
+  std::vector<EventKind> kinds;
+  std::string problem;
+  if (it == req.end() || !it->is_array() || it->empty()) {
+    problem =
+        "subscribe needs \"events\", a list of the kinds state, fault, integrity, node, audit";
+  } else {
+    for (const auto& k : *it) {
+      const auto kind = k.is_string() ? event_kind(k.get<std::string>()) : std::nullopt;
+      if (!kind) {
+        problem = "unknown event kind " + dump(k) +
+                  "; the kinds are state, fault, integrity, node, audit";
+        break;
+      }
+      if (std::ranges::find(kinds, *kind) == kinds.end()) {
+        kinds.push_back(*kind);
+      }
+    }
+  }
+  if (!problem.empty()) {
+    return error_response(id, service.state(), "bad_request", problem);
+  }
+  session.subscription.reset();  // a second subscribe replaces the first
+  auto s = service.subscribe(kinds, session.wake);
+  session.subscription = std::move(s.subscription);
+  json names = json::array();
+  for (const EventKind k : kinds) {
+    names.push_back(to_string(k));
+  }
+  service.note(session.who(), "subscribe", names.dump());
+  return json{{"api", api_version},
+              {"id", id},
+              {"ok", true},
+              {"state", s.snapshot["state"]},
+              {"seq", s.seq},
+              {"events", std::move(names)},
+              {"snapshot", std::move(s.snapshot)}};
+}
+// [/snippet:subscribe]
+
 }  // namespace
+
+std::string event_line(const Event& e) {
+  json j{{"api", api_version}, {"event", e.kind}, {"seq", e.seq}, {"time_utc", e.time_utc}};
+  for (const auto& [k, v] : e.body.items()) {
+    j[k] = v;
+  }
+  return dump(j);
+}
 
 std::string Session::who() const { return identity.name.empty() ? peer : identity.name + "@" + peer; }
 
@@ -173,15 +227,16 @@ std::string handle_request(std::string_view line, AcquisitionService& service, S
   }
   const auto& cmd = req["cmd"].get_ref<const std::string&>();
   if (cmd == "hello") {
-    return dump(
-        json{{"api", api_version},
-             {"id", id},
-             {"ok", true},
-             {"server", std::string{"minidaq "} + MINIDAQ_VERSION_STRING},
-             {"simulator", with_simulator},
-             {"auth", tokens != nullptr ? "token" : "none"},
-             {"commands",
-              {"hello", "auth", "configure", "start", "stop", "reset", "status", "diagnostics"}}});
+    return dump(json{{"api", api_version},
+                     {"id", id},
+                     {"ok", true},
+                     {"server", std::string{"minidaq "} + MINIDAQ_VERSION_STRING},
+                     {"simulator", with_simulator},
+                     {"auth", tokens != nullptr ? "token" : "none"},
+                     {"commands",
+                      {"hello", "auth", "configure", "start", "stop", "reset", "status",
+                       "diagnostics", "subscribe", "unsubscribe"}},
+                     {"events", {"state", "fault", "integrity", "node", "audit"}}});
   }
   if (cmd == "auth") {
     return traced(cmd, authenticate(req, id, service, session, tokens));
@@ -202,6 +257,21 @@ std::string handle_request(std::string_view line, AcquisitionService& service, S
   }
   if (cmd == "diagnostics") {
     return traced(cmd, diagnostics(req, id, service));
+  }
+  if (cmd == "subscribe") {
+    return traced(cmd, subscribe(req, id, service, session));
+  }
+  if (cmd == "unsubscribe") {
+    const bool was = session.subscription != nullptr;
+    session.subscription.reset();
+    if (was) {
+      service.note(who, "unsubscribe", "");
+    }
+    return traced(cmd, json{{"api", api_version},
+                            {"id", id},
+                            {"ok", true},
+                            {"state", to_string(service.state())},
+                            {"subscribed", was}});
   }
   if (cmd == "configure") {
     if (!req.contains("config")) {

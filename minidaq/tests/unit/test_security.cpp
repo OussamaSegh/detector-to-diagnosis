@@ -342,11 +342,11 @@ TEST(ControlServer, ServesOnlyTls13Clients) {
   ASSERT_TRUE(c.auth(t.op));
   EXPECT_EQ(c.call(configure)["ok"], true);
   // Three requests in one TLS record: three responses, in order.
-  c.send(R"({"api":"3.0","id":1,"cmd":"hello"})"
+  c.send(R"({"api":"4.0","id":1,"cmd":"hello"})"
          "\n"
-         R"({"api":"3.0","id":2,"cmd":"status"})"
+         R"({"api":"4.0","id":2,"cmd":"status"})"
          "\n"
-         R"({"api":"3.0","id":3,"cmd":"reset"})"
+         R"({"api":"4.0","id":3,"cmd":"reset"})"
          "\n");
   EXPECT_EQ(json::parse(c.line())["id"], 1);
   EXPECT_EQ(json::parse(c.line())["id"], 2);

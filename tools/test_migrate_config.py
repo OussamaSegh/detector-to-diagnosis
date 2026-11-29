@@ -232,9 +232,9 @@ class Interfaces(unittest.TestCase):
             "Text with {\"api\": \"2.0\"} outside a block is prose.", "```text",
             '-> {"api": "2.5", "id": 1, "cmd": "status"}',
             '-> {"id": 2, "cmd": "status"}',
-            '-> {"api": "3.0", "id": 3, "cmd": "configure", "config": {"schema_version": "1.4",',
+            '-> {"api": "4.0", "id": 3, "cmd": "configure", "config": {"schema_version": "1.4",',
             '   "source": {"type": "udp"}}}',
-            '-> {"api": "3.0", "id": 4, "cmd": "configure", "config": {"schema_version": "3.0",',
+            '-> {"api": "4.0", "id": 4, "cmd": "configure", "config": {"schema_version": "3.0",',
             '   "source": {"type": "udp"}}}', "```", "```json",
             '{"schema_version": "1.1", "backend": "simulated", "boards": [{}]}', "```",
             "```{.text .old-interface}", '-> {"api": "2.0", "cmd": "status"}', "```"])

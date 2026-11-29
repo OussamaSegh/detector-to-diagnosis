@@ -125,11 +125,22 @@ AcquisitionService::AcquisitionService(ServiceOptions options)
           observed_.store(t.to);
         }
         wait_cv_.notify_all();
+        // Every transition happens under mu_, so run_id_ is this run's.
+        events_->publish(EventKind::state, json{{"state", to_string(t.to)},
+                                                {"from", to_string(t.from)},
+                                                {"cause", to_string(t.event)},
+                                                {"run_id", run_id_}});
       }} {
+  if (opt_.hardware) {
+    opt_.hardware->set_fault_listener([this] { ring_monitor(); });
+  }
   monitor_ = std::jthread{[this](const std::stop_token& st) { monitor(st); }};
 }
 
 AcquisitionService::~AcquisitionService() {
+  if (opt_.hardware) {
+    opt_.hardware->set_fault_listener({});  // the hardware outlives the service
+  }
   monitor_.request_stop();
   if (monitor_.joinable()) {
     monitor_.join();
@@ -140,6 +151,22 @@ AcquisitionService::~AcquisitionService() {
     pipeline_->request_stop();
     pipeline_->wait();
   }
+  // Before wait_mu_ and wait_cv_ go: a port's thread may still ring until its listener is gone.
+  pipeline_.reset();
+  if (detector_) {
+    detector_->set_fault_listener({});
+  }
+  if (sink_) {
+    sink_->set_fault_listener({});
+  }
+}
+
+void AcquisitionService::ring_monitor() const {
+  {
+    const std::lock_guard lock{wait_mu_};
+    monitor_rung_ = true;
+  }
+  wait_cv_.notify_all();
 }
 
 void AcquisitionService::note(std::string_view who, std::string_view action, std::string_view detail,
@@ -147,6 +174,25 @@ void AcquisitionService::note(std::string_view who, std::string_view action, std
   if (opt_.audit) {
     opt_.audit(AuditRecord{utc_now_iso8601(), std::string{who}, std::string{action}, std::string{detail}, ok});
   }
+  events_->publish(EventKind::audit,
+                   json{{"who", who}, {"action", action}, {"detail", detail}, {"ok", ok}});
+}
+
+void AcquisitionService::publish_integrity_locked(const json& integrity) const {
+  events_->publish(EventKind::integrity, json{{"run_id", run_id_}, {"integrity", integrity}});
+}
+
+AcquisitionService::Subscribed AcquisitionService::subscribe(const std::vector<EventKind>& kinds,
+                                                             std::function<void()> wake) {
+  const std::lock_guard lock{mu_};  // no state, fault or verdict is published meanwhile
+  auto [subscription, seq] = events_->subscribe(kinds, std::move(wake));
+  json st = status_locked();
+  json snapshot{{"state", st["state"]},
+                {"run_id", st["run_id"]},
+                {"run", st.contains("run") ? st["run"] : json(nullptr)},
+                {"fault", st["fault"]},
+                {"integrity", st["integrity"]}};
+  return Subscribed{std::move(subscription), seq, std::move(snapshot)};
 }
 
 CommandResult AcquisitionService::result(bool ok, std::string code, std::string message) const {
@@ -283,6 +329,9 @@ CommandResult AcquisitionService::start(std::string_view who) {
   }
   detector_ = std::move(detector);
   sink_ = std::move(sink);
+  // CR-0044: a port that detects a fault rings; one that cannot is polled, as before.
+  (void)detector_->set_fault_listener([this] { ring_monitor(); });
+  (void)sink_->set_fault_listener([this] { ring_monitor(); });
   PipelineConfig pc = config::to_pipeline_config(cfg);
   if (profile_) {
     pc.rt = *profile_;
@@ -394,7 +443,16 @@ void AcquisitionService::enter_fault_locked(std::string reason, std::string_view
                                                       : FaultSource::other;
   trace(TraceCode::fault, run_id_, std::to_underlying(source));
   note(who, "fault", fault_, false);
+  const bool had_run = pipeline_ && (s == AcqState::running || s == AcqState::stopping);
   (void)machine_.apply(AcqEvent::error);
+  constexpr std::array<std::string_view, 5> sources{"other", "detector", "sink", "sorter",
+                                                    "hardware"};
+  events_->publish(EventKind::fault, json{{"source", sources.at(std::to_underlying(source))},
+                                          {"fault", fault_},
+                                          {"run_id", run_id_}});
+  if (had_run) {
+    publish_integrity_locked(status_locked()["integrity"]);  // a faulted run is incomplete
+  }
 }
 
 void AcquisitionService::take_latency_snapshot_locked() {
@@ -510,6 +568,7 @@ void AcquisitionService::check_run_locked() {
       note("service", "data_incomplete", "run " + std::to_string(run_id_) + ": " + losses, false);
     }
     // [/snippet:incomplete]
+    publish_integrity_locked(record["integrity"]);  // before the state: a waiter has it first
     (void)machine_.apply(AcqEvent::drained);
   }
 }
@@ -521,8 +580,10 @@ void AcquisitionService::monitor(const std::stop_token& st) {
       check_run_locked();
     }
     heartbeat_->beat();  // Chapter 25: a pass that never ends stops it
+    // CR-0044: a port's ring ends the wait at once; without one, the next poll is a period away.
     std::unique_lock lock{wait_mu_};
-    wait_cv_.wait_for(lock, st, opt_.monitor_period, [] { return false; });
+    wait_cv_.wait_for(lock, st, opt_.monitor_period, [this] { return monitor_rung_; });
+    monitor_rung_ = false;
   }
 }
 // [/snippet:monitor]

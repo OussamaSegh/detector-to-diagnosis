@@ -630,6 +630,32 @@ TEST(SlowControl, ALatchedFaultSwitchesTheBiasAndTheTriggersOff) {
   EXPECT_FALSE(rig.sc.drained()) << "a board in fault cannot say what it still holds";
 }
 
+TEST(SlowControl, RingsItsFaultListenerOnceAFaultHasLatched) {
+  // REQ: SRS-CTL-014
+  Rig rig;
+  int rung = 0;
+  std::optional<std::string> fault_when_rung;
+  rig.sc.set_fault_listener([&] {
+    ++rung;
+    fault_when_rung = rig.sc.fault();  // the listener may read what it is told about
+  });
+  rig.run_for(45 * s);
+  EXPECT_EQ(rung, 0) << "a healthy board rings nothing";
+  rig.board.set_temperature(41.0);
+  rig.sc.step(rig.now);
+  EXPECT_EQ(rung, 1);
+  ASSERT_TRUE(fault_when_rung) << "rung after the fault was published, not before";
+  rig.sc.step(rig.now);
+  EXPECT_EQ(rung, 1) << "a latched fault rings once, not every cycle";
+  rig.sc.set_fault_listener({});
+  rig.board.set_temperature(20.0);
+  rig.sc.acknowledge();
+  rig.run_for(45 * s);
+  rig.board.set_temperature(41.0);
+  rig.sc.step(rig.now);
+  EXPECT_EQ(rung, 1) << "a cleared listener is not called";
+}
+
 TEST(SlowControl, AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly) {
   // REQ: SRS-HW-002, SRS-HW-004
   // The write paths that the release coverage review of 0.5.0 found untested.

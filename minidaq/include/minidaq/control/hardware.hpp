@@ -35,6 +35,10 @@ class SlowControlHardware final : public HardwarePort {
 
   [[nodiscard]] std::optional<std::string> not_ready() const override { return sc_->not_ready(); }
   [[nodiscard]] std::optional<std::string> fault() const override { return sc_->fault(); }
+  bool set_fault_listener(std::function<void()> listener) override {
+    sc_->set_fault_listener(std::move(listener));
+    return true;
+  }
   void acknowledge() override { sc_->acknowledge(); }
   [[nodiscard]] std::vector<HardwareBoard> boards() const override;
   [[nodiscard]] std::string describe() const override { return describe_; }

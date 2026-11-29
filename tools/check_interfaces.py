@@ -4,12 +4,12 @@
 
     tools/check_interfaces.py ROOT
 
-A reader copies what the book shows. After control API 3.0 and acquisition configuration schema
-3.0 (CR-0045), a listing with a request of another API version, a request without "api", or a
+A reader copies what the book shows. After control API 4.0 (CR-0044) and acquisition configuration
+schema 3.0 (CR-0045), a listing with a request of another API version, a request without "api", or a
 1.x or 2.x acquisition configuration teaches something the server refuses. This check reads every
 Markdown page of the book (book/src) and every file of the exercises and fails for each:
 
-- a request (a JSON object with "cmd") whose "api" is older than 3.x, and a request line of
+- a request (a JSON object with "cmd") whose "api" is older than 4.x, and a request line of
   a transcript ("-> {...}") without "api";
 - an acquisition configuration (a JSON object with "schema_version" that is not a hardware
   description or a calibration table) whose schema_version is older than 3.x.
@@ -24,7 +24,7 @@ import pathlib
 import re
 import sys
 
-API = 3
+API = 4
 SCHEMA = 3
 REQUEST_API = re.compile(r'"api"\s*:\s*"(\d+)\.\d+"')
 SCHEMA_VERSION = re.compile(r'"schema_version"\s*[:,]\s*"(\d+)\.\d+"')
@@ -94,7 +94,7 @@ def problems_in(path, text):
         if path.suffix == ".md":
             for k, row in enumerate(block.splitlines()):
                 if row.lstrip().startswith("-> {") and '"api"' not in row:
-                    found.append((first + k, 'a request without "api"; every request of 3.0 names it'))
+                    found.append((first + k, 'a request without "api"; every request since 3.0 names it'))
     return sorted(set(found))
 
 

@@ -182,6 +182,35 @@ submit a 510(k) for a software change).
 - `minidaq_ctl wait` system test: it returns on the event, reads `status` at most once.
 - `docs.interfaces` and `tools.agent_gate --full`; MDQ-PR-006's closure verified by its tests.
 
+The tests that verify it include `EventBus.NumbersEveryEventAndGivesEachSubscriptionItsKinds`,
+`EventBus.AFullQueueBecomesOneEventsLostAndPublishingNeverWaits`,
+`EventBus.ADroppedSubscriptionIsForgottenAndPublishersRaceSafely`,
+`ControlProtocol.SubscribeAnswersWithASnapshotAndTheSequence`,
+`ControlProtocol.VersioningAndMalformedInput`,
+`ControlServer.AResponseFollowsTheEventsItsCommandCaused`,
+`ControlServer.ASubscriberThatNeverReadsLosesEventsAndSlowsNobody`,
+`AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll`,
+`AcquisitionService.AFaultOfAPortThatCannotSignalIsFoundAtTheNextPoll`,
+`AcquisitionService.PublishesItsStateFaultAndVerdictInOrder`,
+`SlowControl.RingsItsFaultListenerOnceAFaultHasLatched` and
+`ClientAndServer.test_wait_returns_on_the_event_without_reading_the_status`.
+
+## Implementation notes
+
+- The requirements added are SRS-CTL-014 (a port signals its fault), SRS-CTL-024 (subscribe and
+  the sequence), SRS-CTL-025 (a response after its events) and SRS-CTL-026 (the bounded queue);
+  SRS-CTL-011, SRS-CTL-022 and SRS-CTL-042 are changed (SRS version 42). ADR X-a is ADR 0047.
+- The 5 ms of SRS-CTL-011 is verified as the 99th percentile of 1,000 repeats, with every
+  repeat under 100 ms (a fiftieth of the poll's 10 s in the test) and the maximum recorded as a
+  test property: a test that asserted the maximum would fail on a loaded CI runner for reasons
+  that are not the software's.
+- Besides the bounded queue, the server stops moving events into a client's output while 64 KiB
+  of it is unsent, so that the queue, not the output buffer, is what fills for a client that
+  does not read; before a response, the events are always moved, so that ordering holds.
+- The `node` kind is accepted now and published by CR-0047.
+- H-05's sequence names the two new causes, and RC-13 gains SRS-CTL-026; the threat model's
+  T-09 and T-11 name the event stream (version 21). The architecture description is version 30.
+
 ## Decision
 
 Approved on 2026-11-29 by the coordinator, under the software lead's standing delegation of
