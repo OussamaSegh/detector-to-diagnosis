@@ -234,9 +234,11 @@ engineering skill.
   6.5).
 - **EUDAMED.** The European database on medical devices. Its first four modules (actor registration,
   UDI and device registration, notified bodies and certificates, and market surveillance) became
-  mandatory on 28 May 2026, after Commission Decision (EU) 2025/2371 under the gradual roll-out of
-  Regulation (EU) 2024/1860; devices already on the market must be registered by 28 November 2026,
-  according to that decision at the time of writing.
+  mandatory on 28 May 2026, six months after Commission Decision (EU) 2025/2371 of 26 November
+  2025 was published, under the gradual roll-out of Regulation (EU) 2024/1860. Devices already on
+  the market had to be registered by 28 November 2026, and notified bodies have until 28 May 2027
+  to enter the certificates they issued before; the Commission's EUDAMED pages give the current
+  timeline.
 
 ### The 2025 reform proposal
 
@@ -247,8 +249,11 @@ extended by Regulation (EU) 2023/607. On 16 December 2025 the Commission propose
 revision of the MDR and the in vitro diagnostic regulation. Among other things it would drop the
 five-year limit on certificate validity in favor of continuous surveillance, adjust classification
 rules including Rule 11, change notified body procedures and lengthen the general serious-incident
-reporting deadline. It is in the ordinary legislative procedure, and adoption was not expected
-before 2027 at the time of writing; its legislative file gives the current status. Until it is
+reporting deadline. It is in the ordinary legislative procedure as file 2025/0404(COD). At the time
+of writing, in November 2026, the Parliament's lead committee had not yet voted its report, the
+Council was settling its general approach (a Council document of 27 November 2026 carries member
+states' statements on it), and the negotiations between the two had not started, so adoption before
+2027 is unlikely; its legislative file gives the current status. Until it is
 adopted and applies, plan to the regulation in force, and expect the proposal to change on the way.
 
 ::: box-mistakes
@@ -342,7 +347,8 @@ functions, FDA also accepts predetermined change control plans that are cleared 
 Since 2023, section 524B of the FD&C Act requires submissions for *cyber devices*, devices with
 software that can connect to the internet and could be vulnerable, to include a plan for monitoring
 and addressing vulnerabilities, a software bill of materials and evidence of secure design. FDA's
-premarket cybersecurity guidance, final in 2023 and updated in June 2025, says what it expects.
+premarket cybersecurity guidance, final in 2023, updated in June 2025 and revised again in February
+2026 for the QMSR, says what it expects.
 Chapter 17 covers this.
 
 After the market, 21 CFR 803 requires *medical device reports*: within 30 calendar days of
@@ -406,21 +412,28 @@ against clause 2, "Normative references", of the editions you work to).
 
 ### Harmonised, recognized and in force
 
-Which of these standards are harmonised under the MDR changes by implementing decision. At the time
-of writing the list contained EN ISO 13485:2016 with its 2021 amendment, EN ISO 14971:2019 with its
-2021 amendment and EN 60601-1, but not EN 62304, EN 62366-1 or EN IEC 81001-5-1; the Commission's
-list of harmonised standards for the MDR is the reference when you read this. FDA's database of
+Which of these standards are harmonised under the MDR changes by implementing decision: each one
+amends Implementing Decision (EU) 2021/1182, and in 2026 alone there were four, the last of
+9 November 2026. At the time of writing the list contained EN ISO 13485:2016 with its 2021
+amendment and EN ISO 14971:2019 with its 2021 amendment, and Implementing Decision (EU) 2026/1231
+of 11 June 2026 added EN 60601-1:2006 with its amendment A13:2024. None of the 2026 decisions added
+EN 62304, EN 62366-1 or EN IEC 81001-5-1, which were still not harmonised. This book read the
+amending decisions, not a consolidated list; the Commission's summary list of harmonised standards
+for the MDR is the reference when you read this. FDA's database of
 recognized consensus standards lists IEC 62304, ISO 14971 and others with their recognized editions.
 
 Editions move slowly and then all at once. IEC 62304 dates from 2006, amended in 2015. A second
 edition, which would extend its scope to health software in general and replace the three safety
-classes with two levels of process rigor, has been in preparation for years; the IEC currently
-expects publication in late 2028, and a transition period would follow; both dates are the IEC's
-expectation at the time of writing. Until then, the 2006+A1:2015 edition is the one auditors expect.
-Who in your organization watches for new editions, and decides when to move, is one of the questions
-to ask. Figure [](#fig-ch13-timeline) collects the dates of this chapter on one line.
+classes with two levels of process rigor, has been in preparation for years. In 2026 it was still a
+committee draft, and reports of the IEC's project plan forecast publication for late 2028, with a
+transition period after it; this book could not read the IEC's project page, which is the source for
+both dates (Chapter 14 has the details). IEC 81001-5-1 has moved too: an interpretation sheet was
+published in December 2025, and a second edition is being drafted. Until a new IEC 62304 is out, the
+2006+A1:2015 edition is the one auditors expect. Who in your organization watches for new editions,
+and decides when to move, is one of the questions to ask. Figure [](#fig-ch13-timeline) collects the
+dates of this chapter on one line.
 
-```{.figure #fig-ch13-timeline src="book/figures/tikz/ch13/timeline.tex" caption="Dates a software lead works with. Hollow markers are expected, not yet in force; check each before you rely on it." alt="A timeline from 2006 to 2029 with labelled markers: IEC 62304 in 2006 and its amendment in 2015, ISO 13485 in 2016, the MDR adopted in 2017 and applying in 2021, ISO 14971 in 2019, FDA software guidance and section 524B in 2023, QMSR, EUDAMED and swissdamed in 2026, and an expected MRA update and second edition of IEC 62304 later." width="100%"}
+```{.figure #fig-ch13-timeline src="book/figures/tikz/ch13/timeline.tex" caption="Dates a software lead works with, as of November 2026. Hollow markers are forecasts, not yet in force; check each before you rely on it." alt="A timeline from 2006 to 2029 with labelled markers: IEC 62304 in 2006 and its amendment in 2015, ISO 13485 in 2016, the MDR adopted in 2017 and applying in 2021, ISO 14971 in 2019, IEC 81001-5-1 at the end of 2021, FDA software guidance and section 524B in 2023, the MDR reform proposal at the end of 2025, the QMSR with the revised FDA cybersecurity guidance and EUDAMED and swissdamed mandatory, all in 2026, and, hollow, the new EU-Swiss MRA, signed in 2026, applying and the second edition of IEC 62304 forecast later." width="100%"}
 ```
 
 ## Switzerland
@@ -440,12 +453,15 @@ label.
 
 Three developments are worth following, and each may have moved since this was written. Devices on the Swiss market are
 registered in Swissmedic's swissdamed database: mandatory for new devices from 1 July 2026,
-and by 31 December 2026 for devices already on the market. An updated MRA was signed in March
-2026 as part of the wider EU-Swiss package; it needs approval on both sides, possibly including
-a Swiss referendum, and is not expected to apply before late 2027. And in April 2025 the Federal
-Council decided how to implement Motion 20.3211, which asks that devices cleared by the FDA be
-admitted to the Swiss market; the ordinance changes were still being prepared at the time of
-writing.
+and by 31 December 2026 for devices already on the market. An updated MRA was signed on 2 March
+2026 as part of the wider EU-Swiss package; at the time of writing it was still being ratified, on
+the EU side by the Parliament and the Council and on the Swiss side by Parliament and probably a
+referendum, and no date of application had been set (late 2027 is the earliest that observers
+expect). And on 30 April 2025 the Federal Council decided how to implement Motion 20.3211, which
+asks that devices cleared by the FDA be admitted to the Swiss market: private bodies would check
+them in a simplified conformity assessment that takes account of the FDA's review. The ordinance
+changes were still being prepared at the time of writing, and until they apply an FDA clearance
+gives no access to the Swiss market.
 
 ## After the market
 
@@ -742,12 +758,18 @@ class the scanner is in and why, and which documents of the regulatory file exis
 - MDCG 2023-3, "Questions and answers on vigilance terms and concepts as outlined in the
   Regulation (EU) 2017/745" (cite the current revision).
 - European Commission, proposal of 16 December 2025 for a regulation amending Regulations (EU)
-  2017/745 and 2017/746, and its legislative file.
+  2017/745 and 2017/746, COM(2025) 1023, and its legislative file 2025/0404(COD).
+- Commission Implementing Decision (EU) 2021/1182 on harmonised standards for medical devices, and
+  the decisions amending it, among them (EU) 2026/1231 of 11 June 2026 and (EU) 2026/2479 of
+  9 November 2026, on EUR-Lex; the Commission's summary list of harmonised standards.
+- Commission Decision (EU) 2025/2371 of 26 November 2025 on the functionality of EUDAMED, and the
+  Commission's EUDAMED pages.
 - US FDA, "Content of Premarket Submissions for Device Software Functions", guidance, June 2023.
 - US FDA, "Deciding When to Submit a 510(k) for a Software Change to an Existing Device",
   guidance, October 2017.
-- US FDA, "Cybersecurity in Medical Devices: Quality System Considerations and Content of
-  Premarket Submissions", guidance, 2023, updated June 2025.
+- US FDA, "Cybersecurity in Medical Devices: Quality Management System Considerations and Content
+  of Premarket Submissions", guidance, February 2026 (it supersedes the versions of September 2023
+  and June 2025, titled "Quality System Considerations").
 - 21 CFR 820 (Quality Management System Regulation), 21 CFR 803 (Medical Device Reporting) and
   21 CFR 892.1200 (emission computed tomography system), on the eCFR.
 - US FDA, Premarket Notification 510(k) database, accessdata.fda.gov, searchable by product

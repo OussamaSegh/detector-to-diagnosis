@@ -505,8 +505,10 @@ validation of software used for monitoring and measurement (clause 7.6). Neither
 ISO/TR 80002-2 gives guidance for the validation of such software, and the FDA's guidance on
 computer software assurance for production and quality system software argues for effort
 proportionate to risk, with unscripted and scripted testing where each fits (final in September
-2025). IEC 61508, which is not a medical standard, gives the clearest vocabulary for software tools,
-and MiniDAQ borrows its three classes:
+2025, revised on 3 February 2026 to align it with the QMSR; the revision names AI and
+machine-learning tools among the software it covers, which Chapter 45 takes up). IEC 61508, which is
+not a medical standard, gives the clearest vocabulary for software tools, and MiniDAQ borrows its
+three classes:
 
 - **T1**: the tool's output does not reach the product or the evidence, or a defect in it would
   be noticed by what follows (an editor, version control);
@@ -819,7 +821,8 @@ identical; MDQ-PR-020 to MDQ-PR-023 are closed; every starter of the chapter fai
 - ISO/TR 80002-2:2017, *Medical device software, Part 2: Validation of software for medical
   device quality systems*.
 - FDA, *Computer Software Assurance for Production and Quality Management System Software*,
-  guidance, final in September 2025 (the draft of 2022 said "Quality System").
+  guidance, revised 3 February 2026 for the QMSR (it supersedes the final version of 24 September
+  2025; the draft of 2022 said "Quality System").
 - IEC 61508-3:2010, *Functional safety of electrical/electronic/programmable electronic
   safety-related systems, Part 3: Software requirements*, subclause 7.4.4 (requirements for
   support tools), and IEC 61508-4, the definitions of the tool classes T1 to T3.
