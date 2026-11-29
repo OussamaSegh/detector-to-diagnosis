@@ -2657,6 +2657,34 @@
         "category": "test",
         "escape": "Found by the CI of the platform's pull request, before the merge reached main."
       }
+    },
+    {
+      "id": "MDQ-PR-119",
+      "title": "The download page is not rebuilt since the move to Ubuntu 26.04: it builds the 2.3.0 release, whose book header fails there",
+      "found": "2026-11-29, pages runs on main 58a3f75 and 077534e: \"Package d2d Error: cannot patch longtable's LT@start\" while building the 2.3.0 tag's screen PDF",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "Since the review of release 2.0.0 the pages workflow builds the latest release tag with main's errata. CR-0043 moved its runner to Ubuntu 26.04, whose longtable 4.24 the 2.3.0 header cannot patch (MDQ-PR-116, fixed on main only). The page that was deployed before stays online; only its rebuild fails.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The book's download page is not part of the product, and the deployed page is unchanged."
+      },
+      "decision": "Fix in 3.0.0. Decided 2026-11-29 in the integration thread, under the coordinator's delegation.",
+      "resolution": {
+        "change": "The pages build job runs on ubuntu-24.04, the platform the released edition was built on; it moves to 26.04 with the 3.0.0 tag, whose header works with both longtable versions.",
+        "verification": "The pages run on the commit that pins the runner builds and deploys the 2.3.0 edition."
+      },
+      "root_cause": {
+        "whys": [
+          "A workflow that builds an old tag was moved to the new platform with the rest.",
+          "CR-0043's list of affected workflows did not single out the one that builds a release rather than the commit."
+        ],
+        "cause": "The pages workflow builds a different tree from the commit it runs on, and the platform change treated it like the others.",
+        "category": "process",
+        "escape": "The platform's pull request ran pages on its own commit's tree, not on the release tag's."
+      }
     }
   ]
 }
