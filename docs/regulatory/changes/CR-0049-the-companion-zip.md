@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead |
 | Source | improvement: roadmap 3.0.0, section "The deliverable" (one companion zip for MiniDAQ and the exercises) |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23) |
-| Commits | none yet |
+| Commits | d2e304c |
 
 ## Description
 
