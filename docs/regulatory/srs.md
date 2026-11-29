@@ -1,6 +1,6 @@
 # MiniDAQ software requirements specification
 
-Version 42 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 43 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document states what MiniDAQ's software shall do, one testable requirement per row. It
 follows the content that IEC 62304 expects of software requirements (functional and
@@ -222,12 +222,15 @@ server today (section 4 of the architecture description explains the consequence
 |---|---|---|---|
 | SRS-LMF-001 | The CRC-32 implementation shall compute the IEEE 802.3 CRC-32, with the check value 0xCBF43926 for "123456789", for every length, alignment and split of its input. | core | T |
 | SRS-LMF-002 | The CRC-32 implementation shall detect every single-bit and double-bit error in a 256-byte block and every burst error of up to 32 bits. | core | T |
-| SRS-LMF-003 | The MDQ-L1 codec shall restore a file header's metadata exactly, pad the header to a multiple of 8 bytes, and reject a header with any changed byte or an unknown major version. | format | T |
-| SRS-LMF-004 | The MDQ-L1 codec shall store coincidences and tags in one record stream and restore every field exactly, except energies, which it restores within their quantum of 1/32 keV. | format | T |
+| SRS-LMF-003 | The list-mode codec shall restore a file header's metadata exactly, pad the header to a multiple of 8 bytes, and reject a header with any changed byte, a major version that is neither MDQ-L2's nor MDQ-L1's, or a record size that is not its major version's. | format | T |
+| SRS-LMF-004 | The MDQ-L2 codec shall store coincidences and tags in one record stream and restore every field exactly, the readout node of each single and the node a tag concerns included, except energies, which it restores within their quantum of 1/32 keV. | format | T |
 | SRS-LMF-005 | The MDQ-L1 block writer shall close a block when it is full, when a record's time is 2^32 ps or more after the block's first, or when a record is earlier than the previous one. | format | T |
 | SRS-LMF-006 | The MDQ-L1 reader shall return every record of an intact file, lose only the damaged block when a byte is changed, and resynchronize after a damaged block header. | format | T |
 | SRS-LMF-007 | The MDQ-L1 reader shall read a truncated file up to its last complete block and report the truncation, and stop at a damaged file header. | format | T |
-| SRS-LMF-008 | The MDQ-L1 reader shall read a file written from the specification by an independent implementation. | format | T |
+| SRS-LMF-008 | The list-mode reader shall read an MDQ-L2 file and an MDQ-L1 file, each written from its specification by an independent implementation. | format | T |
+| SRS-LMF-009 | The list-mode reader shall, in C++, in the reconstruction tool and in the analysis package, read MDQ-L1 files with their 16-byte records, reporting every node as unknown, and MDQ-L2 files with their 20-byte records, and refuse a file whose record size is not the one of its major version. | format | T |
+| SRS-LMF-010 | The list-mode sink shall write each coincidence with the readout node that reads each of its singles' crystals in the run's topology. | output | T |
+| SRS-LMF-011 | The list-mode verifier shall report and count every coincidence whose nodes are not the nodes that read its crystals in the file's topology, and fail such a file, reading the topology from the metadata as untrusted input. | format | T |
 
 ### 2.12 Output (OUT)
 
@@ -244,7 +247,7 @@ server today (section 4 of the architecture description explains the consequence
 | SRS-OUT-009 | When the configuration selects list-mode output, the acquisition service shall write real files that the reader reads back completely. | output | T |
 | SRS-OUT-010 | The list-mode sink shall store the run record, the service's final status, next to the run's files. | output | T |
 | SRS-OUT-011 | The list-mode sink shall store the run's integrity verdict in the run record. | output | T |
-| SRS-OUT-012 | The list-mode sink shall state in every file's metadata whether its data is simulated, and the effective configuration with its defaults. | output | T |
+| SRS-OUT-012 | The list-mode sink shall state in every file's metadata whether its data is simulated, the effective configuration with its defaults, and the readout topology. | output | T |
 | SRS-OUT-013 | When the server is given an Ed25519 signing key, the list-mode sink shall record in the run record the size and SHA-256 of every file of the run, as written, and the key's id, and write the Ed25519 signature of the run record's exact bytes to `<record>.sig`. | output | T |
 | SRS-OUT-014 | The verification of a signed run shall accept it only when the record's signature verifies with a key of the given trust store and every file the record lists has the size and SHA-256 that the record states. | output | T |
 
@@ -605,3 +608,4 @@ shipped programs.
 | 40 | The agent's tool server, record tool, commands and their checks (CR-0041, roadmap 3.0.0, Chapters 44 and 45): SRS-AI-011 to SRS-AI-017 added. Gate checks for weakened tests and a commit base (CR-0042): SRS-AI-018 and SRS-AI-019 added, SRS-AI-010 changed. The optional parallel and GPU paths of the reconstruction tool (CR-0040, roadmap 3.0.0, Part XII): SRS-REC-010 to SRS-REC-015 added. |
 | 41 | Configuration schema 3.0, a topology of readout nodes (CR-0045, roadmap 3.0.0, Theme M, Chapter 41): SRS-CFG-001, SRS-CFG-010, SRS-CFG-014 and SRS-CFG-015 changed; SRS-CFG-017 withdrawn; SRS-CFG-018 added. |
 | 42 | Control API 4.0, pushed events and an event-driven fault path (CR-0044, roadmap 3.0.0, Theme M, Chapter 43; closes MDQ-PR-006): SRS-CTL-011, SRS-CTL-022 and SRS-CTL-042 changed; SRS-CTL-014, SRS-CTL-024, SRS-CTL-025 and SRS-CTL-026 added. |
+| 43 | List-mode format MDQ-L2, each record names the readout node of each single (CR-0046, roadmap 3.0.0, Theme M, Chapter 41): SRS-LMF-003, SRS-LMF-004, SRS-LMF-008 and SRS-OUT-012 changed; SRS-LMF-009 to SRS-LMF-011 added. |

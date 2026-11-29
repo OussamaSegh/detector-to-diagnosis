@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // MiniDAQ - the list-mode file sink (Chapter 12): writes the coincidences of
-// a run to MDQ-L1 files (minidaq/format/list_mode.hpp).
+// a run to MDQ-L2 files (minidaq/format/list_mode.hpp).
 //
 // Two threads share the work. The pipeline's writer thread calls write() and
 // encodes records straight into block buffers from a fixed pool; full blocks
@@ -58,6 +58,7 @@
 #include "minidaq/control/ports.hpp"
 #include "minidaq/control/signing.hpp"
 #include "minidaq/core/expected.hpp"
+#include "minidaq/core/geometry.hpp"
 #include "minidaq/format/list_mode.hpp"
 
 namespace minidaq::control {
@@ -83,6 +84,9 @@ struct ListModeSinkConfig {
   // Release 1.3.0 (ADR 0034): with a key, every file is hashed as it is written, the run record
   // lists the files' sizes and SHA-256 and is signed into <run record>.sig. Without one, as before.
   std::shared_ptr<const signing::SigningKey> signing_key;
+  // MDQ-L2 (CR-0046): the readout node of each block, from the run's topology, so that every
+  // record names the node of each of its singles. Empty: the nodes are written as unknown.
+  std::vector<std::uint8_t> node_of_block;
 };
 // [/snippet:config]
 
@@ -136,6 +140,10 @@ class ListModeSink final : public CoincidenceSinkPort {
   [[nodiscard]] std::vector<std::string> files() const;
 
  private:
+  [[nodiscard]] std::uint8_t node_of(CrystalId c) const noexcept {
+    const std::uint32_t b = ScannerGeometry::block_of(c);
+    return b < cfg_.node_of_block.size() ? cfg_.node_of_block[b] : listmode::no_node;
+  }
   // What the encoder hands to the I/O thread.
   struct Item {
     int buffer = -1;              // -1: no block, only the actions below
@@ -223,5 +231,14 @@ class ListModeSink final : public CoincidenceSinkPort {
 // missing or not an integer. The metadata is read from a file, so it is untrusted input
 // (coding standard rule 3, CAPA-0005, MDQ-PR-075); fuzz_documents reads it as mode 5.
 [[nodiscard]] std::optional<std::int64_t> metadata_delayed_window_ps(std::string_view metadata);
+
+// MDQ-L2 (CR-0046): the node of each detector block, from the topology the sink stored in a
+// list-mode file's metadata (/topology/nodes/N/blocks: block numbers and [first, last] runs), for
+// listmode::nodes_consistent. Nothing when the metadata is not JSON or has no topology, or when the
+// topology is not one the configuration could have held: more than max_readout_nodes nodes, a block
+// that is not an integer below num_blocks, a block read by two nodes. Untrusted input, as above
+// (mode 5).
+[[nodiscard]] std::optional<std::vector<std::uint8_t>> metadata_node_of_block(
+    std::string_view metadata);
 
 }  // namespace minidaq::control

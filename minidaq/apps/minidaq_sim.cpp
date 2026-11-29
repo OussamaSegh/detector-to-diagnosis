@@ -5,7 +5,7 @@
 // found with the ground truth (Chapter 10). Optionally apply front-end dead
 // time and pile-up first, use a NEMA-style line source, and print one line of
 // count rates for scripts (Chapter 11). Optionally write the coincidences to
-// MDQ-L1 list-mode files with the sink the DAQ uses (Chapter 12).
+// MDQ-L2 list-mode files with the sink the DAQ uses (Chapter 12).
 //
 //   minidaq_sim --activity 5e6 --seconds 0.5 --phantom 90 --truth singles.csv
 //   minidaq_sim --activity 20e6 --policy take_winner_of_goods --fov 120

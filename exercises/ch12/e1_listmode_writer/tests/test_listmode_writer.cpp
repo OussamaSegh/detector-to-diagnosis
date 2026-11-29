@@ -45,6 +45,33 @@ std::vector<Coincidence> read_with_minidaq(listmode::Reader& r) {
   return out;
 }
 
+// Since release 3.0.0 MiniDAQ writes MDQ-L2 (docs/formats/mdq-l2.md): major version 2, 20-byte
+// records that end with the readout nodes. Dropping the last four bytes of each record, and
+// computing the CRCs again, gives the MDQ-L1 file of the same coincidences.
+std::vector<std::byte> as_mdq_l1(const std::vector<std::byte>& l2) {
+  const std::span<const std::byte> in{l2};
+  const std::size_t header = load_le<std::uint32_t>(in, 12);
+  std::vector<std::byte> out{l2.begin(), l2.begin() + static_cast<std::ptrdiff_t>(header)};
+  store_le<std::uint16_t>(out, 8, 1);
+  store_le<std::uint32_t>(out, 24, 16);
+  store_le<std::uint32_t>(out, header - 8,
+                          crc32(std::span<const std::byte>{out}.first(header - 8)));
+  for (std::size_t at = header; at < l2.size();) {
+    const std::size_t n = load_le<std::uint32_t>(in, at + 8);
+    std::vector<std::byte> block{l2.begin() + static_cast<std::ptrdiff_t>(at),
+                                 l2.begin() + static_cast<std::ptrdiff_t>(at + 32)};
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto r = l2.begin() + static_cast<std::ptrdiff_t>(at + 32 + i * 20);
+      block.insert(block.end(), r, r + 16);
+    }
+    store_le<std::uint32_t>(block, 24, crc32(std::span<const std::byte>{block}.subspan(32)));
+    store_le<std::uint32_t>(block, 28, crc32(std::span<const std::byte>{block}.first(28)));
+    out.insert(out.end(), block.begin(), block.end());
+    at += 32 + n * 20;
+  }
+  return out;
+}
+
 }  // namespace
 
 TEST(ListModeWriter, RoundTrip) {
@@ -96,7 +123,8 @@ TEST(ListModeWriter, YouReadMiniDaqsFile) {
     ASSERT_EQ(w.append(tag), listmode::BlockWriter::Append::ok);
   }
   emit(listmode::block_flag_end_of_run);
-  const auto r = ex121::read_file(f);
+  EXPECT_FALSE(ex121::read_file(f).header_ok) << "an MDQ-L1 reader refuses MDQ-L2, major version 2";
+  const auto r = ex121::read_file(as_mdq_l1(f));
   ASSERT_TRUE(r.header_ok);
   EXPECT_EQ(r.events, in) << "and the tag at the end is not a coincidence";
   EXPECT_TRUE(r.end_of_run);

@@ -127,7 +127,7 @@ struct SorterSettings {
 
 // Where the coincidences go (Chapter 12, minidaq/control/listmode_sink.hpp).
 struct OutputSettings {
-  std::string type = "none";        // "none": count and discard; "listmode": MDQ-L1 files
+  std::string type = "none";  // "none": count and discard; "listmode": MDQ-L2 files
   std::string directory = ".";
   std::string prefix = "minidaq";
   std::uint64_t max_file_mib = 1024;  // MiB per file before the next one starts

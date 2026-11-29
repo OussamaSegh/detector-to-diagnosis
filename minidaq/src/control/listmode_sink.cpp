@@ -128,7 +128,7 @@ void ListModeSink::write(std::span<const Coincidence> batch) {
   std::uint64_t written = 0;
   for (const auto& c : batch) {
     while (true) {
-      const Append r = writer_.append(c);
+      const Append r = writer_.append(c, node_of(c.first.crystal), node_of(c.second.crystal));
       if (r == Append::ok) {
         ++written;
         if (writer_.records() == 1) {
@@ -218,7 +218,7 @@ std::optional<std::string> ListModeSink::close(std::string_view run_record) {
 // [snippet:run_record]
 void ListModeSink::write_run_record(std::string_view run_record) {
   nlohmann::json j;
-  j["format"] = "MDQ-L1 run record";
+  j["format"] = "MDQ-L2 run record";
   j["run_name"] = cfg_.run_name;
   j["files"] = nlohmann::json::array();
   for (const auto& f : files()) {
@@ -568,10 +568,18 @@ std::unique_ptr<CoincidenceSinkPort> make_listmode_sink(
   s.fsync = o.fsync == "none" ? FsyncPolicy::none : o.fsync == "interval" ? FsyncPolicy::interval : FsyncPolicy::close;
   s.fsync_every_blocks = o.fsync_every_blocks;
   s.max_block_delay = std::chrono::milliseconds{o.max_block_delay_ms};
+  s.node_of_block.assign(ScannerGeometry::num_blocks, listmode::no_node);
+  for (std::size_t n = 0; n < c.topology.nodes.size(); ++n) {
+    for (const std::uint32_t b : c.topology.nodes[n].blocks) {
+      if (b < s.node_of_block.size()) {
+        s.node_of_block[b] = static_cast<std::uint8_t>(n);
+      }
+    }
+  }
   // What a reader needs to interpret the records without asking anyone: the
   // format, the software, the scanner, and the whole effective configuration.
   s.metadata = {
-      {"format", "MDQ-L1"},
+      {"format", "MDQ-L2"},
       {"software", std::string{"MiniDAQ "} + MINIDAQ_VERSION_STRING},
       {"created_utc", now},
       // Simulated data must never pass for measured data (Chapter 8). The
@@ -594,6 +602,9 @@ std::unique_ptr<CoincidenceSinkPort> make_listmode_sink(
         {"delayed_window_ps", c.sorter.delay_ps},
         {"coincidence_window_ps", c.sorter.window_ps}}},
       {"configuration", config::to_json(c)},
+      // MDQ-L2 (CR-0046): the nodes, their blocks and clocks, so that a reader can check each
+      // record's nodes against the topology the data was taken with.
+      {"topology", config::to_json(c)["topology"]},
       // Chapter 26: which calibration made these energies and times (SRS-CAL-005).
       {"calibration", c.calibration.loaded ? config::to_json(*c.calibration.loaded)
                                            : nlohmann::json{{"id", "identity"}}},
@@ -618,6 +629,46 @@ std::optional<std::int64_t> metadata_delayed_window_ps(std::string_view metadata
     return std::nullopt;
   }
   return records["delayed_window_ps"].get<std::int64_t>();
+}
+
+std::optional<std::vector<std::uint8_t>> metadata_node_of_block(std::string_view metadata) {
+  const auto meta = nlohmann::json::parse(metadata, nullptr, /*allow_exceptions=*/false);
+  if (!meta.is_object() || !meta.contains("topology") || !meta["topology"].is_object()) {
+    return std::nullopt;
+  }
+  const auto& topology = meta["topology"];
+  if (!topology.contains("nodes") || !topology["nodes"].is_array() || topology["nodes"].empty() ||
+      topology["nodes"].size() > config::max_readout_nodes) {
+    return std::nullopt;
+  }
+  std::vector<std::uint8_t> out(ScannerGeometry::num_blocks, listmode::no_node);
+  for (std::size_t n = 0; n < topology["nodes"].size(); ++n) {
+    const auto& node = topology["nodes"][n];
+    if (!node.is_object() || !node.contains("blocks") || !node["blocks"].is_array()) {
+      return std::nullopt;
+    }
+    // Schema 3.0 writes a block as its number or a run of blocks as [first, last].
+    for (const auto& b : node["blocks"]) {
+      const bool one = b.is_number_unsigned();
+      const bool run =
+          b.is_array() && b.size() == 2 && b[0].is_number_unsigned() && b[1].is_number_unsigned();
+      if (!one && !run) {
+        return std::nullopt;
+      }
+      const std::uint64_t first = one ? b.get<std::uint64_t>() : b[0].get<std::uint64_t>();
+      const std::uint64_t last = one ? first : b[1].get<std::uint64_t>();
+      if (first > last || last >= out.size()) {
+        return std::nullopt;
+      }
+      for (std::uint64_t k = first; k <= last; ++k) {
+        if (out[k] != listmode::no_node) {
+          return std::nullopt;
+        }
+        out[k] = static_cast<std::uint8_t>(n);
+      }
+    }
+  }
+  return out;
 }
 
 }  // namespace minidaq::control

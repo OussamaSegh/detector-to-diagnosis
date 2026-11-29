@@ -109,7 +109,7 @@ ListModeSinkConfig small_config() {
   c.directory = "/d";
   c.prefix = "t";
   c.run_name = "run1";
-  c.metadata = {{"format", "MDQ-L1"}};
+  c.metadata = {{"format", "MDQ-L2"}};
   c.records_per_block = 64;
   c.buffers = 4;
   return c;
@@ -141,6 +141,7 @@ struct ReadBack {
   listmode::ReaderStats stats;
   std::size_t issues = 0;
   std::string metadata;
+  std::vector<std::pair<std::uint8_t, std::uint8_t>> nodes;  // of each event, MDQ-L2
 };
 
 ReadBack read_file(std::span<const std::byte> bytes) {
@@ -154,7 +155,9 @@ ReadBack read_file(std::span<const std::byte> bytes) {
   listmode::BlockView b;
   while (r.next(b)) {
     for (std::size_t i = 0; i < b.record_count(); ++i) {
-      out.events.push_back(listmode::decode_record(b, i).event);
+      const auto rec = listmode::decode_record(b, i);
+      out.events.push_back(rec.event);
+      out.nodes.emplace_back(rec.node_a, rec.node_b);
     }
   }
   out.stats = r.stats();
@@ -188,7 +191,7 @@ TEST(ListModeSink, WritesEveryCoincidenceAndClosesTheRun) {
   EXPECT_EQ(st.files, 1U);
   EXPECT_EQ(st.bytes, disk.files.at("/d/t-run1-0000.mdql").size());
   const auto meta = nlohmann::json::parse(back.metadata);
-  EXPECT_EQ(meta["format"], "MDQ-L1");
+  EXPECT_EQ(meta["format"], "MDQ-L2");
   EXPECT_EQ(meta["file"]["segment"], 0);
   EXPECT_EQ((*s)->close(""), std::nullopt) << "a second close changes nothing";
 }
@@ -408,6 +411,9 @@ TEST(ListModeSink, WritesRealFilesThroughTheService) {
     EXPECT_EQ(meta["simulated"], true) << "the synthetic source is a simulation";
     EXPECT_TRUE(meta["configuration"]["sorter"].contains("multiples")) << "defaults are stored too";
     EXPECT_EQ(meta["calibration"]["id"], "identity") << "no table configured";
+    EXPECT_EQ(meta["topology"], meta["configuration"]["topology"])
+        << "MDQ-L2: the readout topology";
+    EXPECT_EQ(meta["topology"]["nodes"].size(), 1U);
   }
   // The run record: the service's counters, next to the data (SRS-OUT-010).
   ASSERT_TRUE(record.is_object()) << "no run record";
@@ -439,6 +445,58 @@ TEST(ListModeSink, WritesRealFilesThroughTheService) {
   std::filesystem::remove_all(dir);
 }
 
+TEST(ListModeSink, WritesTheReadoutNodeOfEachSingleFromTheTopology) {
+  // REQ: SRS-LMF-010, SRS-OUT-012
+  const auto dir =
+      std::filesystem::temp_directory_path() / ("minidaq-lm-nodes-" + std::to_string(::getpid()));
+  std::filesystem::remove_all(dir);
+  std::filesystem::create_directories(dir);
+  config::AcquisitionConfig c;
+  c.output.type = "listmode";
+  c.output.directory = dir.string();
+  // Two nodes: the even blocks and the odd ones, so that most coincidences span both.
+  c.topology.nodes.assign(2, config::ReadoutNode{});
+  c.topology.nodes[0].name = "even";
+  c.topology.nodes[1].name = "odd";
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    c.topology.nodes[b % 2].blocks.push_back(b);
+  }
+  std::string error;
+  auto sink = make_listmode_sink(c, error);
+  ASSERT_TRUE(sink) << error;
+  const auto in = stream(2000, 7);
+  sink->write(in);
+  ASSERT_EQ(sink->close("{}"), std::nullopt);
+  sink.reset();
+  int files = 0;
+  for (const auto& e : std::filesystem::directory_iterator{dir}) {
+    if (e.path().extension() != ".mdql") {
+      continue;
+    }
+    ++files;
+    std::ifstream f{e.path(), std::ios::binary};
+    const std::vector<char> raw{std::istreambuf_iterator<char>{f},
+                                std::istreambuf_iterator<char>{}};
+    const auto back = read_file(std::as_bytes(std::span{raw}));
+    ASSERT_EQ(back.events, in);
+    std::size_t mixed = 0;
+    for (std::size_t i = 0; i < in.size(); ++i) {
+      const auto want_a = ScannerGeometry::block_of(in[i].first.crystal) % 2;
+      const auto want_b = ScannerGeometry::block_of(in[i].second.crystal) % 2;
+      ASSERT_EQ(back.nodes[i].first, want_a) << i;
+      ASSERT_EQ(back.nodes[i].second, want_b) << i;
+      mixed += want_a != want_b ? 1U : 0U;
+    }
+    EXPECT_GT(mixed, in.size() / 4) << "the test has coincidences across the two nodes";
+    const auto meta = nlohmann::json::parse(back.metadata);
+    EXPECT_EQ(meta["format"], "MDQ-L2");
+    ASSERT_EQ(meta["topology"]["nodes"].size(), 2U) << "the metadata states the topology";
+    EXPECT_EQ(meta["topology"]["nodes"][1]["name"], "odd");
+  }
+  EXPECT_EQ(files, 1);
+  std::filesystem::remove_all(dir);
+}
+
 TEST(ListModeSink, StoresTheRunRecordNextToTheFiles) {
   // REQ: SRS-OUT-010
   Disk disk;
@@ -452,7 +510,7 @@ TEST(ListModeSink, StoresTheRunRecordNextToTheFiles) {
   ASSERT_EQ(disk.files.count(path), 1U);
   const auto& raw = disk.files.at(path);
   const auto j = nlohmann::json::parse(std::string{reinterpret_cast<const char*>(raw.data()), raw.size()});
-  EXPECT_EQ(j["format"], "MDQ-L1 run record");
+  EXPECT_EQ(j["format"], "MDQ-L2 run record");
   EXPECT_EQ(j["run_name"], "run1");
   EXPECT_EQ(j["run"]["detector_counters"]["packets_lost"], 3) << "the caller's record, as JSON";
   EXPECT_EQ(j["sink_counters"]["coincidences"], 3000);
@@ -517,6 +575,55 @@ TEST(ListModeSink, NamesTheCalibrationTableInTheFilesAndTheRunRecord) {
   EXPECT_EQ(record["run"]["calibration"]["id"], "CAL-0001") << record.dump().substr(0, 400);
   EXPECT_EQ(record["run"]["calibration"]["crc32"], calibration_fixture::good_table()["crc32"]);
   std::filesystem::remove_all(dir);
+}
+
+TEST(ListModeSink, ReadsTheTopologyFromMetadataAsUntrustedInput) {
+  // REQ: SRS-LMF-011
+  using minidaq::control::metadata_node_of_block;
+  const auto two =
+      metadata_node_of_block(R"({"topology":{"nodes":[{"blocks":[0,2]},{"blocks":[1]}]}})");
+  ASSERT_TRUE(two);
+  ASSERT_EQ(two->size(), ScannerGeometry::num_blocks);
+  EXPECT_EQ((*two)[0], 0);
+  EXPECT_EQ((*two)[1], 1);
+  EXPECT_EQ((*two)[2], 0);
+  EXPECT_EQ((*two)[3], listmode::no_node);
+  const auto runs = metadata_node_of_block(
+      R"({"topology":{"nodes":[{"blocks":[[0,35]]},{"blocks":[[36,70],71]}]}})");
+  ASSERT_TRUE(runs) << "schema 3.0 writes runs of blocks as [first, last]";
+  EXPECT_EQ((*runs)[35], 0);
+  EXPECT_EQ((*runs)[36], 1);
+  EXPECT_EQ((*runs)[71], 1);
+  std::string nine = R"({"topology":{"nodes":[)";
+  for (int i = 0; i < 9; ++i) {
+    nine += (i == 0 ? "" : ",") + std::string{R"({"blocks":[)"} + std::to_string(i) + "]}";
+  }
+  nine += "]}}";
+  for (const std::string& bad :
+       std::vector<std::string>{"",
+                                "not json",
+                                "[]",
+                                "{}",
+                                R"({"topology":[]})",
+                                R"({"topology":{}})",
+                                R"({"topology":{"nodes":[]}})",
+                                R"({"topology":{"nodes":{}}})",
+                                R"({"topology":{"nodes":[7]}})",
+                                R"({"topology":{"nodes":[{}]}})",
+                                R"({"topology":{"nodes":[{"blocks":{}}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[-1]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[1.5]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":["1"]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[72]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[1]},{"blocks":[1]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[[3,2]]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[[0,72]]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[[0]]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[[0,1,2]]}]}})",
+                                R"({"topology":{"nodes":[{"blocks":[[0,5]]},{"blocks":[5]}]}})",
+                                nine}) {
+    EXPECT_EQ(metadata_node_of_block(bad), std::nullopt) << bad;
+  }
 }
 
 TEST(ListModeSink, ReadsTheDelayedWindowFromMetadataAsUntrustedInput) {

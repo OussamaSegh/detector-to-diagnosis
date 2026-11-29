@@ -149,6 +149,11 @@ A **version** is a promise about which readers can read a file. MDQ-L1 has two n
 change that an old reader can safely ignore, such as a new metadata member or a new tag
 kind, raises the minor version, and every 1.x reader reads every 1.y file. Any other
 change raises the major version, and a reader must refuse a major version it does not know.
+Release 3.0 made such a change: with several readout PCs, each record names the node of each of
+its singles, the record grows to 20 bytes, and the format becomes MDQ-L2, major version 2
+(Chapter 41). A reader of 2.x refuses those files by their version, as it must; MiniDAQ's reader
+reads both, and takes the record size from the major version. This chapter teaches the format as
+it was designed, MDQ-L1, whose files every later release still reads.
 The order in which a reader checks the header follows from that promise:
 
 ```{.cpp include="minidaq/src/format/list_mode.cpp" snippet="parse_header"}

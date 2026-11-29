@@ -27,9 +27,12 @@ and monitors the acquisition over a control API. Version 0.5.0-dev covers:
 - a front-end dead-time and pile-up model in the simulator, and a replay source that drives
   the pipeline with a recorded stream to measure each stage's capacity
   (Chapter 11, [ADR 0011](../adr/0011-front-end-model-and-capacity-measurement.md)),
-- list-mode files in the MDQ-L1 format ([specification](../formats/mdq-l1.md)), written by a
+- list-mode files in the MDQ-L2 format ([specification](../formats/mdq-l2.md)), written by a
   two-thread sink with rotation, an fsync policy, crash-safe renames and a run record, and a
-  sinogram histogrammer (Chapter 12, [ADR 0012](../adr/0012-mdq-l1-list-mode-format-and-writer.md)).
+  sinogram histogrammer (Chapter 12, [ADR 0012](../adr/0012-mdq-l1-list-mode-format-and-writer.md));
+  each record names the readout node of each single and the files of earlier releases, MDQ-L1
+  ([specification](../formats/mdq-l1.md)), are still read (Chapter 41,
+  [ADR 0049](../adr/0049-each-record-names-the-readout-node-of-each-single.md)).
 - the regulatory file: intended use and regulatory context (Chapter 13), and the IEC 62304
   documents of Chapter 14: [development plan](../regulatory/sdp.md),
   [requirements](../regulatory/srs.md), [trace matrix](../regulatory/trace-matrix.md),
@@ -92,7 +95,7 @@ and monitors the acquisition over a control API. Version 0.5.0-dev covers:
   protocol is measured and accepted, in `tools/recon` (tool TL-31, Chapter 30,
   [ADR 0025](../adr/0025-image-quality-figures-of-merit-after-nema.md)).
 - the run analysis and the QC report: the installable Python package `analysis/`
-  (`minidaq_analysis`, program `minidaq-qc`), which reads MDQ-L1 runs through a memory map, fits
+  (`minidaq_analysis`, program `minidaq-qc`), which reads MDQ-L2 and MDQ-L1 runs through a memory map, fits
   peaks by Poisson maximum likelihood, checks a protocol's limits and records the provenance of
   every report; outside the product, tool TL-33, with its libraries pinned by a lock file (tools
   TL-34 to TL-36, Chapter 31,
@@ -117,7 +120,7 @@ processes or machines (roadmap 3.0.0, Chapters 41 and 42). The control API's sec
 | External entity | Interface | Direction | Notes |
 |---|---|---|---|
 | Detector readout | MDQ-P1 words (`minidaq/format/packed_single.hpp`) through `DetectorPort`: in-process (`SimulatedDetector`) or in MDQ-R1 packets over UDP (`UdpDetector`, `minidaq/format/readout_packet.hpp`) | in | One link per adapter; the readout network must be dedicated (no authentication, [ADR 0009](../adr/0009-udp-readout-link.md)) |
-| Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L1 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l1.md)), or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
+| Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L2 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l2.md)), MDQ-L1 files read, or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
 | Front-end boards | 32-bit registers through `RegisterBus`: `MmioBus` over a UIO device or a PCI resource file, or `FakeBoard`; described by a hardware description, schema 1.1 ([register map](../hw/feb-register-map.md) 1.3, the contract [ICD-FEB](../hw/icd-feb.md)) | both | The slow control owns the bias; the board's own protection switches it off above 60 C ([ADR 0017](../adr/0017-register-map-and-slow-control.md)) |
 | Operator, scripts, test harness | Control protocol 4.0 (major version 4: every request names its version, ADR 0036; a subscribed client is also sent events, ADR 0047): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
 | Configuration files | JSON, schema version 2.2 ([schema](acquisition-config.schema.json); 1.x files refused, converted by `tools/migrate_config.py`) | in | Comments allowed; validated before use |
@@ -426,4 +429,4 @@ Open issues:
 | 27 | The external interfaces name the versions of release 2.0.0: control API 3.1, configuration schema 2.1, register map 1.3 (review of 2.0.0). |
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
-| 30 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044). |
+| 30 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046). |

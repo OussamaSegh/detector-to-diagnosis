@@ -72,7 +72,7 @@ def write_large(path, n, seed=1):
         t = 0
         for start in range(0, n, BLOCK):
             k = min(BLOCK, n - start)
-            r = np.zeros(k, dtype=listmode.RECORD)
+            r = np.zeros(k, dtype=listmode.RECORD_L1)
             gaps = rng.integers(1, 30_000, k)  # about 66 ns apart: 15 M coincidences/s
             offsets = np.cumsum(gaps) - gaps[0]
             r["time_offset"] = offsets

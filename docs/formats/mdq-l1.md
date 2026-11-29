@@ -1,7 +1,8 @@
 # MDQ-L1: MiniDAQ list-mode file format, version 1.0
 
-Version 4 of this specification (MiniDAQ 2.0.0-dev), for format version 1.0.
-Status: Accepted (ADR 0012). Implementation: `minidaq/include/minidaq/format/list_mode.hpp`
+Version 5 of this specification (MiniDAQ 3.0.0-dev), for format version 1.0.
+Status: Accepted (ADR 0012); superseded for writing by MDQ-L2 (`docs/formats/mdq-l2.md`,
+CR-0046) from MiniDAQ 3.0, which writes only MDQ-L2 and still reads MDQ-L1 files. Implementation: `minidaq/include/minidaq/format/list_mode.hpp`
 (C++), with an independent reader in `measurements/ch12/crash.py` and
 `exercises/ch12/e2_sinogram` (Python). Requirements: SRS-LMF-001 to 008 (format) and
 SRS-OUT-001 to 009 (the writer).
@@ -234,3 +235,4 @@ identifies calibration sets).
 | 2 | The book's new title: statements about a particular product are now about "your scanner"; the format is unchanged (format version 1.0). |
 | 3 | Chapter 27: the run record's `corrections` object (CR-0013); the list-mode files are unchanged (format version 1.0). |
 | 4 | The metadata's copied configuration is of schema 2.0 from MiniDAQ 2.0 (CR-0030); the list-mode files are unchanged (format version 1.0). |
+| 5 | Superseded for writing by MDQ-L2 (CR-0046, ADR 0049): MiniDAQ 3.0 writes MDQ-L2 and reads MDQ-L1 files as this document specifies them; the format is unchanged (format version 1.0). |

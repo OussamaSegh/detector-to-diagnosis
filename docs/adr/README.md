@@ -54,3 +54,4 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0045](0045-an-optional-gpu-projector-with-the-cpu-as-its-oracle.md) | An optional GPU projector, whose kernels also run on the CPU as their own oracle | Accepted |
 | [0047](0047-pushed-events-their-order-and-the-lock-order.md) | Pushed events, their order, and the lock order of the fault path | Accepted |
 | [0048](0048-a-topology-of-named-readout-nodes.md) | A topology of named readout nodes, required in every configuration | Accepted |
+| [0049](0049-each-record-names-the-readout-node-of-each-single.md) | Each list-mode record names the readout node of each single | Accepted |
