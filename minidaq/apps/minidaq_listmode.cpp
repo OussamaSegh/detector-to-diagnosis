@@ -18,6 +18,7 @@
 #include <exception>
 #include <fstream>
 #include <iterator>
+#include <print>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -97,7 +98,7 @@ Summary walk(lm::Reader& r, const F& on_event) {
 
 void print_issues(const std::vector<lm::ReadIssue>& issues) {
   for (const auto& i : issues) {
-    std::printf("  issue at byte %zu: %s\n", i.offset, std::string{lm::to_string(i.error)}.c_str());
+    std::println("  issue at byte {}: {}", i.offset, std::string{lm::to_string(i.error)});
   }
 }
 
@@ -106,33 +107,37 @@ int info(const std::vector<std::string>& files) {
   for (const auto& f : files) {
     const auto bytes = read_file(f);
     lm::Reader r{bytes};
-    std::printf("%s: %zu bytes\n", f.c_str(), bytes.size());
+    std::println("{}: {} bytes", f, bytes.size());
     if (!r.header()) {
-      std::printf("  not readable: file header %s\n", std::string{lm::to_string(r.header().error())}.c_str());
+      std::println("  not readable: file header {}",
+                   std::string{lm::to_string(r.header().error())});
       status = 1;
       continue;
     }
-    std::printf("  MDQ-L1 version %u.%u, header %zu bytes\n", r.header()->major, r.header()->minor,
-                r.header()->header_bytes);
+    std::println("  MDQ-L1 version {}.{}, header {} bytes", r.header()->major, r.header()->minor,
+                 r.header()->header_bytes);
     const auto meta = nlohmann::json::parse(r.header()->metadata, nullptr, /*allow_exceptions=*/false);
-    std::printf("  metadata: %s\n", meta.is_discarded() ? "(not valid JSON)" : meta.dump(2).c_str());
+    std::println("  metadata: {}", meta.is_discarded() ? "(not valid JSON)" : meta.dump(2).c_str());
     const auto s = walk(r, [](const Coincidence&) {});
     const double span_s = static_cast<double>(s.last_ps - s.first_ps) * 1e-12;
-    std::printf("  blocks %llu, records %llu: prompts %llu, delayeds %llu, tags %llu\n",
-                static_cast<unsigned long long>(s.stats.blocks), static_cast<unsigned long long>(s.stats.records),
-                static_cast<unsigned long long>(s.prompts), static_cast<unsigned long long>(s.delayeds),
-                static_cast<unsigned long long>(s.tags));
-    std::printf("  time %.6f s to %.6f s (%.6f s, %.0f prompts/s), time resets %llu\n",
-                static_cast<double>(s.first_ps) * 1e-12, static_cast<double>(s.last_ps) * 1e-12, span_s,
-                span_s > 0 ? static_cast<double>(s.prompts) / span_s : 0.0,
-                static_cast<unsigned long long>(s.time_resets));
-    std::printf("  lost: %llu blocks, %llu records; %llu bytes skipped\n",
-                static_cast<unsigned long long>(s.stats.blocks_lost),
-                static_cast<unsigned long long>(s.stats.records_lost),
-                static_cast<unsigned long long>(s.stats.bytes_skipped));
-    std::printf("  ends: %s\n", s.stats.end_of_run    ? "end of run"
-                                : s.stats.end_of_file ? "end of file, the run continues in the next file"
-                                                      : "no closing block (the writer did not finish this file)");
+    std::println("  blocks {}, records {}: prompts {}, delayeds {}, tags {}",
+                 static_cast<unsigned long long>(s.stats.blocks),
+                 static_cast<unsigned long long>(s.stats.records),
+                 static_cast<unsigned long long>(s.prompts),
+                 static_cast<unsigned long long>(s.delayeds),
+                 static_cast<unsigned long long>(s.tags));
+    std::println("  time {:.6f} s to {:.6f} s ({:.6f} s, {:.0f} prompts/s), time resets {}",
+                 static_cast<double>(s.first_ps) * 1e-12, static_cast<double>(s.last_ps) * 1e-12,
+                 span_s, span_s > 0 ? static_cast<double>(s.prompts) / span_s : 0.0,
+                 static_cast<unsigned long long>(s.time_resets));
+    std::println("  lost: {} blocks, {} records; {} bytes skipped",
+                 static_cast<unsigned long long>(s.stats.blocks_lost),
+                 static_cast<unsigned long long>(s.stats.records_lost),
+                 static_cast<unsigned long long>(s.stats.bytes_skipped));
+    std::println("  ends: {}", s.stats.end_of_run ? "end of run"
+                               : s.stats.end_of_file
+                                   ? "end of file, the run continues in the next file"
+                                   : "no closing block (the writer did not finish this file)");
     print_issues(s.issues);
     if (!s.issues.empty() || !s.stats.end_of_file) {
       status = 1;
@@ -162,7 +167,7 @@ int verify(const std::vector<std::string>& files) {
         problem = last ? "the run continues after the last file given" : "the run ends before the last file";
       }
     }
-    std::printf("%s: %s\n", files[k].c_str(), problem.empty() ? "ok" : problem.c_str());
+    std::println("{}: {}", files[k], problem.empty() ? "ok" : problem.c_str());
     bad += problem.empty() ? 0 : 1;
   }
   return bad == 0 ? 0 : 1;
@@ -192,22 +197,22 @@ int sino(const std::vector<std::string>& files, const std::string& prefix, sino:
     const auto bytes = read_file(files.front());
     const auto h = lm::parse_file_header(bytes);
     if (!h) {
-      std::fprintf(stderr, "minidaq_listmode: %s: file header %s\n", files.front().c_str(),
-                   std::string{lm::to_string(h.error())}.c_str());
+      std::println(stderr, "minidaq_listmode: {}: file header {}", files.front(),
+                   std::string{lm::to_string(h.error())});
       return 1;
     }
     // The metadata comes from a file: read as untrusted input (MDQ-PR-075, CAPA-0005).
     if (const auto delay = minidaq::control::metadata_delayed_window_ps(h->metadata)) {
       cfg.delayed_window_ps = *delay;
     } else {
-      std::fprintf(
+      std::println(
           stderr,
-          "minidaq_listmode: no integer records.delayed_window_ps in the metadata; using %lld ps\n",
+          "minidaq_listmode: no integer records.delayed_window_ps in the metadata; using {} ps",
           static_cast<long long>(cfg.delayed_window_ps));
     }
   }
   if (auto v = sino::validate(cfg); !v) {
-    std::fprintf(stderr, "minidaq_listmode: %s\n", v.error().c_str());
+    std::println(stderr, "minidaq_listmode: {}", v.error());
     return 2;
   }
   sino::Histogrammer h{cfg};
@@ -217,7 +222,7 @@ int sino(const std::vector<std::string>& files, const std::string& prefix, sino:
     lm::Reader r{bytes};
     const auto s = walk(r, [&](const Coincidence& c) { h.add(c); });
     if (!s.issues.empty()) {
-      std::fprintf(stderr, "%s: %zu issue(s), %llu records lost; histogrammed what was intact\n", f.c_str(),
+      std::println(stderr, "{}: {} issue(s), {} records lost; histogrammed what was intact", f,
                    s.issues.size(), static_cast<unsigned long long>(s.stats.records_lost));
       status = 1;
     }
@@ -239,18 +244,21 @@ int sino(const std::vector<std::string>& files, const std::string& prefix, sino:
   if (!write_raw(prefix + ".hdr", std::as_bytes(std::span{hdr})) || !write_raw(pf, little_endian(h.prompts())) ||
       !write_raw(df, little_endian(h.delayeds())) || !write_raw(mf, little_endian(h.michelogram())) ||
       !write_raw(prefix + ".prompts2d.u32", little_endian(plane))) {
-    std::fprintf(stderr, "minidaq_listmode: cannot write %s.*\n", prefix.c_str());
+    std::println(stderr, "minidaq_listmode: cannot write {}.*", prefix);
     return 1;
   }
-  std::printf("binned %llu prompts, %llu delayeds; outside the FOV %llu, above the ring difference %llu, "
-              "outside the TOF range %llu, no angle %llu, invalid %llu\n",
-              static_cast<unsigned long long>(st.prompts), static_cast<unsigned long long>(st.delayeds),
-              static_cast<unsigned long long>(st.outside_fov), static_cast<unsigned long long>(st.ring_difference),
-              static_cast<unsigned long long>(st.tof_outside), static_cast<unsigned long long>(st.no_angle),
-              static_cast<unsigned long long>(st.invalid_crystal));
-  std::printf("wrote %s.hdr: %u TOF x %u slices x %u views x %u radial bins (%zu bytes per sinogram)\n",
-              prefix.c_str(), cfg.tof_bins, sino::num_ssrb_slices, sino::num_views, h.radial_bins(),
-              h.prompts().size() * 4);
+  std::println(
+      "binned {} prompts, {} delayeds; outside the FOV {}, above the ring difference {}, outside "
+      "the TOF range {}, no angle {}, invalid {}",
+      static_cast<unsigned long long>(st.prompts), static_cast<unsigned long long>(st.delayeds),
+      static_cast<unsigned long long>(st.outside_fov),
+      static_cast<unsigned long long>(st.ring_difference),
+      static_cast<unsigned long long>(st.tof_outside), static_cast<unsigned long long>(st.no_angle),
+      static_cast<unsigned long long>(st.invalid_crystal));
+  std::println(
+      "wrote {}.hdr: {} TOF x {} slices x {} views x {} radial bins ({} bytes per sinogram)",
+      prefix, cfg.tof_bins, sino::num_ssrb_slices, sino::num_views, h.radial_bins(),
+      h.prompts().size() * 4);
   return status;
 }
 
@@ -306,9 +314,9 @@ int run(int argc, char** argv) {
     for (const auto& f : files) {
       const auto key = control::verify_signed_run(f, out);
       if (key) {
-        std::printf("%s: signed by %s, every file unchanged\n", f.c_str(), key->c_str());
+        std::println("{}: signed by {}, every file unchanged", f, *key);
       } else {
-        std::printf("%s: NOT VERIFIED: %s\n", f.c_str(), key.error().c_str());
+        std::println("{}: NOT VERIFIED: {}", f, key.error());
         status = 1;
       }
     }
@@ -324,6 +332,8 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& e) {
+    // Not std::print: it throws when it cannot write, and nothing would catch it here.
+    // NOLINTNEXTLINE(modernize-use-std-print)
     std::fprintf(stderr, "minidaq_listmode: %s\n", e.what());
     return 2;
   }

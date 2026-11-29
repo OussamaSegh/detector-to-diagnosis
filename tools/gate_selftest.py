@@ -112,11 +112,11 @@ FAULTS = [
                                "        b['items_per_second'] *= 0.8\n"
                                "json.dump(d, open('selftest/slow.json', 'w'))\n"}),
     Fault("asan", "AddressSanitizer", "a heap read one past the end",
-          [], ["sh", "-c", "clang++-18 -g -fsanitize=address selftest/p.cpp -o selftest/p && selftest/p"],
+          [], ["sh", "-c", "clang++ -g -fsanitize=address selftest/p.cpp -o selftest/p && selftest/p"],
           r"heap-buffer-overflow",
           {"selftest/p.cpp": "#include <vector>\nint main() { std::vector<int> v(4); return v.data()[4]; }\n"}),
     Fault("tsan", "ThreadSanitizer", "two threads increment one int",
-          [], ["sh", "-c", "clang++-18 -g -O1 -fsanitize=thread selftest/p.cpp -o selftest/p && selftest/p"],
+          [], ["sh", "-c", "clang++ -g -O1 -fsanitize=thread selftest/p.cpp -o selftest/p && selftest/p"],
           r"data race",
           {"selftest/p.cpp": "#include <thread>\nint n = 0;\nint main() { std::thread a([] { ++n; }), b([] { ++n; });"
                              " a.join(); b.join(); return n == 3; }\n"}),
@@ -156,7 +156,7 @@ def control_files(fault):
         flags = "-fsanitize=address" if fault.id == "asan" else "-O1 -fsanitize=thread"
         text = ("#include <thread>\n#include <atomic>\nstd::atomic<int> n{0};\nint main() { std::thread a([] { ++n; }), "
                 "b([] { ++n; }); a.join(); b.join(); return n == 2 ? 0 : 1; }\n")
-        return {"selftest/p.cpp": text}, ["sh", "-c", f"clang++-18 -g {flags} selftest/p.cpp -o selftest/p && selftest/p"]
+        return {"selftest/p.cpp": text}, ["sh", "-c", f"clang++ -g {flags} selftest/p.cpp -o selftest/p && selftest/p"]
     return {}, fault.command
 
 

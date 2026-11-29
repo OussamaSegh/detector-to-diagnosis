@@ -91,8 +91,9 @@ TrackerConfig checked(TrackerConfig cfg) {
 }
 }  // namespace
 
-SequenceTracker::SequenceTracker(TrackerConfig cfg)
-    : cfg_{checked(cfg)}, slot_bytes_{max_words * word_bytes}, slots_(cfg_.window_packets),
+SequenceTracker::SequenceTracker(const TrackerConfig& cfg)
+    : cfg_{checked(cfg)},
+      slots_(cfg_.window_packets),
       data_(cfg_.window_packets * max_words * word_bytes) {}
 
 }  // namespace minidaq::readout

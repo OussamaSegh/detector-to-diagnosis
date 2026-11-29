@@ -22,7 +22,7 @@ DEFINITION = json.loads((REPO / "platform" / "platform.json").read_text())
 def conforming():
     """The facts of a system installed exactly as the definition says."""
     return {
-        "distribution": "ubuntu", "release": "24.04", "architecture": "amd64", "kernel": "6.8.0-52-generic",
+        "distribution": "ubuntu", "release": "26.04", "architecture": "amd64", "kernel": "7.0.0-44-generic",
         "cmdline": ["BOOT_IMAGE=/vmlinuz", "ro"] + DEFINITION["kernel"]["cmdline"],
         "packages": {p["name"]: p["version"] for p in DEFINITION["packages"]},
         "sysctl": dict(DEFINITION["sysctl"]),
@@ -34,13 +34,21 @@ def conforming():
 
 
 class PlatformCheck(unittest.TestCase):
+    def test_the_platform_is_ubuntu_26_04_with_openssl_3_5(self):
+        # REQ: SRS-PLT-009
+        # CR-0043: minidaq-platform-2, Ubuntu 26.04, whose OpenSSL is the 3.5 long-term release.
+        self.assertEqual(DEFINITION["id"], "minidaq-platform-2")
+        self.assertEqual((DEFINITION["base"]["distribution"], DEFINITION["base"]["release"]), ("ubuntu", "26.04"))
+        versions = {p["name"]: p["version"] for p in DEFINITION["packages"]}
+        self.assertRegex(versions["libssl3t64"], r"^3\.5\.")
+
     def test_a_conforming_system_has_no_deviation(self):
         self.assertEqual(platform_check.check(DEFINITION, conforming()), [])
 
     def test_every_kind_of_difference_is_one_named_deviation(self):
         changes = {
             "kernel": lambda f: f.update(kernel="6.18.44-fc"),
-            "package libssl3t64": lambda f: f["packages"].update({"libssl3t64": "3.0.13-0ubuntu3.17"}),
+            "package libssl3t64": lambda f: f["packages"].update({"libssl3t64": "3.5.5-1ubuntu3.8"}),
             "package tar": lambda f: f["packages"].update({"tar": None}),
             "sysctl net.core.rmem_max": lambda f: f["sysctl"].update({"net.core.rmem_max": "212992"}),
             "user minidaq": lambda f: f["users"].update({"minidaq": False}),
@@ -79,7 +87,7 @@ class PlatformCheck(unittest.TestCase):
         bom = platform_check.sbom(DEFINITION, conforming())
         self.assertEqual(make_sbom.validate(bom, TOOLS / "sbom" / "schemas"), 0)
         purls = [c.get("purl") for c in bom["components"]]
-        self.assertIn("pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.16?arch=amd64&distro=ubuntu-24.04", purls)
+        self.assertIn("pkg:deb/ubuntu/libssl3t64@3.5.5-1ubuntu3.7?arch=amd64&distro=ubuntu-26.04", purls)
 
 
 if __name__ == "__main__":

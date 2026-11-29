@@ -98,8 +98,10 @@ significant change.
 
 ## Verification
 
-Tests: `Expected.IsStdExpectedWhereverTheLibraryHasIt`,
-`ReleaseRecord.test_the_current_rules_ask_for_the_current_presets`; and the checks below.
+Tests: `Expected.IsStdExpectedInEveryBuild`,
+`ReleaseRecord.test_the_current_rules_ask_for_the_current_presets`; and the checks below. (This
+request named the test of 2.0, Expected's IsStdExpectedWhereverTheLibraryHasIt; CR-0043 replaced
+it by `Expected.IsStdExpectedInEveryBuild` when it deleted the shim, 2026-11-29.)
 
 - A trial build on 2026-11-15, before this request: `clang-release` with
   `-DCMAKE_CXX_STANDARD=23`, no warnings (warnings are errors), 953 of 953 tests passed. The

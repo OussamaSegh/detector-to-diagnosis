@@ -40,8 +40,12 @@ struct Batch {
   // single will be earlier than it (Chapter 24).
   std::int64_t marker_ps = no_marker;
 
-  [[nodiscard]] std::span<T> view() noexcept { return {items.data(), size}; }
-  [[nodiscard]] std::span<const T> view() const noexcept { return {items.data(), size}; }
+  // One function for both: on a const batch, items.data() is a const T*, and the span is of
+  // const T (an explicit object parameter, C++23).
+  template <typename Self>
+  [[nodiscard]] auto view(this Self& self) noexcept {
+    return std::span{self.items.data(), self.size};
+  }
   [[nodiscard]] std::size_t capacity() const noexcept { return items.size(); }
   [[nodiscard]] bool full() const noexcept { return size == items.size(); }
   void clear() noexcept {

@@ -12,6 +12,7 @@
 #include <exception>
 #include <fstream>
 #include <memory>
+#include <print>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -26,10 +27,10 @@
 namespace {
 
 void print_row(const char* name, const minidaq::LatencySummary& s) {
-  std::printf("%-12s %9llu %9.1f %9.1f %9.1f %9.1f %10.1f\n", name, static_cast<unsigned long long>(s.count),
-              static_cast<double>(s.p50) / 1e3, static_cast<double>(s.p99) / 1e3,
-              static_cast<double>(s.p999) / 1e3, static_cast<double>(s.p9999) / 1e3,
-              static_cast<double>(s.max) / 1e3);
+  std::println("{:12} {:9} {:9.1f} {:9.1f} {:9.1f} {:9.1f} {:10.1f}", name,
+               static_cast<unsigned long long>(s.count), static_cast<double>(s.p50) / 1e3,
+               static_cast<double>(s.p99) / 1e3, static_cast<double>(s.p999) / 1e3,
+               static_cast<double>(s.p9999) / 1e3, static_cast<double>(s.max) / 1e3);
 }
 
 int run(int argc, char** argv) {
@@ -59,9 +60,9 @@ int run(int argc, char** argv) {
       ok = false;
     }
     if (!ok) {
-      std::fprintf(stderr,
-                   "usage: %s [--rate WORDS_PER_S] [--seconds S] [--batch N] [--profile FILE]\n"
-                   "          [--words FILE [--speed X]]\n",
+      std::println(stderr,
+                   "usage: {} [--rate WORDS_PER_S] [--seconds S] [--batch N] [--profile FILE]\n"
+                   "          [--words FILE [--speed X]]",
                    argv[0]);
       return 2;
     }
@@ -75,8 +76,8 @@ int run(int argc, char** argv) {
     ss << f.rdbuf();
     auto p = minidaq::rt::parse_profile(ss.str());
     if (!f || !p) {
-      std::fprintf(stderr, "%s: %s (line %d)\n", profile_path.c_str(), p ? "cannot read" : p.error().message.c_str(),
-                   p ? 0 : p.error().line);
+      std::println(stderr, "{}: {} (line {})", profile_path,
+                   p ? "cannot read" : p.error().message.c_str(), p ? 0 : p.error().line);
       return 1;
     }
     cfg.rt = *p;
@@ -93,7 +94,7 @@ int run(int argc, char** argv) {
       recorded.push_back(w);
     }
     if (recorded.size() < 2) {
-      std::fprintf(stderr, "%s: cannot read at least two words\n", words_path.c_str());
+      std::println(stderr, "{}: cannot read at least two words", words_path);
       return 1;
     }
   }
@@ -122,11 +123,11 @@ int run(int argc, char** argv) {
   const std::int64_t t_start = minidaq::monotonic_ns();
   pipe.start();
   if (cfg.rt.lock_memory && !pipe.memory_locked()) {
-    std::fprintf(stderr, "warning: mlockall failed\n");
+    std::println(stderr, "warning: mlockall failed");
   }
   for (const auto& s : pipe.rt_status()) {
     if (s.error) {
-      std::fprintf(stderr, "warning: stage settings: %s\n", s.error.message().c_str());
+      std::println(stderr, "warning: stage settings: {}", s.error.message());
     }
   }
   std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
@@ -137,11 +138,13 @@ int run(int argc, char** argv) {
   const std::uint64_t behind = replay ? replay->behind(t_end) : paced.behind(t_end);
 
   const auto st = pipe.stats();
-  std::printf("rate %.3g words/s, %.0f s, batch %zu, delivered %llu, dropped %llu, behind schedule %llu\n", rate,
-              seconds, batch, static_cast<unsigned long long>(st[0].items_out),
-              static_cast<unsigned long long>(st[0].items_dropped), static_cast<unsigned long long>(behind));
-  std::printf("%-12s %9s %9s %9s %9s %9s %10s   (microseconds)\n", "stage", "batches", "p50", "p99", "p99.9",
-              "p99.99", "max");
+  std::println(
+      "rate {:.3g} words/s, {:.0f} s, batch {}, delivered {}, dropped {}, behind schedule {}", rate,
+      seconds, batch, static_cast<unsigned long long>(st[0].items_out),
+      static_cast<unsigned long long>(st[0].items_dropped),
+      static_cast<unsigned long long>(behind));
+  std::println("{:12} {:>9} {:>9} {:>9} {:>9} {:>9} {:>10}   (microseconds)", "stage", "batches",
+               "p50", "p99", "p99.9", "p99.99", "max");
   constexpr std::array<const char*, minidaq::num_stages> names{"source", "decode", "sort", "pair", "write"};
   for (std::size_t i = 0; i < minidaq::num_stages; ++i) {
     print_row(names[i], pipe.stage_latency(static_cast<minidaq::StageId>(i)).summary());
@@ -150,19 +153,24 @@ int run(int argc, char** argv) {
   // How busy each stage was: the sum of its batch service times over the
   // run's wall time. The first stage to approach 100% is the bottleneck.
   const auto wall_ns = static_cast<double>(t_end - t_start);
-  std::printf("%-12s %12s %7s %12s %12s %12s\n", "stage", "items in", "busy %", "out stalls", "in idle", "dropped");
+  std::println("{:12} {:>12} {:>7} {:>12} {:>12} {:>12}", "stage", "items in", "busy %",
+               "out stalls", "in idle", "dropped");
   for (std::size_t i = 0; i < minidaq::num_stages; ++i) {
     const auto l = pipe.stage_latency(static_cast<minidaq::StageId>(i)).summary();
-    std::printf("%-12s %12llu %7.1f %12llu %12llu %12llu\n", names[i], static_cast<unsigned long long>(st[i].items_in),
-                100.0 * static_cast<double>(l.count) * l.mean / wall_ns,
-                static_cast<unsigned long long>(st[i].output_stalls), static_cast<unsigned long long>(st[i].input_idle),
-                static_cast<unsigned long long>(st[i].items_dropped));
+    std::println("{:12} {:12} {:7.1f} {:12} {:12} {:12}", names[i],
+                 static_cast<unsigned long long>(st[i].items_in),
+                 100.0 * static_cast<double>(l.count) * l.mean / wall_ns,
+                 static_cast<unsigned long long>(st[i].output_stalls),
+                 static_cast<unsigned long long>(st[i].input_idle),
+                 static_cast<unsigned long long>(st[i].items_dropped));
   }
   const auto so = pipe.sorter_stats();
-  std::printf("sorter: %llu singles, %llu energy rejected, %llu out of order, %llu prompts, %llu delayed\n",
-              static_cast<unsigned long long>(so.singles_in), static_cast<unsigned long long>(so.energy_rejected),
-              static_cast<unsigned long long>(so.out_of_order), static_cast<unsigned long long>(so.prompts),
-              static_cast<unsigned long long>(so.delayed));
+  std::println("sorter: {} singles, {} energy rejected, {} out of order, {} prompts, {} delayed",
+               static_cast<unsigned long long>(so.singles_in),
+               static_cast<unsigned long long>(so.energy_rejected),
+               static_cast<unsigned long long>(so.out_of_order),
+               static_cast<unsigned long long>(so.prompts),
+               static_cast<unsigned long long>(so.delayed));
   return 0;
 }
 
@@ -172,6 +180,8 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& e) {  // e.g. ReplaySource rejecting a recording, or std::bad_alloc
+    // Not std::print: it throws when it cannot write, and nothing would catch it here.
+    // NOLINTNEXTLINE(modernize-use-std-print)
     std::fprintf(stderr, "minidaq_latency: %s\n", e.what());
     return 2;
   }

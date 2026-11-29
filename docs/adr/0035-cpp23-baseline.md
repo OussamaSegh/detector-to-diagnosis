@@ -1,7 +1,7 @@
 # 0035. C++23 as the baseline, keeping the Expected alias for Clang
 
 Date: 2026-11-15
-Status: Accepted
+Status: Superseded by 0046
 
 ## Context
 

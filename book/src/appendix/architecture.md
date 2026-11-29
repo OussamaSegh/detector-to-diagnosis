@@ -495,7 +495,7 @@ failure; it is a new ADR that supersedes the old one, as ADR 0012 superseded ADR
 | Control transport (0003) | NDJSON over TCP | gRPC, REST | Own framing and server loop | Many clients in other languages, streaming needs |
 | JSON (0004) | nlohmann/json | simdjson, Boost.JSON | Allocation, exceptions | JSON on the hot path (it must not be) |
 | State machine (0005) | `constexpr` table | State pattern, library | Actions outside the table | Data-dependent guards in many states |
-| Language level (0035) | C++23, and a shim of `std::expected` for Clang 18 | C++23 with GCC only | A small header to maintain | A Clang whose libstdc++ provides `std::expected` (Clang 19 or later) |
+| Language level (0046, superseding 0035) | C++23 as GCC 15 and Clang 21 with libstdc++ 15 accept it, `std::expected` itself, on Ubuntu 26.04 | Ubuntu 24.04 with a shim of `std::expected` for Clang 18 (0035) | Every developer machine and acquisition PC on the new platform | A feature the product needs that the platform's compilers lack |
 | Readout link (0009) | UDP with sequence numbers | TCP, a dedicated link | Loss possible, made visible | A loss rate the counters show is too high |
 | List mode (0012) | Own block format | HDF5, PETSIRD | A format to specify and keep | A reconstruction that reads a standard format |
 | Control security (0014) | Tokens over TLS 1.3 | Mutual TLS, Unix sockets | Tokens to store and rotate | A site that runs its own certificate authority |
@@ -572,8 +572,9 @@ the chapters exercised some.
 - **A new client of the control API.** The API is versioned, the status fields are part of it,
   and `minidaq_ctl` is only the reference client. A new console needs the protocol document and a
   token; it does not need MiniDAQ's code.
-- **A new compiler or standard library.** The `Expected` shim becomes an alias of
-  `std::expected` when the library has it, so code written against it is already valid C++23.
+- **A new compiler or standard library.** Code is written against `minidaq::Expected`, which
+  held a shim for Clang 18 and became an alias of `std::expected` everywhere when the platform's
+  compilers all had it (3.0, ADR 0046), without a change to a call site.
   The workflow presets build with two compilers, and the hardened release build is checked by
   reading the binaries, not the flags.
 - **A new platform release.** The platform is one definition (`platform/platform.json`), checked

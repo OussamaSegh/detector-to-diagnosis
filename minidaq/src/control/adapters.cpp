@@ -2,6 +2,7 @@
 #include "minidaq/control/adapters.hpp"
 
 #include <cstdio>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -40,11 +41,9 @@ sim::SyntheticConfig synthetic(const config::SourceSettings& s) {
 
 // The readout nodes of schema 2.2 (CR-0037); one node bypasses the merge.
 sim::NodeLayout layout(const config::NodeSettings& n) {
-  std::vector<Picoseconds> offsets;
-  offsets.reserve(n.clock_offsets_ps.size());
-  for (const std::int64_t o : n.clock_offsets_ps) {
-    offsets.emplace_back(o);
-  }
+  auto offsets = n.clock_offsets_ps |
+                 std::views::transform([](std::int64_t o) { return Picoseconds{o}; }) |
+                 std::ranges::to<std::vector>();
   return sim::NodeLayout::contiguous(n.count, std::move(offsets));
 }
 

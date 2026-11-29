@@ -276,7 +276,7 @@ Expected<void, std::string> SlotStore::switch_to(const std::string& slot) {
   const fs::path link = root_ / "current";
   const fs::path next = root_ / "current.new";
   std::error_code ec;
-  fs::remove(next, ec);
+  (void)fs::remove(next, ec);  // the error, if any, shows in the symlink below
   fs::create_directory_symlink(fs::path{"slots"} / slot, next, ec);
   if (ec) {
     return Unexpected{"cannot make " + next.string() + ": " + ec.message()};
@@ -307,8 +307,8 @@ Expected<SlotStore, std::string> SlotStore::open(fs::path root, StepHook hook) {
     return Unexpected{"another minidaq_update is running on " + s.root_.string()};
   }
   std::error_code ec;
-  fs::remove(s.root_ / "current.new", ec);  // a switch cut short; `current` is still whole
-  fs::remove(s.root_ / "state.json.tmp", ec);
+  (void)fs::remove(s.root_ / "current.new", ec);  // a switch cut short; `current` is still whole
+  (void)fs::remove(s.root_ / "state.json.tmp", ec);
 
   std::ifstream in{s.root_ / "state.json"};
   if (in) {
@@ -350,6 +350,9 @@ Expected<SlotStore, std::string> SlotStore::open(fs::path root, StepHook hook) {
     }
     return s;  // nothing installed yet
   }
+  // state_ is set above, and nothing here resets it (write_state only replaces it):
+  // clang-tidy 21 forgets that across the member calls.
+  // NOLINTBEGIN(bugprone-unchecked-optional-access)
   if (s.current_.empty()) {  // a first installation cut before its switch
     if (auto w = s.switch_to(s.state_->good); !w) {
       return Unexpected{w.error()};
@@ -369,6 +372,7 @@ Expected<SlotStore, std::string> SlotStore::open(fs::path root, StepHook hook) {
     }
   }
   if (s.current_ != s.state_->good && s.current_ != s.state_->trial.value_or("")) {
+    // NOLINTEND(bugprone-unchecked-optional-access)
     return Unexpected{"current is slot " + s.current_ +
                       ", which is neither the good version nor a trial"};
   }
@@ -415,7 +419,7 @@ Expected<std::string, std::string> SlotStore::install(const fs::path& bundle_dir
   const std::string slot = state_ ? other(current_) : "a";
   const fs::path dir = root_ / "slots" / slot;
   std::error_code ec;
-  fs::remove_all(dir, ec);
+  (void)fs::remove_all(dir, ec);
   fs::create_directories(dir, ec);
   if (ec) {
     return Unexpected{"cannot prepare " + dir.string() + ": " + ec.message()};
@@ -502,6 +506,7 @@ Expected<Outcome, std::string> SlotStore::rollback() {
     return Unexpected{w.error()};
   }
   step("switched");
+  // NOLINTNEXTLINE(bugprone-unchecked-optional-access): checked on entry; switch_to keeps it
   SlotState next = *state_;
   next.trial.reset();
   next.trial_version.clear();

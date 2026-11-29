@@ -33,7 +33,7 @@ class MakeUpdate(unittest.TestCase):
         run("openssl", "genpkey", "-algorithm", "ed25519", "-out", self.key)
         (self.tmp / "keys").mkdir()
         run("openssl", "pkey", "-in", self.key, "-pubout", "-out", self.tmp / "keys" / "release.pem")
-        (self.tmp / "platform-id").write_text("minidaq-platform-1\n")
+        (self.tmp / "platform-id").write_text("minidaq-platform-2\n")
         self.root = self.tmp / "opt"
         self.root.mkdir()
 
@@ -50,7 +50,7 @@ class MakeUpdate(unittest.TestCase):
         (stage / "share" / "minidaq" / "VERSION").write_text(version + "\n")
         out = out or self.tmp / f"bundle-{version}"
         run(sys.executable, TOOLS / "make_update.py", "--stage", stage, "--version", version, "--commit", "abc1234",
-            "--platform", "minidaq-platform-1", "--key", self.key, "--out", out,
+            "--platform", "minidaq-platform-2", "--key", self.key, "--out", out,
             env=dict(os.environ, SOURCE_DATE_EPOCH=epoch))
         return out
 
@@ -82,11 +82,12 @@ class MakeUpdate(unittest.TestCase):
     def test_a_bundle_is_refused_unless_its_signature_and_platform_check(self):
         # REQ: SRS-PLT-003
         b = self.bundle("0.5.0")
-        (self.tmp / "platform-id").write_text("another-platform\n")
+        # A bundle for minidaq-platform-2 on a PC still on the 24.04 platform (CR-0043).
+        (self.tmp / "platform-id").write_text("minidaq-platform-1\n")
         r = self.install(b, ok=False)
         self.assertEqual(r.returncode, 1)
         self.assertIn("for the platform", r.stderr)
-        (self.tmp / "platform-id").write_text("minidaq-platform-1\n")
+        (self.tmp / "platform-id").write_text("minidaq-platform-2\n")
         manifest = json.loads((b / "update.json").read_text())
         manifest["version"] = "9.9.9"  # a version the signer did not sign
         (b / "update.json").write_text(json.dumps(manifest, indent=2) + "\n")
@@ -98,10 +99,18 @@ class MakeUpdate(unittest.TestCase):
         # REQ: SRS-PLT-003
         # MDQ-PR-084: "$" in the pattern matched before a final newline.
         r = run(sys.executable, TOOLS / "make_update.py", "--stage", self.tmp, "--version",
-                "0.5.1\n", "--commit", "abc1234", "--platform", "minidaq-platform-1", "--key",
+                "0.5.1\n", "--commit", "abc1234", "--platform", "minidaq-platform-2", "--key",
                 self.key, "--out", self.tmp / "never", ok=False)
         self.assertIn("is not MAJOR.MINOR.PATCH", r.stderr)
         self.assertFalse((self.tmp / "never").exists())
+
+    def test_a_message_that_cannot_be_written_ends_the_program_with_an_error(self):
+        # REQ: SRS-PLT-003
+        # std::print throws when it cannot write (CR-0043): the program says so in its exit
+        # status instead of ending on an uncaught exception.
+        with open("/dev/full", "w") as full:
+            r = subprocess.run([str(UPDATE)], stdout=subprocess.DEVNULL, stderr=full)
+        self.assertEqual(r.returncode, 1, "an error, not the usage status 2 or a signal")
 
     def test_the_same_tree_gives_the_same_bundle(self):
         # REQ: SRS-PLT-003

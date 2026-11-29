@@ -26,7 +26,10 @@ Checks: >
   modernize-*,
   -modernize-use-trailing-return-type,
   -modernize-avoid-c-arrays,
-  -modernize-use-std-print,
+  -modernize-use-designated-initializers,
+  -modernize-use-scoped-lock,
+  -modernize-use-ranges,
+  -modernize-use-integer-sign-comparison,
   performance-*,
   portability-*,
   -portability-avoid-pragma-once,
@@ -57,7 +60,14 @@ Checks: >
 #  avoid-pragma-once: every header uses #pragma once, which all of MiniDAQ's compilers support;
 #    the check is new in clang-tidy 21 (Ubuntu 26.04, MDQ-PR-113) and absent from clang-tidy 18.
 #  use-trailing-return-type: a style choice MiniDAQ does not make.
-#  use-std-print: offered in C++23, but libstdc++ 13 has no <print> (ADR 0035).
+#  use-designated-initializers: small aggregates (Single, the stage snapshots) are written in
+#    their field order on purpose, next to a comment; new in clang-tidy 19 (Ubuntu 26.04, CR-0043).
+#  use-scoped-lock: std::lock_guard of one mutex means the same; std::scoped_lock is used where
+#    two are taken. New in clang-tidy 21.
+#  use-ranges: the iterator-pair algorithms on whole containers are kept where they were measured
+#    (Chapters 5 and 10); new code may use the ranges forms. New in clang-tidy 19.
+#  use-integer-sign-comparison: each signed/unsigned comparison it reports follows a check of the
+#    sign or compares a count returned by a system call with its request; new in clang-tidy 21.
 #  optin.performance.Padding: MiniDAQ pads on purpose; the channel and ring indices sit on
 #    separate cache lines against false sharing (Chapter 2).
 #  redundant-member-init: `Picoseconds time{};` says "zero" to the reader and stays correct if
@@ -69,6 +79,12 @@ WarningsAsErrors: '*'
 HeaderFilterRegex: '.*/minidaq/include/minidaq/.*'
 FormatStyle: none
 CheckOptions:
+  # A cast to void is MiniDAQ's way of saying a result is ignored on purpose (coding standard):
+  # clang-tidy 21 checks functions that return std::expected, and no longer accepts the cast.
+  - key: bugprone-unused-return-value.AllowCastToVoid
+    value: true
+  - key: cert-err33-c.AllowCastToVoid
+    value: true
   - key: readability-braces-around-statements.ShortStatementLines
     value: 0
   - key: cppcoreguidelines-special-member-functions.AllowSoleDefaultDtor

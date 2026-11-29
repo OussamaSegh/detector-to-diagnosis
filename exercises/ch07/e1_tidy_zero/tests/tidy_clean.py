@@ -14,7 +14,7 @@ import sys
 exercise = pathlib.Path(__file__).resolve().parent.parent
 repo = exercise.parents[2]
 variant = exercise / sys.argv[1]
-tidy = shutil.which(os.environ.get("CLANG_TIDY", "clang-tidy-18")) or shutil.which("clang-tidy")
+tidy = shutil.which(os.environ.get("CLANG_TIDY", "clang-tidy"))
 if tidy is None:
     print("clang-tidy not found: skipped")
     sys.exit(77)

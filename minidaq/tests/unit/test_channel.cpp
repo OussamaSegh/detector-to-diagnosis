@@ -2,7 +2,9 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <span>
 #include <thread>
+#include <type_traits>
 
 #include "minidaq/pipeline/channel.hpp"
 
@@ -31,6 +33,22 @@ TEST(Channel, BatchesCirculateWithoutAllocation) {
   EXPECT_EQ(ch.acquire(), again) << "an unused batch is handed out again first";
   ch.release_unused(again);
   ch.publish(b);
+}
+
+TEST(Channel, ABatchIsViewedConstWhereItIsConst) {
+  // REQ: SRS-PIPE-004
+  // Batch::view is one function with an explicit object parameter (CR-0043): a mutable batch
+  // gives a mutable span, a const one a span of const, both of its first `size` items.
+  Batch<int> b{4};
+  b.items = {1, 2, 3, 4};
+  b.size = 3;
+  const Batch<int>& cb = b;
+  static_assert(std::is_same_v<decltype(b.view()), std::span<int>>);
+  static_assert(std::is_same_v<decltype(cb.view()), std::span<const int>>);
+  b.view()[0] = 7;
+  ASSERT_EQ(cb.view().size(), 3U);
+  EXPECT_EQ(cb.view()[0], 7);
+  EXPECT_EQ(cb.view().data(), b.items.data());
 }
 
 TEST(Channel, SequenceNumbersIncrease) {
