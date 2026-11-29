@@ -45,10 +45,13 @@ recon::Precision precision_of(const std::string& name) {
   throw py::value_error("precision must be \"single\" or \"double\", got \"" + name + "\"");
 }
 
-class Projector {
+// Named apart from recon_cpp's Projector: pybind11 tells registered types apart by their
+// type_info, and with some compilers two classes of anonymous namespaces in two modules compare
+// equal, so the second module's import fails ("type is already registered").
+class CudaModuleProjector {
  public:
-  Projector(const Array& s_mm, const Array& phi, std::size_t n, double pixel_mm, unsigned threads,
-            const std::string& device, const std::string& precision)
+  CudaModuleProjector(const Array& s_mm, const Array& phi, std::size_t n, double pixel_mm,
+                      unsigned threads, const std::string& device, const std::string& precision)
       : p_(make(s_mm, phi, n, pixel_mm, device_of(device), precision_of(precision))),
         threads_(threads) {}
 
@@ -130,18 +133,19 @@ class Projector {
 
 PYBIND11_MODULE(recon_cuda, m) {
   m.doc() = "The GPU projector of tools/recon (Chapter 48): recon_cpp's interface, on a device.";
-  py::class_<Projector>(m, "Projector")
+  py::class_<CudaModuleProjector>(m, "Projector")
       .def(py::init<const Array&, const Array&, std::size_t, double, unsigned, const std::string&,
                     const std::string&>(),
            py::arg("s_mm"), py::arg("phi"), py::arg("n") = 128, py::arg("pixel_mm") = 2.0,
            py::arg("threads") = 0, py::arg("device") = "cpu", py::arg("precision") = "single")
-      .def("forward", &Projector::forward, py::arg("image"), py::arg("views") = py::none())
-      .def("back", &Projector::back, py::arg("sino"), py::arg("views") = py::none())
-      .def_property_readonly("n", &Projector::n)
-      .def_property_readonly("pixel_mm", &Projector::pixel_mm)
-      .def_property_readonly("shape", &Projector::shape)
-      .def_property_readonly("device", &Projector::device)
-      .def_property_readonly("precision", &Projector::precision);
+      .def("forward", &CudaModuleProjector::forward, py::arg("image"),
+           py::arg("views") = py::none())
+      .def("back", &CudaModuleProjector::back, py::arg("sino"), py::arg("views") = py::none())
+      .def_property_readonly("n", &CudaModuleProjector::n)
+      .def_property_readonly("pixel_mm", &CudaModuleProjector::pixel_mm)
+      .def_property_readonly("shape", &CudaModuleProjector::shape)
+      .def_property_readonly("device", &CudaModuleProjector::device)
+      .def_property_readonly("precision", &CudaModuleProjector::precision);
   m.def("cuda_available", &recon::GpuProjector::cuda_available,
         "True when the module was built with CUDA and a device is present.");
   m.def("cuda_status", &recon::GpuProjector::cuda_status, "The CUDA device, or why there is none.");
