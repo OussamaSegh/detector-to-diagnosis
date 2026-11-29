@@ -7,8 +7,24 @@
 
 namespace minidaq::sim {
 
-MultiNodeSource::MultiNodeSource(SyntheticConfig cfg, NodeLayout layout)
-    : gen_{cfg}, splitter_{std::move(layout)}, merge_{splitter_.layout().clock_offset} {}
+namespace {
+NodeMergeOptions merge_options(const NodeLayout& layout, const MultiNodeFaults& faults) {
+  NodeMergeOptions o;
+  o.clock_offsets = layout.clock_offset;
+  o.node_of_block.reserve(layout.node_of_block.size());
+  for (const std::uint32_t n : layout.node_of_block) {
+    o.node_of_block.push_back(static_cast<std::uint8_t>(n));
+  }
+  o.loss_timeout = faults.loss_timeout;
+  return o;
+}
+}  // namespace
+
+MultiNodeSource::MultiNodeSource(SyntheticConfig cfg, NodeLayout layout, MultiNodeFaults faults)
+    : gen_{cfg},
+      splitter_{std::move(layout)},
+      faults_{faults},
+      merge_{merge_options(splitter_.layout(), faults_)} {}
 
 // [snippet:refill]
 void MultiNodeSource::refill(std::size_t wanted) {
@@ -27,10 +43,22 @@ void MultiNodeSource::refill(std::size_t wanted) {
     // Each node sends its singles, then its time marker: the generator's time
     // only grows, so no node will send anything earlier than the last single.
     const Picoseconds now = fresh_.back().time;
+    const auto arrived =
+        std::chrono::nanoseconds{now.count() / 1'000};  // the loss clock: true time
     for (std::size_t n = 0; n < per_node_.size(); ++n) {
-      merge_.push(n, per_node_[n]);
-      merge_.advance(n, splitter_.node_time(n, now));
+      if (faults_.stop && faults_.stop->node == n) {
+        // An injected failure: nothing of this node after its stop time arrives.
+        const Picoseconds stop_in_node_clock = splitter_.node_time(n, faults_.stop->at);
+        std::erase_if(per_node_[n], [&](const Single& s) { return s.time > stop_in_node_clock; });
+        if (now > faults_.stop->at) {
+          merge_.push(n, per_node_[n], arrived);
+          continue;
+        }
+      }
+      merge_.push(n, per_node_[n], arrived);
+      merge_.advance(n, splitter_.node_time(n, now), arrived);
     }
+    (void)merge_.check(arrived);
     merge_.drain(merged_);
   }
 }

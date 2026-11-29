@@ -5,7 +5,8 @@
 minidaq_sim writes a short point-source run with the DAQ's list-mode sink, in
 several files; minidaq_listmode verify accepts it; one flipped byte makes
 verify fail and costs exactly one block; a removed last file and a truncated
-file are reported; sino writes sinograms whose counts add up to the prompts, and falls back to its default delayed
+file are reported; a record whose readout node does not read its crystal makes verify fail
+(MDQ-L2, CR-0046); sino writes sinograms whose counts add up to the prompts, and falls back to its default delayed
 window when the metadata gives it as another type (MDQ-PR-075).
 
     python3 tools/test_listmode_tools.py build/debug/minidaq/apps
@@ -62,6 +63,21 @@ def main():
         assert p.returncode == 1 and "no closing block" in p.stdout, p.stdout
         os.remove(bad)
         os.remove(cut)
+
+        # MDQ-L2 (CR-0046): a record whose node is not the one that reads its crystal, with both
+        # CRCs made again, so that only the node check can see it.
+        data = bytearray(open(files[0], "rb").read())
+        header_bytes = struct.unpack_from("<I", data, 12)[0]
+        n = struct.unpack_from("<I", data, header_bytes + 8)[0]
+        rec = header_bytes + 32
+        data[rec + 16] = (data[rec + 16] + 1) % 8
+        struct.pack_into("<I", data, header_bytes + 24, zlib.crc32(data[rec:rec + 20 * n]))
+        struct.pack_into("<I", data, header_bytes + 28, zlib.crc32(data[header_bytes:header_bytes + 28]))
+        wrong = os.path.join(d, "wrong-node.mdql")
+        open(wrong, "wb").write(data)
+        p = run(lm, "verify", wrong, *files[1:], check=False)
+        assert p.returncode == 1 and "1 record(s) whose nodes do not read their crystals" in p.stdout, p.stdout
+        os.remove(wrong)
 
         out = os.path.join(d, "s")
         p = run(lm, "sino", "--out", out, *files)

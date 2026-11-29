@@ -13,6 +13,11 @@
 // unauthenticated or unencrypted client reach it from the network: without TLS
 // and tokens it binds only to a loopback address, and without tokens only if
 // the caller says so explicitly.
+//
+// Events (4.0, CR-0044, ADR 0047): a subscribed client's events are written to it before every
+// response and whenever the event bus wakes the server through its eventfd. A client that does
+// not read never makes the server wait: once its unsent output passes max_unsent_event_bytes,
+// its events stay in its subscription, whose bounded queue turns them into one events_lost.
 #pragma once
 
 #include <atomic>
@@ -41,6 +46,10 @@ struct ServerSecurity {
 };
 // [/snippet:security]
 
+inline constexpr std::size_t max_unsent_event_bytes = std::size_t{64} * 1024;
+
+struct EventWake;  // the eventfd, as the subscriptions' wakes see it
+
 class ControlServer {
  public:
   ControlServer(AcquisitionService& service, std::uint16_t port, ServerSecurity security,
@@ -68,7 +77,8 @@ class ControlServer {
   ServerSecurity security_;
   std::size_t max_clients_;
   int listen_fd_ = -1;
-  int wake_fd_ = -1;  // eventfd: wakes poll() on stop()
+  int wake_fd_ = -1;  // eventfd: wakes poll() on stop() and when a subscriber has an event
+  std::shared_ptr<EventWake> event_wake_;
   std::atomic<std::size_t> clients_{0};
   std::shared_ptr<rt::Heartbeat> heartbeat_ = std::make_shared<rt::Heartbeat>();
   std::jthread thread_;

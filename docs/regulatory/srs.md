@@ -1,6 +1,6 @@
 # MiniDAQ software requirements specification
 
-Version 40 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 44 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document states what MiniDAQ's software shall do, one testable requirement per row. It
 follows the content that IEC 62304 expects of software requirements (functional and
@@ -64,6 +64,7 @@ a document of any manufacturer's quality management system and does not reproduc
 | SRS-RDO-012 | When the configuration selects the UDP source, the acquisition service shall acquire from the network, report the link counters in its status, and release the previous run's port before it opens the next run's. | service | T |
 | SRS-RDO-013 | The UDP detector adapter shall report the number of datagrams that the kernel dropped at its socket, including datagrams dropped after the last datagram it received. | readout | T |
 | SRS-RDO-015 | The acquisition service's run integrity verdict shall count a nonzero socket drop count of the UDP detector adapter as a loss. | service | T |
+| SRS-RDO-016 | When the UDP source has several readout nodes, the UDP detector adapter shall read each node's stream from that node's own address and port, decode each node's times with that node's own counter, and deliver the nodes' singles merged by the node merge. | readout | T |
 | SRS-RDO-014 | The UDP detector adapter shall report the host's UDP, receive backlog and network interface drop counters as their changes since the adapter was opened, for the counters it can read and for no others. | readout | T |
 
 ### 2.4 Pipeline (PIPE)
@@ -126,6 +127,9 @@ a document of any manufacturer's quality management system and does not reproduc
 | SRS-MRG-005 | The stream merger shall release singles with equal times from different boards in an order fixed by the singles' time order and then by board. | merger | T |
 | SRS-MRG-006 | The node merge shall subtract each node's configured clock offset and merge the nodes' streams into one stream in the pipeline's time order, releasing a single only when every node has delivered a later time or ended. | merger | T |
 | SRS-MRG-007 | For any division of the blocks among nodes and any clock offsets within the bound, the coincidences of the merged run shall equal, coincidence for coincidence, those of the same singles sorted as one stream. | merger | T |
+| SRS-MRG-008 | The node merge shall declare a node lost when nothing has arrived from it for the topology's loss timeout while another node has delivered within that time, stop holding the other nodes' singles for it and keep its last delivered time, and never declare a node lost while every node is silent. | merger | T |
+| SRS-MRG-009 | For any division of the blocks among nodes, any clock offsets within the bound and any time at which one node is lost, the coincidences of the merged run up to the complete-until time shall equal, coincidence for coincidence, those of the same singles sorted as one stream. | merger | T |
+| SRS-MRG-010 | The node merge shall count per node, and drop, every single whose crystal is not in that node's blocks. | merger | T |
 | SRS-SNO-001 | The sinogram histogrammer shall give every transaxial line of response its own bin, at the radial position and angle of that line. | processing | T |
 | SRS-SNO-002 | The sinogram histogrammer shall accept exactly the lines of response that the coincidence sorter's field-of-view cut accepts. | processing | T |
 | SRS-SNO-003 | The sinogram histogrammer shall sort ring pairs into single-slice rebinning slices and a michelogram, and reject ring differences above the configured maximum. | processing | T |
@@ -172,18 +176,19 @@ server today (section 4 of the architecture description explains the consequence
 
 | ID | Requirement | Item | Method |
 |---|---|---|---|
-| SRS-CFG-001 | The configuration reader shall give every key that a document omits its documented default, except the source type, which has none, and accept every older minor schema version of the same major version. | config | T |
+| SRS-CFG-001 | The configuration reader shall give every key that a document omits its documented default, except the source type and the topology, which have none, and accept every older minor schema version of the same major version. | config | T |
 | SRS-CFG-002 | The configuration reader shall reject a document without a schema version, with another major version, with a newer minor version, or with a version that is not a string of the form MAJOR.MINOR. | config | T |
 | SRS-CFG-003 | The configuration reader shall reject every unknown key, with a suggestion when a known key is close to it. | config | T |
 | SRS-CFG-004 | The configuration reader shall report every type and range error of a document at once, each with the JSON Pointer of the value. | config | T |
-| SRS-CFG-010 | The configuration reader shall read the UDP source settings and reject a port number above `65535`, a reorder window that is not a power of two, and a run duration for a non-synthetic source. | config | T |
+| SRS-CFG-010 | The configuration reader shall read the UDP link settings that every node shares and each node's address and port, and reject a port number above `65535`, a reorder window that is not a power of two, and a run duration for a non-synthetic source. | config | T |
 | SRS-CFG-011 | The configuration reader shall accept only sorter settings that form a valid coincidence sorter configuration, and apply them to the sorter. | config | T |
 | SRS-CFG-012 | The configuration reader shall read the output settings, select no output when the section is absent, and reject an unknown fsync policy, a prefix containing '/', and an empty directory. | config | T |
 | SRS-CFG-013 | The configuration reader shall reject a document without a `source` section or without `source.type`, so that no source of data is ever assumed. | config | T |
-| SRS-CFG-014 | The configuration reader shall reject a document of schema version 1.x, and the keys that version 2.0 renamed, with a message that names the migration tool `tools/migrate_config.py`. | config | T |
-| SRS-CFG-015 | The migration tool `tools/migrate_config.py` shall turn every 1.x acquisition configuration that the repository and the book have shown into a document that validates against schema 2.0 and keeps every value of the old document at its new place. | tools | T |
+| SRS-CFG-014 | The configuration reader shall reject a document of an older major schema version, and the keys that a newer major version renamed or moved, with a message that names the migration tool `tools/migrate_config.py` and the migration note of the current major version. | config | T |
+| SRS-CFG-015 | The migration tool `tools/migrate_config.py` shall turn every 2.x acquisition configuration that the repository and the book have shown into a document that validates against schema 3.0, keeps every value of the old document at its new place and gives its readout nodes the blocks and clock offsets they had, and refuse a 1.x document with a message that names the tool of MiniDAQ 2.x. | tools | T |
 | SRS-CFG-016 | The acquisition configuration shall accept, from schema 2.1 on, an optional `timing_monitor` object with the interval, the baseline intervals, the minimum of true coincidences, the half window, the warning and alarm limits and the significance of the time base monitor, each within its range, an alarm limit below the warning limit being an error. | config | T |
-| SRS-CFG-017 | The acquisition configuration shall accept, from schema 2.2 on, an optional `source.nodes` object for the synthetic source with the count of nodes and one clock offset per node, refuse it for another source type or in a document of an older schema, and refuse a count or an offset outside its range. | config | T |
+| SRS-CFG-017 | Withdrawn (CR-0045): schema 3.0 replaced `source.nodes` with the topology of SRS-CFG-018. | config | T |
+| SRS-CFG-018 | The acquisition configuration shall require, from schema 3.0 on, a `topology` of 1 to 8 nodes with unique names that together read every block of the scanner exactly once, each with a clock offset of at most 1 µs either way and, for the UDP source only, its own address and port, no two the same, and a loss timeout from 20 ms to 10 s, and report each violation with the JSON Pointer of the value and the block or node at fault. | config | T |
 
 ### 2.10 Control (CTL)
 
@@ -192,24 +197,29 @@ server today (section 4 of the architecture description explains the consequence
 | SRS-CTL-001 | The acquisition service shall reject a command that is illegal in the current state with the error code `illegal_transition`, leave the state unchanged, and record the rejection in the audit trail. | service | T |
 | SRS-CTL-002 | The acquisition state machine shall make every state reachable from idle and lead from every other state to the fault state on the `error` event. | service | T |
 | SRS-CTL-010 | The acquisition service shall run an acquisition from configure through start and stop back to configured, with stage counters that account for every word read. | service | T |
-| SRS-CTL-011 | When a port reports a fault, the acquisition service shall stop the run, enter the fault state, report the fault in its status, and accept only `reset` until the fault is cleared. | service | T |
+| SRS-CTL-011 | When a port reports a fault, the acquisition service shall stop the run, enter the fault state within 5 ms of the port's report when the port signals it and within one monitor period otherwise, report the fault in its status, and accept only `reset` until the fault is cleared. | service | T |
 | SRS-CTL-012 | When the sort stage counts singles that arrived out of time order, the acquisition service shall end the run in the fault state and report the number of late singles. | service | T |
 | SRS-CTL-013 | When the sink cannot make a run durable at its close, the acquisition service shall end the run in the fault state instead of reporting a clean stop. | service | T |
+| SRS-CTL-014 | The detector, sink and hardware ports shall signal a fault they detect on their own threads to the acquisition service without calling into the service or taking its locks. | service | T |
 | SRS-CTL-020 | The control protocol shall answer every command with `ok`, the state and the request's `id` unchanged, and give errors a code from the protocol's list with details. | protocol | T |
 | SRS-CTL-021 | The control server shall answer a request longer than the 64 KiB limit with an error, close only that connection, and keep serving other clients. | protocol | T |
-| SRS-CTL-022 | The control protocol shall reject a request without an API version, another major API version, malformed JSON, invalid UTF-8 and requests without a command, naming the migration note in the refusal of a version, and accept newer minor versions and unknown fields. | protocol | T |
+| SRS-CTL-022 | The control protocol shall reject a request without an API version, a request whose major API version is not version 4, malformed JSON, invalid UTF-8 and requests without a command, naming the migration note in the refusal of a version, and accept newer minor versions and unknown fields. | protocol | T |
 | SRS-CTL-023 | When a control client disconnects during a run, the acquisition service shall continue the run. | protocol | T |
-| SRS-CTL-030 | The acquisition service shall report in its status whether the run's data is complete, list every nonzero loss counter, and report a run with a fault as incomplete. | service | T |
+| SRS-CTL-024 | The control protocol shall answer `subscribe` with a snapshot of the state, the run, the fault and the integrity verdict and the sequence number of the last event the snapshot contains, and then send the subscribed events with sequence numbers that increase by one, none missing unless an `events_lost` event says how many. | protocol | T |
+| SRS-CTL-025 | The control server shall write the response of a command after every event that the command caused, to every subscriber of those events. | protocol | T |
+| SRS-CTL-026 | When a subscriber's queue holds 256 events, the control server shall discard them, send the subscriber one `events_lost` event with their number, and delay neither the acquisition nor any other client. | protocol | T |
+| SRS-CTL-030 | The acquisition service shall report in its status whether the run's data is complete, list every nonzero loss counter, report a run with a fault as incomplete, and name every lost readout node with its last delivered time and the time up to which the run's coincidences are complete. | service | T |
 | SRS-CTL-031 | When a run ends without a fault but with a nonzero loss counter, the acquisition service shall record every nonzero loss counter in the audit trail. | service | T |
 | SRS-CTL-032 | The control server shall record every configure, start, stop and reset command, accepted or rejected, in the audit trail with the client's address and port. | protocol | T |
 | SRS-CTL-033 | The control server's status shall have exactly the top-level fields that its API version defines, each field marked as always present in every status. | protocol | T |
 | SRS-CTL-034 | The control protocol shall answer every request that is one JSON object with one response line, whatever the type of each of its fields, and keep serving other requests. | protocol | T |
-| SRS-CTL-035 | The acquisition service shall close the sink exactly once at the end of a run without a fault, after the sink's last write and with the run's record, and never after a fault. | service | T |
+| SRS-CTL-035 | The acquisition service shall close the sink exactly once at the end of a run without a fault or of a run that lost a readout node, after the sink's last write and with the run's record, and never after any other fault. | service | T |
 | SRS-CTL-040 | The control client shall authenticate with its token before the command, print the server's response, and exit with the status `0` if the server accepted the command, `1` if it refused the command or the token, and `2` on a usage, token-file or connection error. | ctl | T |
 | SRS-CTL-041 | When given a CA file, the control client shall connect with TLS and send nothing, neither token nor command, to a server whose certificate that CA did not sign or that is not certified for the address it connected to. | ctl | T |
-| SRS-CTL-042 | The control client's `wait` shall poll the status until the given state or the given deadline, and exit with the status `1` at the deadline. | ctl | T |
+| SRS-CTL-042 | The control client's `wait` shall subscribe to the state and fault events and exit with the status `0` when the given state is reached, and with the status `1` at the deadline or on a fault when the state waited for is not the fault state, without reading the status. | ctl | T |
 | SRS-CTL-043 | The server program shall refuse contradicting or invalid options with a message and a nonzero exit status, and on SIGINT or SIGTERM stop and drain a running acquisition, record the shutdown in the audit trail, remove its start-up token and exit with the status `0`. | server | T |
 | SRS-CTL-044 | When started with `--config FILE`, the server program shall configure the acquisition from the file, recorded in the audit trail as configured from the command line, or exit with a nonzero status and the file's errors if it cannot read the file or the file is invalid. | server | T |
+| SRS-CTL-045 | When a readout node is lost, the acquisition service shall stop the run as a stop command does, close the sink once with a run record whose integrity verdict is incomplete and names the node, record `node_lost` in the audit trail and send a `node` event, and then enter the fault state. | service | T |
 
 ### 2.11 List-mode format (LMF)
 
@@ -217,12 +227,15 @@ server today (section 4 of the architecture description explains the consequence
 |---|---|---|---|
 | SRS-LMF-001 | The CRC-32 implementation shall compute the IEEE 802.3 CRC-32, with the check value 0xCBF43926 for "123456789", for every length, alignment and split of its input. | core | T |
 | SRS-LMF-002 | The CRC-32 implementation shall detect every single-bit and double-bit error in a 256-byte block and every burst error of up to 32 bits. | core | T |
-| SRS-LMF-003 | The MDQ-L1 codec shall restore a file header's metadata exactly, pad the header to a multiple of 8 bytes, and reject a header with any changed byte or an unknown major version. | format | T |
-| SRS-LMF-004 | The MDQ-L1 codec shall store coincidences and tags in one record stream and restore every field exactly, except energies, which it restores within their quantum of 1/32 keV. | format | T |
+| SRS-LMF-003 | The list-mode codec shall restore a file header's metadata exactly, pad the header to a multiple of 8 bytes, and reject a header with any changed byte, a major version that is neither MDQ-L2's nor MDQ-L1's, or a record size that is not its major version's. | format | T |
+| SRS-LMF-004 | The MDQ-L2 codec shall store coincidences and tags in one record stream and restore every field exactly, the readout node of each single and the node a tag concerns included, except energies, which it restores within their quantum of 1/32 keV. | format | T |
 | SRS-LMF-005 | The MDQ-L1 block writer shall close a block when it is full, when a record's time is 2^32 ps or more after the block's first, or when a record is earlier than the previous one. | format | T |
 | SRS-LMF-006 | The MDQ-L1 reader shall return every record of an intact file, lose only the damaged block when a byte is changed, and resynchronize after a damaged block header. | format | T |
 | SRS-LMF-007 | The MDQ-L1 reader shall read a truncated file up to its last complete block and report the truncation, and stop at a damaged file header. | format | T |
-| SRS-LMF-008 | The MDQ-L1 reader shall read a file written from the specification by an independent implementation. | format | T |
+| SRS-LMF-008 | The list-mode reader shall read an MDQ-L2 file and an MDQ-L1 file, each written from its specification by an independent implementation. | format | T |
+| SRS-LMF-009 | The list-mode reader shall, in C++, in the reconstruction tool and in the analysis package, read MDQ-L1 files with their 16-byte records, reporting every node as unknown, and MDQ-L2 files with their 20-byte records, and refuse a file whose record size is not the one of its major version. | format | T |
+| SRS-LMF-010 | The list-mode sink shall write each coincidence with the readout node that reads each of its singles' crystals in the run's topology. | output | T |
+| SRS-LMF-011 | The list-mode verifier shall report and count every coincidence whose nodes are not the nodes that read its crystals in the file's topology, and fail such a file, reading the topology from the metadata as untrusted input. | format | T |
 
 ### 2.12 Output (OUT)
 
@@ -239,7 +252,7 @@ server today (section 4 of the architecture description explains the consequence
 | SRS-OUT-009 | When the configuration selects list-mode output, the acquisition service shall write real files that the reader reads back completely. | output | T |
 | SRS-OUT-010 | The list-mode sink shall store the run record, the service's final status, next to the run's files. | output | T |
 | SRS-OUT-011 | The list-mode sink shall store the run's integrity verdict in the run record. | output | T |
-| SRS-OUT-012 | The list-mode sink shall state in every file's metadata whether its data is simulated, and the effective configuration with its defaults. | output | T |
+| SRS-OUT-012 | The list-mode sink shall state in every file's metadata whether its data is simulated, the effective configuration with its defaults, and the readout topology. | output | T |
 | SRS-OUT-013 | When the server is given an Ed25519 signing key, the list-mode sink shall record in the run record the size and SHA-256 of every file of the run, as written, and the key's id, and write the Ed25519 signature of the run record's exact bytes to `<record>.sig`. | output | T |
 | SRS-OUT-014 | The verification of a signed run shall accept it only when the record's signature verifies with a key of the given trust store and every file the record lists has the size and SHA-256 that the record states. | output | T |
 
@@ -421,6 +434,7 @@ memory map, fits of histograms with uncertainties, and the acquisition quality c
 | SRS-ANA-006 | The analysis package shall record every input of a report by path, size and SHA-256 in a manifest whose own SHA-256 does not depend on the order of the inputs, and report every file of a manifest that is missing or whose size or SHA-256 differs. | tools | T |
 | SRS-ANA-007 | When given a directory of public keys, the analysis package shall make no report of a run whose signature or files do not verify. | tools | T |
 | SRS-ANA-008 | When given an Ed25519 private key, the analysis package shall write the signature of each file of the report next to it. | tools | T |
+| SRS-ANA-009 | When a run's record names a lost readout node, the analysis package's QC report shall fail the run and name each lost node with its last delivered time and the time up to which the run's coincidences are complete. | tools | T |
 
 ### 2.23 Build (BLD)
 
@@ -601,3 +615,7 @@ shipped programs.
 | 38 | The projector's output array (CR-0034, Chapter 29): SRS-REC-009 added. The soak of SRS-SYS-003 and SRS-PERF-022 lasts 100 minutes (CR-0035); the requirements' text does not change. Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
 | 39 | The agent gate and the agent files (CR-0036, roadmap 2.2.0, themes P1 and P2): SRS-AI-005 to SRS-AI-010 added. Several readout nodes in the simulator (CR-0037, theme S): SRS-SIM-025, SRS-MRG-006, SRS-MRG-007 and SRS-CFG-017 added. Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 40 | The agent's tool server, record tool, commands and their checks (CR-0041, roadmap 3.0.0, Chapters 44 and 45): SRS-AI-011 to SRS-AI-017 added. Gate checks for weakened tests and a commit base (CR-0042): SRS-AI-018 and SRS-AI-019 added, SRS-AI-010 changed. The optional parallel and GPU paths of the reconstruction tool (CR-0040, roadmap 3.0.0, Part XII): SRS-REC-010 to SRS-REC-015 added. The companion zip (CR-0049, roadmap 3.0.0, The deliverable): SRS-BLD-006 and SRS-BLD-007 added. |
+| 41 | Configuration schema 3.0, a topology of readout nodes (CR-0045, roadmap 3.0.0, Theme M, Chapter 41): SRS-CFG-001, SRS-CFG-010, SRS-CFG-014 and SRS-CFG-015 changed; SRS-CFG-017 withdrawn; SRS-CFG-018 added. |
+| 42 | Control API 4.0, pushed events and an event-driven fault path (CR-0044, roadmap 3.0.0, Theme M, Chapter 43; closes MDQ-PR-006): SRS-CTL-011, SRS-CTL-022 and SRS-CTL-042 changed; SRS-CTL-014, SRS-CTL-024, SRS-CTL-025 and SRS-CTL-026 added. |
+| 43 | List-mode format MDQ-L2, each record names the readout node of each single (CR-0046, roadmap 3.0.0, Theme M, Chapter 41): SRS-LMF-003, SRS-LMF-004, SRS-LMF-008 and SRS-OUT-012 changed; SRS-LMF-009 to SRS-LMF-011 added. |
+| 44 | The loss of a readout node and the integrity verdict across nodes (CR-0047, roadmap 3.0.0, Theme M, Chapter 42; hazard H-18): SRS-CTL-030 and SRS-CTL-035 changed; SRS-MRG-008 to SRS-MRG-010, SRS-CTL-045, SRS-RDO-016 and SRS-ANA-009 added. |

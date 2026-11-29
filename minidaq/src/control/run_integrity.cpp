@@ -103,8 +103,32 @@ json assess_integrity(const json& status) {
     }
     // [/snippet:datagrams-sent]
   }
+  // [snippet:nodes]
+  // CR-0047: a lost readout node, and singles of a crystal their node does not read (dropped by
+  // the merge). The verdict names each lost node with the time up to which the run is complete.
+  json lost_nodes = json::array();
+  if (const auto it = status.find("nodes"); it != status.end() && it->is_array()) {
+    for (std::size_t i = 0; i < it->size(); ++i) {
+      const json& node = (*it)[i];
+      const std::string at = "/nodes/" + std::to_string(i);
+      if (node.value("state", "") == "lost") {
+        add(losses, at + "/lost", json(1U));
+        lost_nodes.push_back(
+            {{"node", i},
+             {"name", node.value("name", json(nullptr))},
+             {"t_last_ps", node.value("t_last_ps", json(nullptr))},
+             {"complete_until_ps", node.value("complete_until_ps", json(nullptr))}});
+      }
+      add(losses, at + "/foreign_singles", node.value("foreign_singles", json(0U)));
+    }
+  }
+  // [/snippet:nodes]
   const bool fault = status.contains("fault") && !status["fault"].is_null();
-  return {{"complete", !fault && losses.empty()}, {"losses", std::move(losses)}};
+  json verdict{{"complete", !fault && losses.empty()}, {"losses", std::move(losses)}};
+  if (!lost_nodes.empty()) {
+    verdict["lost_nodes"] = std::move(lost_nodes);
+  }
+  return verdict;
 }
 // [/snippet:assess]
 

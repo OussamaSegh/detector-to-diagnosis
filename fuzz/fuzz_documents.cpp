@@ -12,7 +12,8 @@
 //      file, run-0000.mdql, of three bytes.
 //   4: the update store's state, update::SlotStore::open with the text as state.json (Chapter 25).
 //   5: a list-mode file's metadata, control::metadata_delayed_window_ps, which minidaq_listmode
-//      sino reads (MDQ-PR-075; added by the review of release 2.0.0).
+//      sino reads (MDQ-PR-075; added by the review of release 2.0.0), and
+//      control::metadata_node_of_block, which minidaq_listmode verify reads (CR-0046).
 //
 // Properties besides "no crash and no exception": a refusal always says why; an accepted signed
 // run names the key that signed it and lists only files that exist with their stated size.
@@ -181,6 +182,7 @@ extern "C" int LLVMFuzzerTestOneInput(const std::uint8_t* data, std::size_t size
       break;
     default:
       (void)minidaq::control::metadata_delayed_window_ps(text);
+      (void)minidaq::control::metadata_node_of_block(text);  // MDQ-L2 (CR-0046)
       break;
   }
   return 0;

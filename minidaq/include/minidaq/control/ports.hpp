@@ -13,10 +13,12 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "minidaq/config/acquisition_config.hpp"
@@ -28,6 +30,40 @@ namespace minidaq::control {
 struct DetectorCounter {
   std::string name;
   std::uint64_t value = 0;
+};
+
+// [snippet:fault-bell]
+// CR-0044 (ADR 0047): how a port tells the service, from its own thread, that it has just
+// detected a fault, so that the service does not have to wait for its next poll. ring() only
+// calls the listener the service gave, under the bell's own mutex, so that clearing it (set({}))
+// waits for a ring in progress; the listener only wakes the service's monitor and calls nothing
+// in the service. A port may ring while it holds its own lock.
+class FaultBell {
+ public:
+  void set(std::function<void()> listener) {
+    const std::lock_guard lock{mu_};
+    listener_ = std::move(listener);
+  }
+  void ring() const {
+    const std::lock_guard lock{mu_};
+    if (listener_) {
+      listener_();
+    }
+  }
+
+ private:
+  mutable std::mutex mu_;
+  std::function<void()> listener_;
+};
+// [/snippet:fault-bell]
+
+// CR-0047: one readout node as a detector with several nodes sees it (ADR 0050).
+struct NodeReport {
+  std::string state;                    // "delivering", "silent", "lost" or "ended"
+  std::uint64_t singles = 0;            // delivered and kept
+  std::uint64_t foreign_singles = 0;    // of a crystal the node does not read: dropped
+  std::uint64_t after_loss = 0;         // arrived after the node was declared lost: dropped
+  std::optional<std::int64_t> last_ps;  // the latest time it delivered (true time)
 };
 
 // [snippet:ports]
@@ -43,10 +79,17 @@ class DetectorPort {
   // A fault the device has detected (link down, overflow, ...). Polled by the
   // service from its monitor thread, never from the hot path. Thread-safe.
   [[nodiscard]] virtual std::optional<std::string> fault() const { return std::nullopt; }
+  // CR-0044: the service's listener, rung when the port detects a fault on its own thread.
+  // Returns false for a port that cannot ring: the service then finds its fault at the next
+  // poll. An empty listener stops the ringing; it returns once no ring is in progress.
+  virtual bool set_fault_listener(std::function<void()> /*listener*/) { return false; }
   [[nodiscard]] virtual std::string describe() const = 0;
   // Device-specific counters for the status report (Chapter 9: packets lost,
   // reordered, ...). Thread-safe, like fault().
   [[nodiscard]] virtual std::vector<DetectorCounter> counters() const { return {}; }
+  // CR-0047: each readout node, in the topology's order; empty for a detector of one node.
+  // Thread-safe, like fault(). A port that declares a node lost rings its fault listener.
+  [[nodiscard]] virtual std::vector<NodeReport> nodes() const { return {}; }
 };
 
 // Where coincidences go. write() runs on the pipeline's writer thread.
@@ -61,7 +104,16 @@ class CoincidenceSinkPort {
   // durable here, keeps the record next to it, and returns an error if it
   // could not do both.
   [[nodiscard]] virtual std::optional<std::string> close(std::string_view /*run_record*/) { return std::nullopt; }
+  // CR-0047: readout node `node` was lost after delivering up to `t_last`; a sink that stores
+  // data records it with the run's data (MDQ-L2's node_lost tag, whose value is `value`).
+  // Called before close(), by the service.
+  virtual void note_node_lost(std::uint8_t /*node*/, Picoseconds /*t_last*/,
+                              std::int32_t /*value*/) {}
   [[nodiscard]] virtual std::optional<std::string> fault() const { return std::nullopt; }
+  // CR-0044: the service's listener, rung when the port detects a fault on its own thread.
+  // Returns false for a port that cannot ring: the service then finds its fault at the next
+  // poll. An empty listener stops the ringing; it returns once no ring is in progress.
+  virtual bool set_fault_listener(std::function<void()> /*listener*/) { return false; }
   [[nodiscard]] virtual std::string describe() const = 0;
   // Sink-specific counters for the status report, like DetectorPort's. Thread-safe.
   [[nodiscard]] virtual std::vector<DetectorCounter> counters() const { return {}; }
@@ -103,6 +155,10 @@ class HardwarePort {
   [[nodiscard]] virtual std::optional<std::string> not_ready() const = 0;
   // A latched fault, or empty.
   [[nodiscard]] virtual std::optional<std::string> fault() const = 0;
+  // CR-0044: the service's listener, rung when the port detects a fault on its own thread.
+  // Returns false for a port that cannot ring: the service then finds its fault at the next
+  // poll. An empty listener stops the ringing; it returns once no ring is in progress.
+  virtual bool set_fault_listener(std::function<void()> /*listener*/) { return false; }
   // An operator has seen the faults: clear them, and latch again those whose cause remains.
   virtual void acknowledge() = 0;
   [[nodiscard]] virtual std::vector<HardwareBoard> boards() const = 0;

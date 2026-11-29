@@ -31,7 +31,7 @@ struct Options {
   std::size_t buffers = 32;
 };
 
-// Writes one MDQ-L1 file. write() is called by the pipeline's writer thread
+// Writes one MDQ-L2 file. write() is called by the pipeline's writer thread
 // and must not wait for the disk; close() ends the run and makes it durable.
 class FastSink final : public minidaq::control::CoincidenceSinkPort {
  public:

@@ -54,6 +54,10 @@ class PacedSource {
     return n;
   }
   [[nodiscard]] std::uint64_t delivered() const noexcept { return delivered_; }
+  // The readout nodes and their merge, with several nodes; else null (CR-0047).
+  [[nodiscard]] const MultiNodeSource* nodes() const noexcept {
+    return nodes_ ? &*nodes_ : nullptr;
+  }
   // Words due by now_ns that have not been delivered: the backlog a real
   // receiver would hold in its buffers (or lose when they overflow).
   [[nodiscard]] std::uint64_t behind(std::int64_t now_ns) const noexcept {

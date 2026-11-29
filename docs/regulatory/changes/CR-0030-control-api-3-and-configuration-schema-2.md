@@ -123,8 +123,8 @@ verified by the full release checks, and the release notes name it as breaking.
 Tests: `ControlProtocol.VersioningAndMalformedInput`,
 `ControlProtocol.StatusFieldsMatchTheApiVersion`, `Config.TheSourceIsNeverADefault`,
 `Config.AVersion1FileIsRefusedWithTheWayToConvertIt`,
-`Config.RenamedFieldsAreUnknownInTheirOldPlaces`,
-`Conversion.test_every_1x_configuration_converts_into_a_valid_2_0_document`; and the checks below.
+`Config.RenamedFieldsAreUnknownInTheirOldPlaces`; and the checks below. (The test of the 1.x
+conversion is under "Later changes": CR-0045 removed that path in 3.0.)
 
 - Unit tests of the protocol (a 2.x request and a request without `api` are refused with
   `unsupported_api`; the status fields match `status_fields` for 3.0) and of the configuration
@@ -143,3 +143,11 @@ configuration in the repository and the book, and each converted file validates 
 2.0; every book listing, exercise and solution that shows a request or a configuration changes in
 the same change, and a test checks that no 2.x request and no 1.x configuration remains in the
 book.
+
+## Later changes
+
+CR-0045 (MiniDAQ 3.0) removed the conversion of 1.x configurations from `tools/migrate_config.py`
+and made it convert 2.x into 3.0. The test that verified this CR's conversion,
+test_every_1x_configuration_converts_into_a_valid_2_0_document of `tools/test_migrate_config.py`,
+went with it; it is kept in the release archive of 2.3.0, and the tool of that release still
+converts a 1.x file. A 3.0 reader still refuses a 1.x file with the way to convert it.

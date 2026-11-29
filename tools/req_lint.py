@@ -68,6 +68,8 @@ def problems(req_id, req_text, methods):
     found = []
     if not ID.match(req_id):
         found.append("ID must look like SRS-AREA-nnn")
+    if req_text.startswith("Withdrawn (") and req_text.endswith("."):
+        return found  # SRS section 1: the ID stays, with "Withdrawn (CR-NNNN): why." as its text
     plain = re.sub(r"`[^`]*`", "CODE", req_text)  # names in code spans are not prose
     plain = re.sub(r'"[^"]*"', "QUOTED", plain)  # nor are quoted values
     shalls = len(re.findall(r"\bshall\b", plain))

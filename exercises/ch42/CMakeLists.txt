@@ -1,0 +1,4 @@
+minidaq_python_exercise(e1_loss_detector)
+minidaq_python_exercise(e2_partial_verdict)
+minidaq_python_exercise(e3_changed_line_mutants)
+minidaq_python_exercise(e4_audit_node_loss)

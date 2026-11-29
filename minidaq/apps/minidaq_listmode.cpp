@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// minidaq_listmode: look into, check and histogram MDQ-L1 list-mode files
+// minidaq_listmode: look into, check and histogram MDQ-L2 (and MDQ-L1) list-mode files
 // (Chapter 12).
 //
 //   minidaq_listmode info run-0000.mdql           what is in the file, and is it complete
@@ -64,12 +64,22 @@ struct Summary {
   std::int64_t first_ps = 0;
   std::int64_t last_ps = 0;
   std::uint64_t time_resets = 0;  // a block that starts before the previous block's last record
+  std::uint64_t node_mismatches = 0;  // MDQ-L2: records whose nodes do not read their crystals
+  bool topology = false;              // the metadata holds a topology to check the nodes against
 };
+
+bool walk_topology(std::string_view metadata) {
+  return minidaq::control::metadata_node_of_block(metadata).has_value();
+}
 
 // Walks every block; calls on_event for each coincidence.
 template <typename F>
 Summary walk(lm::Reader& r, const F& on_event) {
   Summary s;
+  // MDQ-L2 (CR-0046): each record's nodes against the topology the file was written with.
+  const auto node_of_block =
+      r.header() ? minidaq::control::metadata_node_of_block(r.header()->metadata) : std::nullopt;
+  s.topology = node_of_block.has_value();
   bool any = false;
   lm::BlockView b;
   while (r.next(b)) {
@@ -83,6 +93,9 @@ Summary walk(lm::Reader& r, const F& on_event) {
         ++s.time_resets;
       }
       s.last_ps = std::max(s.last_ps, t);
+      if (node_of_block && !lm::nodes_consistent(rec, *node_of_block)) {
+        ++s.node_mismatches;
+      }
       if (rec.is_tag) {
         ++s.tags;
         continue;
@@ -114,8 +127,8 @@ int info(const std::vector<std::string>& files) {
       status = 1;
       continue;
     }
-    std::println("  MDQ-L1 version {}.{}, header {} bytes", r.header()->major, r.header()->minor,
-                 r.header()->header_bytes);
+    std::println("  MDQ-L{} version {}.{}, header {} bytes", r.header()->major, r.header()->major,
+                 r.header()->minor, r.header()->header_bytes);
     const auto meta = nlohmann::json::parse(r.header()->metadata, nullptr, /*allow_exceptions=*/false);
     std::println("  metadata: {}", meta.is_discarded() ? "(not valid JSON)" : meta.dump(2).c_str());
     const auto s = walk(r, [](const Coincidence&) {});
@@ -138,8 +151,14 @@ int info(const std::vector<std::string>& files) {
                                : s.stats.end_of_file
                                    ? "end of file, the run continues in the next file"
                                    : "no closing block (the writer did not finish this file)");
+    if (r.header()->major >= lm::version_major) {
+      std::println(
+          "  readout nodes: {}, {} records whose nodes do not read their crystals",
+          s.topology ? "checked against the metadata's topology" : "no topology in the metadata",
+          static_cast<unsigned long long>(s.node_mismatches));
+    }
     print_issues(s.issues);
-    if (!s.issues.empty() || !s.stats.end_of_file) {
+    if (!s.issues.empty() || !s.stats.end_of_file || s.node_mismatches > 0) {
       status = 1;
     }
   }
@@ -163,11 +182,21 @@ int verify(const std::vector<std::string>& files) {
                   std::to_string(s.stats.records_lost) + " records lost";
       } else if (!s.stats.end_of_file) {
         problem = "no closing block";
+      } else if (s.node_mismatches > 0) {
+        problem =
+            std::to_string(s.node_mismatches) + " record(s) whose nodes do not read their crystals";
+
       } else if (last != s.stats.end_of_run) {
         problem = last ? "the run continues after the last file given" : "the run ends before the last file";
       }
     }
-    std::println("{}: {}", files[k], problem.empty() ? "ok" : problem.c_str());
+    const bool unchecked = problem.empty() && r.header() &&
+                           r.header()->major >= lm::version_major &&
+                           !walk_topology(r.header()->metadata);
+    std::println("{}: {}", files[k],
+                 !problem.empty() ? problem.c_str()
+                 : unchecked      ? "ok (readout nodes not checked: no topology)"
+                                  : "ok");
     bad += problem.empty() ? 0 : 1;
   }
   return bad == 0 ? 0 : 1;

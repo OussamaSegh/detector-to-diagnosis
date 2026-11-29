@@ -23,7 +23,7 @@
       "id": "H-01",
       "preliminary": "HZ-1",
       "hazard": "Coincidence data lost without notice",
-      "sequence": "Packets are lost or rejected on the readout link, words arrive corrupted, the source drops words under overload, the sink drops blocks after a fault, or, with several readout nodes, a single held too briefly at a node boundary is dropped as late or two nodes' singles are merged out of order and a coincidence across two nodes is lost (CR-0037); the run ends normally.",
+      "sequence": "Packets are lost or rejected on the readout link, words arrive corrupted, the source drops words under overload, the sink drops blocks after a fault, or, with several readout nodes, a single held too briefly at a node boundary is dropped as late or two nodes' singles are merged out of order and a coincidence across two nodes is lost (CR-0037), or a loss timeout shorter than a healthy node's normal silence at a low rate declares that node lost, which ends the run incomplete rather than silently (CR-0047); the run ends normally.",
       "hazardous_situation": "Images are reconstructed from a run whose data is incomplete, and the run is treated as complete.",
       "harm": "A quantitation error or artifact contributes to a delayed or incorrect diagnosis.",
       "severity": "S2",
@@ -66,7 +66,7 @@
       "id": "H-03",
       "preliminary": "HZ-1",
       "hazard": "Stored data corrupted",
-      "sequence": "A disk error, a crash or a power loss damages a list-mode file.",
+      "sequence": "A disk error, a crash or a power loss damages a list-mode file; or a reader reads a file of one major version with the record size of the other (MDQ-L1 with 16-byte records, MDQ-L2 with 20, CR-0046).",
       "hazardous_situation": "A damaged file is reconstructed as if it were intact.",
       "harm": "Artifacts or a quantitation error contribute to a delayed or incorrect diagnosis.",
       "severity": "S2",
@@ -74,7 +74,8 @@
       "controls": [
         {"id": "RC-08", "type": "protective", "description": "Every block carries CRC-32 checksums; the reader returns no record of a damaged block, reports it, and resynchronizes.", "requirements": ["SRS-LMF-002", "SRS-LMF-006", "SRS-LMF-007"], "effectiveness": {"method": "test", "evidence": "ListMode.OneCorruptByteCostsOneBlockAndNothingElse"}},
         {"id": "RC-09", "type": "inherent", "description": "A file gets its final name only after it is durable, so a crash leaves a .part file, never a short file with a final name.", "requirements": ["SRS-OUT-003"], "effectiveness": {"method": "test", "evidence": "ListModeSink.MakesEachFileDurableBeforeItsFinalName"}},
-        {"id": "RC-10", "type": "protective", "description": "A failed write or close is a fault of the run.", "requirements": ["SRS-OUT-005", "SRS-CTL-013"], "effectiveness": {"method": "test", "evidence": "ListModeSink.AFullDiskIsAFaultAndTheFileStaysPart"}}
+        {"id": "RC-10", "type": "protective", "description": "A failed write or close is a fault of the run.", "requirements": ["SRS-OUT-005", "SRS-CTL-013"], "effectiveness": {"method": "test", "evidence": "ListModeSink.AFullDiskIsAFaultAndTheFileStaysPart"}},
+        {"id": "RC-57", "type": "protective", "description": "Every reader takes the record size from the major version and refuses a file whose record size is not that version's, so a file is never read with the record size of the other version (CR-0046).", "requirements": ["SRS-LMF-003", "SRS-LMF-009"], "effectiveness": {"method": "test", "evidence": "ListMode.RefusesARecordSizeThatIsNotItsVersions"}}
       ],
       "probability_after": "P1",
       "residual": "A CRC-32 misses one damaged block in about four billion; the data loss it reports is H-01.",
@@ -101,13 +102,13 @@
       "id": "H-05",
       "preliminary": "HZ-2",
       "hazard": "Acquisition interrupted",
-      "sequence": "A control client crashes or sends an overlong request, the disk is briefly slow, or the service ends the run in a fault to protect the data (RC-07, RC-10), and the run stops; or a thread of the server hangs (a register read that never returns, a lock never released) and the server stops working while it keeps running; or an update leaves a version that does not start.",
+      "sequence": "A control client crashes, sends an overlong request or subscribes to events and never reads them (API 4.0), the disk is briefly slow, or the service ends the run in a fault to protect the data (RC-07, RC-10), and the run stops; or a thread of the server hangs (a register read that never returns, a lock never released, a deadlock between a port's thread, the service's monitor and the control server) and the server stops working while it keeps running; or an update leaves a version that does not start.",
       "hazardous_situation": "The scan is incomplete and must be repeated.",
       "harm": "Additional radiation dose from a second injection, or a delayed diagnosis.",
       "severity": "S2",
       "probability_before": "P4",
       "controls": [
-        {"id": "RC-13", "type": "inherent", "description": "The service owns the run: a client that disconnects or misbehaves loses only its own connection.", "requirements": ["SRS-CTL-023", "SRS-CTL-021"], "effectiveness": {"method": "test", "evidence": "ControlServer.AClientThatDisconnectsDoesNotStopTheAcquisition"}},
+        {"id": "RC-13", "type": "inherent", "description": "The service owns the run: a client that disconnects or misbehaves loses only its own connection, and a subscriber that does not read loses only its own events (CR-0044, ADR 0047).", "requirements": ["SRS-CTL-023", "SRS-CTL-021", "SRS-CTL-026"], "effectiveness": {"method": "test", "evidence": "ControlServer.AClientThatDisconnectsDoesNotStopTheAcquisition"}},
         {"id": "RC-14", "type": "inherent", "description": "A slow disk applies backpressure instead of ending the run.", "requirements": ["SRS-OUT-006"], "effectiveness": {"method": "test", "evidence": "ListModeSink.ASlowDiskSlowsTheWriterDownInsteadOfLosingData"}},
         {"id": "RC-32", "type": "protective", "description": "The server pings the service manager's watchdog only while its loops beat; a hung server is killed with a crash report and restarted, so that the scanner is ready for the next scan without a person (Chapter 25).", "requirements": ["SRS-PLT-001", "SRS-PLT-002", "SRS-PLT-008"], "effectiveness": {"method": "test", "evidence": "ServiceManager.TheWatchdogPingsOnlyWhileEveryLoopBeats"}},
         {"id": "RC-33", "type": "protective", "description": "An update is installed beside the running version and is a trial until it has come up; one that fails to start is rolled back to the confirmed version, and a power cut at any step leaves a version that runs (Chapter 25, ADR 0020).", "requirements": ["SRS-PLT-004", "SRS-PLT-006", "SRS-PLT-007", "SRS-PLT-010"], "effectiveness": {"method": "test", "evidence": "Update.APowerCutAfterAnyStepLeavesAVersionThatRuns"}}
@@ -230,14 +231,15 @@
       "id": "H-12",
       "preliminary": "HZ-3",
       "hazard": "Corrections computed from inputs that do not belong to the data",
-      "sequence": "The randoms or dead-time correction uses singles counted through another energy window than the coincidences, or of another run; or a normalization measured with another energy window, coincidence window, window mode or calibration table is applied to a run, because a scan was repeated, a setting changed or a file was taken from the wrong directory.",
+      "sequence": "The randoms or dead-time correction uses singles counted through another energy window than the coincidences, or of another run; or a normalization measured with another energy window, coincidence window, window mode or calibration table is applied to a run, because a scan was repeated, a setting changed or a file was taken from the wrong directory; or coincidences are counted per readout node with a topology that is not the one the data was taken with (CR-0046).",
       "hazardous_situation": "Each bin is corrected by a factor that is wrong by the difference between the two settings: crystal efficiencies through another energy window differ crystal by crystal, a randoms estimate scales with the window, and nothing reports an error.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-39", "type": "protective", "description": "The run record carries the sorter's energy window, coincidence window, window mode and delayed window, and the singles of each crystal and block counted by the same pipeline that made the run's coincidences, so the corrections of a run are computed from that run's own inputs.", "requirements": ["SRS-COR-001", "SRS-COR-002"], "effectiveness": {"method": "test", "evidence": "ListModeSink.WritesRealFilesThroughTheService"}},
-        {"id": "RC-40", "type": "protective", "description": "The corrections tool refuses a normalization scan whose run record names another energy window, coincidence window, window mode or calibration table than the run's, and names each difference.", "requirements": ["SRS-COR-003"], "effectiveness": {"method": "test", "evidence": "test_refuses_a_normalization_from_other_settings"}}
+        {"id": "RC-40", "type": "protective", "description": "The corrections tool refuses a normalization scan whose run record names another energy window, coincidence window, window mode or calibration table than the run's, and names each difference.", "requirements": ["SRS-COR-003"], "effectiveness": {"method": "test", "evidence": "test_refuses_a_normalization_from_other_settings"}},
+        {"id": "RC-58", "type": "protective", "description": "Every list-mode record names the readout node of each single, the file's metadata states the topology, and the verifier fails a file with a record whose nodes are not those that read its crystals, so data is never interpreted with a topology that is not the one it was taken with (CR-0046).", "requirements": ["SRS-LMF-010", "SRS-LMF-011", "SRS-OUT-012"], "effectiveness": {"method": "test", "evidence": "ListMode.ARecordWhoseNodesDoNotReadItsCrystalsIsInconsistent"}}
       ],
       "probability_after": "P2",
       "residual": "Corrections whose model does not fit the object are not detected by these controls: an attenuation outline that is not the patient's (a calculated correction assumes a shape), scatter tails that the object leaves no room for, or a dead-time model of the wrong kind. They are found by the phantom measurements of image quality (Chapter 30) and the site's quality control (assumption: confirm with team).",
@@ -387,6 +389,63 @@
       ],
       "probability_after": "P2",
       "residual": "The outbox tells a person that something is pending or failed only through its counts and its journal; a scanner shows them on the console and alarms after a time (assumption: confirm with team the time the department accepts). A series is complete when the archive holds every instance; the export does not ask the archive (storage commitment, part 4) whether it has kept them.",
+      "status": "closed"
+    },
+    {
+      "id": "H-18",
+      "preliminary": "HZ-5",
+      "hazard": "A scan with part of the detector missing for part of the run (a partial scan)",
+      "sequence": "A readout node's PC, link or switch port fails during a run of several readout nodes; its blocks' singles stop arriving; the node merge holds the run without a word, or, with a skew limit, releases past the node; the run's data lacks the node's blocks from the failure on, and it is reconstructed as if it were complete (CR-0047).",
+      "hazardous_situation": "An image with a sector of reduced or no sensitivity, read as a real reduction of uptake.",
+      "harm": "A wrong diagnosis: a defect of perfusion or metabolism that is not there, or one hidden by the artefact.",
+      "severity": "S3",
+      "probability_before": "P3",
+      "controls": [
+        {
+          "id": "RC-59",
+          "type": "protective",
+          "description": "The node merge declares a node lost when nothing has arrived from it for the topology's loss timeout while another node delivers, and never while every node is silent; the service then stops the run as a stop does, so that the other nodes' data is drained and made durable, and enters the fault state, which an operator acknowledges with reset; the coincidences up to the complete-until time equal those of the single-node oracle (CR-0047, ADR 0050).",
+          "requirements": [
+            "SRS-MRG-008",
+            "SRS-MRG-009",
+            "SRS-CTL-045",
+            "SRS-CTL-035",
+            "SRS-RDO-016"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "AcquisitionService.ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault"
+          }
+        },
+        {
+          "id": "RC-60",
+          "type": "protective",
+          "description": "The integrity verdict counts a lost node and every single its node does not read as losses, so the run is incomplete, and names each lost node with its last delivered time and the time up to which the run's coincidences are complete; the run record, the audit trail, the node event and the list-mode data's node_lost tag carry it (CR-0047).",
+          "requirements": [
+            "SRS-CTL-030",
+            "SRS-MRG-010",
+            "SRS-LMF-010"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "RunIntegrity.ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode"
+          }
+        },
+        {
+          "id": "RC-61",
+          "type": "protective",
+          "description": "The QC report fails a run whose record names a lost readout node and names the node, its last delivered time and the complete-until time, so a partial scan does not pass the daily QC (CR-0047, extends RC-46).",
+          "requirements": [
+            "SRS-ANA-009"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "test_a_run_that_lost_a_readout_node_fails_and_names_the_node"
+          }
+        }
+      ],
+      "probability_after": "P2",
+      "residual": "A node that slows down without stopping (a congested link) delays the run up to the loss timeout; a node whose clock drifts beyond its offset is H-02's (RC-53, per block). A scan that lost a node must be repeated or used in part, which is H-05's harm (an extra dose); MiniDAQ 3.0 does not cut a run at the complete-until time itself, so a partial use needs a person's explicit cut outside it. A node that reconnects during a run stays lost until the next run.",
       "status": "closed"
     }
   ]

@@ -31,18 +31,26 @@
 
 namespace minidaq::config {
 
-inline constexpr int supported_major = 2;
+inline constexpr int supported_major = 3;
 // 1.1: source type "udp" (Chapter 9); 1.2: "sorter" (Chapter 10); 1.3: "output" (Chapter 12);
 // 1.4: "calibration" (Chapter 26). 2.0 (CR-0030): /source/type required, /stop_after_s in
 // /source, /pipeline/coincidence_window_ps is /sorter/window_ps, /output/max_file_mb is
-// max_file_mib, /rt_profile is /rt_profile_file. tools/migrate_config.py converts a 1.x file.
-// 2.1 (CR-0031): "timing_monitor" (Chapter 38). 2.2 (CR-0037): /source/nodes.
-inline constexpr int supported_minor = 2;
-// What a refused 1.x file is told.
+// max_file_mib, /rt_profile is /rt_profile_file. 2.1 (CR-0031): "timing_monitor" (Chapter 38).
+// 2.2 (CR-0037): /source/nodes. 3.0 (CR-0045, Chapter 41): "topology" required, the readout
+// nodes with their blocks, clocks and UDP endpoints; /source/nodes and /source/udp/address and
+// port moved into it. tools/migrate_config.py converts a 2.x file.
+inline constexpr int supported_minor = 0;
+// What a refused 2.x file is told.
 inline constexpr const char* migration_hint =
-    "convert it with tools/migrate_config.py (docs/migration-2.0.md)";
+    "convert it with tools/migrate_config.py (docs/migration-3.0.md)";
+// What a refused 1.x file is told: the 3.0 tool converts only 2.x (its 1.x path was removed).
+inline constexpr const char* migration_hint_1x =
+    "convert it to 2.0 with tools/migrate_config.py of MiniDAQ 2.x, then to 3.0 with this "
+    "release's (docs/migration-3.0.md)";
 
-// The UDP readout link (Chapter 9, minidaq/control/udp_detector.hpp).
+// The UDP readout link of one node (Chapter 9, minidaq/control/udp_detector.hpp): what the
+// receiver needs. In a configuration, the address and port are each node's (schema 3.0) and the
+// rest is shared; udp_settings() puts them together.
 struct UdpSettings {
   std::string address = "127.0.0.1";  // IPv4 address to listen on
   std::uint16_t port = 7701;           // 0: any free port (tests)
@@ -52,14 +60,38 @@ struct UdpSettings {
   friend bool operator==(const UdpSettings&, const UdpSettings&) = default;
 };
 
-// The readout nodes of the synthetic source (schema 2.2, CR-0037,
-// minidaq/sim/readout_nodes.hpp): contiguous ranges of blocks, one clock
-// offset per node. One node, the default, bypasses the node merge.
-struct NodeSettings {
-  std::size_t count = 1;                          // 1 to 8
-  std::vector<std::int64_t> clock_offsets_ps{0};  // one per node, at most 1 us either way
-  friend bool operator==(const NodeSettings&, const NodeSettings&) = default;
+// The settings of the UDP link that every node shares (schema 3.0).
+struct UdpLinkSettings {
+  std::size_t receive_buffer_bytes = std::size_t{8} << 20;
+  std::size_t reorder_window_packets = 64;  // a power of two
+  std::int64_t max_hold_us = 1'000;         // a gap older than this is declared lost
+  friend bool operator==(const UdpLinkSettings&, const UdpLinkSettings&) = default;
 };
+
+inline constexpr std::size_t max_readout_nodes = 8;
+inline constexpr std::int64_t max_node_clock_offset_ps = 1'000'000;  // 1 us either way
+
+// [snippet:topology]
+// One readout node (schema 3.0, CR-0045, Chapter 41): an acquisition PC that reads some of the
+// scanner's blocks and sends their singles as one time-ordered stream in its own clock.
+struct ReadoutNode {
+  std::string name = "node-0";        // [a-z0-9-]{1,32}, unique in the topology
+  std::vector<std::uint32_t> blocks;  // the blocks it reads, ascending, no repeats
+  std::int64_t clock_offset_ps = 0;   // its clock reads the true time plus this
+  std::string address = "127.0.0.1";  // UDP source only: where its stream arrives
+  std::uint16_t port = 7701;          // UDP source only; 0: any free port (tests)
+  friend bool operator==(const ReadoutNode&, const ReadoutNode&) = default;
+};
+
+// The scanner as readout nodes. Together the nodes read every block exactly once.
+struct TopologySettings {
+  std::int64_t loss_timeout_ms = 200;  // a node silent this long while others deliver is lost
+  std::vector<ReadoutNode> nodes = {one_node()};
+  // One node that reads every block: what a 2.x configuration for one PC means.
+  [[nodiscard]] static ReadoutNode one_node();
+  friend bool operator==(const TopologySettings&, const TopologySettings&) = default;
+};
+// [/snippet:topology]
 
 struct SourceSettings {
   std::string type = "synthetic";  // "synthetic" or "udp"; a file must name it (2.0)
@@ -67,8 +99,7 @@ struct SourceSettings {
   double pair_fraction = 0.3;      // synthetic
   std::uint64_t seed = 1;          // synthetic
   double stop_after_s = 0.0;       // synthetic: end the run after this time; 0: run until stop
-  NodeSettings nodes;              // synthetic, schema 2.2: the readout nodes
-  UdpSettings udp;                 // udp
+  UdpLinkSettings udp;             // udp: what every node's link shares
   friend bool operator==(const SourceSettings&, const SourceSettings&) = default;
 };
 
@@ -96,7 +127,7 @@ struct SorterSettings {
 
 // Where the coincidences go (Chapter 12, minidaq/control/listmode_sink.hpp).
 struct OutputSettings {
-  std::string type = "none";        // "none": count and discard; "listmode": MDQ-L1 files
+  std::string type = "none";  // "none": count and discard; "listmode": MDQ-L2 files
   std::string directory = ".";
   std::string prefix = "minidaq";
   std::uint64_t max_file_mib = 1024;  // MiB per file before the next one starts
@@ -136,6 +167,7 @@ struct AcquisitionConfig {
   int schema_minor = supported_minor;
   std::string description;
   SourceSettings source;
+  TopologySettings topology;  // 3.0: required in a file
   PipelineSettings pipeline;
   SorterSettings sorter;
   OutputSettings output;
@@ -159,6 +191,10 @@ using ConfigErrors = std::vector<ConfigError>;
 // next to its data so that the run can be reproduced.
 [[nodiscard]] nlohmann::json to_json(const AcquisitionConfig& c);
 [[nodiscard]] std::string format_errors(const ConfigErrors& errors);
+
+// The UDP receiver's settings for node `node` of the topology: its address and port, and the
+// link settings every node shares. Throws std::out_of_range for no such node.
+[[nodiscard]] UdpSettings udp_settings(const AcquisitionConfig& c, std::size_t node = 0);
 
 // The pipeline part of the configuration (the real-time profile is applied by
 // the caller, which reads the profile file).

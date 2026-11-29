@@ -18,7 +18,7 @@ FastSink::FastSink(std::unique_ptr<minidaq::control::FileOps> ops, std::string p
     return;
   }
   fd_ = *fd;
-  write_all(lm::encode_file_header(R"({"format":"MDQ-L1"})"));
+  write_all(lm::encode_file_header(R"({"format":"MDQ-L2"})"));
 }
 
 FastSink::~FastSink() {

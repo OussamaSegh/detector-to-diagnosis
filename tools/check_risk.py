@@ -17,7 +17,8 @@ This tool checks what can be checked mechanically:
 4. Every hazard refines one preliminary hazard of the software item classification
    (docs/architecture/software-items.json), every preliminary hazard is refined, and its
    severity there is the worst severity of the hazards that refine it.
-5. The sorter's FMEA (docs/regulatory/risk/fmea-sorter.json) covers every sorter function and
+5. The sorter's FMEA (docs/regulatory/risk/fmea-sorter.json) and the node merge's
+   (fmea-merge.json, CR-0047) each cover every function of their item and
    rates each failure mode on the severity scale and names existing requirements or controls.
 
 Usage: check_risk.py ROOT. Exit status 0 if the file is consistent.
@@ -31,7 +32,8 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from trace_matrix import SRS, parse_srs, scan  # noqa: E402
 
 RISK = pathlib.Path("docs/regulatory/risk/hazards.json")
-FMEA = pathlib.Path("docs/regulatory/risk/fmea-sorter.json")
+FMEAS = (pathlib.Path("docs/regulatory/risk/fmea-sorter.json"),
+         pathlib.Path("docs/regulatory/risk/fmea-merge.json"))
 ITEMS = pathlib.Path("docs/architecture/software-items.json")
 FIELDS = ("preliminary", "hazard", "sequence", "hazardous_situation", "harm", "severity", "probability_before",
           "controls", "probability_after", "residual", "status")
@@ -164,10 +166,13 @@ def main(root):
     errors = check_hazards(doc, reqs, evidence, tests, root)
     errors += check_items(doc, json.loads((root / ITEMS).read_text()))
     controls = {c["id"]: f"{h['id']}:{c['id']}" for h in doc["hazards"] for c in h["controls"]}
-    if (root / FMEA).exists():
-        errors += check_fmea(json.loads((root / FMEA).read_text()), reqs, controls, doc["criteria"]["severity"])
-    else:
-        errors.append(f"{FMEA} is missing")
+    for fmea in FMEAS:
+        if (root / fmea).exists():
+            errors += [f"{fmea.name}: {e}" for e in
+                       check_fmea(json.loads((root / fmea).read_text()), reqs, controls,
+                                  doc["criteria"]["severity"])]
+        else:
+            errors.append(f"{fmea} is missing")
     for e in errors:
         print(e)
     open_ = [h["id"] for h in doc["hazards"] if h.get("status") == "open"]

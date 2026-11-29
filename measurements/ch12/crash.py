@@ -42,7 +42,8 @@ def read_mdql(data):
     if data[:8] != b"MDQL\r\n\x1a\n":
         return [], 0, ["bad file magic"]
     major, minor, header_bytes, meta_bytes = struct.unpack_from("<HHII", data, 8)
-    if major != 1 or len(data) < header_bytes:
+    size = {1: 16, 2: 20}.get(major)  # MDQ-L1 or MDQ-L2 records
+    if size is None or len(data) < header_bytes:
         return [], 0, ["bad version or short header"]
     if zlib.crc32(data[: header_bytes - 8]) != struct.unpack_from("<I", data, header_bytes - 8)[0]:
         return [], 0, ["bad header CRC"]
@@ -55,7 +56,7 @@ def read_mdql(data):
         if magic != b"MDQB" or zlib.crc32(data[pos : pos + 28]) != hcrc:
             problems.append(f"bad block header at {pos}")
             break
-        end = pos + 32 + 16 * n
+        end = pos + 32 + size * n
         if end > len(data):
             problems.append(f"truncated block at {pos}")
             break
@@ -65,7 +66,7 @@ def read_mdql(data):
         if s != seq:
             problems.append(f"sequence {s} where {seq} was expected")
         seq = s + 1
-        for (offset,) in struct.iter_unpack("<I12x", data[pos + 32 : end]):
+        for (offset,) in struct.iter_unpack(f"<I{size - 4}x", data[pos + 32 : end]):
             times.append(base + offset)
         flags = f
         pos = end

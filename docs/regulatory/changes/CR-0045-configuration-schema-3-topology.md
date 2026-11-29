@@ -150,6 +150,26 @@ topology, which is added.
 - `docs.interfaces`, the property tests of the node merge with the topology's nodes, the release
   checks with one node.
 
+The tests that verify it include `Config.TheTopologyNamesItsNodesTheirBlocksAndClocks`,
+`Config.EveryBlockIsReadByExactlyOneNode`, `Config.NodeNamesClocksTimeoutsAndCountsAreChecked`,
+`Config.OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne`,
+`Config.AVersion2FileIsRefusedWithTheWayToConvertIt`,
+`Config.KeysThatSchema3MovedAreRefusedInTheirOldPlaces` and
+`Conversion.test_every_2x_configuration_converts_into_a_valid_3_0_document`.
+
+## Implementation notes
+
+- Requirement SRS-CFG-018 is the added one; SRS-CFG-017 is withdrawn (SRS version 41). ADR 0048.
+- A node's blocks are written as block numbers or `[first, last]` ranges, both ends included;
+  the reader expands them and checks the expanded list, so that the description's "every block
+  listed" holds for the check while a one-PC file stays one line (`[[0, 71]]`).
+- A node's `udp` object is optional for the UDP source: its address and port default to those of
+  2.x (127.0.0.1, 7701), so that two nodes without endpoints are refused as sharing one.
+- A 1.x file is refused by the reader with a message that names the tool of MiniDAQ 2.x, since
+  this release's tool converts only 2.x.
+- `tools/req_lint.py` reads a row whose text is "Withdrawn (CR-NNNN): ..." as a withdrawn
+  requirement, as SRS section 1 defines it; no row had been withdrawn before.
+
 ## Decision
 
 Approved on 2026-11-29 by the coordinator, under the software lead's standing delegation of

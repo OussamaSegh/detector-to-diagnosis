@@ -131,6 +131,46 @@ The intended use does not change. The stored data is not exchanged with clinical
 - The exercises' and the analysis package's tests with files of both versions.
 - `docs.interfaces`; the release checks.
 
+The tests that verify it include `ListMode.FileHeaderRejectsDamageAndUnknownVersions`,
+`ListMode.EveryRecordCarriesTheReadoutNodeOfEachSingle`,
+`ListMode.ReadsAnMdqL1FileWithItsSixteenByteRecords`,
+`ListMode.RefusesARecordSizeThatIsNotItsVersions`,
+`ListMode.ReadsAnMdqL2FileWrittenByAnIndependentImplementation`,
+`ListMode.ARecordWhoseNodesDoNotReadItsCrystalsIsInconsistent`,
+`ListModeSink.WritesTheReadoutNodeOfEachSingleFromTheTopology`,
+`ListModeSink.ReadsTheTopologyFromMetadataAsUntrustedInput`,
+`test_reads_an_mdq_l1_file_without_nodes`,
+`test_reads_the_readout_nodes_and_an_mdq_l1_file_without_them` and
+`test_refuses_a_record_size_that_is_not_its_versions`.
+
+## Implementation notes
+
+- The requirements added are SRS-LMF-009 (the readers read both versions and refuse a record
+  size that is not the version's), SRS-LMF-010 (the sink writes each single's node from the
+  topology) and SRS-LMF-011 (the verifier's node check); SRS-LMF-003, SRS-LMF-004 (the codec
+  restores the nodes, so it carries what the description's second added requirement said of the
+  codec), SRS-LMF-008 (an independent MDQ-L2 vector as well) and SRS-OUT-012 (the topology in
+  the metadata) are changed (SRS version 43). The writing of the `node_lost` tag is verified with
+  the node-loss path, under CR-0047's requirements. ADR X-c is ADR 0049.
+- **The node is set by the writer, not carried in `Single`.** The description's software-item
+  paragraph named `Coincidence` and `Single` gaining the node. `Single` stays 16 bytes (a quarter
+  of a cache line, a `static_assert` the sorter's budget relies on); the sink sets each record's
+  nodes from the run's topology (`ListModeSinkConfig::node_of_block`). This is equivalent because
+  CR-0047's merge drops, and counts, a single whose crystal is not in its node's blocks; ADR 0049
+  records the choice and its consequence. The `core` item does not change.
+- The test vector is `fuzz/corpus/listmode/two_nodes.mdql`: the corpus's files all end in
+  `.mdql`, and the version is in the header, not the name.
+- The node check lives in `listmode::nodes_consistent` (format) and
+  `control::metadata_node_of_block` (the topology read from metadata as untrusted input, fuzzed
+  by `fuzz_documents` mode 5); `minidaq_listmode verify` fails a file with a mismatch and says
+  when a file has no topology to check against. `info` prints the count.
+- The exercises of Chapter 12 teach MDQ-L1 and keep their MDQ-L1 test files; exercise 12.1's
+  test now shows that its MDQ-L1 reader refuses MiniDAQ's MDQ-L2 file by its major version and
+  reads the same coincidences once they are rewritten as MDQ-L1. The measurement of Chapter 31
+  keeps writing its synthetic file as MDQ-L1, so its recorded numbers stay reproducible.
+- Risk: H-03's sequence names the new cause and RC-57 is its control; H-12 names the topology
+  cause and RC-58 (the node check) is a new protective control. No estimate changes.
+
 ## Decision
 
 Approved on 2026-11-29 by the coordinator, under the software lead's standing delegation of

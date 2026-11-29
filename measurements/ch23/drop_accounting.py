@@ -52,8 +52,10 @@ def main():
     print("|---|---:|---:|---:|---:|---:|---:|---:|")
     try:
         for name, send_args, buffer in SCENARIOS:
-            settings = {"address": "127.0.0.1", "port": UDP_PORT, "receive_buffer_bytes": buffer}
-            cfg = {"schema_version": "2.0", "description": name, "source": {"type": "udp", "udp": settings}}
+            settings = {"receive_buffer_bytes": buffer}
+            cfg = {"schema_version": "3.0", "description": name, "source": {"type": "udp", "udp": settings},
+                   "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]],
+                                           "udp": {"address": "127.0.0.1", "port": UDP_PORT}}]}}
             with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
                 json.dump(cfg, f)
             r = ctl("configure", f.name)

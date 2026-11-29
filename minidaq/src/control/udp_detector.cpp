@@ -176,6 +176,7 @@ void UdpDetector::receive_batch() {
   if (got < 0) {
     if (errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
       counters_.socket_errno.store(errno, std::memory_order_relaxed);
+      bell_.ring();  // CR-0044: the service stops the run now, not at its next poll
     }
     tracker_.expire(now, deliver);  // idle: give up on gaps that waited too long
   } else {

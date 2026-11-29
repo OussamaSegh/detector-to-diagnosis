@@ -1,11 +1,19 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "description": "Synthetic source at 10 M singles/s, until stopped",
   "source": {
     "type": "synthetic",
     "rate_hz": 10000000.0,
     "pair_fraction": 0.3,
     "seed": 1
+  },
+  "topology": {
+    "nodes": [
+      {
+        "name": "node-0",
+        "blocks": [[0, 71]]
+      }
+    ]
   },
   "pipeline": {
     "batch_size": 4096,

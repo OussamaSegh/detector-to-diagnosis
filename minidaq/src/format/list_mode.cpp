@@ -7,6 +7,7 @@
 
 #include "minidaq/core/byte_io.hpp"
 #include "minidaq/core/crc32.hpp"
+#include "minidaq/core/geometry.hpp"
 
 namespace minidaq::listmode {
 
@@ -79,7 +80,9 @@ Expected<FileHeader, FormatError> parse_file_header(std::span<const std::byte> d
   FileHeader h;
   h.major = load_le<std::uint16_t>(data, 8);
   h.minor = load_le<std::uint16_t>(data, 10);
-  if (h.major != version_major) {
+  // MDQ-L2, or MDQ-L1 with its 16-byte records (CR-0046): nothing else.
+  h.record_size = record_bytes_of(h.major);
+  if (h.record_size == 0) {
     return Unexpected{FormatError::bad_version};
   }
   // Then the sizes that locate the CRC, then the CRC, then everything else:
@@ -99,8 +102,9 @@ Expected<FileHeader, FormatError> parse_file_header(std::span<const std::byte> d
   const bool padding_zero = std::all_of(data.begin() + static_cast<std::ptrdiff_t>(file_header_fixed_bytes + meta),
                                         data.begin() + static_cast<std::ptrdiff_t>(crc_at),
                                         [](std::byte b) { return b == std::byte{0}; });
-  if (load_le<std::uint32_t>(data, 20) != 0 || load_le<std::uint32_t>(data, 24) != record_bytes ||
-      load_le<std::uint32_t>(data, 28) != 0 || load_le<std::uint32_t>(data, crc_at + 4) != 0 || !padding_zero) {
+  if (load_le<std::uint32_t>(data, 20) != 0 || load_le<std::uint32_t>(data, 24) != h.record_size ||
+      load_le<std::uint32_t>(data, 28) != 0 || load_le<std::uint32_t>(data, crc_at + 4) != 0 ||
+      !padding_zero) {
     return Unexpected{FormatError::bad_field};
   }
   // NOLINTNEXTLINE(cppcoreguidelines-pro-type-reinterpret-cast): bytes viewed as the UTF-8 text they hold
@@ -135,7 +139,8 @@ BlockWriter::Append BlockWriter::place(Picoseconds time) noexcept {
 // [/snippet:place]
 
 // [snippet:append]
-BlockWriter::Append BlockWriter::append(const Coincidence& c) noexcept {
+BlockWriter::Append BlockWriter::append(const Coincidence& c, std::uint8_t node_a,
+                                        std::uint8_t node_b) noexcept {
   const auto a = c.first.crystal.value();
   const auto b = c.second.crystal.value();
   const auto dt = c.time_difference().count();
@@ -154,6 +159,9 @@ BlockWriter::Append BlockWriter::append(const Coincidence& c) noexcept {
   store_le<std::uint32_t>(buffer_, at + 8, static_cast<std::uint32_t>(static_cast<std::int32_t>(dt)));
   store_le<std::uint16_t>(buffer_, at + 12, quantize_energy(c.first.energy, clamped_));
   store_le<std::uint16_t>(buffer_, at + 14, quantize_energy(c.second.energy, clamped_));
+  store_le<std::uint8_t>(buffer_, at + 16, node_a);
+  store_le<std::uint8_t>(buffer_, at + 17, node_b);
+  store_le<std::uint16_t>(buffer_, at + 18, 0);
   ++count_;
   return Append::ok;
 }
@@ -172,6 +180,9 @@ BlockWriter::Append BlockWriter::append(const Tag& t) noexcept {
   store_le<std::uint16_t>(buffer_, at + 6, t.kind);
   store_le<std::uint32_t>(buffer_, at + 8, static_cast<std::uint32_t>(t.value));
   store_le<std::uint32_t>(buffer_, at + 12, 0);
+  store_le<std::uint8_t>(buffer_, at + 16, t.node);
+  store_le<std::uint8_t>(buffer_, at + 17, no_node);
+  store_le<std::uint16_t>(buffer_, at + 18, 0);
   ++count_;
   return Append::ok;
 }
@@ -203,7 +214,8 @@ bool block_header_intact(std::span<const std::byte> data) noexcept {
 }  // namespace
 
 // [snippet:parse_block]
-Expected<BlockView, FormatError> parse_block(std::span<const std::byte> data) noexcept {
+Expected<BlockView, FormatError> parse_block(std::span<const std::byte> data,
+                                             std::size_t record_size) noexcept {
   if (data.size() < block_header_bytes) {
     return Unexpected{FormatError::too_short};
   }
@@ -221,10 +233,11 @@ Expected<BlockView, FormatError> parse_block(std::span<const std::byte> data) no
   if (n > max_block_records || (v.flags & ~(block_flag_end_of_run | block_flag_end_of_file)) != 0) {
     return Unexpected{FormatError::bad_field};
   }
-  if (data.size() < block_bytes(n)) {
+  if (data.size() < block_bytes(n, record_size)) {
     return Unexpected{FormatError::truncated};
   }
-  v.records = data.subspan(block_header_bytes, n * record_bytes);
+  v.record_size = record_size;
+  v.records = data.subspan(block_header_bytes, n * record_size);
   if (crc32(v.records) != load_le<std::uint32_t>(data, 24)) {
     return Unexpected{FormatError::bad_payload_crc};
   }
@@ -234,15 +247,19 @@ Expected<BlockView, FormatError> parse_block(std::span<const std::byte> data) no
 
 // [snippet:decode]
 Record decode_record(const BlockView& block, std::size_t i) noexcept {
-  const auto r = block.records.subspan(i * record_bytes, record_bytes);
+  const auto r = block.records.subspan(i * block.record_size, block.record_size);
   const Picoseconds t{block.base_time.count() + std::int64_t{load_le<std::uint32_t>(r, 0)}};
   const auto a = load_le<std::uint16_t>(r, 4);
   const auto b = load_le<std::uint16_t>(r, 6);
   const auto dt = static_cast<std::int32_t>(load_le<std::uint32_t>(r, 8));
   Record out;
+  if (block.record_size >= record_bytes) {  // MDQ-L2: the nodes
+    out.node_a = load_le<std::uint8_t>(r, 16);
+    out.node_b = load_le<std::uint8_t>(r, 17);
+  }
   if (a == tag_crystal) {
     out.is_tag = true;
-    out.tag = Tag{b, t, dt};
+    out.tag = Tag{b, t, dt, out.node_a};
     return out;
   }
   out.event.kind = (a & delayed_bit) != 0 ? CoincidenceKind::delayed : CoincidenceKind::prompt;
@@ -253,6 +270,21 @@ Record decode_record(const BlockView& block, std::size_t i) noexcept {
   return out;
 }
 // [/snippet:decode]
+
+// [snippet:nodes_consistent]
+bool nodes_consistent(const Record& r, std::span<const std::uint8_t> node_of_block) noexcept {
+  if (r.is_tag || (r.node_a == no_node && r.node_b == no_node)) {
+    return true;
+  }
+  auto node_of = [&](CrystalId c) {
+    const std::uint32_t b = ScannerGeometry::block_of(c);
+    return b < node_of_block.size() ? node_of_block[b] : no_node;
+  };
+  const std::uint8_t a = node_of(r.event.first.crystal);
+  const std::uint8_t b = node_of(r.event.second.crystal);
+  return a != no_node && b != no_node && r.node_a == a && r.node_b == b;
+}
+// [/snippet:nodes_consistent]
 
 Reader::Reader(std::span<const std::byte> file) noexcept
     : data_{file}, header_{parse_file_header(file)}, pos_{header_ ? header_->header_bytes : file.size()} {}
@@ -285,18 +317,19 @@ void Reader::resync(std::size_t from) {
 bool Reader::next(BlockView& out) {
   while (pos_ < data_.size()) {
     const auto rest = data_.subspan(pos_);
-    auto block = parse_block(rest);
+    const std::size_t size = header_->record_size;
+    auto block = parse_block(rest, size);
     if (!block && block.error() == FormatError::bad_payload_crc) {
       // The header is intact, so the size is known: skip exactly this block.
       const std::size_t n = load_le<std::uint32_t>(rest, 8);
       issues_.push_back({pos_, FormatError::bad_payload_crc});
       ++stats_.blocks_lost;
       stats_.records_lost += n;
-      stats_.bytes_skipped += block_bytes(n);
+      stats_.bytes_skipped += block_bytes(n, size);
       stats_.end_of_run = false;
       stats_.end_of_file = false;
       next_sequence_ = load_le<std::uint32_t>(rest, 4) + 1;
-      pos_ += block_bytes(n);
+      pos_ += block_bytes(n, size);
       continue;
     }
     if (!block) {
@@ -316,7 +349,7 @@ bool Reader::next(BlockView& out) {
       }
     }
     next_sequence_ = v.sequence + 1;
-    pos_ += block_bytes(v.record_count());
+    pos_ += block_bytes(v.record_count(), size);
     ++stats_.blocks;
     stats_.records += v.record_count();
     stats_.end_of_run = v.end_of_run();

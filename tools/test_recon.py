@@ -280,12 +280,17 @@ class Compatibility(unittest.TestCase):
 DEFAULT_METADATA = b'{"records":{"delayed_window_ps":100000}}'
 
 
-def write_listmode(path, records, metadata=DEFAULT_METADATA, damage=None):
-    """A minimal MDQ-L1 file, as docs/formats/mdq-l1.md specifies it: one block."""
+def write_listmode(path, records, metadata=DEFAULT_METADATA, damage=None, major=None, size=None):
+    """A minimal list-mode file, as docs/formats/mdq-l2.md specifies it: one block. Records of
+    listmode.RECORD_L1 make an MDQ-L1 file (docs/formats/mdq-l1.md); `major` and `size` override
+    the header's version and record size."""
+    size = records.dtype.itemsize if size is None else size
+    if major is None:
+        major = 1 if records.dtype == listmode.RECORD_L1 else 2
     meta_pad = metadata + b"\0" * (-len(metadata) % 8)
-    head = bytearray(b"MDQL\r\n\x1a\n" + (1).to_bytes(2, "little") + (0).to_bytes(2, "little"))
+    head = bytearray(b"MDQL\r\n\x1a\n" + major.to_bytes(2, "little") + (0).to_bytes(2, "little"))
     head += (40 + len(meta_pad)).to_bytes(4, "little") + len(metadata).to_bytes(4, "little")
-    head += bytes(4) + (16).to_bytes(4, "little") + bytes(4) + meta_pad
+    head += bytes(4) + size.to_bytes(4, "little") + bytes(4) + meta_pad
     head += zlib.crc32(head).to_bytes(4, "little") + bytes(4)
     body = records.tobytes()
     block = bytearray(b"MDQB" + (0).to_bytes(4, "little") + len(records).to_bytes(4, "little"))
@@ -619,13 +624,16 @@ class ImageQuality(unittest.TestCase):
 
 
 class ListMode(unittest.TestCase):
-    def records(self):
-        r = np.zeros(3, dtype=listmode.RECORD)
+    def records(self, dtype=listmode.RECORD):
+        r = np.zeros(3, dtype=dtype)
         r["time_offset"] = [0, 5, 9]
         r["crystal_a"] = [10, 0x7FFF, 20 | 0x8000]
         r["crystal_b"] = [200, 1, 300]
         r["dt_ps"] = [100, 0, 100_050]
         r["energy_a"] = [511 * 32, 0, 500 * 32]
+        if "node_a" in dtype.names:
+            r["node_a"] = [0, 1, 1]
+            r["node_b"] = [1, 0xFF, 0]
         return r
 
     def test_reads_events_and_skips_tags(self):
@@ -639,11 +647,34 @@ class ListMode(unittest.TestCase):
             self.assertEqual(c["delayed"].tolist(), [False, True])
             self.assertEqual(c["time_ps"].tolist(), [1000, 1009])
             self.assertEqual(c["energy_a_kev"].tolist(), [511.0, 500.0])
+            self.assertEqual(c["node_a"].tolist(), [0, 1])
+            self.assertEqual(c["node_b"].tolist(), [1, 0])
+
+    def test_reads_an_mdq_l1_file_without_nodes(self):
+        # REQ: SRS-LMF-009
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "a.mdql"
+            write_listmode(p, self.records(listmode.RECORD_L1))
+            _, c = listmode.read_file(p)
+            self.assertEqual(c["crystal_a"].tolist(), [10, 20])
+            self.assertEqual(c["time_ps"].tolist(), [1000, 1009])
+            self.assertEqual(c["node_a"].tolist(), [listmode.NO_NODE] * 2)
+
+    def test_refuses_a_record_size_that_is_not_its_versions(self):
+        # REQ: SRS-LMF-009
+        with tempfile.TemporaryDirectory() as d:
+            p = pathlib.Path(d) / "a.mdql"
+            for records, major, size in ((self.records(), 1, None),
+                                         (self.records(listmode.RECORD_L1), 2, None),
+                                         (self.records(), 2, 16), (self.records(), 3, None)):
+                write_listmode(p, records, major=major, size=size)
+                with self.assertRaises(listmode.FormatError, msg=f"{major} {size}"):
+                    listmode.read_file(p)
 
     def test_refuses_a_damaged_file(self):
         with tempfile.TemporaryDirectory() as d:
             p = pathlib.Path(d) / "a.mdql"
-            for at in (0, 20, -1, -16 * 3 - 5):  # magic, file header, a record, the block header
+            for at in (0, 20, -1, -20 * 3 - 5):  # magic, file header, a record, the block header
                 write_listmode(p, self.records(), damage=at)
                 with self.assertRaises(listmode.FormatError, msg=str(at)):
                     listmode.read_file(p)
