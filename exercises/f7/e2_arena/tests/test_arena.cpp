@@ -11,11 +11,25 @@
 #include "arena.hpp"
 
 // Every call of the global operator new in this test program is counted, so a test can say
-// that a stretch of code did not allocate.
+// that a stretch of code did not allocate. A sanitizer replaces operator new itself (ASan to
+// match each delete with its new, TSan to see the memory), so under a sanitizer the test keeps
+// the sanitizer's and does not count.
+#if defined(__SANITIZE_ADDRESS__) || defined(__SANITIZE_THREAD__)
+#define EX_COUNTS_NEW 0
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer) || __has_feature(thread_sanitizer)
+#define EX_COUNTS_NEW 0
+#endif
+#endif
+#ifndef EX_COUNTS_NEW
+#define EX_COUNTS_NEW 1
+#endif
+
 namespace {
 std::atomic<std::size_t> g_news{0};
 }
 
+#if EX_COUNTS_NEW
 void* operator new(std::size_t n) {
   g_news.fetch_add(1, std::memory_order_relaxed);
   if (void* p = std::malloc(n == 0 ? 1 : n)) return p;
@@ -23,6 +37,7 @@ void* operator new(std::size_t n) {
 }
 void operator delete(void* p) noexcept { std::free(p); }
 void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+#endif
 
 using ex::Arena;
 using ex::ArenaResource;
@@ -97,6 +112,7 @@ TEST(PairFinder, GivesTheSameAnswerForEveryBatch) {
 }
 
 TEST(PairFinder, TheBatchLoopDoesNotAllocate) {
+  if (!EX_COUNTS_NEW) GTEST_SKIP() << "a sanitizer owns operator new; the count runs without one";
   const auto b = batch(10'000);
   PairFinder f{1 << 20};  // the arena's buffer is allocated here, once
   std::uint64_t sum = 0;
