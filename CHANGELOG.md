@@ -71,6 +71,11 @@ the patch version.
 
 ### Changed
 
+- The regulatory chapters checked against late 2026 (roadmap 3.0.0, Theme O, PR #37): Chapter
+  13's harmonised standards, EUDAMED dates, the MDR reform file, the EU-Switzerland agreement and
+  the FDA's revised cybersecurity guidance, with its timeline figure; Chapter 14's section on the
+  second edition of IEC 62304; Chapter 17's dated list of the cybersecurity documents; Chapter
+  20's revised computer software assurance guidance; the guidance's title in Chapters 7 and 25.
 - The Third Edition's copy: the front and solutions covers, the copyright page and "About this
   edition" (the Parts and appendices of 3.0.0, what changed for readers of the second edition,
   the companion zip and the chapter tags `f1` to `f7` and `ch01` to `ch49`); the back cover's

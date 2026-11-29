@@ -16,10 +16,12 @@ review of 3.0.0 must challenge that rationale. **MDQ-PR-119**: `pages.yml` build
 release tag, so its build job runs on `ubuntu-24.04` while that tag is 2.3.0; move it back to
 `ubuntu-26.04` in the commit that tags 3.0.0. The covers, the copyright page and "About this
 edition" carry the Third Edition's copy. Left for 3.0.0: CR-0048 (the data root, MDQ-PR-118, from
-workstream N; then the CodeQL path-injection filter with a check of its invariant), Theme O (the
-regulatory chapters checked again), tags `f1` to `f7` and `ch44` to `ch49`, the internal audit, the
+workstream N; then the CodeQL path-injection filter with a check of its invariant), tags `f1` to `f7` and `ch44` to `ch49`, the internal audit, the
 rc, the release checks (MDQ-PR-096 on the soak), the release, its Opus review and the email.
-Next free: CR-0051, MDQ-PR-120, ADR 0051, RC-62, TL-72.
+Next free: CR-0051, MDQ-PR-120, ADR 0051, RC-62, TL-72. Theme O is merged (PR #37);
+before the 3.0.0 tag recheck the Council's general approach and any trilogue on the MDR reform
+(2025/0404(COD)), and give the Opus review the facts the hand-back could not verify from a primary
+source (`/mnt/project-files/neurolf-book/3.0.0/workstream-o/handback.md`).
 
 Added 2026-11-29 (3.0.0 workstream Z, CR-0049): **the companion zip**. `python3
 tools/companion_zip.py make . TAG OUT` writes `OUT/detector-to-diagnosis-companion-V.zip`

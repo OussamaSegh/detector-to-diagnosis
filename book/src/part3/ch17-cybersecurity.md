@@ -112,19 +112,18 @@ Figure [](#fig-ch17-lifecycle) shows where the activities attach.
 
 ### The FDA and the EU
 
-The FDA's guidance *Cybersecurity in Medical Devices: Quality System Considerations and Content of
-Premarket Submissions* (final in September 2023, updated in June 2025)
-describes what a submission must show: a security risk management report with the threat model, the
-security architecture with its views, an SBOM, the testing done and its results, the vulnerabilities
-known at submission and their assessment, and the plan for the product's life after release. Since
-March 2023, section 524B of the Federal Food, Drug, and Cosmetic Act makes part of this law for a
-"cyber device": a device that includes software, can connect to the internet, and could be
-vulnerable to cybersecurity threats. Its manufacturer must submit a plan to monitor, identify and
-address vulnerabilities after release, including coordinated vulnerability disclosure; must have
-processes that give reasonable assurance of cybersecurity, with updates and patches; and must
-provide an SBOM that includes commercial, open-source and off-the-shelf components. A scanner whose
-acquisition PC is on the hospital network is very likely a cyber device (assumption: confirm with
-team how your scanner has been classified).
+The FDA's guidance *Cybersecurity in Medical Devices: Quality Management System Considerations and
+Content of Premarket Submissions* describes what a submission must show: a security risk management
+report with the threat model, the security architecture with its views, an SBOM, the testing done
+and its results, the vulnerabilities known at submission and their assessment, and the plan for the
+product's life after release. Since March 2023, section 524B of the Federal Food, Drug, and Cosmetic
+Act makes part of this law for a "cyber device": a device that includes software, can connect to the
+internet, and could be vulnerable to cybersecurity threats. Its manufacturer must submit a plan to
+monitor, identify and address vulnerabilities after release, including coordinated vulnerability
+disclosure; must have processes that give reasonable assurance of cybersecurity, with updates and
+patches; and must provide an SBOM that includes commercial, open-source and off-the-shelf
+components. A scanner whose acquisition PC is on the hospital network is very likely a cyber device
+(assumption: confirm with team how your scanner has been classified).
 
 In the EU, the MDR's general safety and performance requirements in Annex I ask for software
 developed according to the state of the art "taking into account the principles of development life
@@ -140,6 +139,16 @@ For your daily work the regulatory detail matters less than the convergence. Eve
 for a threat model, security requirements traced to tests, an SBOM, a vulnerability process and
 documentation that tells the site what it must do. The rest of this chapter builds each of them for
 MiniDAQ.
+
+The documents themselves keep moving, so date every one you cite. The FDA's guidance was final in
+September 2023; the revision of June 2025 added a section on cyber devices under section 524B, and
+the revision of February 2026 aligned it with the QMSR and changed "Quality System" to "Quality
+Management System" in its title (this book did not compare the revisions line by line, so read the
+one you submit against). IEC 81001-5-1 gained an interpretation sheet in December 2025, and a second
+edition was being drafted at the time of writing. The FDA has recognized IEC 81001-5-1 as a
+consensus standard since December 2022 (recognition number 13-122), so a US submission can declare
+conformity to it. In the EU, EN IEC 81001-5-1 was still not a harmonised standard under the MDR at
+the time of writing, and MDCG 2019-16 was still at its first revision, of July 2020.
 
 ::: box-mistakes
 - **Treating security as an IT topic.** The hospital's IT department secures its network; it cannot
@@ -905,13 +914,16 @@ decision. Tag `ch17`.
 
 - IEC 81001-5-1:2021, *Health software and health IT systems safety, effectiveness and security:
   Part 5-1: Security: Activities in the product life cycle*.
-- U.S. Food and Drug Administration, *Cybersecurity in Medical Devices: Quality System
-  Considerations and Content of Premarket Submissions*, guidance, September 2023, and its revision
-  of June 2025.
+- U.S. Food and Drug Administration, *Cybersecurity in Medical Devices: Quality Management System
+  Considerations and Content of Premarket Submissions*, guidance, February 2026; it supersedes the
+  versions of September 2023 and June 2025, titled *Quality System Considerations*.
+- IEC 81001-5-1:2021/ISH1:2025, interpretation sheet 1 of IEC 81001-5-1, December 2025.
+- U.S. Food and Drug Administration, Recognized Consensus Standards database, accessdata.fda.gov:
+  IEC 81001-5-1, recognition number 13-122, entered 19 December 2022.
 - Federal Food, Drug, and Cosmetic Act, section 524B, *Ensuring cybersecurity of devices*, added by
   the Consolidated Appropriations Act, 2023.
 - Medical Device Coordination Group, MDCG 2019-16 rev. 1, *Guidance on Cybersecurity for medical
-  devices* (2020).
+  devices* (July 2020; still the current revision at the time of writing).
 - MITRE and MDIC, *Playbook for Threat Modeling Medical Devices* (2021).
 - Adam Shostack, *Threat Modeling: Designing for Security*, Wiley, 2014.
 - AAMI TIR57:2016, *Principles for medical device security: Risk management*.
