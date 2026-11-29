@@ -1,0 +1,4 @@
+minidaq_python_exercise(e1_topology_check)
+minidaq_python_exercise(e2_watermark_merge)
+minidaq_python_exercise(e3_sliced_search)
+minidaq_python_exercise(e4_audit_ambiguous_merge)
