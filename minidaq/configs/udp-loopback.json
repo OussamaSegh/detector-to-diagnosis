@@ -1,13 +1,23 @@
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "description": "Receive MDQ-R1 packets on the loopback interface (Chapter 9); send them with minidaq_send",
   "source": {
     "type": "udp",
     "udp": {
-      "address": "127.0.0.1",
-      "port": 7701,
       "receive_buffer_bytes": 8388608
     }
+  },
+  "topology": {
+    "nodes": [
+      {
+        "name": "node-0",
+        "blocks": [[0, 71]],
+        "udp": {
+          "address": "127.0.0.1",
+          "port": 7701
+        }
+      }
+    ]
   },
   "pipeline": {
     "max_batch_delay_us": 500

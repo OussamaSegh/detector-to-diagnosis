@@ -140,8 +140,9 @@ def main():
 
     with tempfile.TemporaryDirectory(prefix="minidaq-soak-") as tmp:
         cfg = systest.write_json(pathlib.Path(tmp) / "soak.json", {
-            "schema_version": "2.0", "description": "soak test",
+            "schema_version": "3.0", "description": "soak test",
             "source": {"type": "synthetic", "rate_hz": args.rate, "seed": 1, "stop_after_s": 0},
+            "topology": systest.one_node(),
             "output": {"type": "none"}})
         rows = []
         with systest.Server(tmp) as server:

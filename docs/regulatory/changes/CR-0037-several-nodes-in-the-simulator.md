@@ -110,8 +110,9 @@ tests of schema 2.2; `tools.agent_gate` and the release checks with the default 
 SRS-PIPE-010 and SRS-PERF-020 among them; the throughput measured with 1, 2 and 4 nodes.
 
 The tests that verified it in release 2.2.0 include
-`NodeMerge.MergedCoincidencesEqualTheSingleNodeOracle`, `NodeMerge.TheMultiNodeSourceGivesTheOraclesCoincidences`
-and `Config.ReadoutNodesFromSchema22`.
+`NodeMerge.MergedCoincidencesEqualTheSingleNodeOracle` and
+`NodeMerge.TheMultiNodeSourceGivesTheOraclesCoincidences`; the configuration's test is under
+"Later changes".
 
 ## Implementation notes
 
@@ -127,3 +128,10 @@ and `Config.ReadoutNodesFromSchema22`.
 ## Decision
 
 Approved by the software lead on 2026-11-23, in writing in the project (22:20 UTC), on the impact analysis above.
+
+## Later changes
+
+CR-0045 (MiniDAQ 3.0) replaced `source.nodes` of schema 2.2 with the `topology` of schema 3.0,
+and withdrew SRS-CFG-017. The test of 2.2's field, Config.ReadoutNodesFromSchema22, went with it
+(release archive of 2.3.0); the topology's tests replace it, and `tools/migrate_config.py`
+converts a 2.2 file with nodes into the same division of the blocks.

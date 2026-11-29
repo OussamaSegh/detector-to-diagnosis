@@ -24,9 +24,10 @@ MIN_RECEIVE_BUFFER = 4 << 20
 
 def udp_config(directory, prefix, **udp):
     return {
-        "schema_version": "2.0",
+        "schema_version": "3.0",
         "description": "system test, UDP readout",
-        "source": {"type": "udp", "udp": {"address": "127.0.0.1", "port": 0, **udp}},
+        "source": {"type": "udp", "udp": udp},
+        "topology": systest.one_node(address="127.0.0.1", port=0),
         "output": {"type": "listmode", "directory": str(directory), "prefix": prefix},
     }
 
@@ -94,7 +95,7 @@ class Readout(SystemTest):
         # REQ: SRS-TIM-004, SRS-TIM-005
         # Block 29's phase-locked loop locks again 600 ps away at 1.5 s of detector time. About 20,000
         # prompts per second over some hundreds of pairs of blocks: intervals of 0.5 s.
-        timing = {"schema_version": "2.1", "timing_monitor": {"interval_s": 0.5}}
+        timing = {"timing_monitor": {"interval_s": 0.5}}
         _, status = self.acquire("clock-step", "--activity", "1.5e6", "--seconds", "2.5", "--seed", "5",
                                  "--speed", PACE, "--block-clock", "29:0:0:1.5:600", extra=timing)
         t = status["timing"]
@@ -107,7 +108,7 @@ class Readout(SystemTest):
 
     def test_a_healthy_time_base_raises_no_alarm(self):
         # REQ: SRS-TIM-004
-        timing = {"schema_version": "2.1", "timing_monitor": {"interval_s": 0.5}}
+        timing = {"timing_monitor": {"interval_s": 0.5}}
         _, status = self.acquire("clock-healthy", "--activity", "1.5e6", "--seconds", "2.5", "--seed", "6",
                                  "--speed", PACE, extra=timing)
         t = status["timing"]

@@ -169,10 +169,10 @@ def source_args(kind):
 
 def server_config(directory, prefix):
     return {
-        "schema_version": "2.0",
+        "schema_version": "3.0",
         "description": f"end to end, {prefix}",
-        "source": {"type": "udp", "udp": {"address": "127.0.0.1", "port": 0,
-                                          "receive_buffer_bytes": 16 << 20}},
+        "source": {"type": "udp", "udp": {"receive_buffer_bytes": 16 << 20}},
+        "topology": systest.one_node(address="127.0.0.1", port=0),
         "sorter": {"window_ps": WINDOW_PS, "delay_ps": DELAY_PS, "energy_low_kev": ENERGY_KEV[0],
                    "energy_high_kev": ENERGY_KEV[1], "multiples": "kill_all",
                    "min_sector_difference": 1, "mode": "fixed"},

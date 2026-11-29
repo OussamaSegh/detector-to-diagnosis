@@ -97,8 +97,12 @@ struct Tokens {
   }
 };
 
-const json configure{{"cmd", "configure"},
-                     {"config", {{"schema_version", "2.0"}, {"source", {{"type", "synthetic"}}}}}};
+const json configure{
+    {"cmd", "configure"},
+    {"config",
+     {{"schema_version", "3.0"},
+      {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+      {"source", {{"type", "synthetic"}}}}}};
 
 }  // namespace
 
@@ -447,11 +451,14 @@ TEST(ControlServer, AnIntruderCannotStopARunningScan) {
   ASSERT_TRUE(port);
   Client console{*port};
   ASSERT_TRUE(console.auth(t.op));
-  ASSERT_EQ(console.call({{"cmd", "configure"},
-                          {"config",
-                           {{"schema_version", "2.0"},
-                            {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
-            true);
+  ASSERT_EQ(
+      console.call(
+          {{"cmd", "configure"},
+           {"config",
+            {{"schema_version", "3.0"},
+             {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+             {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
+      true);
   ASSERT_EQ(console.call({{"cmd", "start"}})["state"], "running");
 
   const json attacks[] = {{{"cmd", "stop"}},

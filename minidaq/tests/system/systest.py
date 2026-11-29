@@ -163,12 +163,22 @@ def write_json(path, value):
     return path
 
 
+def one_node(**udp):
+    """The topology of schema 3.0 for one PC: one node that reads every block, with the UDP
+    endpoint `udp` (address, port) for the UDP source."""
+    node = {"name": "node-0", "blocks": [[0, 71]]}
+    if udp:
+        node["udp"] = udp
+    return {"nodes": [node]}
+
+
 def run_config(directory, prefix="st", rate_hz=1e6, seconds=1.0, seed=1, **sections):
     """A configuration for a synthetic run that writes list mode into directory."""
     cfg = {
-        "schema_version": "2.0",
+        "schema_version": "3.0",
         "description": "system test",
         "source": {"type": "synthetic", "rate_hz": rate_hz, "seed": seed, "stop_after_s": seconds},
+        "topology": one_node(),
         "output": {"type": "listmode", "directory": str(directory), "prefix": prefix},
     }
     for key, value in sections.items():

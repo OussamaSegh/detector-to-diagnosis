@@ -52,3 +52,4 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0043](0043-commands-are-thin-wrappers-started-only-by-a-person.md) | Commands are thin wrappers over tested tools, started only by a person | Accepted |
 | [0044](0044-validate-the-agent-workflow-as-a-process.md) | Validate the agent workflow as a process; the model is an untrusted author | Accepted |
 | [0045](0045-an-optional-gpu-projector-with-the-cpu-as-its-oracle.md) | An optional GPU projector, whose kernels also run on the CPU as their own oracle | Accepted |
+| [0048](0048-a-topology-of-named-readout-nodes.md) | A topology of named readout nodes, required in every configuration | Accepted |

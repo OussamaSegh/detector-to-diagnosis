@@ -229,7 +229,8 @@ TEST(UdpDetector, RunsAnAcquisitionThroughTheService) {
   // The service picks the UDP adapter from the configuration; the words come
   // from the network and the link counters appear in the status report.
   AcquisitionService svc{with_default_adapters()};
-  const char* cfg = R"({"schema_version": "2.0", "source": {"type": "udp", "udp": {"port": 0}},
+  const char* cfg = R"({"schema_version": "3.0", "source": {"type": "udp"},
+                        "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]], "udp": {"port": 0}}]},
                         "pipeline": {"max_batch_delay_us": 200}})";
   const auto parsed = config::parse_config(cfg);
   ASSERT_TRUE(parsed) << config::format_errors(parsed.error());
@@ -368,7 +369,7 @@ TEST(UdpDetector, ASecondRunOnTheSamePortStarts) {
   AcquisitionService svc{with_default_adapters()};
   config::AcquisitionConfig c;
   c.source.type = "udp";
-  c.source.udp.port = port;
+  c.topology.nodes[0].port = port;
   ASSERT_TRUE(svc.configure(c, "test").ok);
   for (int run = 0; run < 3; ++run) {
     const auto r = svc.start("test");

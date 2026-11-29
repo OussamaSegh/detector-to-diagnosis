@@ -5,14 +5,14 @@
     tools/check_interfaces.py ROOT
 
 A reader copies what the book shows. After control API 3.0 and acquisition configuration schema
-2.0, a listing with a request of another API version, a request without "api", or a 1.x
-acquisition configuration teaches something the server refuses. This check reads every
+3.0 (CR-0045), a listing with a request of another API version, a request without "api", or a
+1.x or 2.x acquisition configuration teaches something the server refuses. This check reads every
 Markdown page of the book (book/src) and every file of the exercises and fails for each:
 
 - a request (a JSON object with "cmd") whose "api" is older than 3.x, and a request line of
   a transcript ("-> {...}") without "api";
 - an acquisition configuration (a JSON object with "schema_version" that is not a hardware
-  description or a calibration table) whose schema_version is older than 2.x.
+  description or a calibration table) whose schema_version is older than 3.x.
 
 A version newer than the current one is not an old interface: a listing may show how a server
 refuses a client from the future.
@@ -25,7 +25,7 @@ import re
 import sys
 
 API = 3
-SCHEMA = 2
+SCHEMA = 3
 REQUEST_API = re.compile(r'"api"\s*:\s*"(\d+)\.\d+"')
 SCHEMA_VERSION = re.compile(r'"schema_version"\s*[:,]\s*"(\d+)\.\d+"')
 NOT_ACQUISITION = re.compile(r'"(backend|boards|coefficients|crystals|procedure)"')

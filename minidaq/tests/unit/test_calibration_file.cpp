@@ -258,15 +258,15 @@ TEST(CalibrationService, RefusesAMissingOrDamagedFile) {
 TEST(CalibrationConfig, NeedsTheScannerSerialWithATable) {
   // REQ: SRS-CAL-004
   auto c = config::parse_config(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "calibration": {"file": "t.json"}})");
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "calibration": {"file": "t.json"}})");
   ASSERT_FALSE(c);
   EXPECT_TRUE(has(c.error(), "/calibration/scanner_serial", "is required"));
   c = config::parse_config(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "calibration": {"drift_tolerance_percent": 0}})");
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "calibration": {"drift_tolerance_percent": 0}})");
   ASSERT_FALSE(c);
   EXPECT_TRUE(has(c.error(), "/calibration/drift_tolerance_percent", "between"));
   c = config::parse_config(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "calibration": {"file": "t.json", "scanner_serial": "S1", "drift_tolerance_percent": 3}})");
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "calibration": {"file": "t.json", "scanner_serial": "S1", "drift_tolerance_percent": 3}})");
   ASSERT_TRUE(c);
   EXPECT_EQ(c->calibration.file, "t.json");
   EXPECT_EQ(config::to_json(*c)["calibration"]["drift_tolerance_percent"], 3.0);

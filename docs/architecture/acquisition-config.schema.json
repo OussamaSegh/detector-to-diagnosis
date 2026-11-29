@@ -1,10 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.invalid/minidaq/acquisition-config-2.2.schema.json",
-  "title": "MiniDAQ acquisition configuration, schema version 2.2",
-  "description": "Documents the format that minidaq::config::parse_config reads (Chapter 6). Version 2.2 (CR-0037) adds source.nodes. Version 2.1 (CR-0031) adds timing_monitor. Version 2.0 (CR-0030) renamed and moved fields of 1.4 and made the source required; tools/migrate_config.py converts a 1.x file and docs/migration-2.0.md lists every change. The C++ reader is the authority; test_config.cpp checks that this schema and the reader agree on keys, enums and ranges. Comments are allowed in configuration files but not by strict JSON tools.",
+  "$id": "https://example.invalid/minidaq/acquisition-config-3.0.schema.json",
+  "title": "MiniDAQ acquisition configuration, schema version 3.0",
+  "description": "Documents the format that minidaq::config::parse_config reads (Chapter 6). Version 3.0 (CR-0045, Chapter 41) makes topology required: the readout nodes, the blocks each reads, their clocks and, for the UDP source, their endpoints; source.nodes and source.udp.address and port moved into it. tools/migrate_config.py converts a 2.x file and docs/migration-3.0.md lists every change. Version 2.1 (CR-0031) added timing_monitor; 2.0 (CR-0030) renamed and moved fields of 1.4 and made the source required. The C++ reader is the authority; test_config.cpp checks that this schema and the reader agree on keys, enums and ranges. Comments are allowed in configuration files but not by strict JSON tools.",
   "type": "object",
-  "required": ["schema_version", "source"],
+  "required": [
+    "schema_version",
+    "source",
+    "topology"
+  ],
   "additionalProperties": false,
   "properties": {
     "schema_version": {
@@ -12,7 +16,9 @@
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$"
     },
-    "description": { "type": "string" },
+    "description": {
+      "type": "string"
+    },
     "rt_profile_file": {
       "description": "Path of a real-time profile (Chapter 4); empty for none. Read when the configuration is applied.",
       "type": "string"
@@ -20,41 +26,156 @@
     "source": {
       "description": "Where the data comes from. type is required: no source is taken by default.",
       "type": "object",
-      "required": ["type"],
+      "required": [
+        "type"
+      ],
       "additionalProperties": false,
       "properties": {
-        "type": { "enum": ["synthetic", "udp"] },
+        "type": {
+          "enum": [
+            "synthetic",
+            "udp"
+          ]
+        },
         "stop_after_s": {
           "description": "Stop after this many seconds of data at rate_hz; 0 runs until stopped. Synthetic source only.",
           "type": "number",
           "minimum": 0,
           "maximum": 604800
         },
-        "rate_hz": { "description": "synthetic only", "type": "number", "minimum": 1, "maximum": 1e9 },
-        "pair_fraction": { "description": "synthetic only", "type": "number", "minimum": 0, "maximum": 1 },
-        "seed": { "description": "synthetic only", "type": "integer", "minimum": 0, "maximum": 18446744073709551615 },
-        "nodes": {
-          "description": "synthetic only, schema 2.2 or later: the scanner's blocks read out by several nodes in contiguous ranges, each with its own clock offset, and merged before the sort stage (CR-0037). One node, the default, bypasses the merge. clock_offsets_ps, when given, has one entry per node; without it every offset is 0.",
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "count": { "type": "integer", "minimum": 1, "maximum": 8 },
-            "clock_offsets_ps": {
-              "type": "array",
-              "items": { "type": "integer", "minimum": -1000000, "maximum": 1000000 }
-            }
-          }
+        "rate_hz": {
+          "description": "synthetic only",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000000.0
+        },
+        "pair_fraction": {
+          "description": "synthetic only",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "seed": {
+          "description": "synthetic only",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 18446744073709551615
         },
         "udp": {
-          "description": "udp only: the MDQ-R1 readout link of Chapter 9",
+          "description": "udp only: the MDQ-R1 readout link of Chapter 9, the settings every node's link shares; each node's address and port are in topology",
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "address": { "description": "IPv4 address to listen on", "type": "string" },
-            "port": { "description": "0 picks any free port", "type": "integer", "minimum": 0, "maximum": 65535 },
-            "receive_buffer_bytes": { "type": "integer", "minimum": 65536, "maximum": 1073741824 },
-            "reorder_window_packets": { "enum": [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096] },
-            "max_hold_us": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+            "receive_buffer_bytes": {
+              "type": "integer",
+              "minimum": 65536,
+              "maximum": 1073741824
+            },
+            "reorder_window_packets": {
+              "enum": [
+                1,
+                2,
+                4,
+                8,
+                16,
+                32,
+                64,
+                128,
+                256,
+                512,
+                1024,
+                2048,
+                4096
+              ]
+            },
+            "max_hold_us": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          }
+        }
+      }
+    },
+    "topology": {
+      "description": "The scanner as readout nodes (schema 3.0, CR-0045): 1 to 8 uniquely named nodes that together read every block exactly once. A 2.x configuration for one PC is one node that reads blocks 0 to 71.",
+      "type": "object",
+      "required": [
+        "nodes"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "loss_timeout_ms": {
+          "description": "A node from which nothing has arrived this long while another node delivers is lost (CR-0047).",
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 10000
+        },
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "blocks"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "name": {
+                "description": "1 to 32 characters of a-z, 0-9 and '-', unique in the topology",
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,32}$"
+              },
+              "blocks": {
+                "description": "The blocks the node reads: block numbers and [first, last] ranges, both ends included. No block may be listed twice or by two nodes, and every block must be read.",
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "oneOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 71
+                    },
+                    {
+                      "type": "array",
+                      "minItems": 2,
+                      "maxItems": 2,
+                      "items": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 71
+                      }
+                    }
+                  ]
+                }
+              },
+              "clock_offset_ps": {
+                "description": "The node's clock reads the true time plus this.",
+                "type": "integer",
+                "minimum": -1000000,
+                "maximum": 1000000
+              },
+              "udp": {
+                "description": "udp source only: where the node's stream arrives; no two nodes on the same address and port",
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "address": {
+                    "description": "IPv4 address to listen on",
+                    "type": "string"
+                  },
+                  "port": {
+                    "description": "0 picks any free port",
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 65535
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -63,10 +184,27 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "batch_size": { "type": "integer", "minimum": 1, "maximum": 1048576 },
-        "batches_per_channel": { "type": "integer", "minimum": 2, "maximum": 4096 },
-        "overflow": { "enum": ["block", "drop"] },
-        "max_batch_delay_us": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "batches_per_channel": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4096
+        },
+        "overflow": {
+          "enum": [
+            "block",
+            "drop"
+          ]
+        },
+        "max_batch_delay_us": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        }
       }
     },
     "sorter": {
@@ -74,14 +212,51 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "window_ps": { "description": "the coincidence window", "type": "integer", "minimum": 1, "maximum": 1000000 },
-        "delay_ps": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
-        "mode": { "enum": ["fixed", "per_single"] },
-        "multiples": { "enum": ["kill_all", "take_all_goods", "take_winner_of_goods", "keep_if_only_one_good"] },
-        "energy_low_kev": { "type": "number", "minimum": 0.0, "maximum": 10000.0 },
-        "energy_high_kev": { "type": "number", "minimum": 0.0, "maximum": 10000.0 },
-        "min_sector_difference": { "type": "integer", "minimum": 0, "maximum": 12 },
-        "fov_radius_mm": { "type": "number", "minimum": 0.0, "maximum": 149.0 }
+        "window_ps": {
+          "description": "the coincidence window",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "delay_ps": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000000
+        },
+        "mode": {
+          "enum": [
+            "fixed",
+            "per_single"
+          ]
+        },
+        "multiples": {
+          "enum": [
+            "kill_all",
+            "take_all_goods",
+            "take_winner_of_goods",
+            "keep_if_only_one_good"
+          ]
+        },
+        "energy_low_kev": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10000.0
+        },
+        "energy_high_kev": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 10000.0
+        },
+        "min_sector_difference": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 12
+        },
+        "fov_radius_mm": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 149.0
+        }
       }
     },
     "output": {
@@ -89,15 +264,54 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "type": { "enum": ["none", "listmode"] },
-        "directory": { "type": "string" },
-        "prefix": { "type": "string" },
-        "max_file_mib": { "description": "MiB (2^20 bytes) per file before the next one starts", "type": "integer", "minimum": 1, "maximum": 1048576 },
-        "fsync": { "description": "none: never; close: once per file, before the rename; interval: also every fsync_every_blocks blocks", "enum": ["none", "close", "interval"] },
-        "fsync_every_blocks": { "type": "integer", "minimum": 1, "maximum": 1048576 },
-        "records_per_block": { "type": "integer", "minimum": 1, "maximum": 65536 },
-        "buffers": { "description": "blocks in flight between the encoder and the disk", "type": "integer", "minimum": 2, "maximum": 65536 },
-        "max_block_delay_ms": { "description": "a block is written at the latest this long after its first record", "type": "integer", "minimum": 1, "maximum": 60000 }
+        "type": {
+          "enum": [
+            "none",
+            "listmode"
+          ]
+        },
+        "directory": {
+          "type": "string"
+        },
+        "prefix": {
+          "type": "string"
+        },
+        "max_file_mib": {
+          "description": "MiB (2^20 bytes) per file before the next one starts",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "fsync": {
+          "description": "none: never; close: once per file, before the rename; interval: also every fsync_every_blocks blocks",
+          "enum": [
+            "none",
+            "close",
+            "interval"
+          ]
+        },
+        "fsync_every_blocks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1048576
+        },
+        "records_per_block": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65536
+        },
+        "buffers": {
+          "description": "blocks in flight between the encoder and the disk",
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 65536
+        },
+        "max_block_delay_ms": {
+          "description": "a block is written at the latest this long after its first record",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60000
+        }
       }
     },
     "calibration": {
@@ -105,9 +319,18 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "file": { "type": "string" },
-        "scanner_serial": { "type": "string" },
-        "drift_tolerance_percent": { "description": "a block whose photopeak mean is further from 511 keV is named in the status", "type": "number", "minimum": 0.1, "maximum": 50 }
+        "file": {
+          "type": "string"
+        },
+        "scanner_serial": {
+          "type": "string"
+        },
+        "drift_tolerance_percent": {
+          "description": "a block whose photopeak mean is further from 511 keV is named in the status",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 50
+        }
       }
     },
     "timing_monitor": {
@@ -115,13 +338,43 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "interval_s": { "type": "number", "minimum": 0.1, "maximum": 3600 },
-        "baseline_intervals": { "type": "integer", "minimum": 1, "maximum": 1000 },
-        "min_trues": { "description": "a pair with fewer true coincidences in an interval is not used", "type": "number", "minimum": 1, "maximum": 1000000000 },
-        "half_window_ps": { "description": "only time differences within this of zero are used", "type": "integer", "minimum": 100, "maximum": 1000000 },
-        "warning_ps": { "type": "number", "minimum": 1, "maximum": 1000000 },
-        "alarm_ps": { "type": "number", "minimum": 1, "maximum": 1000000 },
-        "significance": { "type": "number", "minimum": 0, "maximum": 100 }
+        "interval_s": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 3600
+        },
+        "baseline_intervals": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "min_trues": {
+          "description": "a pair with fewer true coincidences in an interval is not used",
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000000
+        },
+        "half_window_ps": {
+          "description": "only time differences within this of zero are used",
+          "type": "integer",
+          "minimum": 100,
+          "maximum": 1000000
+        },
+        "warning_ps": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "alarm_ps": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "significance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        }
       }
     }
   }

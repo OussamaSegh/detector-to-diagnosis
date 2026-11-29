@@ -303,9 +303,12 @@ TEST(NodeMerge, TheMultiNodeSourceGivesTheOraclesCoincidences) {
 // The source stage of a run configured with several nodes delivers the merged
 // stream: the same words, decoded, as the oracle's singles in time order.
 TEST(NodeMerge, AConfigurationWithNodesFeedsTheSourceStageTheMergedStream) {
-  // REQ: SRS-CFG-017, SRS-MRG-006
-  const auto cfg = config::parse_config(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "rate_hz": 1e9, "seed": 4, "nodes": {"count": 3, "clock_offsets_ps": [250000, -400000, 0]}}})");
+  // REQ: SRS-CFG-018, SRS-MRG-006
+  const auto cfg = config::parse_config(R"({"schema_version": "3.0", "source": {"type": "synthetic",
+      "rate_hz": 1e9, "seed": 4}, "topology": {"nodes": [
+        {"name": "a", "blocks": [[0, 23]], "clock_offset_ps": 250000},
+        {"name": "b", "blocks": [[24, 47]], "clock_offset_ps": -400000},
+        {"name": "c", "blocks": [[48, 71]]}]}})");
   ASSERT_TRUE(cfg.has_value()) << config::format_errors(cfg.error());
   std::string error;
   const auto detector = control::make_default_detector(*cfg, error);

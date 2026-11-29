@@ -7,6 +7,7 @@
 
 #include "minidaq/control/listmode_sink.hpp"
 #include "minidaq/control/udp_detector.hpp"
+#include "minidaq/core/geometry.hpp"
 #if MINIDAQ_WITH_SIMULATOR
 #include "minidaq/sim/paced_source.hpp"
 #endif
@@ -18,7 +19,7 @@ namespace {
 // Synthetic singles delivered at the configured rate, with due times.
 class SimulatedDetector final : public DetectorPort {
  public:
-  explicit SimulatedDetector(const config::SourceSettings& s);
+  explicit SimulatedDetector(const config::AcquisitionConfig& c);
   std::size_t read(std::span<std::uint64_t> out) override { return source_(out); }
   [[nodiscard]] std::function<std::int64_t(std::uint64_t)> due_times() override {
     return [this](std::uint64_t i) { return source_.due_ns(i); };
@@ -38,25 +39,30 @@ sim::SyntheticConfig synthetic(const config::SourceSettings& s) {
   return c;
 }
 
-// The readout nodes of schema 2.2 (CR-0037); one node bypasses the merge.
-sim::NodeLayout layout(const config::NodeSettings& n) {
+// The readout nodes of the topology (schema 3.0, CR-X2); one node bypasses the merge.
+sim::NodeLayout layout(const config::TopologySettings& t) {
+  std::vector<std::uint32_t> node_of_block(ScannerGeometry::num_blocks, 0);
   std::vector<Picoseconds> offsets;
-  offsets.reserve(n.clock_offsets_ps.size());
-  for (const std::int64_t o : n.clock_offsets_ps) {
-    offsets.emplace_back(o);
+  offsets.reserve(t.nodes.size());
+  for (std::size_t n = 0; n < t.nodes.size(); ++n) {
+    for (const std::uint32_t b : t.nodes[n].blocks) {
+      node_of_block.at(b) = static_cast<std::uint32_t>(n);
+    }
+    offsets.emplace_back(t.nodes[n].clock_offset_ps);
   }
-  return sim::NodeLayout::contiguous(n.count, std::move(offsets));
+  return sim::NodeLayout::of_blocks(std::move(node_of_block), std::move(offsets));
 }
 
-SimulatedDetector::SimulatedDetector(const config::SourceSettings& s)
-    : source_{synthetic(s), s.rate_hz, layout(s.nodes)} {
+SimulatedDetector::SimulatedDetector(const config::AcquisitionConfig& c)
+    : source_{synthetic(c.source), c.source.rate_hz, layout(c.topology)} {
+  const config::SourceSettings& s = c.source;
   char buf[96];
   // snprintf truncates rather than overflows; a negative result is an encoding error.
   const int n = std::snprintf(buf, sizeof buf, "simulated detector, %.3g singles/s, seed %llu", s.rate_hz,
                               static_cast<unsigned long long>(s.seed));
   description_ = n >= 0 ? buf : "simulated detector";
-  if (s.nodes.count > 1) {
-    description_ += ", " + std::to_string(s.nodes.count) + " readout nodes merged";
+  if (c.topology.nodes.size() > 1) {
+    description_ += ", " + std::to_string(c.topology.nodes.size()) + " readout nodes merged";
   }
 }
 }  // namespace
@@ -65,14 +71,18 @@ SimulatedDetector::SimulatedDetector(const config::SourceSettings& s)
 std::unique_ptr<DetectorPort> make_default_detector(const config::AcquisitionConfig& c, std::string& error) {
   if (c.source.type == "synthetic") {
 #if MINIDAQ_WITH_SIMULATOR
-    return std::make_unique<SimulatedDetector>(c.source);
+    return std::make_unique<SimulatedDetector>(c);
 #else
     error = std::string{"source type \"synthetic\": "} + no_simulator_in_product;
     return nullptr;
 #endif
   }
   if (c.source.type == "udp") {
-    auto d = UdpDetector::open(c.source.udp);
+    if (c.topology.nodes.size() > 1) {
+      error = "several readout nodes over UDP are not supported yet";
+      return nullptr;
+    }
+    auto d = UdpDetector::open(config::udp_settings(c));
     if (!d) {
       error = d.error();
       return nullptr;

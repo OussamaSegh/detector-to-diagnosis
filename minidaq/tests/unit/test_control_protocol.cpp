@@ -91,14 +91,14 @@ TEST(ControlProtocol, CommandsAndErrors) {
 
   r = call(
       svc,
-      R"({"id":3,"cmd":"configure","config":{"schema_version":"2.0","source":{"type":"synthetic"},"pipeline":{"batchsize":1}}})");
+      R"({"id":3,"cmd":"configure","config":{"schema_version":"3.0","topology":{"nodes":[{"name":"node-0","blocks":[[0,71]]}]},"source":{"type":"synthetic"},"pipeline":{"batchsize":1}}})");
   EXPECT_EQ(r["error"]["code"], "config_error");
   ASSERT_EQ(r["error"]["details"].size(), 1U);
   EXPECT_EQ(r["error"]["details"][0]["path"], "/pipeline/batchsize");
 
   r = call(
       svc,
-      R"({"id":4,"cmd":"configure","config":{"schema_version":"2.0","source":{"type":"synthetic","stop_after_s":0.01,"rate_hz":1e6}}})");
+      R"({"id":4,"cmd":"configure","config":{"schema_version":"3.0","topology":{"nodes":[{"name":"node-0","blocks":[[0,71]]}]},"source":{"type":"synthetic","stop_after_s":0.01,"rate_hz":1e6}}})");
   EXPECT_EQ(r["ok"], true);
   EXPECT_EQ(r["state"], "configured");
   r = call(svc, R"({"id":5,"cmd":"status"})");
@@ -203,7 +203,7 @@ TEST(ControlProtocol, StatusFieldsMatchTheApiVersion) {
   ASSERT_EQ(
       call(
           svc,
-          R"({"cmd":"configure","config":{"schema_version":"2.0","source":{"type":"synthetic","rate_hz":1e6}}})")
+          R"({"cmd":"configure","config":{"schema_version":"3.0","topology":{"nodes":[{"name":"node-0","blocks":[[0,71]]}]},"source":{"type":"synthetic","rate_hz":1e6}}})")
           ["ok"],
       true);
   check(call(svc, R"({"cmd":"status"})")["status"], "configured");
@@ -230,7 +230,7 @@ TEST(ControlProtocol, DiagnosticsReturnTheNewestEventsOfTheFlightRecorder) {
   ASSERT_EQ(
       call(
           svc,
-          R"({"cmd":"configure","config":{"schema_version":"2.0","source":{"type":"synthetic","stop_after_s":0.01}}})")
+          R"({"cmd":"configure","config":{"schema_version":"3.0","topology":{"nodes":[{"name":"node-0","blocks":[[0,71]]}]},"source":{"type":"synthetic","stop_after_s":0.01}}})")
           ["ok"],
       true);
   ASSERT_EQ(call(svc, R"({"cmd":"start"})")["ok"], true);
@@ -316,11 +316,14 @@ TEST(ControlServer, AClientThatDisconnectsDoesNotStopTheAcquisition) {
   {
     Client c{*port};
     ASSERT_TRUE(c.auth(sec.token));
-    ASSERT_EQ(c.call({{"cmd", "configure"},
-                      {"config",
-                       {{"schema_version", "2.0"},
-                        {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
-              true);
+    ASSERT_EQ(
+        c.call(
+            {{"cmd", "configure"},
+             {"config",
+              {{"schema_version", "3.0"},
+               {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+               {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
+        true);
     ASSERT_EQ(c.call({{"cmd", "start"}})["state"], "running");
   }  // the client goes away mid-run
   std::this_thread::sleep_for(50ms);  // sleep: hides only (gives a wrong stop the time to happen)
@@ -353,11 +356,20 @@ TEST(ControlServer, RecordsEveryCommandWithTheClientsAddress) {
   ASSERT_TRUE(c.auth(sec.token));
   EXPECT_EQ(c.call({{"cmd", "start"}})["ok"], false);  // rejected: not configured
   EXPECT_EQ(
-      c.call({{"cmd", "configure"},
-              {"config", {{"schema_version", "2.0"}, {"source", {{"type", "synthetic"}}}}}})["ok"],
+      c.call(
+          {{"cmd", "configure"},
+           {"config",
+            {{"schema_version", "3.0"},
+             {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+             {"source", {{"type", "synthetic"}}}}}})["ok"],
       true);
   EXPECT_EQ(
-      c.call({{"cmd", "configure"}, {"config", {{"schema_version", "2.0"}, {"sorce", {}}}}})["ok"],
+      c.call(
+          {{"cmd", "configure"},
+           {"config",
+            {{"schema_version", "3.0"},
+             {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+             {"sorce", {}}}}})["ok"],
       false);
   EXPECT_EQ(c.call({{"cmd", "reset"}})["ok"], true);
   const std::lock_guard lock{mu};

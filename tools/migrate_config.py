@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Turns an acquisition configuration of schema 1.x into schema 2.0 (CR-0030).
+"""Turns an acquisition configuration of schema 2.x into schema 3.0 (CR-0045).
 
-MiniDAQ 2.0 refuses a 1.x file instead of guessing what it meant (hazard H-04): a renamed key
-read with its default would change the run without a word. This tool makes the conversion
-explicit, prints what it changed, and checks its result against the schema document.
+MiniDAQ 3.0 refuses a 2.x file instead of guessing the readout nodes it meant (hazard H-04): a
+file without a topology read with a default one would change the run without a word. This tool
+makes the conversion explicit, prints what it changed, and checks its result against the schema
+document.
 
-    tools/migrate_config.py OLD.json                 # the 2.0 document on standard output
+    tools/migrate_config.py OLD.json                 # the 3.0 document on standard output
     tools/migrate_config.py OLD.json -o NEW.json     # written to a file
     tools/migrate_config.py OLD.json --in-place      # replaces the file (comments are lost)
-    tools/migrate_config.py NEW.json --check         # exit 1 unless it validates against 2.0
+    tools/migrate_config.py NEW.json --check         # exit 1 unless it validates against 3.0
 
-The changes, the same as in docs/migration-2.0.md:
+The changes, the same as in docs/migration-3.0.md:
 
-    schema_version                  "1.x" -> "2.0"
-    source.type                     required; "synthetic", the 1.x default, made explicit
-    stop_after_s                    -> source.stop_after_s
-    pipeline.coincidence_window_ps  -> sorter.window_ps
-    output.max_file_mb              -> output.max_file_mib (the same number: it always was MiB)
-    rt_profile                      -> rt_profile_file
+    schema_version                  "2.x" -> "3.0"
+    topology                        required; a 2.x file for one PC is one node, "node-0",
+                                    that reads every block
+    source.nodes                    -> topology.nodes: that many nodes, node-0 to node-N, with the
+                                    contiguous blocks that 2.2 gave them, and their clock offsets
+    source.udp.address, .port       -> topology.nodes[0].udp
 
 Every other key keeps its place and its value, and no default changes, so the converted file
 gives the run the same effective configuration. Comments, which the server allows, are removed
 (JSON has none); the tool says so when it drops any.
+
+A 1.x file is refused: convert it first with the tool of MiniDAQ 2.x (the release 2.3.0 archive
+keeps it), as docs/migration-2.0.md says. The 1.x path was removed in 3.0 (roadmap, Theme M).
 """
 import argparse
 import copy
@@ -32,15 +36,8 @@ import re
 import sys
 
 SCHEMA = pathlib.Path(__file__).resolve().parent.parent / "docs/architecture/acquisition-config.schema.json"
-VERSION = "2.0"
-
-# (old path, new path); a path is a tuple of keys.
-MOVES = (
-    (("stop_after_s",), ("source", "stop_after_s")),
-    (("pipeline", "coincidence_window_ps"), ("sorter", "window_ps")),
-    (("output", "max_file_mb"), ("output", "max_file_mib")),
-    (("rt_profile",), ("rt_profile_file",)),
-)
+VERSION = "3.0"
+BLOCKS = 72  # the scanner's detector blocks (minidaq/core/geometry.hpp)
 HARDWARE_KEYS = {"backend", "boards"}
 CALIBRATION_KEYS = {"crystals", "coefficients", "procedure"}
 
@@ -76,68 +73,89 @@ def strip_comments(text):
 
 def is_acquisition_config(doc):
     """True for an acquisition configuration, false for a hardware description or a calibration
-    table, which have schema versions of their own and are not changed by 2.0."""
+    table, which have schema versions of their own and are not changed by 3.0."""
     return isinstance(doc, dict) and "schema_version" in doc and not (
         HARDWARE_KEYS & doc.keys() or CALIBRATION_KEYS & doc.keys())
 
 
-def _pop(doc, path):
-    node = doc
-    for key in path[:-1]:
-        if not isinstance(node, dict) or key not in node:
-            return False, None
-        node = node[key]
-    if not isinstance(node, dict) or path[-1] not in node:
-        return False, None
-    value = node.pop(path[-1])
-    return True, value
-
-
-def _put(doc, path, value):
-    node = doc
-    for key in path[:-1]:
-        node = node.setdefault(key, {})
-        if not isinstance(node, dict):
-            raise MigrationError(f"/{'/'.join(path[:-1])} is not an object")
-    if path[-1] in node:
-        raise MigrationError(f"/{'/'.join(path)} is there already: the file mixes 1.x and 2.0 names")
-    node[path[-1]] = value
+def contiguous_blocks(count):
+    """The blocks of each of `count` nodes as schema 2.2 divided them (NodeLayout::contiguous:
+    block b is read by node b * count // 72), each as one [first, last] range."""
+    ranges = []
+    for node in range(count):
+        mine = [b for b in range(BLOCKS) if b * count // BLOCKS == node]
+        ranges.append([[mine[0], mine[-1]]])
+    return ranges
 
 
 def migrate(doc):
-    """(the 2.0 document, [what changed]) for a 1.x document; MigrationError if it is not one."""
+    """(the 3.0 document, [what changed]) for a 2.x document; MigrationError if it is not one."""
     if not is_acquisition_config(doc):
         raise MigrationError("not an acquisition configuration (no schema_version, or a hardware "
-                             "description or calibration table, which 2.0 does not change)")
+                             "description or calibration table, which 3.0 does not change)")
     version = doc["schema_version"]
     if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+", version):
         raise MigrationError(f"schema_version {version!r} is not of the form MAJOR.MINOR")
-    if version.split(".")[0] != "1":
-        raise MigrationError(f"schema_version {version} is not 1.x: nothing to convert")
+    major = version.split(".")[0]
+    if major == "1":
+        raise MigrationError(f"schema_version {version} is 1.x: convert it to 2.0 first with "
+                             "tools/migrate_config.py of MiniDAQ 2.x (docs/migration-2.0.md)")
+    if major != "2":
+        raise MigrationError(f"schema_version {version} is not 2.x: nothing to convert")
     new = copy.deepcopy(doc)
     changes = [f"/schema_version: {version} -> {VERSION}"]
     new["schema_version"] = VERSION
-    source = new.get("source", {})
+    if "topology" in new:
+        raise MigrationError("/topology is there already: the file mixes 2.x and 3.0")
+    source = new.get("source")
     if not isinstance(source, dict):
-        raise MigrationError("/source is not an object")
-    if "type" not in source:
-        changes.append('/source/type: "synthetic" (the 1.x default) made explicit')
-    for old, to in MOVES:
-        found, value = _pop(new, old)
-        if found:
-            if old == ("stop_after_s",) and "source" not in new:
-                new["source"] = {}
-            _put(new, to, value)
-            changes.append(f"/{'/'.join(old)} -> /{'/'.join(to)}")
-    if isinstance(new.get("pipeline"), dict) and not new["pipeline"]:
-        del new["pipeline"]
-        changes.append("/pipeline: empty after the move, removed")
-    # source.type first, as the documentation writes it.
-    src = new.get("source", {})
-    new["source"] = {"type": src.get("type", "synthetic"), **{k: v for k, v in src.items() if k != "type"}}
-    ordered = {k: new[k] for k in ("schema_version", "description") if k in new}
-    ordered.update({k: v for k, v in new.items() if k not in ordered})
+        raise MigrationError("/source is missing or not an object (2.0 requires it)")
+    nodes = source.pop("nodes", None)
+    if nodes is None:
+        topology = {"nodes": [{"name": "node-0", "blocks": [[0, BLOCKS - 1]]}]}
+        changes.append("/topology: one node, node-0, that reads every block (a 2.x file for one PC)")
+    else:
+        if not isinstance(nodes, dict) or not isinstance(nodes.get("count", 1), int):
+            raise MigrationError("/source/nodes is not a 2.2 nodes object")
+        count = nodes.get("count", 1)
+        offsets = nodes.get("clock_offsets_ps", [0] * count)
+        if not 1 <= count <= 8 or not isinstance(offsets, list) or len(offsets) != count:
+            raise MigrationError("/source/nodes: a count from 1 to 8 and one offset per node")
+        topology = {"nodes": []}
+        for i, blocks in enumerate(contiguous_blocks(count)):
+            node = {"name": f"node-{i}", "blocks": blocks}
+            if offsets[i] != 0:
+                node["clock_offset_ps"] = offsets[i]
+            topology["nodes"].append(node)
+        changes.append(f"/source/nodes -> /topology/nodes: {count} nodes with the blocks 2.2 gave them")
+    udp = source.get("udp")
+    if isinstance(udp, dict):
+        endpoint = {k: udp.pop(k) for k in ("address", "port") if k in udp}
+        if endpoint:
+            if len(topology["nodes"]) != 1:
+                raise MigrationError("/source/udp: one endpoint and several nodes")
+            topology["nodes"][0]["udp"] = endpoint
+            for k in endpoint:
+                changes.append(f"/source/udp/{k} -> /topology/nodes/0/udp/{k}")
+        if not udp:
+            del source["udp"]
+            changes.append("/source/udp: empty after the move, removed")
+    # topology after source, as the documentation writes it.
+    ordered = {}
+    for k, v in new.items():
+        ordered[k] = v
+        if k == "source":
+            ordered["topology"] = topology
     return ordered, changes
+
+
+def matches(pattern, value):
+    """A JSON Schema pattern applied to a whole value. A pattern anchored at both ends is matched
+    with re.fullmatch (coding standard 3.6): with re.search, "$" also matches before a final
+    newline, so "node-1\\n" would pass "^[a-z0-9-]+$"."""
+    if pattern.startswith("^") and pattern.endswith("$"):
+        return re.fullmatch(pattern[1:-1], value) is not None
+    return re.search(pattern, value) is not None
 
 
 def validate(doc, schema=None, at=""):
@@ -146,6 +164,10 @@ def validate(doc, schema=None, at=""):
     if schema is None:
         schema = json.loads(SCHEMA.read_text())
     errors = []
+    if "oneOf" in schema:  # a block number or a [first, last] range
+        if not any(not validate(doc, option, at) for option in schema["oneOf"]):
+            return [f"{at}: matches none of the allowed forms"]
+        return []
     types = {"object": dict, "string": str, "boolean": bool, "array": list}
     kind = schema.get("type")
     if kind == "integer":
@@ -162,8 +184,14 @@ def validate(doc, schema=None, at=""):
         errors.append(f"{at}: below the minimum {schema['minimum']}")
     if "maximum" in schema and isinstance(doc, (int, float)) and doc > schema["maximum"]:
         errors.append(f"{at}: above the maximum {schema['maximum']}")
-    if "pattern" in schema and isinstance(doc, str) and not re.search(schema["pattern"], doc):
+    if "pattern" in schema and isinstance(doc, str) and not matches(schema["pattern"], doc):
         errors.append(f"{at}: does not match {schema['pattern']}")
+    if isinstance(doc, list):
+        if len(doc) < schema.get("minItems", 0) or len(doc) > schema.get("maxItems", len(doc)):
+            errors.append(f"{at}: has {len(doc)} items, outside its bounds")
+        if "items" in schema:
+            for i, item in enumerate(doc):
+                errors += validate(item, schema["items"], f"{at}/{i}")
     if isinstance(doc, dict):
         props = schema.get("properties", {})
         for key in schema.get("required", []):
@@ -177,13 +205,30 @@ def validate(doc, schema=None, at=""):
     return errors
 
 
+def dumps(doc, indent=0):
+    """JSON as json.dumps(indent=2) writes it, except that a list of numbers or of such lists
+    stays on one line, so that a node's blocks read [[0, 35]]."""
+    pad = " " * indent
+    def flat(v):
+        return isinstance(v, list) and all(
+            isinstance(x, (int, float)) or (isinstance(x, list) and all(isinstance(y, (int, float)) for y in x))
+            for x in v)
+    if isinstance(doc, dict) and doc:
+        items = [f'{pad}  {json.dumps(k)}: {dumps(v, indent + 2)}' for k, v in doc.items()]
+        return "{\n" + ",\n".join(items) + f"\n{pad}}}"
+    if isinstance(doc, list) and doc and not flat(doc):
+        items = [f"{pad}  {dumps(v, indent + 2)}" for v in doc]
+        return "[\n" + ",\n".join(items) + f"\n{pad}]"
+    return json.dumps(doc)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file", type=pathlib.Path)
     out = ap.add_mutually_exclusive_group()
     out.add_argument("-o", "--output", type=pathlib.Path)
     out.add_argument("--in-place", action="store_true")
-    out.add_argument("--check", action="store_true", help="validate against schema 2.0 only")
+    out.add_argument("--check", action="store_true", help="validate against schema 3.0 only")
     args = ap.parse_args(argv)
     text, had_comments = strip_comments(args.file.read_text())
     try:
@@ -210,7 +255,7 @@ def main(argv=None):
         print(f"{args.file}: {c}", file=sys.stderr)
     if had_comments:
         print(f"{args.file}: comments removed; add them again where they matter", file=sys.stderr)
-    result = json.dumps(new, indent=2) + "\n"
+    result = dumps(new) + "\n"
     target = args.file if args.in_place else args.output
     if target:
         target.write_text(result)

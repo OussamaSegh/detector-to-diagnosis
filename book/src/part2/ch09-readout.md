@@ -540,15 +540,20 @@ The detector's counters reach the operator through a new, optional method of the
 `DetectorPort` interface, `counters()`, which the service copies into the status report under
 `detector_counters`. The configuration gains a source type and a section for the link. That
 was a new minor version of the schema, 1.1, and Chapter 6's rule applied: a 1.1 reader accepts
-1.0 files, and a 1.0 reader refuses 1.1 files. In today's schema, 2.0, the section reads:
+1.0 files, and a 1.0 reader refuses 1.1 files. In today's schema, 3.0, the link's settings are
+in the source and the address and port are the readout node's, since a larger scanner has several
+(Chapter 41):
 
 ```json
 {
-  "schema_version": "2.0",
+  "schema_version": "3.0",
   "source": {
     "type": "udp",
-    "udp": { "address": "127.0.0.1", "port": 7701, "receive_buffer_bytes": 8388608,
-             "reorder_window_packets": 64, "max_hold_us": 1000 }
+    "udp": { "receive_buffer_bytes": 8388608, "reorder_window_packets": 64, "max_hold_us": 1000 }
+  },
+  "topology": {
+    "nodes": [{ "name": "node-0", "blocks": [[0, 71]],
+                "udp": { "address": "127.0.0.1", "port": 7701 } }]
   }
 }
 ```

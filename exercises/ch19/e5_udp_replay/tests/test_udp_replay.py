@@ -138,9 +138,10 @@ class AgainstTheServer(systest.SystemTest):
 
     def acquire(self, prefix, capture):
         cfg = systest.write_json(self.tmp / f"{prefix}.json", {
-            "schema_version": "2.0", "description": "Exercise 19.5, a replayed capture",
+            "schema_version": "3.0", "description": "Exercise 19.5, a replayed capture",
             # A gap is given up after the reorder window, not after a time (see the README).
-            "source": {"type": "udp", "udp": {"address": "127.0.0.1", "port": 0, "max_hold_us": 1_000_000}},
+            "source": {"type": "udp", "udp": {"max_hold_us": 1_000_000}},
+            "topology": systest.one_node(address="127.0.0.1", port=0),
             "output": {"type": "listmode", "directory": str(self.tmp), "prefix": prefix}})
         n = len(udp_replay.read_capture(capture))
         with systest.Server(self.tmp) as server:

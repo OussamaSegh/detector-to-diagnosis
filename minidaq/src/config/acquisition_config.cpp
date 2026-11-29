@@ -7,10 +7,13 @@
 #include <cmath>
 #include <initializer_list>
 #include <limits>
+#include <optional>
+#include <regex>
 #include <set>
 
 #include <nlohmann/json.hpp>
 
+#include "minidaq/core/geometry.hpp"
 #include "object_reader.hpp"
 
 namespace minidaq::config {
@@ -22,44 +25,170 @@ using detail::ObjectReader;
 using detail::parse_version;
 
 constexpr double max_rate_hz = 1e9;
-constexpr std::size_t max_nodes = 8;
-constexpr std::int64_t max_clock_offset_ps = 1'000'000;  // 1 us either way
+constexpr std::uint32_t num_blocks = ScannerGeometry::num_blocks;
 
-// [snippet:nodes]
-// /source/nodes (schema 2.2, CR-0037): the count of readout nodes of the
-// synthetic source and one clock offset per node; without offsets, every
-// node's is 0.
-void read_nodes(const json& n, const std::string& at, AcquisitionConfig& c, ConfigErrors& errors) {
-  if (c.schema_minor < 2) {
-    errors.push_back({at, "needs schema_version 2.2 or later"});
+// A node's name, matched whole (coding standard 3.6): it appears in file names, the audit trail
+// and the run record, so it is kept to characters that need no quoting anywhere.
+bool valid_node_name(const std::string& name) {
+  static const std::regex pattern{"[a-z0-9-]{1,32}"};
+  return std::regex_match(name, pattern);
+}
+
+// [snippet:read_blocks]
+// /topology/nodes/N/blocks: block numbers, or [first, last] ranges with both ends included,
+// in any order; returned ascending. A block that is out of range or listed twice in the node
+// is reported here; one listed by two nodes, or by none, by read_topology.
+std::vector<std::uint32_t> read_blocks(const json& v, const std::string& at, ConfigErrors& errors) {
+  std::vector<std::uint32_t> out;
+  if (!v.is_array() || v.empty()) {
+    errors.push_back({at, "must be a non-empty array of block numbers or [first, last] ranges"});
+    return out;
   }
-  ObjectReader r{n, at, errors};
-  auto& nodes = c.source.nodes;
-  r.get("count", nodes.count, std::size_t{1}, max_nodes);
-  nodes.clock_offsets_ps.assign(nodes.count, 0);
-  if (const json* offsets = r.object("clock_offsets_ps")) {
-    const std::string oat = r.child("clock_offsets_ps");
-    if (!offsets->is_array() || offsets->size() != nodes.count) {
-      errors.push_back(
-          {oat, "must be an array with one offset per node (" + std::to_string(nodes.count) + ")"});
-    } else {
-      for (std::size_t i = 0; i < offsets->size(); ++i) {
-        const json& v = (*offsets)[i];
-        const std::string iat = oat + "/" + std::to_string(i);
-        if (!v.is_number_integer()) {
-          errors.push_back({iat, "must be an integer"});
-        } else if (const auto x = v.get<std::int64_t>();
-                   x < -max_clock_offset_ps || x > max_clock_offset_ps) {
-          errors.push_back({iat, "must be between -1000000 and 1000000"});
+  auto block = [&](const json& b, const std::string& bat) -> std::optional<std::uint32_t> {
+    if (!b.is_number_integer() || b.get<std::int64_t>() < 0 ||
+        b.get<std::int64_t>() >= std::int64_t{num_blocks}) {
+      errors.push_back({bat, "must be a block number from 0 to " + std::to_string(num_blocks - 1)});
+      return std::nullopt;
+    }
+    return static_cast<std::uint32_t>(b.get<std::int64_t>());
+  };
+  for (std::size_t i = 0; i < v.size(); ++i) {
+    const std::string iat = at + "/" + std::to_string(i);
+    const json& item = v[i];
+    if (item.is_array()) {
+      if (item.size() != 2) {
+        errors.push_back({iat, "a range is [first, last]"});
+        continue;
+      }
+      const auto first = block(item[0], iat + "/0");
+      const auto last = block(item[1], iat + "/1");
+      if (first && last && *first > *last) {
+        errors.push_back({iat, "a range's first block must not be after its last"});
+      } else if (first && last) {
+        for (std::uint32_t b = *first; b <= *last; ++b) {
+          out.push_back(b);
+        }
+      }
+    } else if (const auto b = block(item, iat)) {
+      out.push_back(*b);
+    }
+  }
+  std::ranges::sort(out);
+  if (const auto dup = std::ranges::adjacent_find(out); dup != out.end()) {
+    errors.push_back({at, "lists block " + std::to_string(*dup) + " twice"});
+  }
+  const auto [first, last] = std::ranges::unique(out);
+  out.erase(first, last);
+  return out;
+}
+// [/snippet:read_blocks]
+
+// [snippet:read_topology]
+// /topology (schema 3.0, CR-X2): the readout nodes, each with its blocks, its clock offset and,
+// for the UDP source, its endpoint; together they read every block exactly once.
+void read_topology(const json& t, const std::string& at, AcquisitionConfig& c,
+                   ConfigErrors& errors) {
+  ObjectReader r{t, at, errors};
+  r.get("loss_timeout_ms", c.topology.loss_timeout_ms, std::int64_t{20}, std::int64_t{10'000});
+  c.topology.nodes.clear();
+  const json* nodes = r.object("nodes");
+  const std::string nat = r.child("nodes");
+  if (nodes == nullptr) {
+    errors.push_back({nat, "is required: the readout nodes and the blocks each one reads"});
+  } else if (!nodes->is_array() || nodes->empty() || nodes->size() > max_readout_nodes) {
+    errors.push_back(
+        {nat, "must be an array of 1 to " + std::to_string(max_readout_nodes) + " nodes"});
+  } else {
+    const bool udp_source = c.source.type == "udp";
+    for (std::size_t i = 0; i < nodes->size(); ++i) {
+      const std::string iat = nat + "/" + std::to_string(i);
+      ObjectReader nr{(*nodes)[i], iat, errors};
+      ReadoutNode n;
+      n.name.clear();
+      nr.get("name", n.name);
+      if (!valid_node_name(n.name)) {
+        errors.push_back({iat + "/name", "is required: 1 to 32 characters of a-z, 0-9 and '-'"});
+      }
+      if (const json* b = nr.object("blocks")) {
+        n.blocks = read_blocks(*b, nr.child("blocks"), errors);
+      } else if ((*nodes)[i].is_object()) {
+        errors.push_back({iat + "/blocks", "is required"});
+      }
+      nr.get("clock_offset_ps", n.clock_offset_ps, -max_node_clock_offset_ps,
+             max_node_clock_offset_ps);
+      if (const json* u = nr.object("udp")) {
+        if (!udp_source) {
+          errors.push_back({nr.child("udp"), "is supported only for source type \"udp\""});
+        }
+        ObjectReader ur{*u, nr.child("udp"), errors};
+        ur.get("address", n.address);
+        // Read as 64 bits and narrow after the range check, as before.
+        std::uint64_t port = n.port;
+        ur.get("port", port, std::uint64_t{0}, std::uint64_t{65535});
+        n.port = static_cast<std::uint16_t>(port);
+        ur.finish();
+      }
+      nr.finish();
+      c.topology.nodes.push_back(std::move(n));
+    }
+    // Rules across nodes, each reported at the value a user would change.
+    std::vector<int> reader(num_blocks, -1);
+    for (std::size_t i = 0; i < c.topology.nodes.size(); ++i) {
+      const ReadoutNode& n = c.topology.nodes[i];
+      for (std::size_t j = 0; j < i; ++j) {
+        const ReadoutNode& m = c.topology.nodes[j];
+        if (!n.name.empty() && n.name == m.name) {
+          errors.push_back({nat + "/" + std::to_string(i) + "/name",
+                            "\"" + n.name + "\" names node " + std::to_string(j) + " too"});
+        }
+        if (udp_source && n.port != 0 && n.address == m.address && n.port == m.port) {
+          errors.push_back(
+              {nat + "/" + std::to_string(i) + "/udp",
+               "node " + std::to_string(j) + " receives on the same address and port"});
+        }
+      }
+      for (const std::uint32_t b : n.blocks) {
+        if (reader[b] >= 0) {
+          errors.push_back({nat + "/" + std::to_string(i) + "/blocks",
+                            "block " + std::to_string(b) + " is read by node " +
+                                std::to_string(reader[b]) + " too"});
         } else {
-          nodes.clock_offsets_ps[i] = x;
+          reader[b] = static_cast<int>(i);
+        }
+      }
+    }
+    // Only when every node's blocks were readable, so that one error is not reported twice.
+    const bool blocks_read = std::ranges::all_of(
+        c.topology.nodes, [](const ReadoutNode& n) { return !n.blocks.empty(); });
+    if (blocks_read) {
+      for (std::uint32_t b = 0; b < num_blocks; ++b) {
+        if (reader[b] < 0) {
+          errors.push_back({nat, "block " + std::to_string(b) + " is read by no node"});
         }
       }
     }
   }
   r.finish();
 }
-// [/snippet:nodes]
+// [/snippet:read_topology]
+
+// The blocks as the shortest list of numbers and [first, last] ranges.
+json blocks_json(const std::vector<std::uint32_t>& blocks) {
+  json out = json::array();
+  for (std::size_t i = 0; i < blocks.size();) {
+    std::size_t j = i;
+    while (j + 1 < blocks.size() && blocks[j + 1] == blocks[j] + 1) {
+      ++j;
+    }
+    if (j == i) {
+      out.push_back(blocks[i]);
+    } else {
+      out.push_back(json::array({blocks[i], blocks[j]}));
+    }
+    i = j + 1;
+  }
+  return out;
+}
 
 }  // namespace
 
@@ -75,12 +204,13 @@ Expected<AcquisitionConfig, ConfigErrors> config_from_json(const json& doc) {
     errors.push_back({"/schema_version", "is required"});
   } else if (doc.is_object() && doc["schema_version"].is_string()) {  // "" too (MDQ-PR-042)
     if (!parse_version(version, c.schema_major, c.schema_minor)) {
-      errors.push_back({"/schema_version", "must look like \"2.0\""});
+      errors.push_back({"/schema_version", "must look like \"3.0\""});
     } else if (c.schema_major != supported_major) {
-      errors.push_back({"/schema_version", "major version " + std::to_string(c.schema_major) +
-                                               " is not supported (this program reads " +
-                                               std::to_string(supported_major) +
-                                               ".x): " + migration_hint});
+      errors.push_back({"/schema_version",
+                        "major version " + std::to_string(c.schema_major) +
+                            " is not supported (this program reads " +
+                            std::to_string(supported_major) +
+                            ".x): " + (c.schema_major == 1 ? migration_hint_1x : migration_hint)});
     } else if (c.schema_minor > supported_minor) {
       errors.push_back({"/schema_version", "written for a newer MiniDAQ (" + version + " > " +
                                                 std::to_string(supported_major) + "." +
@@ -107,24 +237,32 @@ Expected<AcquisitionConfig, ConfigErrors> config_from_json(const json& doc) {
     if (const json* u = r.object("udp")) {
       ObjectReader ur{*u, r.child("udp"), errors};
       auto& udp = c.source.udp;
-      ur.get("address", udp.address);
-      // Read as 64 bits and narrow after the range check: get<std::uint16_t>()
-      // would wrap 70000 to 4464 before the check could see it.
-      std::uint64_t port = udp.port;
-      ur.get("port", port, std::uint64_t{0}, std::uint64_t{65535});
-      udp.port = static_cast<std::uint16_t>(port);
       ur.get("receive_buffer_bytes", udp.receive_buffer_bytes, std::size_t{1} << 16, std::size_t{1} << 30);
       ur.get("reorder_window_packets", udp.reorder_window_packets, std::size_t{1}, std::size_t{4096});
       if (!std::has_single_bit(udp.reorder_window_packets)) {
         errors.push_back({"/source/udp/reorder_window_packets", "must be a power of two"});
       }
       ur.get("max_hold_us", udp.max_hold_us, std::int64_t{1}, std::int64_t{1'000'000});
+      for (const char* moved : {"address", "port"}) {  // 3.0: each node's own
+        if (ur.object(moved) != nullptr) {
+          errors.push_back(
+              {ur.child(moved),
+               std::string{"moved to /topology/nodes/N/udp in schema 3.0: "} + migration_hint});
+        }
+      }
       ur.finish();
     }
-    if (const json* n = r.object("nodes")) {
-      read_nodes(*n, r.child("nodes"), c, errors);
+    if (r.object("nodes") != nullptr) {  // 2.2's, replaced by /topology in 3.0
+      errors.push_back({r.child("nodes"),
+                        std::string{"replaced by /topology in schema 3.0: "} + migration_hint});
     }
     r.finish();
+  }
+  // After the source, whose type decides whether a node may have a UDP endpoint.
+  if (const json* t = top.object("topology")) {
+    read_topology(*t, top.child("topology"), c, errors);
+  } else if (doc.is_object() && c.schema_major == supported_major) {
+    errors.push_back({"/topology", "is required: the readout nodes and the blocks each one reads"});
   }
   if (const json* p = top.object("pipeline")) {
     ObjectReader r{*p, top.child("pipeline"), errors};
@@ -210,10 +348,6 @@ Expected<AcquisitionConfig, ConfigErrors> config_from_json(const json& doc) {
   if (c.sorter.energy_low_kev > c.sorter.energy_high_kev) {
     errors.push_back({"/sorter/energy_low_kev", "must not exceed /sorter/energy_high_kev"});
   }
-  if (c.source.type != "synthetic" && doc.is_object() && doc.contains("source") &&
-      doc["source"].is_object() && doc["source"].contains("nodes")) {
-    errors.push_back({"/source/nodes", "is supported only for source type \"synthetic\""});
-  }
   if (c.source.type == "udp" && c.source.stop_after_s > 0) {
     // stop_after_s is turned into a word count from rate_hz, which a network
     // source does not have: stop a UDP run with the stop command.
@@ -249,9 +383,7 @@ json to_json(const AcquisitionConfig& c) {
         {"seed", c.source.seed},
         {"stop_after_s", c.source.stop_after_s},
         {"udp",
-         {{"address", c.source.udp.address},
-          {"port", c.source.udp.port},
-          {"receive_buffer_bytes", c.source.udp.receive_buffer_bytes},
+         {{"receive_buffer_bytes", c.source.udp.receive_buffer_bytes},
           {"reorder_window_packets", c.source.udp.reorder_window_packets},
           {"max_hold_us", c.source.udp.max_hold_us}}}}},
       {"pipeline",
@@ -292,13 +424,36 @@ json to_json(const AcquisitionConfig& c) {
         {"significance", c.timing_monitor.significance}}},
       {"rt_profile_file", c.rt_profile_file},
   };
-  // Only when it is not the default of one node, so that a configuration
-  // without nodes is written as before 2.2 and read back by any 2.x reader.
-  if (c.source.nodes != NodeSettings{}) {
-    j["source"]["nodes"] = {{"count", c.source.nodes.count},
-                            {"clock_offsets_ps", c.source.nodes.clock_offsets_ps}};
+  json nodes = json::array();
+  for (const ReadoutNode& n : c.topology.nodes) {
+    json node{{"name", n.name},
+              {"blocks", blocks_json(n.blocks)},
+              {"clock_offset_ps", n.clock_offset_ps}};
+    if (c.source.type == "udp") {  // a node of another source has no endpoint
+      node["udp"] = {{"address", n.address}, {"port", n.port}};
+    }
+    nodes.push_back(std::move(node));
   }
+  j["topology"] = {{"loss_timeout_ms", c.topology.loss_timeout_ms}, {"nodes", std::move(nodes)}};
   return j;
+}
+
+ReadoutNode TopologySettings::one_node() {
+  ReadoutNode n;
+  n.blocks.resize(ScannerGeometry::num_blocks);
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    n.blocks[b] = b;
+  }
+  return n;
+}
+
+UdpSettings udp_settings(const AcquisitionConfig& c, std::size_t node) {
+  const ReadoutNode& n = c.topology.nodes.at(node);
+  return {.address = n.address,
+          .port = n.port,
+          .receive_buffer_bytes = c.source.udp.receive_buffer_bytes,
+          .reorder_window_packets = c.source.udp.reorder_window_packets,
+          .max_hold_us = c.source.udp.max_hold_us};
 }
 
 std::string format_errors(const ConfigErrors& errors) {

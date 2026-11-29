@@ -1,6 +1,6 @@
 # MiniDAQ software requirements specification
 
-Version 40 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 41 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document states what MiniDAQ's software shall do, one testable requirement per row. It
 follows the content that IEC 62304 expects of software requirements (functional and
@@ -172,18 +172,19 @@ server today (section 4 of the architecture description explains the consequence
 
 | ID | Requirement | Item | Method |
 |---|---|---|---|
-| SRS-CFG-001 | The configuration reader shall give every key that a document omits its documented default, except the source type, which has none, and accept every older minor schema version of the same major version. | config | T |
+| SRS-CFG-001 | The configuration reader shall give every key that a document omits its documented default, except the source type and the topology, which have none, and accept every older minor schema version of the same major version. | config | T |
 | SRS-CFG-002 | The configuration reader shall reject a document without a schema version, with another major version, with a newer minor version, or with a version that is not a string of the form MAJOR.MINOR. | config | T |
 | SRS-CFG-003 | The configuration reader shall reject every unknown key, with a suggestion when a known key is close to it. | config | T |
 | SRS-CFG-004 | The configuration reader shall report every type and range error of a document at once, each with the JSON Pointer of the value. | config | T |
-| SRS-CFG-010 | The configuration reader shall read the UDP source settings and reject a port number above `65535`, a reorder window that is not a power of two, and a run duration for a non-synthetic source. | config | T |
+| SRS-CFG-010 | The configuration reader shall read the UDP link settings that every node shares and each node's address and port, and reject a port number above `65535`, a reorder window that is not a power of two, and a run duration for a non-synthetic source. | config | T |
 | SRS-CFG-011 | The configuration reader shall accept only sorter settings that form a valid coincidence sorter configuration, and apply them to the sorter. | config | T |
 | SRS-CFG-012 | The configuration reader shall read the output settings, select no output when the section is absent, and reject an unknown fsync policy, a prefix containing '/', and an empty directory. | config | T |
 | SRS-CFG-013 | The configuration reader shall reject a document without a `source` section or without `source.type`, so that no source of data is ever assumed. | config | T |
-| SRS-CFG-014 | The configuration reader shall reject a document of schema version 1.x, and the keys that version 2.0 renamed, with a message that names the migration tool `tools/migrate_config.py`. | config | T |
-| SRS-CFG-015 | The migration tool `tools/migrate_config.py` shall turn every 1.x acquisition configuration that the repository and the book have shown into a document that validates against schema 2.0 and keeps every value of the old document at its new place. | tools | T |
+| SRS-CFG-014 | The configuration reader shall reject a document of an older major schema version, and the keys that a newer major version renamed or moved, with a message that names the migration tool `tools/migrate_config.py` and the migration note of the current major version. | config | T |
+| SRS-CFG-015 | The migration tool `tools/migrate_config.py` shall turn every 2.x acquisition configuration that the repository and the book have shown into a document that validates against schema 3.0, keeps every value of the old document at its new place and gives its readout nodes the blocks and clock offsets they had, and refuse a 1.x document with a message that names the tool of MiniDAQ 2.x. | tools | T |
 | SRS-CFG-016 | The acquisition configuration shall accept, from schema 2.1 on, an optional `timing_monitor` object with the interval, the baseline intervals, the minimum of true coincidences, the half window, the warning and alarm limits and the significance of the time base monitor, each within its range, an alarm limit below the warning limit being an error. | config | T |
-| SRS-CFG-017 | The acquisition configuration shall accept, from schema 2.2 on, an optional `source.nodes` object for the synthetic source with the count of nodes and one clock offset per node, refuse it for another source type or in a document of an older schema, and refuse a count or an offset outside its range. | config | T |
+| SRS-CFG-017 | Withdrawn (CR-0045): schema 3.0 replaced `source.nodes` with the topology of SRS-CFG-018. | config | T |
+| SRS-CFG-018 | The acquisition configuration shall require, from schema 3.0 on, a `topology` of 1 to 8 nodes with unique names that together read every block of the scanner exactly once, each with a clock offset of at most 1 µs either way and, for the UDP source only, its own address and port, no two the same, and a loss timeout from 20 ms to 10 s, and report each violation with the JSON Pointer of the value and the block or node at fault. | config | T |
 
 ### 2.10 Control (CTL)
 
@@ -598,3 +599,4 @@ shipped programs.
 | 38 | The projector's output array (CR-0034, Chapter 29): SRS-REC-009 added. The soak of SRS-SYS-003 and SRS-PERF-022 lasts 100 minutes (CR-0035); the requirements' text does not change. Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
 | 39 | The agent gate and the agent files (CR-0036, roadmap 2.2.0, themes P1 and P2): SRS-AI-005 to SRS-AI-010 added. Several readout nodes in the simulator (CR-0037, theme S): SRS-SIM-025, SRS-MRG-006, SRS-MRG-007 and SRS-CFG-017 added. Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 40 | The agent's tool server, record tool, commands and their checks (CR-0041, roadmap 3.0.0, Chapters 44 and 45): SRS-AI-011 to SRS-AI-017 added. Gate checks for weakened tests and a commit base (CR-0042): SRS-AI-018 and SRS-AI-019 added, SRS-AI-010 changed. The optional parallel and GPU paths of the reconstruction tool (CR-0040, roadmap 3.0.0, Part XII): SRS-REC-010 to SRS-REC-015 added. |
+| 41 | Configuration schema 3.0, a topology of readout nodes (CR-0045, roadmap 3.0.0, Theme M, Chapter 41): SRS-CFG-001, SRS-CFG-010, SRS-CFG-014 and SRS-CFG-015 changed; SRS-CFG-017 withdrawn; SRS-CFG-018 added. |
