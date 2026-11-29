@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead (roadmap 3.0.0, the classification review that CR-0047 left open) |
 | Source | improvement: the question recorded by CR-0047, whether the serious hazard H-18, to which class B items contribute, makes any of them class C |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | e50e9c8 |
 
 ## Description
 
