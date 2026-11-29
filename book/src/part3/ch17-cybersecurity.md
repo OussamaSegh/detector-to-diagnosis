@@ -143,8 +143,8 @@ MiniDAQ.
 The documents themselves keep moving, so date every one you cite. The FDA's guidance was final in
 September 2023; the revision of June 2025 added a section on cyber devices under section 524B, and
 the revision of February 2026 aligned it with the QMSR and changed "Quality System" to "Quality
-Management System" in its title (this book did not compare the revisions line by line, so read the
-one you submit against). IEC 81001-5-1 gained an interpretation sheet in December 2025, and a second
+Management System" in its title (the revisions differ in more than the title, so read the one you
+submit against). IEC 81001-5-1 gained an interpretation sheet in December 2025, and a second
 edition was being drafted at the time of writing. The FDA has recognized IEC 81001-5-1 as a
 consensus standard since December 2022 (recognition number 13-122), so a US submission can declare
 conformity to it. In the EU, EN IEC 81001-5-1 was still not a harmonised standard under the MDR at

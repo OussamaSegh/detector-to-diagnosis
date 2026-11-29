@@ -417,17 +417,17 @@ amends Implementing Decision (EU) 2021/1182, and in 2026 alone there were four, 
 9 November 2026. At the time of writing the list contained EN ISO 13485:2016 with its 2021
 amendment and EN ISO 14971:2019 with its 2021 amendment, and Implementing Decision (EU) 2026/1231
 of 11 June 2026 added EN 60601-1:2006 with its amendment A13:2024. None of the 2026 decisions added
-EN 62304, EN 62366-1 or EN IEC 81001-5-1, which were still not harmonised. This book read the
-amending decisions, not a consolidated list; the Commission's summary list of harmonised standards
-for the MDR is the reference when you read this. FDA's database of
+EN 62304, EN 62366-1 or EN IEC 81001-5-1, which were still not harmonised. The
+Commission's summary list of harmonised standards for the MDR gathers every decision, and it is
+the reference when you read this. FDA's database of
 recognized consensus standards lists IEC 62304, ISO 14971 and others with their recognized editions.
 
 Editions move slowly and then all at once. IEC 62304 dates from 2006, amended in 2015. A second
 edition, which would extend its scope to health software in general and replace the three safety
 classes with two levels of process rigor, has been in preparation for years. In 2026 it was still a
 committee draft, and reports of the IEC's project plan forecast publication for late 2028, with a
-transition period after it; this book could not read the IEC's project page, which is the source for
-both dates (Chapter 14 has the details). IEC 81001-5-1 has moved too: an interpretation sheet was
+transition period after it; the IEC's project page is the source for both dates, so check it there
+(Chapter 14 has the details). IEC 81001-5-1 has moved too: an interpretation sheet was
 published in December 2025, and a second edition is being drafted. Until a new IEC 62304 is out, the
 2006+A1:2015 edition is the one auditors expect. Who in your organization watches for new editions,
 and decides when to move, is one of the questions to ask. Figure [](#fig-ch13-timeline) collects the
