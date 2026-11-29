@@ -16,6 +16,10 @@ Added 2026-11-29 (3.0.0 workstream N, CR-0043, ADR 0046): **the platform is Ubun
 findings are MDQ-PR-114. A 26.04 build can be tested locally in docker (`ubuntu:26.04`; see the
 memory note on it). Exercise 18.5's mutation report must be regenerated after any edit of
 `readout_packet.hpp`. ADR file names may not contain dots (the ADR linter of Exercise 6.3).
+GitHub's `ubuntu-26.04` runner installs amd64v3 packages, whose GCC defaults to x86-64-v3: the
+build pins `-march=x86-64 -mtune=generic` (`MINIDAQ_X86_64_ARCH`, MDQ-PR-115); imitate the runner
+locally with `CXXFLAGS=-march=x86-64-v3`. Longtable 4.24 is written in expl3, so the book header
+edits its macros as token lists, not with `\patchcmd` (MDQ-PR-116). Next free: MDQ-PR-118.
 
 Added 2026-11-26, 16:30 UTC: **2.3.0 is released** (record `docs/regulatory/releases/2.3.0.md`,
 checks on 1926017, evidence `measurements/release-2.3.0/`). All five parts passed; acceptance 9 of 10:

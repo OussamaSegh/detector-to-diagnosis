@@ -22,6 +22,14 @@ namespace {
 // and a fast write, that records when each byte was written and when it was
 // made durable.
 struct SlowDisk {
+  // The records are reserved up front: growing a vector of megabytes under
+  // ThreadSanitizer (Clang 21) stops every thread for 100 to 200 ms, which the
+  // timing tests below took for the sink's delay (MDQ-PR-117).
+  SlowDisk() {
+    data.reserve(std::size_t{16} << 20);
+    writes.reserve(4096);
+    syncs.reserve(4096);
+  }
   std::mutex mu;
   std::vector<std::byte> data;
   std::vector<std::pair<std::size_t, Clock::time_point>> writes;  // end offset, time

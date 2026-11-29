@@ -405,6 +405,12 @@ which tools differed. A package that hid the difference would be identical and l
 - **`SOURCE_DATE_EPOCH` for a date nobody needs.** GCC honors it for `__DATE__`, but a build date
   in a program invites the belief that two builds of one commit differ. Print the version and the
   commit.
+- **Leaving the instruction set to the compiler's default.** The same GCC 15.2 from Ubuntu 26.04
+  builds for x86-64 from the archive's amd64 packages and for x86-64-v3 from its amd64v3 ones,
+  which GitHub's runner image installs: different programs, and the v3 ones need an AVX2
+  processor. MiniDAQ states its baseline, `-march=x86-64 -mtune=generic` on x86-64
+  (`MINIDAQ_X86_64_ARCH`, MDQ-PR-115), so the flags, and with them the programs, are the
+  build's and not the machine's.
 - **Comparing compressed archives.** Two gzip files of the same content differ when the zlib
   versions differ. Compare what you control, or the uncompressed archive.
 - **Calling a difference noise.** A program that differs between two builds of one commit differs

@@ -33,6 +33,11 @@ do not change and a reader sees the standard type. `std::print` replaces `printf
 command-line programs; explicit object parameters and `std::ranges::to` are used where they
 replace duplicated or hand-written code, and not as a style rule. Modules stay out. The CUDA
 workflow, optional and outside the product, stays on 24.04 while nvcc does not accept GCC 15.
+The product's instruction set is stated by the build, not inherited from the distribution's
+compiler default: `-march=x86-64 -mtune=generic` on x86-64 (`MINIDAQ_X86_64_ARCH` in the
+top-level `CMakeLists.txt`), the amd64 baseline that `minidaq-platform-2` promises, because an
+acquisition PC is plain amd64 and Ubuntu 26.04's amd64v3 packages make GCC default to x86-64-v3
+(MDQ-PR-115). It is part of the build's interface: a change to it is a change to the platform.
 
 ## Consequences
 
