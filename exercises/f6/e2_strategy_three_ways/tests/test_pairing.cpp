@@ -24,8 +24,9 @@ TEST(Pairing, TheTemplateForm) {
 }
 
 TEST(Pairing, TheFunctionForm) {
-  const std::int64_t width = 4'000;
-  EXPECT_EQ(ex::count_pairs_fn(times, [width](std::int64_t dt) { return dt <= width; }), 3U);
+  // constexpr: a lambda uses it without a capture (Clang's -Wunused-lambda-capture).
+  constexpr std::int64_t kWidth = 4'000;
+  EXPECT_EQ(ex::count_pairs_fn(times, [](std::int64_t dt) { return dt <= kWidth; }), 3U);
 }
 
 TEST(Pairing, TheThreeFormsAgreeOnALongRun) {
