@@ -6,7 +6,7 @@
 | Requested | 2026-11-29, by the integration thread of release 3.0.0 |
 | Source | problem report MDQ-PR-118 (found from CodeQL's six cpp/path-injection alerts on PR #35) |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23), with the risk control numbered RC-62, the work based on main with schema 3.0, and the check-then-use race stated as residual risk |
-| Commits | the commit that adds this record (code, tests, records and book together) |
+| Commits | 2fe5b5b (code, tests, records and book), and the commit that names it here |
 
 ## Description
 
