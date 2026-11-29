@@ -71,6 +71,10 @@ the patch version.
 
 ### Changed
 
+- The Third Edition's copy: the front and solutions covers, the copyright page and "About this
+  edition" (the Parts and appendices of 3.0.0, what changed for readers of the second edition,
+  the companion zip and the chapter tags `f1` to `f7` and `ch01` to `ch49`); the back cover's
+  list adds the foundations and the review of code an agent wrote.
 - The safety classification follows each hazard's severity after the controls outside the
   software (CR-0050): the risk file names, for every hazard, the items that contribute to it and
   that severity, and `docs.risk` fails if a hazard serious after them names an item below class
