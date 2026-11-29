@@ -327,9 +327,10 @@ Each change has a change request, an ADR, a section in the migration note
   - It describes a topology of nodes.
   - A 2.x configuration for a single PC is a one-node topology, and `tools/migrate_config.py`
     converts it.
-- **List-mode format MDQ-P2.**
+- **List-mode format MDQ-L2** (named MDQ-P2 here until 2026-11-29; MDQ-P1 is the boards'
+  word, CR-0046).
   - Each event carries its node.
-  - The readers of 3.0 still read MDQ-P1.
+  - The readers of 3.0 still read MDQ-L1.
 - **Removed:** the path of `tools/migrate_config.py` that converts 1.x configurations.
 
 ### Theme N: the platform
@@ -448,7 +449,7 @@ The rhythm stays as before:
    ten in 3.0.0; the other thirty are not written, since no 3.1.0 follows.
 4. **GPU reconstruction.** Decided by the author, 2026-11-25 (section 8, answer 7): in, as Part
    XII, with every GPU path optional.
-5. **Breaking changes.** API 4.0, schema 3.0 and MDQ-P2, grouped in one milestone (recommended)?
+5. **Breaking changes.** API 4.0, schema 3.0 and MDQ-L2, grouped in one milestone (recommended)?
 6. **Platform.** Ubuntu 26.04 and the full C++23 (recommended, if the runner image is available
    in time)?
 
@@ -510,7 +511,7 @@ long-term plan that stood here (3.1.0 with thirty more audit exercises, 3.2.0 on
     decision;
   - no change request proposed or approved but not implemented;
   - no controlled document in draft;
-  - every deferral of the 2.x roadmaps closed (Theme I's P3 figures, the list-mode format MDQ-P2,
+  - every deferral of the 2.x roadmaps closed (Theme I's P3 figures, the list-mode format MDQ-L2,
     schema 3.0, Ubuntu 26.04 and the full C++23);
   - the known-anomalies list empty, or each entry closed with its rationale.
 - **The deliverable** (the author, 2026-11-24: "I need a final perfect sellable book + one zip
