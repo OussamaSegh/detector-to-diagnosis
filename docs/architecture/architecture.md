@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 30 (MiniDAQ 3.0.0-dev). Status: draft, to be approved for release 3.0.0. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 30 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043 to CR-0047, for approval with release 3.0.0. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -329,10 +329,10 @@ for 1.x files is removed. `docs/migration-3.0.md` lists the changes of schema 3.
 | Item | Version | Used by | Why | Requirements on it |
 |---|---|---|---|---|
 | nlohmann/json | 3.12.0, SHA-256 pinned | application, adapters, apps (not core) | Configuration and control protocol ([ADR 0004](../adr/0004-json-library.md)) | Correct parsing of untrusted input; errors catchable; not on the hot path |
-| OpenSSL | 3.0 or later, the platform's (3.0.13 on the build machine) | adapters (`access`, `tls`), linked privately into `minidaq_control` | TLS 1.3, SHA-256, random tokens ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | Correct TLS 1.3 and certificate verification; a cryptographically secure random generator; security updates from the platform |
+| OpenSSL | 3.0 or later, the platform's (3.5.5 on Ubuntu 26.04 from MiniDAQ 3.0; 3.0.13 until 2.3) | adapters (`access`, `tls`), linked privately into `minidaq_control` | TLS 1.3, SHA-256, random tokens ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | Correct TLS 1.3 and certificate verification; a cryptographically secure random generator; security updates from the platform |
 | GoogleTest | 1.15.2 | tests only | Unit and exercise tests | Not shipped |
 | Google Benchmark | 1.9.1 | benchmarks only | Performance measurements | Not shipped |
-| C++ standard library, Linux C library and kernel interfaces, systemd, GNU tar | the exact package versions of `platform/platform.json` (minidaq-platform-1) | everything; tar by `minidaq_update` | Threads, atomics, sockets, real-time scheduling; service supervision; extraction of bundles | Checked at installation by `tools/platform_check.py`, which writes the platform's SBOM (Chapter 25) |
+| C++ standard library, Linux C library and kernel interfaces, systemd, GNU tar | the exact package versions of `platform/platform.json` (minidaq-platform-2, Ubuntu 26.04, from MiniDAQ 3.0) | everything; tar by `minidaq_update` | Threads, atomics, sockets, real-time scheduling; service supervision; extraction of bundles | Checked at installation by `tools/platform_check.py`, which writes the platform's SBOM (Chapter 25) |
 
 The full SOUP list, with requirements on each item and the anomaly review, is
 [`docs/regulatory/soup-list.md`](../regulatory/soup-list.md) (Chapter 7); `tools/make_sbom.py` generates the CycloneDX SBOM from the same pins.
@@ -429,4 +429,4 @@ Open issues:
 | 27 | The external interfaces name the versions of release 2.0.0: control API 3.1, configuration schema 2.1, register map 1.3 (review of 2.0.0). |
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
-| 30 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046). |
+| 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046); configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046). |

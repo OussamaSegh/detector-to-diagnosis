@@ -178,10 +178,14 @@ Expected<Digest, std::string> digest_file(const fs::path& file) {
   }
   Digest d;
   std::vector<unsigned char> buf(1U << 16U);
-  std::size_t n = 0;
-  while ((n = std::fread(buf.data(), 1, buf.size(), f.get())) > 0) {
-    (void)EVP_DigestUpdate(ctx.get(), buf.data(), n);
-    d.size += n;
+  // Read until the end of the file or an error, told apart below; the stream is not read again
+  // after either (clang-tidy 21, unix.Stream).
+  while (std::feof(f.get()) == 0 && std::ferror(f.get()) == 0) {
+    const std::size_t n = std::fread(buf.data(), 1, buf.size(), f.get());
+    if (n > 0) {
+      (void)EVP_DigestUpdate(ctx.get(), buf.data(), n);
+      d.size += n;
+    }
   }
   if (std::ferror(f.get()) != 0) {
     return Unexpected{"cannot read " + file.string()};

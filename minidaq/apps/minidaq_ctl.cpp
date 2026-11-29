@@ -31,6 +31,7 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <print>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -184,14 +185,14 @@ class Connection {
 };
 
 int usage(const char* argv0) {
-  std::fprintf(stderr,
-               "usage: %s [OPTIONS] hello|status|start|stop|reset\n"
-               "       %s [OPTIONS] configure FILE.json\n"
-               "       %s [OPTIONS] wait STATE [SECONDS]\n"
-               "       %s [OPTIONS] events [SECONDS]\n"
-               "       %s [OPTIONS] diagnostics [EVENTS]\n"
-               "       %s new-token NAME observer|operator\n"
-               "OPTIONS: --host H, --port N, --token-file FILE, --tls-ca FILE\n",
+  std::println(stderr,
+               "usage: {} [OPTIONS] hello|status|start|stop|reset\n"
+               "       {} [OPTIONS] configure FILE.json\n"
+               "       {} [OPTIONS] wait STATE [SECONDS]\n"
+               "       {} [OPTIONS] events [SECONDS]\n"
+               "       {} [OPTIONS] diagnostics [EVENTS]\n"
+               "       {} new-token NAME observer|operator\n"
+               "OPTIONS: --host H, --port N, --token-file FILE, --tls-ca FILE",
                argv0, argv0, argv0, argv0, argv0, argv0);
   return 2;
 }
@@ -199,17 +200,21 @@ int usage(const char* argv0) {
 // [snippet:new_token]
 int new_token(const std::string& name, const std::string& role) {
   if (name.empty() || !minidaq::control::role_from_string(role)) {
-    std::fprintf(stderr, "new-token: give a name and the role observer or operator\n");
+    std::println(stderr, "new-token: give a name and the role observer or operator");
     return 2;
   }
   const std::string token = minidaq::control::new_token();
   if (token.empty()) {
-    std::fprintf(stderr, "new-token: no random numbers from the operating system\n");
+    std::println(stderr, "new-token: no random numbers from the operating system");
     return 2;
   }
   // The token goes to its user; only the hash goes into the server's token file.
-  std::printf("%s\n%s\n", token.c_str(),
-              json{{"name", name}, {"role", role}, {"sha256", minidaq::control::token_sha256_hex(token)}}.dump().c_str());
+  std::println(
+      "{}\n"
+      "{}",
+      token,
+      json{{"name", name}, {"role", role}, {"sha256", minidaq::control::token_sha256_hex(token)}}
+          .dump());
   return 0;
 }
 // [/snippet:new_token]
@@ -227,7 +232,7 @@ int run(int argc, char** argv) {
     } else if (opt == "--port") {
       const auto p = minidaq::parse_number<std::uint16_t>(argv[i + 1], 1, 65535);
       if (!p) {
-        std::fprintf(stderr, "--port: \"%s\" is not a port number (1 to 65535)\n", argv[i + 1]);
+        std::println(stderr, "--port: \"{}\" is not a port number (1 to 65535)", argv[i + 1]);
         return 2;
       }
       port = *p;
@@ -254,7 +259,7 @@ int run(int argc, char** argv) {
   if (!ca_file.empty()) {
     auto ctx = minidaq::control::TlsContext::client(ca_file);
     if (!ctx) {
-      std::fprintf(stderr, "TLS: %s\n", ctx.error().c_str());
+      std::println(stderr, "TLS: {}", ctx.error());
       return 2;
     }
     tls.emplace(std::move(*ctx));
@@ -266,24 +271,24 @@ int run(int argc, char** argv) {
   if (!token_file.empty() || std::filesystem::exists(path)) {
     auto secret = minidaq::control::read_secret(path);
     if (!secret) {
-      std::fprintf(stderr, "token: %s\n", secret.error().c_str());
+      std::println(stderr, "token: {}", secret.error());
       return 2;
     }
     token = std::move(*secret);
   }
   Connection conn{host, port, tls ? &*tls : nullptr};
   if (!conn.error().empty()) {
-    std::fprintf(stderr, "cannot connect to %s:%u: %s\n", host.c_str(), port, conn.error().c_str());
+    std::println(stderr, "cannot connect to {}:{}: {}", host, port, conn.error());
     return 2;
   }
   json response;
   if (!token.empty()) {
     if (!conn.call(json{{"api", "4.0"}, {"id", 0}, {"cmd", "auth"}, {"token", token}}, response)) {
-      std::fprintf(stderr, "%s\n", conn.error().c_str());
+      std::println(stderr, "{}", conn.error());
       return 2;
     }
     if (!response.value("ok", false)) {
-      std::printf("%s\n", response.dump(2).c_str());
+      std::println("{}", response.dump(2));
       return 1;
     }
   }
@@ -294,7 +299,7 @@ int run(int argc, char** argv) {
     const std::string want = argv[i + 1];
     const auto seconds = i + 2 < argc ? minidaq::parse_number<double>(argv[i + 2], 0.0, 86400.0) : 30.0;
     if (!seconds) {
-      std::fprintf(stderr, "wait: \"%s\" is not a number of seconds (0 to 86400)\n", argv[i + 2]);
+      std::println(stderr, "wait: \"{}\" is not a number of seconds (0 to 86400)", argv[i + 2]);
       return 2;
     }
     const auto deadline = std::chrono::steady_clock::now() +
@@ -303,40 +308,39 @@ int run(int argc, char** argv) {
     if (!conn.call(
             json{{"api", "4.0"}, {"id", 1}, {"cmd", "subscribe"}, {"events", {"state", "fault"}}},
             response)) {
-      std::fprintf(stderr, "%s\n", conn.error().c_str());
+      std::println(stderr, "{}", conn.error());
       return 2;
     }
     if (!response.value("ok", false)) {
-      std::printf("%s\n", response.dump(2).c_str());
+      std::println("{}", response.dump(2));
       return 1;
     }
     // A response or an event from another program may not have this shape: value() does not throw.
     std::string state = response.value(json::json_pointer{"/snapshot/state"}, std::string{});
     for (;;) {
       if (state == want) {
-        std::printf("%s\n", state.c_str());
+        std::println("{}", state);
         return 0;
       }
       if (state == "fault") {  // the state waited for will not come before a reset
-        std::fprintf(stderr, "fault: %s\n",
-                     response.value("fault", std::string{"(see status)"}).c_str());
+        std::println(stderr, "fault: {}", response.value("fault", std::string{"(see status)"}));
         return 1;
       }
       switch (conn.next(response, deadline)) {
         case Connection::Next::line:
           break;
         case Connection::Next::timeout:
-          std::fprintf(stderr, "timeout: state is %s\n", state.c_str());
+          std::println(stderr, "timeout: state is {}", state);
           return 1;
         case Connection::Next::failed:
-          std::fprintf(stderr, "%s\n", conn.error().c_str());
+          std::println(stderr, "{}", conn.error());
           return 2;
       }
       const auto kind = response.value("event", std::string{});
       if (kind == "state") {
         state = response.value("state", std::string{});
       } else if (kind == "events_lost") {
-        std::fprintf(stderr, "events lost: %s\n", response.dump().c_str());
+        std::println(stderr, "events lost: {}", response.dump());
         return 1;  // the state may have passed by: the caller decides what to do
       }
     }
@@ -346,8 +350,7 @@ int run(int argc, char** argv) {
     if (i + 1 < argc) {
       const auto seconds = minidaq::parse_number<double>(argv[i + 1], 0.0, 86400.0);
       if (!seconds) {
-        std::fprintf(stderr, "events: \"%s\" is not a number of seconds (0 to 86400)\n",
-                     argv[i + 1]);
+        std::println(stderr, "events: \"{}\" is not a number of seconds (0 to 86400)", argv[i + 1]);
         return 2;
       }
       deadline = std::chrono::steady_clock::now() +
@@ -359,10 +362,10 @@ int run(int argc, char** argv) {
                         {"cmd", "subscribe"},
                         {"events", {"state", "fault", "integrity", "node", "audit"}}},
                    response)) {
-      std::fprintf(stderr, "%s\n", conn.error().c_str());
+      std::println(stderr, "{}", conn.error());
       return 2;
     }
-    std::printf("%s\n", response.dump().c_str());
+    std::println("{}", response.dump());
     std::fflush(stdout);
     if (!response.value("ok", false)) {
       return 1;
@@ -370,13 +373,13 @@ int run(int argc, char** argv) {
     for (;;) {
       switch (conn.next(response, deadline)) {
         case Connection::Next::line:
-          std::printf("%s\n", response.dump().c_str());
+          std::println("{}", response.dump());
           std::fflush(stdout);
           break;
         case Connection::Next::timeout:
           return 0;
         case Connection::Next::failed:
-          std::fprintf(stderr, "%s\n", conn.error().c_str());
+          std::println(stderr, "{}", conn.error());
           return 2;
       }
     }
@@ -392,7 +395,7 @@ int run(int argc, char** argv) {
     text << in.rdbuf();
     request["config"] = json::parse(text.str(), nullptr, false, true);
     if (!in || request["config"].is_discarded()) {
-      std::fprintf(stderr, "%s: cannot read or not valid JSON\n", argv[i + 1]);
+      std::println(stderr, "{}: cannot read or not valid JSON", argv[i + 1]);
       return 2;
     }
   }
@@ -400,17 +403,18 @@ int run(int argc, char** argv) {
     if (i + 1 < argc) {
       const auto n = minidaq::parse_number<std::uint64_t>(argv[i + 1], 0, 1024);
       if (!n) {
-        std::fprintf(stderr, "diagnostics: \"%s\" is not a number of events (0 to 1024)\n", argv[i + 1]);
+        std::println(stderr, "diagnostics: \"{}\" is not a number of events (0 to 1024)",
+                     argv[i + 1]);
         return 2;
       }
       request["events"] = *n;
     }
   }
   if (!conn.call(request, response)) {
-    std::fprintf(stderr, "%s\n", conn.error().c_str());
+    std::println(stderr, "{}", conn.error());
     return 2;
   }
-  std::printf("%s\n", response.dump(2).c_str());
+  std::println("{}", response.dump(2));
   return response.value("ok", false) ? 0 : 1;
 }
 
@@ -422,6 +426,8 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& e) {  // e.g. std::bad_alloc, or a JSON error not foreseen above
+    // Not std::print: it throws when it cannot write, and nothing would catch it here.
+    // NOLINTNEXTLINE(modernize-use-std-print)
     std::fprintf(stderr, "minidaq_ctl: %s\n", e.what());
     return 2;
   }

@@ -1,6 +1,6 @@
 # MiniDAQ coding standard
 
-Version 11 (MiniDAQ 2.1.0). Status: approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 10 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 12 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0. Version 11 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 10 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 A coding standard is useful when each rule has a reason and a machine checks
 it wherever a machine can. Every rule below says why it exists and what
@@ -15,7 +15,7 @@ their text. MiniDAQ does not claim conformance to any of them.
 
 ## 1. Language and build
 
-1. C++23, limited to what GCC 13 and Clang 18 with libstdc++ 13 both accept (ADR 0035). No
+1. C++23, as GCC 15 and Clang 21 with libstdc++ 15 accept it (ADR 0046); modules are not used. No
    compiler extensions (`CMAKE_CXX_EXTENSIONS OFF`). `std::unreachable` is not used where the
    value can come from outside the program (a register, a file, a datagram): a switch over
    such a value ends in a defined fallback, because an unexpected value must not become
@@ -33,6 +33,11 @@ their text. MiniDAQ does not claim conformance to any of them.
    `git clang-format`. *Enforced:* the pre-commit hook (`tools/hooks/pre-commit`,
    installed with `git config core.hooksPath tools/hooks`) and the CI job
    `format` (`tools/check_format.py`).
+5. The programs (`minidaq/apps/`) write their output with `std::print` and `std::println`, whose
+   format string is checked against its arguments when the program is compiled, not with the
+   `printf` family; a write whose result is checked (a CSV file the program reports a failure
+   of) may keep `fprintf`. The formats keep the output the same text it was (CR-0043).
+   *Enforced:* clang-tidy's `modernize-use-std-print`.
 
 ## 2. Errors
 
@@ -171,3 +176,4 @@ must report nothing before a change is merged.
 | 9 | Rule 3: a file MiniDAQ wrote earlier is untrusted input; rule 3.4 names `fuzz_documents` (CAPA-0005, MDQ-PR-074, MDQ-PR-075). |
 | 10 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 9. |
 | 11 | Rule 3.6: a value is validated whole, with `fullmatch` (MDQ-PR-084, internal audit before release 2.1.0). Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
+| 12 | Rule 1: C++23 as GCC 15 and Clang 21 accept it; rule 1.5: `std::print` in the programs (CR-0043, ADR 0046). |

@@ -207,8 +207,8 @@ Writing threads by hand, as Chapter 29 did with `std::jthread`, makes everything
 chunks, the join, the order of the sum. OpenMP (the OpenMP Architecture Review Board's
 specification, implemented by GCC, Clang and the other major compilers) writes the same with
 directives: pragmas that a compiler without OpenMP ignores, so the code stays serial C++. GCC
-implements it with its own runtime, libgomp, enabled by `-fopenmp`; GCC 13 reports `_OPENMP` as
-201511, version 4.5 of the specification, with parts of later versions.
+implements it with its own runtime, libgomp, enabled by `-fopenmp`; GCC 15 reports `_OPENMP` as
+201511, version 4.5 of the specification (Clang 21 reports 202011, version 5.1), with parts of later versions.
 
 The core is the parallel region: `#pragma omp parallel` starts a team of threads that each run the
 block that follows, and ends with a barrier. Inside it, `omp_get_thread_num()` and

@@ -15,14 +15,21 @@
 % longtable's \LT@start sets \@colroom to the whole column and forgets the top floats already on
 % the page, so a float placed after the table could run off the page (roadmap 2.1.0, Theme G:
 % three figures did with 0.7 in top and bottom margins). The room is restored when the table
-% ends on the page where it started.
+% ends on the page where it started. The macros are edited as token lists, not with etoolbox's
+% \patchcmd: longtable 4.24 (TeX Live 2025, Ubuntu 26.04) defines them under \ExplSyntaxOn, and
+% \patchcmd cannot retokenize them (CR-0043, MDQ-PR-116).
 \makeatletter
 \newdimen\dLTcolroom \newcount\dLTpage
-\patchcmd{\LT@start}{\global\@colroom\@colht}%
-  {\global\dLTcolroom\@colroom\global\dLTpage\c@page\global\@colroom\@colht}{}%
-  {\PackageError{d2d}{cannot patch longtable's LT@start}{}}
-\apptocmd{\endlongtable}{\ifnum\c@page=\dLTpage\global\@colroom\dLTcolroom\fi}{}%
-  {\PackageError{d2d}{cannot patch endlongtable}{}}
+\ExplSyntaxOn
+\tl_if_in:NnTF \LT@start { \global\@colroom\@colht }
+  {
+    \tl_replace_once:Nnn \LT@start { \global\@colroom\@colht }
+      { \global\dLTcolroom\@colroom \global\dLTpage\c@page \global\@colroom\@colht }
+  }
+  { \PackageError{d2d}{cannot~patch~longtable's~LT@start}{} }
+\tl_put_right:Nn \endlongtable
+  { \ifnum\c@page=\dLTpage \global\@colroom\dLTcolroom \fi }
+\ExplSyntaxOff
 \makeatother
 \setlength{\emergencystretch}{3em}
 % The chapter opener only (Atlas): EB Garamond for the title, Inter for the kicker,

@@ -51,8 +51,8 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapters 1 to 6, in particular undefined behavior and the sanitizers (Chapter 1), the packed decoder
-(Chapter 2) and the control plane (Chapter 6). You need Clang 18 with libFuzzer
-(`libclang-rt-18-dev` on Ubuntu), `clang-tidy-18`, `cppcheck`, `readelf` (binutils) and Python 3
+(Chapter 2) and the control plane (Chapter 6). You need Clang with libFuzzer
+(`clang` and `libclang-rt-dev` on Ubuntu 26.04, Clang 21), `clang-tidy`, `cppcheck`, `readelf` (binutils) and Python 3
 with `jsonschema`. Reading: about 3 hours. Exercises: 8 to 10 hours, plus an hour of unattended
 fuzzing. Milestone: 4 hours.
 
@@ -171,7 +171,7 @@ MiniDAQ runs four layers:
 
 | Layer | Tool | Runs | What it finds best |
 |---|---|---|---|
-| Compiler | GCC 13 and Clang 18 with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wformat=2` and more, as errors | every build | conversions, shadowing, format strings, unused results |
+| Compiler | GCC 15 and Clang 21 with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wformat=2` and more, as errors | every build | conversions, shadowing, format strings, unused results |
 | Linter and path analysis | clang-tidy 18 with a curated `.clang-tidy` | CI job `static-analysis`, `tools/static_analysis.sh` | CERT and Core Guidelines patterns, ownership, concurrency hazards, unchecked optionals |
 | Second linter | cppcheck 2.13 | same job | a different parser and different heuristics; cheap |
 | Semantic queries | CodeQL (`security-and-quality` queries) | CI workflow `codeql.yml`, weekly and on pull requests | data flow from inputs to dangerous sinks |
@@ -489,10 +489,11 @@ requires PIE, RELRO, immediate binding, a non-executable stack and, on x86-64, b
 properties; it reports, but does not require, a canary and fortified calls, because a program
 with no arrays on the stack legitimately has no canary.
 
-Running it on the other presets is instructive. On the build machine (Ubuntu 24.04, GCC 13.3),
+Running it on the other presets is instructive. On the build machine (Ubuntu 26.04, GCC 15.2;
+Ubuntu 24.04 with GCC 13.3 gave the same answers),
 the plain `release` preset already passes: Ubuntu's GCC enables the stack protector, stack-clash
 protection, `_FORTIFY_SOURCE`, PIE, RELRO, immediate binding and CET by default. The
-`clang-release` preset fails: Ubuntu's Clang 18 enables PIE and RELRO but not immediate
+`clang-release` preset fails: Ubuntu's Clang 21, like Clang 18 before it, enables PIE and RELRO but not immediate
 binding, canaries, fortification or CET. The same source, two compilers from the same
 distribution, two different security properties. That is why `Hardening.cmake` states every
 flag explicitly instead of relying on the toolchain's defaults, and why the check reads the

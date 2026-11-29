@@ -1,6 +1,6 @@
 # MiniDAQ software system test plan
 
-Version 7 (MiniDAQ 2.3.0-dev). Status: approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 6 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 5 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 8 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0. Version 7 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 6 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 5 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This plan says how MiniDAQ is tested as a whole: the programs that ship, run together as an
 operator runs them. It covers the topics that IEC 62304 expects of software integration and
@@ -39,7 +39,7 @@ found in seconds instead of minutes (MDQ-PR-017 is the example).
 
 ## 3. Environment
 
-- **Reference machine:** the book's 4-vCPU virtual machine, Ubuntu 24.04, GCC 13 and Clang 18.
+- **Reference machine:** the book's 4-vCPU virtual machine, Ubuntu 26.04, GCC 15 and Clang 21 (Ubuntu 24.04, GCC 13 and Clang 18 until release 2.3.0).
   The system tests use loopback only and pick free ports (`--port 0`), so they run in parallel
   with each other and with other tests, and need no privileges.
 - **Network stack:** `net.core.rmem_max` at least 4 MiB, as the acquisition PC is installed
@@ -142,3 +142,4 @@ release and per change of the readout, not per commit.
 | 5 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 4. |
 | 6 | The release soak lasts 100 minutes (CR-0035). Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
 | 7 | The release soak runs in blocks interleaved with the previous release's programs, and the two are compared (CR-0038). Approved for release 2.3.0 by the coordinator under the software lead's standing delegation, in writing on 2026-11-26. |
+| 8 | Section 3: the reference machine runs Ubuntu 26.04 with GCC 15 and Clang 21 (CR-0043). |

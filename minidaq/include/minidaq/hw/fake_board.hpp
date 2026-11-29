@@ -30,6 +30,7 @@
 #include <functional>
 #include <mutex>
 
+#include "minidaq/hw/feb_regs.hpp"
 #include "minidaq/hw/register.hpp"
 
 namespace minidaq::hw {
@@ -99,7 +100,7 @@ class FakeBoard final : public RegisterBus {
   double temperature_c_ = 25.0;
   double dark_current_ua_ = 2.0;
   bool overtemp_ = false;
-  std::uint32_t fw_version_;
+  std::uint32_t fw_version_ = feb::FwVersion::reset;
   double fill_words_per_s_ = 20'000.0;
   double drain_words_per_s_ = 1'000'000.0;
   double fifo_words_ = 0;

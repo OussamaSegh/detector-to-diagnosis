@@ -285,7 +285,9 @@ The answer is not that MiniDAQ was shipping unsupported software. Ubuntu 24.04 i
 support distribution: Canonical backports security fixes to its `openssl` package for the
 distribution's standard support, until 2029, and with Expanded Security Maintenance for longer.
 The supplier of MiniDAQ's OpenSSL is the distribution, not the project, and the distribution's
-date is the one that matters. But that is a decision, and it was nowhere.
+date is the one that matters. But that is a decision, and it was nowhere. (MiniDAQ 3.0 then
+moved the platform to Ubuntu 26.04, with OpenSSL 3.5, which its project supports until 2030:
+CR-0043.)
 
 The SOUP list now records, for each item of the shipped software, a row `Support ends`: a date,
 or "no announced end" with the date it was checked. An item whose support ends within the

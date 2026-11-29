@@ -43,6 +43,16 @@ endif()
 option(MINIDAQ_BUILD_RECON_PYTHON "Build the recon_cpp Python module (needs the Python headers)" ${_recon_python_default})
 option(MINIDAQ_REPRODUCIBLE "Path-independent debug information and __FILE__ for shipped builds (Chapter 20)" OFF)
 
+# The instruction set is the platform's (platform/platform.json: amd64, the x86-64 baseline), not
+# the compiler's default. Ubuntu 26.04's amd64v3 packages, which GitHub's runner image installs,
+# make GCC default to x86-64-v3: its FMA then contracts a * b + c and changes the last bit of
+# results that the exercises compare exactly, and the programs would need an AVX2 processor that
+# the platform does not promise (CR-0043, MDQ-PR-115). Set it empty to keep the compiler's default.
+set(MINIDAQ_X86_64_ARCH "x86-64" CACHE STRING "-march of x86-64 builds (the platform's baseline)")
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64)$" AND MINIDAQ_X86_64_ARCH)
+  add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:-march=${MINIDAQ_X86_64_ARCH};-mtune=generic>")
+endif()
+
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(Warnings)
 include(Sanitizers)

@@ -92,20 +92,23 @@ working MiniDAQ and your first exercise; do it before Chapter 1.
 
 MiniDAQ is Linux software: it uses Linux interfaces (real-time scheduling, CPU affinity, `eventfd`,
 batched socket receives, the kernel's network counters, systemd), so it builds and runs on Linux
-only. Ubuntu 24.04 is the reference, on x86-64 or on 64-bit ARM (aarch64): every command in the
-book was run there. Another recent distribution works with its own package names. A virtual
+only. Ubuntu 26.04 LTS is the reference, on x86-64 or on 64-bit ARM (aarch64), with GCC 15,
+Clang 21 and OpenSSL 3.5: the book's code is built and tested there in every run of its
+continuous integration. (Up to version 2.3 the reference was Ubuntu 24.04, and a measurement made
+then says so; Ubuntu 24.04's GCC 13 and Clang 18 cannot build the code as written, because it
+uses C++23 that their standard library lacks.) Another recent distribution works with its own package names. A virtual
 machine works for everything; the one thing it changes is the timing measurements of Chapters 4,
 5 and 23, whose numbers then include the hypervisor (the shapes of the results still show). On
-Windows, use WSL2 with an Ubuntu 24.04 distribution. Plan for 4 GB of memory and 15 GB of disk.
+Windows, use WSL2 with an Ubuntu 26.04 distribution. Plan for 4 GB of memory and 15 GB of disk.
 
-**On a Mac with Apple silicon.** Work in an Ubuntu 24.04 virtual machine for 64-bit ARM, which runs
+**On a Mac with Apple silicon.** Work in an Ubuntu 26.04 virtual machine for 64-bit ARM, which runs
 at native speed. Two free ways to get one:
 
 - **OrbStack** (<https://orbstack.dev>, free for personal use at the time of writing): install it,
-  then in the macOS terminal run `orb create ubuntu:noble minidaq` once, and `orb -m minidaq`
+  then in the macOS terminal run `orb create ubuntu:resolute minidaq` once, and `orb -m minidaq`
   each time to open a shell in the machine.
 - **UTM** (<https://mac.getutm.app>): create a virtual machine with "Virtualize", Linux, and the
-  Ubuntu 24.04 Server image for ARM64 from <https://ubuntu.com/download/server/arm>.
+  Ubuntu 26.04 Server image for ARM64 from <https://ubuntu.com/download/server/arm>.
 
 Give the machine at least 4 CPUs and 8 GB of memory if your Mac has it to spare, keep the
 repository in the machine's own file system (your Linux home directory) rather than in a folder
@@ -130,7 +133,7 @@ Install the compilers and build tools once:
 
 ```bash
 sudo apt-get install -y build-essential cmake ninja-build git python3 python3-numpy \
-  python3-scipy python3-matplotlib python3-dev clang-18 clang-tidy-18 libclang-rt-18-dev \
+  python3-scipy python3-matplotlib python3-dev clang clang-tidy clang-format libclang-rt-dev \
   libssl-dev
 ```
 

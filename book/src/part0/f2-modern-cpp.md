@@ -264,8 +264,8 @@ a time, when the caller asks for the next.
 Each `co_yield` hands one single to the caller's loop and pauses; the next turn of the caller's
 loop resumes the function after the `co_yield`. A caller that stops after three singles has
 decoded three records, whatever the size of the file. C++23 adds `std::generator<T>` (in
-libstdc++ from GCC 14). For GCC 13, Exercise F2.3 ships a small `Generator<T>` with the same
-shape; its core is the **promise type** the compiler talks to:
+libstdc++ from GCC 14). Exercise F2.3 writes a small `Generator<T>` of the same shape, to show
+what `std::generator` hides; its core is the **promise type** the compiler talks to:
 
 ```{.cpp include="exercises/f2/e3_generator/solution/generator.hpp" snippet="promise"}
 ```
@@ -283,15 +283,17 @@ minidaq.core;` reads a binary description of what the module exports, once, inst
 re-parsing headers in every translation unit. Modules promise faster builds and no macro leakage
 between files. In practice, a modular build needs the compiler, the build system and every
 dependency to agree on how module interfaces are built and found. CMake supports C++20 modules
-with Ninja since version 3.28, but GCC 13's support is incomplete, and the standard library as a
-module (`import std;`) is a C++23 feature that the book's compilers do not provide. ADR 0035
-leaves modules out of MiniDAQ for those reasons; revisit it with each change of compiler.
+with Ninja since version 3.28, and GCC 15 and Clang 21 compile named modules, but the standard
+library as a module (`import std;`, C++23) is still experimental in GCC 15 and in CMake, and every
+dependency would have to follow. ADR 0035 left modules out of MiniDAQ for those reasons, and ADR
+0046 keeps them out on Ubuntu 26.04; revisit it with each change of compiler.
 
 ## C++23: finishing C++20
 
 C++23 is a smaller standard that completes what C++20 started. Most of its library features
-arrived in GCC 14 or later, so on the book's reference compiler, GCC 13, a part of what follows is
-a preview; the last section says exactly which.
+arrived in GCC 14 or later. The book's reference compilers, GCC 15 and Clang 21 with libstdc++ 15
+on Ubuntu 26.04, have all of what follows except `std::mdspan`; the last section says how to
+check.
 
 ### `std::expected` and its monadic operations
 
@@ -339,8 +341,9 @@ class Run {
 ```
 
 It also lets a lambda call itself recursively, and replaces many uses of the curiously
-recurring template pattern (Chapter F6). GCC 14 and Clang 18 support it; GCC 13 does not, which
-is why ADR 0035 leaves it out of MiniDAQ.
+recurring template pattern (Chapter F6). GCC 14 and Clang 18 support it. MiniDAQ uses it since
+3.0 where it removes a twin, in `Batch<T>::view()`, and not as a style rule (ADR 0046); until
+then GCC 13, the reference compiler, did not have it.
 
 ### `std::print` and `std::ranges::to`
 
@@ -350,6 +353,12 @@ or a `FILE*`, with no intermediate string and correct handling of Unicode termin
 ```cpp
 std::println("run {}: {} singles, {:.1f}% in the photopeak", run, n, 100.0 * fraction);
 ```
+
+The format string is checked against the arguments at compile time, so the `%zu` that should
+have been `%llu` cannot happen. MiniDAQ's command-line programs print this way since 3.0. One
+difference from `printf` matters in a program: `std::print` throws `std::system_error` when it
+cannot write, where `printf` returned a value nobody checked, so a program's last line of defence
+against an exception must not itself call `std::print`.
 
 `std::ranges::to<C>` (GCC 14) collects a range into a container, closing the gap that made every
 C++20 pipeline end in a loop or an iterator-pair constructor:
@@ -378,7 +387,7 @@ std::mdspan sino{data.data(), n_angles, n_bins};   // row-major by default (layo
 sino[12, 40] += 1.0F;
 ```
 
-`std::mdspan` is not in libstdc++ up to GCC 14. Exercise F2.2 writes the two-dimensional case
+`std::mdspan` is not in libstdc++ up to GCC 15, the book's compiler. Exercise F2.2 writes the two-dimensional case
 by hand, which shows that the type is nothing more than a pointer, the extents and an index
 formula, and a test compares the two where the library has `<mdspan>`:
 
@@ -403,7 +412,7 @@ The small additions are each a line of code that used to be a helper in every pr
 | `if consteval` | Takes one branch when evaluated at compile time, the other at run time |
 | `static operator()` | A function object without a `this` pointer, slightly cheaper to call |
 
-`std::unreachable` deserves the warning that ADR 0035 gives it: on a value that comes from
+`std::unreachable` deserves the warning that MiniDAQ's coding standard gives it (rule 1): on a value that comes from
 outside the program (a register, a file, a datagram), "this cannot happen" is a belief, and
 turning a wrong belief into undefined behavior turns a bad packet into anything at all. Keep a
 defined fallback for such values.
@@ -423,42 +432,41 @@ defined fallback for such values.
 
 A standard is published once, but compilers and their standard libraries implement it over
 several releases, and the compiler (GCC, Clang) and the library (libstdc++, libc++) are separate
-projects. Clang on Linux uses GCC's libstdc++ by default, so "Clang 18" supports the *language*
-features of Clang 18 and the *library* features of whichever libstdc++ is installed. The table
+projects. Clang on Linux uses GCC's libstdc++ by default, so "Clang 21" supports the *language*
+features of Clang 21 and the *library* features of whichever libstdc++ is installed. The table
 lists the features of this chapter, with the first release of each that has them, from the
-compiler support tables of cppreference at the time of writing, and what the book's reference
-setup (Ubuntu 24.04, GCC 13) reports:
+compiler support tables of cppreference at the time of writing, and what the book's first
+reference setup (Ubuntu 24.04, GCC 13) and its present one (Ubuntu 26.04, GCC 15 and Clang 21
+with libstdc++ 15) report:
 
-| Feature | Standard | First GCC (libstdc++) | First Clang (libc++) | GCC 13 |
-|---------------------------------|-------|-----------|------------------|-------|
-| `std::format` | C++20 | 13 | libc++ 17 | yes |
-| Coroutines (language) | C++20 | 10 | partial | yes |
-| Modules | C++20 | partial | partial | partial |
-| `std::expected` | C++23 | 12 | libc++ 16 | yes |
-| Monadic `std::expected` | C++23 | 13 | libc++ 17 | yes |
-| Multidimensional `operator[]` | C++23 | 12 | 15 | yes |
-| `if consteval` | C++23 | 12 | 14 | yes |
-| `std::to_underlying`, `std::byteswap`, `std::unreachable` | C++23 | 11 to 12 | libc++ 13 to 15 | yes |
-| `std::move_only_function` | C++23 | 12 | not yet | yes |
-| Explicit object parameters | C++23 | 14 | 18 | no |
-| `std::print` | C++23 | 14 | libc++ 18 | no |
-| `std::ranges::to` | C++23 | 14 | libc++ 17 | no |
-| `std::generator` | C++23 | 14 | not yet | no |
-| `std::flat_map` | C++23 | 15 | libc++ 20 | no |
-| `std::mdspan` | C++23 | after 14 | libc++ 17 (partial) | no |
+| Feature | Standard | First GCC (libstdc++) | First Clang (libc++) | GCC 13 | Ubuntu 26.04 |
+|---------------------------------|-------|-----------|------------------|-------|-------|
+| `std::format` | C++20 | 13 | libc++ 17 | yes | yes |
+| Coroutines (language) | C++20 | 10 | partial | yes | yes |
+| Modules | C++20 | partial | partial | partial | partial |
+| `std::expected` | C++23 | 12 | libc++ 16 | yes | yes |
+| Monadic `std::expected` | C++23 | 13 | libc++ 17 | yes | yes |
+| Multidimensional `operator[]` | C++23 | 12 | 15 | yes | yes |
+| `if consteval` | C++23 | 12 | 14 | yes | yes |
+| `std::to_underlying`, `std::byteswap`, `std::unreachable` | C++23 | 11 to 12 | libc++ 13 to 15 | yes | yes |
+| `std::move_only_function` | C++23 | 12 | not yet | yes | yes |
+| Explicit object parameters | C++23 | 14 | 18 | no | yes |
+| `std::print` | C++23 | 14 | libc++ 18 | no | yes |
+| `std::ranges::to` | C++23 | 14 | libc++ 17 | no | yes |
+| `std::generator` | C++23 | 14 | not yet | no | yes |
+| `std::flat_map` | C++23 | 15 | libc++ 20 | no | yes |
+| `std::mdspan` | C++23 | after 15 | libc++ 17 (partial) | no | no |
 
-The GCC 13 column was checked on the book's machine with the feature-test macros of the next
-section, and GCC 14 (the `g++-14` package of Ubuntu 24.04) was checked the same way: it adds
-`std::print`, `std::ranges::to`, `std::generator` and explicit object parameters, and still has no
-`<mdspan>`. Ubuntu 25.10 makes GCC 15 its default compiler; check the release notes of the
-Ubuntu release you build on, and the tables on cppreference, which are updated as compilers
-ship.
+The last two columns were checked with the feature-test macros of the next section: GCC 13 on
+the book's machine up to version 2.3, and GCC 15.2 and Clang 21.1 in Ubuntu 26.04 for 3.0, with
+the same answers for both compilers there. Check the release notes of the Ubuntu release you
+build on, and the tables on cppreference, which are updated as compilers ship.
 
-One combination deserves its own line, because MiniDAQ meets it: **Clang 18 with libstdc++ 13
-has no `std::expected`**, although both GCC 13 and Clang 18 "support" it. libstdc++ enables
-`<expected>` only when the compiler reports C++20 concepts at the final level
+One combination deserves its own line, because MiniDAQ met it up to 2.3: **Clang 18 with
+libstdc++ 13 has no `std::expected`**, although both GCC 13 and Clang 18 "support" it. libstdc++
+enables `<expected>` only when the compiler reports C++20 concepts at the final level
 (`__cpp_concepts >= 202002L`), and Clang 18 reports an earlier one. The library's header is
-there, and it is empty.
+there, and it is empty. Clang 21 reports the final level, and the gap is closed.
 
 ### Feature-test macros
 
@@ -487,10 +495,11 @@ on the build server, not on your laptop.
 
 Which features a project uses is a decision with consequences: the oldest compiler you must build
 with sets the limit, and every shim you write for a missing feature is code to test and later to
-delete. MiniDAQ's ADR 0035 states its rule: C++23 everywhere, and a C++23 feature only where GCC
-13 and Clang 18 with libstdc++ 13 both have it and it replaces hand-made code. When the project
-moves to a newer compiler (roadmap 3.0.0, Theme N), the ADR is revisited, and the shims and
-feature tests are removed in the same change.
+delete. MiniDAQ's ADR 0035 stated its rule for 2.x: C++23 everywhere, and a C++23 feature only
+where GCC 13 and Clang 18 with libstdc++ 13 both had it and it replaced hand-made code. When the
+project moved to Ubuntu 26.04 in 3.0, ADR 0046 superseded it: the same rule with GCC 15 and Clang
+21, and the `Expected` shim deleted in the same change, its header now refusing a library
+without `std::expected` instead of filling the gap.
 
 ::: box-regulated
 In regulated software the compiler is part of the toolchain the release was verified with. A
@@ -567,11 +576,12 @@ Read these files with the question a reviewer asks of every modern feature: what
 and does it work on every compiler the project builds with?
 
 1. **`minidaq/include/minidaq/core/expected.hpp`.** Read the comment at the top, then the
-   `#if`. On which presets is `minidaq::Expected` an alias of `std::expected`, and on which is
-   it the small implementation below? Which test would catch a difference between the two?
-   Then read ADR 0035 (`docs/adr/0035-cpp23-baseline.md`) and list the C++23 features it allows
-   and the ones it leaves out, with the reason for each. What has to be true of the project's
-   compilers before the shim can be deleted?
+   `#if`. What happens on a standard library without `std::expected`, and why is that better
+   for MiniDAQ 3.0 than the small implementation the header held until then? Then read ADR 0035
+   (`docs/adr/0035-cpp23-baseline.md`) and ADR 0046
+   (`docs/adr/0046-ubuntu-2604-and-cpp23-without-the-shim.md`), and list the C++23 features each
+   allows and the ones it leaves out, with the reason for each. What had to be true of the
+   project's compilers before the shim could be deleted?
 2. **`minidaq/include/minidaq/core/quantity.hpp` and `byte_io.hpp`.** Both constrain a template
    with a `requires` clause. What does each accept, and what error would a caller see without
    the constraint? Compare them with the event-processor concepts of Exercise 1.6
@@ -599,7 +609,7 @@ production code follows.
 10. A feature compiles with `-std=c++23` on one machine and not on another. Name two possible
     reasons.
 11. Why test `__cpp_lib_expected` instead of the compiler's version number?
-12. Why does ADR 0035 forbid `std::unreachable` on a value read from a register?
+12. Why does MiniDAQ's coding standard forbid `std::unreachable` on a value read from a register?
 
 ## Summary {.unnumbered}
 
@@ -610,9 +620,9 @@ production code follows.
   coroutines and modules as new ways to structure code. A view is lazy, non-owning and can dangle.
 - C++23 completes C++20: `expected` with monadic operations, explicit object parameters,
   `print`, `ranges::to`, `mdspan`, `flat_map`, `generator` and small utilities.
-- Standards ship in pieces: GCC 13, the book's reference compiler, has `expected` and `format`
-  but not `print`, `ranges::to`, `generator` or `mdspan`; Clang 18 with libstdc++ 13 has no
-  `expected` at all.
+- Standards ship in pieces: GCC 13 had `expected` and `format` but not `print`, `ranges::to`,
+  `generator` or `mdspan`, and Clang 18 with libstdc++ 13 had no `expected` at all; GCC 15 and
+  Clang 21 with libstdc++ 15, the book's compilers, have all of them but `mdspan`.
 - Test features with the macros of `<version>`, write the shim once, and delete it when the
   project's oldest compiler has the feature. Which features a project uses is a recorded decision.
 

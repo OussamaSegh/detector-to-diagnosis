@@ -41,7 +41,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 You can write a loop, a function and a data structure in some programming language, and you
-have a Linux machine set up as *How to use this book* describes, with GCC 13, CMake and Ninja.
+have a Linux machine set up as *How to use this book* describes, with GCC 15, CMake and Ninja.
 No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5 hours.
 Reading MiniDAQ: 1 hour.
 

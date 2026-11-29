@@ -41,7 +41,7 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0032](0032-ai-assisted-changes-recorded-in-trailers-and-verified-like-any-other.md) | AI-assisted changes: recorded in trailers, verified like any other change, with a test for each change of product code | Accepted |
 | [0033](0033-time-markers-in-the-readout-stream-and-a-count-of-datagrams-sent.md) | Time markers in the readout stream as words no single can be, and a count of the datagrams each board sent | Accepted |
 | [0034](0034-signed-run-records-calibration-tables-and-reports.md) | Signed run records with the digests of their files, signed calibration tables and reports | Accepted |
-| [0035](0035-cpp23-baseline.md) | C++23 as the baseline, keeping the Expected alias for Clang | Accepted |
+| [0035](0035-cpp23-baseline.md) | C++23 as the baseline, keeping the Expected alias for Clang | Superseded by [0046](0046-ubuntu-2604-and-cpp23-without-the-shim.md) |
 | [0036](0036-control-api-3-every-request-names-its-api.md) | Control API 3.0: renamed fields, and every request names its API | Accepted |
 | [0037](0037-watch-the-time-base-from-the-data-and-the-hardware.md) | Watch the time base from the data and from the hardware's lock status | Accepted |
 | [0038](0038-time-of-flight-in-the-projector-and-only-on-a-trusted-time-base.md) | Time of flight in the projector, and only on a time base the run says held | Accepted |
@@ -52,6 +52,7 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0043](0043-commands-are-thin-wrappers-started-only-by-a-person.md) | Commands are thin wrappers over tested tools, started only by a person | Accepted |
 | [0044](0044-validate-the-agent-workflow-as-a-process.md) | Validate the agent workflow as a process; the model is an untrusted author | Accepted |
 | [0045](0045-an-optional-gpu-projector-with-the-cpu-as-its-oracle.md) | An optional GPU projector, whose kernels also run on the CPU as their own oracle | Accepted |
+| [0046](0046-ubuntu-2604-and-cpp23-without-the-shim.md) | Ubuntu 26.04 LTS as the one platform, and C++23 without the shim | Accepted |
 | [0047](0047-pushed-events-their-order-and-the-lock-order.md) | Pushed events, their order, and the lock order of the fault path | Accepted |
 | [0048](0048-a-topology-of-named-readout-nodes.md) | A topology of named readout nodes, required in every configuration | Accepted |
 | [0049](0049-each-record-names-the-readout-node-of-each-single.md) | Each list-mode record names the readout node of each single | Accepted |

@@ -91,6 +91,7 @@ std::size_t AcquisitionPipeline::want_words(std::uint64_t produced) const noexce
 template <typename T>
 Batch<T>* AcquisitionPipeline::acquire_blocking(Channel<T>& ch, StageStats& s) {
   Backoff backoff{cfg_.backoff};
+  // NOLINTNEXTLINE(misc-const-correctness): returned to a caller that fills it
   Batch<T>* b = ch.acquire();
   if (b == nullptr) {
     StageStats::add(s.output_stalls, 1);

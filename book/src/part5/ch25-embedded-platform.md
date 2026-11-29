@@ -84,7 +84,7 @@ Figure [](#fig-ch25-stack) draws the two halves of that combination.
 There are two common ways to make the platform a defined thing.
 
 - **A general-purpose distribution with pinned versions.** Start from a long-term release (MiniDAQ
-  uses Ubuntu 24.04), install exactly the package versions you verified, turn off automatic updates,
+  uses Ubuntu 26.04 LTS), install exactly the package versions you verified, turn off automatic updates,
   and capture the result as an image that installation copies onto every PC. You get the
   distribution's security team, its backported fixes and its documentation; you inherit its size (a
   server installation holds hundreds of packages) and its release rhythm.

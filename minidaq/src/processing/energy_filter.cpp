@@ -31,6 +31,7 @@ std::size_t filter_branchless(std::span<const Single> in, Single* out, float lo,
   for (const Single& s : in) {
     const float e = s.energy.count();
     out[k] = s;                                            // always write...
+    // cppcheck-suppress bitwiseOnBoolean ; no branch on purpose, both sides are cheap (Chapter 5)
     k += static_cast<std::size_t>((e >= lo) & (e <= hi));  // ...but only keep it if it passes
   }
   return k;

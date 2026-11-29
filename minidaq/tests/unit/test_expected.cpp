@@ -64,15 +64,13 @@ TEST(Expected, Void) {
   EXPECT_EQ(bad.error(), Err::bad);
 }
 
-// CR-0028: every build is C++23 (GCC 13 reports 202100L, Clang 18 202302L), and
-// Expected is std::expected exactly when the standard library provides it.
-TEST(Expected, IsStdExpectedWhereverTheLibraryHasIt) {
-  static_assert(__cplusplus > 202002L, "MiniDAQ is built as C++23 (ADR 0035)");
-#if defined(__cpp_lib_expected) && __cpp_lib_expected >= 202202L
+// CR-0043: every build is C++23 and Expected is std::expected in every build, with GCC 15 and
+// Clang 21 alike; the header refuses a library without it instead of providing its own.
+TEST(Expected, IsStdExpectedInEveryBuild) {
+  static_assert(__cplusplus > 202002L, "MiniDAQ is built as C++23 (ADR 0046)");
+  static_assert(__cpp_lib_expected >= 202202L);
   static_assert(std::is_same_v<Expected<int, Err>, std::expected<int, Err>>);
+  static_assert(std::is_same_v<Unexpected<Err>, std::unexpected<Err>>);
   RecordProperty("implementation", "std::expected");
-#else
-  RecordProperty("implementation", "minidaq shim");
-#endif
   SUCCEED();
 }

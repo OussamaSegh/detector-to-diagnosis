@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <random>
 #include <stdexcept>
@@ -304,34 +305,41 @@ TEST(NodeMerge, TheMultiNodeSourceGivesTheOraclesCoincidences) {
 // stream: the same words, decoded, as the oracle's singles in time order.
 TEST(NodeMerge, AConfigurationWithNodesFeedsTheSourceStageTheMergedStream) {
   // REQ: SRS-CFG-018, SRS-MRG-006
-  const auto cfg = config::parse_config(R"({"schema_version": "3.0", "source": {"type": "synthetic",
+  // The configured offsets reach the layout in node order (adapters.cpp): each list below gives a
+  // node an offset the others do not have.
+  for (const auto& [oa, ob, oc] : {std::array<const char*, 3>{"250000", "-400000", "0"},
+                                   std::array<const char*, 3>{"0", "999999", "-999999"}}) {
+    SCOPED_TRACE(std::string{oa} + ", " + ob + ", " + oc);
+    const auto cfg = config::parse_config(
+        std::string{R"({"schema_version": "3.0", "source": {"type": "synthetic",
       "rate_hz": 1e9, "seed": 4}, "topology": {"nodes": [
-        {"name": "a", "blocks": [[0, 23]], "clock_offset_ps": 250000},
-        {"name": "b", "blocks": [[24, 47]], "clock_offset_ps": -400000},
-        {"name": "c", "blocks": [[48, 71]]}]}})");
-  ASSERT_TRUE(cfg.has_value()) << config::format_errors(cfg.error());
-  std::string error;
-  const auto detector = control::make_default_detector(*cfg, error);
-  ASSERT_NE(detector, nullptr) << error;
-  EXPECT_NE(detector->describe().find("3 readout nodes"), std::string::npos)
-      << detector->describe();
-  std::vector<std::uint64_t> words(20'000);
-  std::size_t got = 0;
-  while (got < words.size()) {
-    got += detector->read(std::span{words}.subspan(got));
+        {"name": "a", "blocks": [[0, 23]], "clock_offset_ps": )"} +
+        oa + R"(}, {"name": "b", "blocks": [[24, 47]], "clock_offset_ps": )" + ob +
+        R"(}, {"name": "c", "blocks": [[48, 71]], "clock_offset_ps": )" + oc + "}]}}");
+    ASSERT_TRUE(cfg.has_value()) << config::format_errors(cfg.error());
+    std::string error;
+    const auto detector = control::make_default_detector(*cfg, error);
+    ASSERT_NE(detector, nullptr) << error;
+    EXPECT_NE(detector->describe().find("3 readout nodes"), std::string::npos)
+        << detector->describe();
+    std::vector<std::uint64_t> words(20'000);
+    std::size_t got = 0;
+    while (got < words.size()) {
+      got += detector->read(std::span{words}.subspan(got));
+    }
+    std::vector<Single> decoded(words.size());
+    packed::StreamDecoder dec{ScannerGeometry::num_crystals};
+    decoded.resize(dec.decode(words, decoded));
+    ASSERT_EQ(decoded.size(), words.size());
+    EXPECT_TRUE(std::is_sorted(decoded.begin(), decoded.end(),
+                               [](const Single& a, const Single& b) { return a.time < b.time; }));
+    // Without the offsets' correction a node 400 ns early would put singles out of order.
+    sim::SyntheticSource plain{{.rate_hz = 1e9, .pair_fraction = 0.3, .seed = 4}};
+    std::vector<std::uint64_t> expected(words.size());
+    plain.generate(expected);
+    std::vector<Single> want(expected.size());
+    packed::StreamDecoder dec2{ScannerGeometry::num_crystals};
+    want.resize(dec2.decode(expected, want));
+    EXPECT_EQ(coincidences(decoded), coincidences(want));
   }
-  std::vector<Single> decoded(words.size());
-  packed::StreamDecoder dec{ScannerGeometry::num_crystals};
-  decoded.resize(dec.decode(words, decoded));
-  ASSERT_EQ(decoded.size(), words.size());
-  EXPECT_TRUE(std::is_sorted(decoded.begin(), decoded.end(),
-                             [](const Single& a, const Single& b) { return a.time < b.time; }));
-  // Without the offsets' correction a node 400 ns early would put singles out of order.
-  sim::SyntheticSource plain{{.rate_hz = 1e9, .pair_fraction = 0.3, .seed = 4}};
-  std::vector<std::uint64_t> expected(words.size());
-  plain.generate(expected);
-  std::vector<Single> want(expected.size());
-  packed::StreamDecoder dec2{ScannerGeometry::num_crystals};
-  want.resize(dec2.decode(expected, want));
-  EXPECT_EQ(coincidences(decoded), coincidences(want));
 }

@@ -374,6 +374,23 @@ TEST(ControlServer, ServesOnlyTls13Clients) {
   SSL_free(ssl);
   SSL_CTX_free(old);
   ::close(fd);
+
+  // A TLS 1.3 client that offers X25519 only, as OpenSSL 3.0 does, still completes the
+  // handshake with OpenSSL 3.5's server, which prefers a hybrid post-quantum group (CR-0043).
+  SSL_CTX* x25519 = SSL_CTX_new(TLS_client_method());
+  ASSERT_NE(x25519, nullptr);
+  SSL_CTX_set_min_proto_version(x25519, TLS1_3_VERSION);
+  ASSERT_EQ(SSL_CTX_set1_groups_list(x25519, "X25519"), 1);
+  SSL_CTX_set_verify(x25519, SSL_VERIFY_NONE, nullptr);
+  const int fd2 = ::socket(AF_INET, SOCK_STREAM, 0);
+  ASSERT_EQ(::connect(fd2, reinterpret_cast<const sockaddr*>(&a), sizeof a), 0);
+  SSL* ssl2 = SSL_new(x25519);
+  SSL_set_fd(ssl2, fd2);
+  EXPECT_EQ(SSL_connect(ssl2), 1) << "a client offering X25519 only is served";
+  (void)SSL_shutdown(ssl2);
+  SSL_free(ssl2);
+  SSL_CTX_free(x25519);
+  ::close(fd2);
 }
 
 TEST(TlsStream, ClientVerifiesTheServer) {

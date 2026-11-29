@@ -128,7 +128,7 @@ class Command(Repo):
         self.assertEqual(r.returncode, 0)
 
 
-@unittest.skipUnless(shutil.which("clang-format-18") or shutil.which("clang-format"),
+@unittest.skipUnless(shutil.which("clang-format"),
                      "clang-format is not installed")
 class Edit(Repo):
     UGLY = "int  f( int x ){return x+1;}\n"

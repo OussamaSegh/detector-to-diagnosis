@@ -5,6 +5,22 @@ Diagnosis* (formerly titled after a product) and MiniDAQ if the current session 
 anything. It is kept up to date with every chapter and every release. The CHANGELOG and the git
 log record what changed. This file records why, how, and what is left.
 
+Added 2026-11-29 (3.0.0 workstream N, CR-0043, ADR 0046): **the platform is Ubuntu 26.04**
+(`minidaq-platform-2`): GCC 15.2, Clang/clang-tidy/clang-format 21.1.8, cppcheck 2.19 with
+`--std=c++23`, OpenSSL 3.5.5, CMake 4. Every workflow runs on `ubuntu-26.04` (arm64 on
+`ubuntu-26.04-arm`) but `cuda.yml`'s nvcc job, which stays on 24.04 (nvcc 12.8 takes GCC up to
+14). The platform probe is gone. `minidaq::Expected` is an alias of `std::expected` everywhere
+(the shim is deleted; the header `#error`s without `__cpp_lib_expected`). The programs print with
+`std::print`; each `main` catches `std::exception` and reports with `fprintf`, because
+`std::print` throws when it cannot write (clang-tidy 21's exception-escape). clang-tidy 21's new
+findings are MDQ-PR-114. A 26.04 build can be tested locally in docker (`ubuntu:26.04`; see the
+memory note on it). Exercise 18.5's mutation report must be regenerated after any edit of
+`readout_packet.hpp`. ADR file names may not contain dots (the ADR linter of Exercise 6.3).
+GitHub's `ubuntu-26.04` runner installs amd64v3 packages, whose GCC defaults to x86-64-v3: the
+build pins `-march=x86-64 -mtune=generic` (`MINIDAQ_X86_64_ARCH`, MDQ-PR-115); imitate the runner
+locally with `CXXFLAGS=-march=x86-64-v3`. Longtable 4.24 is written in expl3, so the book header
+edits its macros as token lists, not with `\patchcmd` (MDQ-PR-116). Next free: MDQ-PR-118.
+
 Added 2026-11-26, 16:30 UTC: **2.3.0 is released** (record `docs/regulatory/releases/2.3.0.md`,
 checks on 1926017, evidence `measurements/release-2.3.0/`). All five parts passed; acceptance 9 of 10:
 ACC-04 failed (8 of 600 slow intervals, six allowed) while ACC-10 passed (book-v2.2.0's programs had
@@ -1043,7 +1059,7 @@ acts 10 s after the last ping; install 46 to 62 ms, rollback 5 ms; 45 syscalls, 
 book/src/part5/ch25-embedded-platform.md, solutions and Exercises 25.1 to 25.4 (watchdog
 environment, SemVer precedence, power cut model, verify tree). This container has no systemd as
 PID 1: the units are checked offline only.
-Apple silicon (a reader with an Apple silicon Mac): How to use this book recommends an Ubuntu 24.04 arm64
+Apple silicon (a reader with an Apple silicon Mac): How to use this book recommends an Ubuntu 26.04 arm64
 VM (OrbStack or UTM). The aarch64 cross build (g++-aarch64-linux-gnu, -Werror) passes; under
 qemu-user 728 of 773 unit and solution tests pass, and the rest are emulator limits
 (timeouts from slowness, /proc/self/exe is qemu, SO_RXQ_OVFL and crash signals not emulated,

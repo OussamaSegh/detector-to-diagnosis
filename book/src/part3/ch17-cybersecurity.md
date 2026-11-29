@@ -619,8 +619,8 @@ but the submission does.
 OpenSSL changed what MiniDAQ's SBOM must do. It is not pinned and built by MiniDAQ but taken from
 the target system, as a platform library: `find_package(OpenSSL 3.0 REQUIRED)`, linked privately
 into `minidaq_control` only. A vulnerability scanner can only match what the SBOM identifies
-exactly, and here "OpenSSL 3.0.13" is not exact: Ubuntu 24.04 ships OpenSSL 3.0.13 with dozens of
-security fixes backported, and a scanner that sees only the upstream version reports every fixed
+exactly, and here "OpenSSL 3.5.5" is not exact: Ubuntu 26.04 ships OpenSSL 3.5.5 with security
+fixes backported (Ubuntu 24.04 shipped OpenSSL 3.0.13 with dozens of them), and a scanner that sees only the upstream version reports every fixed
 vulnerability as open. The SBOM therefore records the installed package, with the distribution in
 its package URL:
 
@@ -630,7 +630,7 @@ its package URL:
 On the build machine, the entry reads:
 
 ```text
-pkg:deb/ubuntu/libssl3t64@3.0.13-0ubuntu3.16?arch=amd64&upstream=openssl&distro=ubuntu-24.04
+pkg:deb/ubuntu/libssl3t64@3.5.5-1ubuntu3.7?arch=amd64&upstream=openssl&distro=ubuntu-26.04
 ```
 
 A scanner then uses the distribution's own security data, which knows which fixes the package
@@ -668,8 +668,9 @@ Figure [](#fig-ch17-vuln) shows the whole job, including the control described n
 The first run on GitHub reported no vulnerabilities at all. That is the result you want, and the one
 to distrust most, because a scanner that cannot match a component also reports nothing: a misspelled
 package URL, a distribution the database does not know, a database that failed to load. So the job
-has a negative control. It scans a copy of the SBOM in which OpenSSL is the original noble package,
-`3.0.13-0ubuntu3`, which later security updates fixed, and fails if that scan finds nothing. A clean
+has a negative control. It scans a copy of the SBOM in which OpenSSL is the release's original
+package, which later security updates fixed (`3.5.5-1ubuntu3` on Ubuntu 26.04; `3.0.13-0ubuntu3`
+on 24.04 up to MiniDAQ 2.3), and fails if that scan finds nothing. A clean
 report then means "matched and fixed", not "never matched". Any check that passes by finding nothing
 deserves a control that shows it can fail.
 

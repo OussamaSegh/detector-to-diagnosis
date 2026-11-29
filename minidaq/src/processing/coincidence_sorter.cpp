@@ -68,7 +68,7 @@ Expected<SorterConfig, std::string> validate(const SorterConfig& c) {
 }
 
 namespace {
-const SorterConfig& checked(const SorterConfig& c) {
+SorterConfig checked(const SorterConfig& c) {
   if (auto v = validate(c); !v) {
     throw std::invalid_argument("SorterConfig: " + v.error());
   }
