@@ -2433,7 +2433,7 @@
       "title": "The agent gate's validation check reports a line extraction as the validation of a whole value",
       "found": "2026-11-27, the agent gate on workstream A's branch (check validation), on two starter files of Chapter 44",
       "item": "tools",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "The check that enforces coding standard rule 3.6 reports every re.search or re.match with a pattern anchored by ^ and $. re.search(r\"^...$\", text, re.M) finds a line in a multi-line text; it is an extraction, not the validation of a whole value, and rule 3.6 does not apply to it. The gate reported it as a failure on two starter files of Chapter 44, which were rewritten meanwhile.",
@@ -2441,14 +2441,27 @@
         "safety_relevant": false,
         "rationale": "The check can only refuse a change, and a person reads every refusal; a false alarm costs a review and hides no fault."
       },
-      "decision": "Fix in 3.0.0: the check does not report a pattern compiled or called with re.M (re.MULTILINE), with a known-good case in the gate's library. Decided 2026-11-28 by integration."
+      "resolution": {
+        "change": "tools/agent_gate.py, b690d11 (CR-0042, merged in 506b08e): the validation check no longer reports re.search, re.findall or re.finditer called with re.M, re.MULTILINE or an inline (?m) flag, which finds lines in a text; re.match stays reported, because it still validates the start of a value.",
+        "verification": "Rules.test_a_search_for_lines_is_not_a_validation in tools.agent_gate (three line searches not reported, a plain search and a re.match with re.M still reported); the gate on the whole known-bad library; ctest -L unit and CI on main."
+      },
+      "root_cause": {
+        "whys": [
+          "The gate reported two starter files of Chapter 44 that extract a line from a text with re.search and re.M.",
+          "The check matched every search or match whose pattern is anchored by ^ and $, without reading its flags.",
+          "Rule 3.6 was turned into a check from its wording (anchors with match or search), not from its intent (the validation of a whole value)."
+        ],
+        "cause": "A check written from the text of a rule without the case where the same anchors mean something else.",
+        "category": "tool",
+        "escape": "The gate's library held only known-bad cases for rule 3.6 and no known-good one, so a false alarm could not be found by its own tests."
+      }
     },
     {
       "id": "MDQ-PR-111",
       "title": "Most Gate trailers in the history give a branch name as the base, not a commit",
       "found": "2026-11-27, Chapter 45's provenance of the history (measurements/ch45/provenance.txt)",
       "item": "process",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "Nine of the fourteen Gate: trailers in the history give the base origin/main. A branch name moves, so the trailer no longer says which commit the gate compared against, and the gate's report cannot be reproduced from the record. The commit policy reads the trailer (SRS-AI-010) but does not check its base.",
@@ -2456,14 +2469,27 @@
         "safety_relevant": false,
         "rationale": "The trailer is a record of the review's evidence; the change it describes was reviewed and its CI passed. No product behavior depends on it."
       },
-      "decision": "Fix in 3.0.0 by CR-0042: the commit policy refuses an assisted commit whose Gate: trailer does not name a commit (SRS-AI-019). Earlier commits stay as they are (published history is not rewritten). Decided 2026-11-28 by integration."
+      "resolution": {
+        "change": "tools/commit_policy.json and tools/check_commits.py, b690d11 (CR-0042, merged in 506b08e): from the policy's start commit an assisted commit whose Gate: trailer gives a base that is not a commit (a branch name such as origin/main) is refused (SRS-AI-019, SRS-AI-010 changed). The earlier trailers stay as published; the provenance of Chapter 45 names them.",
+        "verification": "Rules.test_an_assisted_commit_names_the_commit_its_gate_judged_against in tools.commits (a branch base refused, a commit base accepted); check_commits.py on the history since the start commit in CI on main."
+      },
+      "root_cause": {
+        "whys": [
+          "Nine of fourteen Gate: trailers give origin/main as the base.",
+          "CLAUDE.md and the gate's usage line wrote BASE, and the habit of the sessions was to pass the branch they compared against.",
+          "The commit policy checked that the trailer was present and parsed, not what its base named (SRS-AI-010)."
+        ],
+        "cause": "A record field whose value was not specified as a commit, so a moving name satisfied it.",
+        "category": "requirements",
+        "escape": "No check read the trailer's base until Chapter 45's provenance listed the trailers of the history."
+      }
     },
     {
       "id": "MDQ-PR-112",
       "title": "The eval scorer matches the expected mentions with case",
       "found": "2026-11-27, the first eval of the release-check skill (2 of 6 cases scored)",
       "item": "tools",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "tools/agent_evals/score.py compares the mentions a case expects with the report's text with case, so a correct report that wrote \"part 3\" failed a case expecting \"Part 3\". The skill's first eval scored 2 of 6 for this reason, not for wrong reports.",
@@ -2471,7 +2497,20 @@
         "safety_relevant": false,
         "rationale": "The scorer is a development tool for the agent files' evals; a false failure costs a reading of the report. It does not judge the product."
       },
-      "decision": "Fix in 3.0.0: the scorer compares mentions without case, with a test; the cases' evidence-token workaround stays. Decided 2026-11-28 by integration."
+      "resolution": {
+        "change": "tools/agent_evals/score.py, b690d11 (CR-0042, merged in 506b08e): the scorer compares the mentions a case expects with a report's line without case (str.casefold).",
+        "verification": "Scoring.test_a_mention_is_matched_without_regard_to_case in tools.agent_evals (\"part 3\" matches \"Part 3\", \"part 4\" does not); ctest -L unit and CI on main."
+      },
+      "root_cause": {
+        "whys": [
+          "The release-check skill's first eval scored 2 of 6 on correct reports.",
+          "The reports wrote \"part 3\" where the cases expected \"Part 3\", and the scorer compared with case.",
+          "The scorer's tests used reports written with the cases' own spelling."
+        ],
+        "cause": "A comparison of free text by exact case, where the case carries no meaning.",
+        "category": "tool",
+        "escape": "The scorer was tested only on reports that copied the cases' wording; the first real eval found it."
+      }
     },
     {
       "id": "MDQ-PR-113",

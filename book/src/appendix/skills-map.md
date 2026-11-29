@@ -38,20 +38,20 @@ change. Each audit holds defects that MiniDAQ really had, taken from its problem
 | Skill | Chapters that teach it | Exercises that practice it | Records that show it |
 |---|---|---|---|
 | 1. Specify | 14 (testable requirements), 18 (properties), 33 (acceptance) | 14.2, 18.2, 33.2, 7.6 (A), 21.6 (A) | `docs/regulatory/srs.md`, `docs/regulatory/verification/acceptance.json`, the `REQ:` tags of the tests |
-| 2. Review and verify | 18 (unit tests and mutation), 21 (review), 37 (an assistant's change) | 1.4, 18.1, 18.5, 21.1, 37.3, and every exercise marked A | `docs/code-review-checklist.md`, `tools/agent_gate/known-bad/`, `tools/mutation_test.py` |
-| 3. Architecture and interfaces | 6 (architecture), 12 (a file format), Appendix A | 6.3, 36.5 (A) | `docs/adr/`, `docs/architecture/architecture.md`, `docs/architecture/layers.json` |
+| 2. Review and verify | 18 (unit tests and mutation), 21 (review), 37 (an assistant's change), F5 and F7 (concurrency), 46 to 48 (the CPU as the GPU's oracle) | 1.4, 18.1, 18.5, 21.1, 37.3, F5.1, 46.2, and every exercise marked A | `docs/code-review-checklist.md`, `tools/agent_gate/known-bad/`, `tools/mutation_test.py` |
+| 3. Architecture and interfaces | 6 (architecture), 12 (a file format), F6 (design patterns), Appendix A | 6.3, F6.2, F6.3, 36.5 (A), F6.4 (A) | `docs/adr/`, `docs/architecture/architecture.md`, `docs/architecture/layers.json` |
 | 4. Risk and safety | 15 (ISO 14971), 17 (cybersecurity), 25 (the platform), 40 (maintenance) | 15.1, 15.2, 15.3, 15.6 (A), 40.5 (A) | `docs/regulatory/risk/hazards.json`, the threat model, `docs/regulatory/problem-reports.json` |
-| 5. Tools under the quality system | 14 (IEC 62304), 16 (ISO 13485), 20 (CI in a regulated setting) | 14.4, 14.5, 16.3, 16.4, 20.3, 21.6 (A) | `docs/regulatory/verification/tools.md`, `docs/regulatory/capa/`, `docs/regulatory/releases/` |
-| 6. Debug and measure | 2, 3, 5 (performance), 21 (debugging), 23 (networking), 33 (the end-to-end run) | 20.5, 21.2, 21.4, 21.5, 23.5 (A), 33.5 (A) | `measurements/`, the postmortems of Chapter 21, the release records' soak |
-| 7. Agent workflows | 37 (AI-assisted coding) | 37.2, 36.5 (A) | `CLAUDE.md`, `.claude/`, `tools/agent_gate.py`, `tools/hooks/` |
-| 8. Domain physics | 8 (PET physics), 10 and 11 (sorting and count rates), 26 to 30 (calibration to image quality), 39 (time of flight) | 8.3, 8.6 (A), 30.5 (A), 31.5 (A) | `measurements/ch08/`, the QC reports, `recon/` and its tests |
+| 5. Tools under the quality system | 14 (IEC 62304), 16 (ISO 13485), 20 (CI in a regulated setting), 45 (the agent workflow validated) | 14.4, 14.5, 16.3, 16.4, 20.3, 45.3, 21.6 (A) | `docs/regulatory/verification/tools.md`, `docs/regulatory/capa/`, `docs/regulatory/releases/`, `docs/regulatory/verification/agent-workflow-validation.md` |
+| 6. Debug and measure | 2, 3, 5 (performance), F3 and F4 (Linux), 21 (debugging), 23 (networking), 33 (the end-to-end run), 46 and 47 (parallel and GPU performance) | 20.5, 21.2, 21.4, 21.5, F3.3, 46.1, 46.3, 47.3, 23.5 (A), 33.5 (A), F4.4 (A) | `measurements/`, the postmortems of Chapter 21, the release records' soak |
+| 7. Agent workflows | 37 (AI-assisted coding), 44 (the team's own agent tooling), 45 (the workflow under the quality system), Appendix C | 37.2, 44.1 to 44.3, 45.1 to 45.3, 36.5 (A), 44.4 (A), 45.4 (A) | `CLAUDE.md`, `.claude/`, `tools/agent_gate.py`, `tools/hooks/`, `tools/run_records_server.py` |
+| 8. Domain physics | 8 (PET physics), 10 and 11 (sorting and count rates), 26 to 30 (calibration to image quality), 39 (time of flight), 48 (reconstruction on a GPU), 49 (learned methods) | 8.3, 48.3, 49.3, 8.6 (A), 30.5 (A), 31.5 (A), 48.4 (A), 49.4 (A) | `measurements/ch08/`, the QC reports, `recon/` and its tests |
 
-The chapters written for the Third Edition around these skills, and their own audit
-exercises, extend this map where they train a skill on purpose.
+The chapters of the Third Edition, Part 0 (F1 to F7), Part XI and Part XII, are in the table
+where they train a skill on purpose, and each ends with an audit of its own.
 
 ## The audit exercises {.unnumbered}
 
-The ten audits of Parts I to X, with the skill each one trains most and the problem reports
+The audits of every Part, with the skill each one trains most and the problem reports
 its defects come from (the solutions manual names them; the exercise does not, so as not to
 give the answer away):
 
@@ -67,6 +67,19 @@ give the answer away):
 | 33.5 | VIII | The count checks of the end-to-end run | 6, 1 |
 | 36.5 | IX | The guard against a push that rewrites history | 7, 3 |
 | 40.5 | X | The reader of an update store's state | 4, 2 |
+| F1.4 | 0 | A class that leaks on an exception | 2, 6 |
+| F2.4 | 0 | A view that dangles | 2, 3 |
+| F3.4 | 0 | A release script that deletes the wrong directory | 2, 4 |
+| F4.4 | 0 | A write loop that loses data | 6, 2 |
+| F5.4 | 0 | A deadlock under one schedule only | 2, 6 |
+| F6.4 | 0 | An observer that calls back under its own lock | 3, 2 |
+| F7.4 | 0 | A lock-free queue that frees a node another thread still reads | 2, 6 |
+| 44.4 | XI | An agent that widened its own permissions | 7, 5 |
+| 45.4 | XI | What the agent said it did | 7, 5 |
+| 46.4 | XII | An agent's parallel backprojection | 2, 6 |
+| 47.4 | XII | An agent's block reduction | 2, 6 |
+| 48.4 | XII | An agent's list-mode backprojection | 8, 2 |
+| 49.4 | XII | An agent's choice of denoiser | 8, 4 |
 
 Each audit works from its recorded session alone, so you need no agent to do it. If you use
 one, give it the same specification and judge its change with your tests: the same acceptance
