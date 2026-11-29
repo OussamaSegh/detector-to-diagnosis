@@ -16,7 +16,7 @@ namespace {
 constexpr float kRing = 90.0F;  // mm: the detector ring, around the image's 64 mm half-width
 
 // Events from a source at (sx, sy) of radius `spread`, in random directions, with the time of
-// flight's position measured to kSigmaMm.
+// flight's position measured to kSigmaMm; the source's points outside the ring are left out.
 std::vector<ex::Event> events(std::size_t count, float sx, float sy, float spread, unsigned seed) {
   std::mt19937 rng(seed);
   std::uniform_real_distribution<float> angle(0.0F, std::numbers::pi_v<float>);
@@ -27,6 +27,9 @@ std::vector<ex::Event> events(std::size_t count, float sx, float sy, float sprea
     const float px = sx + disc(rng);
     const float py = sy + disc(rng);
     const float a = angle(rng);
+    if ((px * px) + (py * py) >= kRing * kRing) {
+      continue;  // a point of the source outside the ring: no line through it reaches two
+    }
     const float dx = std::cos(a);
     const float dy = std::sin(a);
     // The two points where p + t d meets the ring.
