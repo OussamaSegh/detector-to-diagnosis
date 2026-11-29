@@ -10,6 +10,16 @@ the patch version.
 
 ### Added
 
+- The companion zip (roadmap 3.0.0, The deliverable, CR-0049): `tools/companion_zip.py` makes
+  `detector-to-diagnosis-companion-VERSION.zip` from a commit or tag, every tracked file but
+  `book/` and `measurements/` (less the files `tools/companion/include.txt` keeps) with a
+  `COMPANION.md` that says how to build and test it; the same tag gives the same bytes.
+  `tools/companion_check.sh` unpacks it, builds the `debug` preset, runs its tests and checks a
+  sample of starters fails. CI job `companion`; `release-package` makes the zip of the tag and
+  writes `SHA256SUMS`. The `book.*` tests exist only where `book/tools` does, the repository's
+  own checks (and `docs.agent_files`) carry the label `repository`, `check_agent_files.py` works without git (it checked
+  no path there before), and the audit records' chapter check needs the book. SRS-BLD-006,
+  SRS-BLD-007, TL-71.
 - Part XII, Parallel computing, GPUs and learned reconstruction (roadmap 3.0.0, Theme G,
   CR-0040, ADR 0045): Chapters 46 (CPU parallel computing and OpenMP), 47 (CUDA from zero, with
   a SIMT emulator that tests kernels without a GPU), 48 (GPU reconstruction: `recon::GpuProjector`

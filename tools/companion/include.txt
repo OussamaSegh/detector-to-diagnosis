@@ -1,0 +1,7 @@
+# Files under book/ or measurements/ that a test or an exercise reads, so the companion zip keeps
+# them (tools/companion_zip.py). One fnmatch pattern per line, relative to the repository root.
+# tools.soak_ab: the recorded soaks it splits into blocks (CR-0038, MDQ-PR-064, MDQ-PR-096).
+measurements/mdq-pr-064/soak-100min/samples.csv
+measurements/mdq-pr-096/control-2.1.0/samples.csv
+measurements/mdq-pr-096/first/samples.csv
+measurements/mdq-pr-096/rerun/samples.csv

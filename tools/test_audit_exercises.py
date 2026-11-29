@@ -108,6 +108,14 @@ class Record(unittest.TestCase):
         ch.write_text(ch.read_text().replace("(A)", "(M)"))
         self.assertIn("no exercise marked (A)", "\n".join(self.errors()))
 
+    def test_without_the_book_the_record_is_still_checked(self):
+        # The companion zip has no book/ (roadmap 3.0.0): the chapter's mark is checked in the
+        # repository, and every other part of the record still here.
+        shutil.rmtree(self.root / "book")
+        self.assertEqual(self.errors(), [])
+        (self.d / "tests/agent/m.py").write_text(AGENT + "e = 5\n")
+        self.assertIn("is not tests/agent/m.py", "\n".join(self.errors()))
+
     def test_the_command_fails_on_a_bad_record(self):
         (self.d / "change/SPEC.md").unlink()
         p = subprocess.run([sys.executable, str(HERE / "audit_exercises.py"), str(self.root)],

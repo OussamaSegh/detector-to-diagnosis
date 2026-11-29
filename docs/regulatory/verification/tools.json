@@ -557,6 +557,23 @@
         "tools/test_audit_exercises.py"
       ],
       "shown_to_fail": "Record.test_code_that_is_not_the_patch_applied_is_reported"
+    },
+    {
+      "id": "TL-71",
+      "name": "Companion zip tool (tools/companion_zip.py, tools/companion_check.sh)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Builds the book's companion zip from a commit or tag: every tracked file but the book's sources and the release evidence (except the files tools/companion/include.txt keeps), and a COMPANION.md that says how to build and test it; the same commit gives the same bytes. companion_check.sh unpacks it in an empty directory, builds the debug preset, runs its tests and checks that a sample of starters fails (roadmap 3.0.0, The deliverable). Run by the CI jobs companion and release-package; the zip's SHA-256 goes into the release record.",
+      "failure": "A zip that misses a file a reader needs, holds a file that should not ship, or differs from the one the release record names; a check that passes a tree that does not build or a starter that passes.",
+      "confidence": [
+        "tools/test_companion_zip.py: the same bytes from two clones, umasks and times; sorted entries, one time, fixed modes, no extra fields; book/ and measurements/ left out unless the include list names a file; only committed files; a symbolic link stored as its file; the README filled in; a tag and its commit give the same zip; refusals of an unused include pattern, an unknown placeholder, a bad version and a bad ref; verify finds each planted defect.",
+        "The CI job companion builds the zip twice and compares, then builds and tests the unpacked tree and the starter sample on every change."
+      ],
+      "evidence": [
+        "tools/test_companion_zip.py"
+      ],
+      "shown_to_fail": "CompanionZip.test_verify_finds_each_defect"
     }
   ]
 }

@@ -119,8 +119,6 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME docs.threats COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check_threats.py ${PROJECT_SOURCE_DIR})
   # Chapter 20: the tool list is complete and its table current.
   add_test(NAME docs.tools COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check_tools.py ${PROJECT_SOURCE_DIR} --check)
-  # The book's figures: id, caption, alt text, sources, references, palette contrast.
-  add_test(NAME book.figures COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/figures.py check)
   # Chapter 22: the register map header and its document are generated from hw/feb.toml.
   add_test(NAME docs.regmap COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/regmap_gen.py
                                     ${PROJECT_SOURCE_DIR}/hw/feb.toml --source-name hw/feb.toml --check
@@ -139,10 +137,17 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(docs.regmap tools.regmap_gen PROPERTIES LABELS "unit")
   # CAPA-0001: every sleep in a test states why (coding standard rule 5.5).
   add_test(NAME tests.waits COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/check_test_waits.py ${PROJECT_SOURCE_DIR})
+  set_tests_properties(docs.srs docs.trace docs.soup docs.anomalies docs.risk docs.design_file docs.changes docs.capa
+                       docs.threats docs.tools tests.waits PROPERTIES LABELS "unit")
+endif()
+
+# The book's own checks, where the book's sources are: the companion zip has no book/ (roadmap
+# 3.0.0), and its tree must configure and pass its tests without it.
+if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
+  # The book's figures: id, caption, alt text, sources, references, palette contrast.
+  add_test(NAME book.figures COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/figures.py check)
   # Review of 1.0.0 (finding H2): the book's index terms are well formed and none is dead.
   add_test(NAME book.index COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/book/tools/index_terms.py ${PROJECT_SOURCE_DIR})
-  set_tests_properties(docs.srs docs.trace docs.soup docs.anomalies docs.risk docs.design_file docs.changes docs.capa
-                       docs.threats docs.tools tests.waits book.index PROPERTIES LABELS "unit")
   # Roadmap 2.0.0, Theme A: every "Chapter N", "Part X" and "Exercise N.M" points to what exists.
   add_test(NAME book.xrefs COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/xrefs.py ${PROJECT_SOURCE_DIR})
   add_test(NAME book.xrefs_tool COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_xrefs.py)
@@ -157,8 +162,8 @@ if(Python3_Interpreter_FOUND)
   add_test(NAME book.photos_tool COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_photos.py)
   # Roadmap 3.0.0, Theme K: the paperback's volumes in book.txt, and the tool that reads them.
   add_test(NAME book.volumes COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_volumes.py)
-  set_tests_properties(book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool book.figure_numbers
-                       book.photos_tool book.volumes PROPERTIES LABELS "unit")
+  set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
+                       book.figure_numbers book.photos_tool book.volumes PROPERTIES LABELS "unit")
 endif()
 
 if(Python3_Interpreter_FOUND)
@@ -178,6 +183,9 @@ if(Python3_Interpreter_FOUND)
   set_tests_properties(tools.perf_gate PROPERTIES
     ENVIRONMENT "PYTHONPATH=${PROJECT_SOURCE_DIR}/tools;PYTHONDONTWRITEBYTECODE=1")
   set_tests_properties(tools.release_bundle tools.perf_gate PROPERTIES LABELS "unit")
+  # Roadmap 3.0.0, "The deliverable": the companion zip, the same bytes from the same commit.
+  add_test(NAME tools.companion_zip COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_companion_zip.py)
+  set_tests_properties(tools.companion_zip PROPERTIES LABELS "unit")
   # The release checks themselves: no step may end the script early (MDQ-PR-029).
   add_test(NAME tools.release_checks COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_release_checks.py)
   set_tests_properties(tools.release_checks PROPERTIES LABELS "unit")
@@ -253,6 +261,13 @@ if(Python3_Interpreter_FOUND)
   # problem report trends; CR-0033).
   add_test(NAME tools.maintenance COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/tools/test_maintenance.py)
   set_tests_properties(tools.maintenance PROPERTIES LABELS "unit")
+  # The checks of the repository as a whole, which read its git history (the tracked files, the
+  # commits a change request names) or the release evidence in measurements/ (the agent files
+  # name release evidence too). They are unit
+  # tests here; the companion zip (roadmap 3.0.0), which has neither, leaves them out with
+  # -LE repository (tools/companion_check.sh).
+  set_tests_properties(docs.risk docs.design_file docs.changes docs.capa docs.tools docs.evidence_paths
+                       docs.agent_files PROPERTIES LABELS "unit;repository")
   # Chapter 35: the export of images to an archive (DICOM files, C-STORE, the outbox). Its
   # independent checks need pydicom and pynetdicom (analysis/requirements.lock); CI's job python
   # sets MINIDAQ_DICOM_ORACLE_REQUIRED=1 so that they cannot be skipped there.
