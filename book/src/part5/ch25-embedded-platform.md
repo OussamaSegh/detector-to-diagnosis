@@ -779,9 +779,9 @@ made; every starter of the chapter fails. Tag `ch25`.
   2017: the signature scheme of the bundles.
 - T. Preston-Werner, *Semantic Versioning 2.0.0* (semver.org): the version precedence rules of
   Exercise 25.2.
-- FDA, *Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket
-  Submissions*, final guidance, 2023 (revised 2025), and section 524B of the Federal Food, Drug, and
-  Cosmetic Act: what a submission must say about updates and patches.
+- FDA, *Cybersecurity in Medical Devices: Quality Management System Considerations and Content of
+  Premarket Submissions*, final guidance, 2023 (revised 2025 and February 2026), and section 524B of
+  the Federal Food, Drug, and Cosmetic Act: what a submission must say about updates and patches.
 - IEC 62304:2006+A1:2015, clause 6 (software maintenance process) and clause 8 (configuration
   management, including SOUP identification); IEC 81001-5-1:2021 for security activities across the
   product life cycle, including the delivery of updates.

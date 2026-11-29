@@ -5,6 +5,24 @@ Diagnosis* (formerly titled after a product) and MiniDAQ if the current session 
 anything. It is kept up to date with every chapter and every release. The CHANGELOG and the git
 log record what changed. This file records why, how, and what is left.
 
+Added 2026-11-29, 21:00 UTC (3.0.0 integration): **Part XI is merged** (workstream X, merge
+d246ef9: control API 4.0, schema 3.0, MDQ-L2, the loss of a readout node, H-18, RC-59 to RC-61,
+ADRs 0047 to 0050; tags `ch41` to `ch43`). **CR-0050** (e50e9c8): the risk file names, for every
+hazard, its `items` and its `severity_external` (after the controls outside the software), and
+`docs.risk` fails if a hazard serious after them names an item below class C or credits an `RC-nn`;
+H-18 refines HZ-1 and every item stays class B for the reasons of the classification review in
+`docs/architecture/architecture.md` section 4 (version 32, draft), taught in Chapter 42. The Opus
+review of 3.0.0 must challenge that rationale. **MDQ-PR-119**: `pages.yml` builds the latest
+release tag, so its build job runs on `ubuntu-24.04` while that tag is 2.3.0; move it back to
+`ubuntu-26.04` in the commit that tags 3.0.0. The covers, the copyright page and "About this
+edition" carry the Third Edition's copy. Left for 3.0.0: CR-0048 (the data root, MDQ-PR-118, from
+workstream N; then the CodeQL path-injection filter with a check of its invariant), tags `f1` to `f7` and `ch44` to `ch49`, the internal audit, the
+rc, the release checks (MDQ-PR-096 on the soak), the release, its Opus review and the email.
+Next free: CR-0051, MDQ-PR-120, ADR 0051, RC-62, TL-72. Theme O is merged (PR #37);
+before the 3.0.0 tag recheck the Council's general approach and any trilogue on the MDR reform
+(2025/0404(COD)), and give the Opus review the facts the hand-back could not verify from a primary
+source (`/mnt/project-files/neurolf-book/3.0.0/workstream-o/handback.md`).
+
 Added 2026-11-29 (3.0.0 workstream Z, CR-0049): **the companion zip**. `python3
 tools/companion_zip.py make . TAG OUT` writes `OUT/detector-to-diagnosis-companion-V.zip`
 (about 4.3 MB, 2,600 files): tracked files only, without `book/` and `measurements/` except what
