@@ -65,7 +65,9 @@ class Server:
         self.runtime = self.workdir / "runtime"
         self.runtime.mkdir(mode=0o700, exist_ok=True)
         self.env = dict(os.environ, MINIDAQ_RUNTIME_DIR=str(self.runtime), **(env or {}))
-        self.args = [app("minidaq_server"), "--port", "0", *args]
+        # CR-0048: a test's files are in workdir, so it is the data root unless the test names one.
+        root = [] if "--data-root" in map(str, args) else ["--data-root", str(self.workdir)]
+        self.args = [app("minidaq_server"), "--port", "0", *root, *args]
         self.proc = None
         self.port = None
         self.banner = ""

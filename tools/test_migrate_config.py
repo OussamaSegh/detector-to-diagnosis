@@ -177,6 +177,19 @@ class Conversion(unittest.TestCase):
             with self.subTest(path):
                 self.assertTrue(any(e.startswith(path) for e in mc.validate(doc)), mc.validate(doc))
 
+    def test_the_paths_a_server_would_refuse_are_named_for_a_data_root(self):
+        # CR-0048: --data-root names what the server would refuse; it changes nothing.
+        with tempfile.TemporaryDirectory() as d:
+            root = pathlib.Path(d) / "root"
+            root.mkdir()
+            doc = {"output": {"directory": "/elsewhere/runs"}, "calibration": {"file": "../cal.json"},
+                   "rt_profile_file": "profiles/rt.conf"}
+            found = mc.outside_root(doc, root)
+            self.assertEqual(len(found), 2, found)
+            self.assertTrue(found[0].startswith("/output/directory: '/elsewhere/runs' is outside"))
+            self.assertIn("'..'", found[1])
+            self.assertEqual(mc.outside_root({"output": {"directory": str(root / "runs")}}, root), [])
+
     def test_comments_are_removed_but_not_inside_strings(self):
         text, found = mc.strip_comments('// a\n{"a": "x//y", /* b */ "c": "/*z*/"}\n')
         self.assertTrue(found)

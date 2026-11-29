@@ -593,6 +593,23 @@ of defects; it does not know that a role check is missing. That is the reviewer'
 threat model gives the review its questions: does this change add an element, a flow or a store, and
 which STRIDE categories does it reach?
 
+A scanner's alert can point at the wrong lines and still lead to the right problem. On Ubuntu
+26.04, CodeQL reported six "uncontrolled data used in path expression" alerts on lines that had
+not changed since the first commit: the files the operator names on the server's command line,
+which it opens with the operator's own rights. Filtering the query looked like the answer, and a
+filter needs an invariant to rest on: no file path from a client is used. Checking that claim
+before writing it down showed it false. `configure` carries the run's output directory, its
+calibration table and its real-time profile, and the service used them as given, so a holder of
+an operator token could direct a run's data, or its inputs, anywhere the server's user could
+reach (MDQ-PR-118, threat T-58). The analysis had not seen it, because the control socket's JSON
+is not a source it knows, and neither had the threat model, which listed the commands but not the
+members of their arguments. CR-0048 gives the server a data root (`--data-root`, or its working
+directory, `/var/lib/minidaq` under the unit): each client path is resolved against it, `..` is
+refused before the file system is asked anything, the canonical path with its links followed must
+stay below the root, and the refusal repeats the path as given, not where a link points. Only
+then does the filter go in, with its reason in `.github/codeql/codeql-config.yml` and a test that
+fails for any path member of the configuration schema the root does not confine.
+
 Penetration testing is the last layer: people who did not write the software, with the threat model
 and the documentation, try to break it. It finds what the authors' model missed, because the
 authors' blind spots are in the model too. MiniDAQ has not been penetration tested, and its threat
@@ -610,6 +627,9 @@ performs it for your scanner).
 - **Mocking the crypto in the security tests.** The tests of the controls must use the real TLS
   library and real certificates (MiniDAQ's tests make a throw-away CA with P-256 keys). A mock
   proves that the mock works.
+- **Filtering a query on a claim nobody checked.** "No path comes from a client" was the reason
+  to filter CodeQL's path query, and it was false (MDQ-PR-118). Check the invariant, then enforce
+  it with a test, then filter.
 - **The developers' penetration test.** Testing your own design finds your own assumptions. Plan an
   independent test, and give the testers the threat model.
 :::

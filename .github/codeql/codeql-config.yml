@@ -1,0 +1,16 @@
+# CodeQL's configuration (CR-0048). One query is filtered, for one reason.
+#
+# cpp/path-injection reports a file path that comes from user input. In MiniDAQ its alerts are the
+# files the operator names on the server's command line or in its environment, which the server
+# opens with the operator's own rights: --crash-report, --hardware, --config, --tokens, --audit
+# and --signing-key (minidaq_server.cpp, access.cpp, audit_log.cpp, signing.cpp; MDQ-PR-118).
+#
+# The filter rests on an invariant of the control protocol, stated in the threat model
+# (docs/regulatory/security/threat-model.md, section 5, T-58): no file path from a client is used
+# outside the server's data root (SRS-SEC-010). The test
+# DataRoot.EveryPathMemberOfTheConfigurationSchemaIsConfined fails for a path member that is not
+# confined. A change that adds a path to the protocol without confining it removes this filter.
+name: minidaq
+query-filters:
+  - exclude:
+      id: cpp/path-injection

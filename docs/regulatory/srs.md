@@ -1,6 +1,6 @@
 # MiniDAQ software requirements specification
 
-Version 44 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 45 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document states what MiniDAQ's software shall do, one testable requirement per row. It
 follows the content that IEC 62304 expects of software requirements (functional and
@@ -272,6 +272,7 @@ The control API's security requirements (Chapter 17), from the threat model
 | SRS-SEC-007 | The control client shall verify the server's certificate against the CA it trusts and against the name or address it connected to before it sends a token. | access | T |
 | SRS-SEC-008 | The token store shall keep only the SHA-256 hashes of tokens and refuse a token file that is a symbolic link, belongs to another user, or is writable by another user. | access | T |
 | SRS-SEC-009 | The server shall make its start-up token from 256 bits of the operating system's random generator and write it to a file that only its user can read, in a directory that only its user can use. | access | T |
+| SRS-SEC-010 | The acquisition service shall resolve every file path a client gives in `configure` (the output directory, the calibration table and its signature, the real-time profile) against the server's data root, `--data-root` or the working directory at start-up, and refuse with `config_error` a path that has a `..` component or that, with its symbolic links followed, is not the data root or below it. | service | T |
 
 ### 2.14 System (SYS)
 
@@ -619,3 +620,4 @@ shipped programs.
 | 42 | Control API 4.0, pushed events and an event-driven fault path (CR-0044, roadmap 3.0.0, Theme M, Chapter 43; closes MDQ-PR-006): SRS-CTL-011, SRS-CTL-022 and SRS-CTL-042 changed; SRS-CTL-014, SRS-CTL-024, SRS-CTL-025 and SRS-CTL-026 added. |
 | 43 | List-mode format MDQ-L2, each record names the readout node of each single (CR-0046, roadmap 3.0.0, Theme M, Chapter 41): SRS-LMF-003, SRS-LMF-004, SRS-LMF-008 and SRS-OUT-012 changed; SRS-LMF-009 to SRS-LMF-011 added. |
 | 44 | The loss of a readout node and the integrity verdict across nodes (CR-0047, roadmap 3.0.0, Theme M, Chapter 42; hazard H-18): SRS-CTL-030 and SRS-CTL-035 changed; SRS-MRG-008 to SRS-MRG-010, SRS-CTL-045, SRS-RDO-016 and SRS-ANA-009 added. |
+| 45 | A data root for the paths a client gives (CR-0048, MDQ-PR-118, threat T-58): SRS-SEC-010 added. |

@@ -62,6 +62,7 @@ add_executable(minidaq_unit_tests
   unit/test_acquisition_state.cpp
   unit/test_config.cpp
   unit/test_acquisition_service.cpp
+  unit/test_data_root.cpp
   unit/test_run_integrity.cpp
   unit/test_events.cpp
   unit/test_control_protocol.cpp

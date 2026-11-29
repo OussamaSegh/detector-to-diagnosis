@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+#include <array>
 #include <cerrno>
 #include <cmath>
 #include <utility>
@@ -204,8 +205,31 @@ CommandResult AcquisitionService::illegal(AcqEvent e) const {
 }
 
 // [snippet:configure]
-CommandResult AcquisitionService::configure(const config::AcquisitionConfig& cfg, std::string_view who) {
+CommandResult AcquisitionService::configure(const config::AcquisitionConfig& requested,
+                                            std::string_view who) {
   const std::lock_guard lock{mu_};
+  // CR-0048 (SRS-SEC-010): the paths a client gives stay below the data root. From here on the
+  // configuration holds their canonical form, which is what the run reads and writes.
+  config::AcquisitionConfig confined = requested;
+  if (opt_.data_root) {
+    const std::array<std::pair<std::string_view, std::string*>, confined_members.size()> paths{
+        {{confined_members[0], &confined.output.directory},
+         {confined_members[1], &confined.calibration.file},
+         {confined_members[2], &confined.rt_profile_file}}};
+    for (const auto& [member, value] : paths) {
+      if (value->empty()) {
+        continue;
+      }
+      auto resolved = opt_.data_root->resolve(*value);
+      if (!resolved) {
+        const std::string why = std::string{member} + ": " + resolved.error();
+        note(who, "configure", "rejected: " + why, false);
+        return result(false, "config_error", why);
+      }
+      *value = resolved->string();
+    }
+  }
+  const config::AcquisitionConfig& cfg = confined;
   if (!next_state(machine_.state(), AcqEvent::configure)) {
     note(who, "configure", "rejected: " + IllegalTransition{machine_.state(), AcqEvent::configure}.message(), false);
     return illegal(AcqEvent::configure);
@@ -247,7 +271,18 @@ CommandResult AcquisitionService::configure(const config::AcquisitionConfig& cfg
       // Release 1.3.0 (SRS-CAL-008): the signature first, so that an unsigned table is never
       // parsed.
       std::string sig;
-      std::string why = read_small_file(cfg.calibration.file + ".sig", sig, 4096);
+      std::string sig_path = cfg.calibration.file + ".sig";
+      std::string why;
+      if (opt_.data_root) {  // CR-0048: the signature beside the table is confined too
+        if (auto resolved = opt_.data_root->resolve(sig_path); resolved) {
+          sig_path = resolved->string();
+        } else {
+          why = resolved.error();
+        }
+      }
+      if (why.empty()) {
+        why = read_small_file(sig_path, sig, 4096);
+      }
       if (why.empty()) {
         why = opt_.calibration_verifier(text, sig).value_or("");
       }
@@ -304,6 +339,19 @@ CommandResult AcquisitionService::start(std::string_view who) {
     return result(false, "device_error", "hardware not ready: " + *why);
   }
   const config::AcquisitionConfig& cfg = *config_;
+  // CR-0048: the output directory again, because it may have been made, or replaced by a link,
+  // since configure; the path is canonical already, so any change shows as a different result.
+  if (opt_.data_root && !cfg.output.directory.empty()) {
+    if (auto resolved = opt_.data_root->resolve(cfg.output.directory);
+        !resolved || resolved->string() != cfg.output.directory) {
+      const std::string why =
+          std::string{confined_members[0]} + ": " +
+          (resolved ? "\"" + cfg.output.directory + "\" is no longer the directory configured"
+                    : resolved.error());
+      note(who, "start", "rejected: " + why, false);
+      return result(false, "config_error", why);
+    }
+  }
   // Fresh ports for every run: a detector's clock and counters start at zero.
   // The previous run's adapters are released first, because a device that
   // owns an exclusive resource cannot be opened twice: the UDP detector of

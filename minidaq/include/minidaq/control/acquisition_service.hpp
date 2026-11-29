@@ -37,6 +37,7 @@
 #include "minidaq/config/acquisition_config.hpp"
 #include "minidaq/control/acquisition_state.hpp"
 #include "minidaq/control/audit.hpp"
+#include "minidaq/control/data_root.hpp"
 #include "minidaq/control/events.hpp"
 #include "minidaq/control/ports.hpp"
 #include "minidaq/metrics/histogram_interval.hpp"
@@ -68,6 +69,11 @@ struct ServiceOptions {
   // Arguments: the table's exact bytes and the signature's; the result: why it is refused.
   std::function<std::optional<std::string>(std::string_view table, std::string_view signature)>
       calibration_verifier;
+  // CR-0048 (SRS-SEC-010): when set, configure() refuses an output directory, calibration table or
+  // real-time profile that is not below this root, and the run uses their canonical paths. The
+  // server always sets it (--data-root, or its working directory); empty: paths are used as given,
+  // which only tests and tools that build their own service do.
+  std::optional<DataRoot> data_root;
   std::chrono::milliseconds monitor_period{20};
   // status() reports latency percentiles over the last completed interval of
   // this length, as well as since the start of the run.
@@ -91,7 +97,7 @@ class AcquisitionService {
   AcquisitionService& operator=(AcquisitionService&&) = delete;
 
   // [snippet:commands]
-  CommandResult configure(const config::AcquisitionConfig& cfg, std::string_view who);
+  CommandResult configure(const config::AcquisitionConfig& requested, std::string_view who);
   CommandResult start(std::string_view who);
   CommandResult stop(std::string_view who);
   CommandResult reset(std::string_view who);

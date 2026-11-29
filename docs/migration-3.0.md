@@ -35,7 +35,12 @@ tools/migrate_config.py new.json --check        # validate a file against schema
 
 Every other key keeps its place, its name and its meaning, including `output.directory`,
 `calibration.file` and `rt_profile_file`; no default changes, so a converted file gives the
-same run. A node's blocks are block numbers or `[first, last]` ranges, both ends included; the
+same run. One thing a converted file may still need (CR-0048): those three paths must now be
+below the server's data root, `--data-root` or its working directory, which is `/var/lib/minidaq`
+under the shipped unit; a relative path is taken below it, and `..` or a link that leaves it is
+refused at `configure`. Move the directory or the files below the root, or give the server the
+root they are in; `tools/migrate_config.py FILE --data-root DIR` names each path that the server
+with that root would refuse. A node's blocks are block numbers or `[first, last]` ranges, both ends included; the
 nodes together must read every block exactly once, with unique names of `a-z`, `0-9` and `-`.
 
 A topology of two nodes, for example:

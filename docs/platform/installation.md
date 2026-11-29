@@ -1,6 +1,6 @@
 # Installation, updates and installation qualification of MiniDAQ
 
-Version 3 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0;
+Version 4 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043 and CR-0048, for approval with release 3.0.0;
 version 2 was approved by the software lead for release 1.1.0, 2026-11-10.
 Document ID: INST. Owner: the software lead; the service organization reviews every version.
 
@@ -27,7 +27,7 @@ with team" are the ones a manufacturer's service and security processes must set
 | `/etc/minidaq/minidaq.env`, `hardware.json`, `tls/server.crt` | site settings | root, 0644 | the site's installation record |
 | `/etc/minidaq/tls/server.key`, `tokens.json` | secrets, given to the service as credentials | root, 0600 | made at installation |
 | `/opt/minidaq/slots/a`, `/opt/minidaq/slots/b`, `/opt/minidaq/current` | the two slots and the link to the running one | root, 0755 | `minidaq_update` |
-| `/var/lib/minidaq` | data, audit trail, crash reports | `minidaq`, 0750 | systemd (`StateDirectory=`) |
+| `/var/lib/minidaq` | data, audit trail, crash reports; the server's data root (`--data-root`): a configuration's output directory, calibration tables and real-time profiles must be below it (CR-0048) | `minidaq`, 0750 | systemd (`StateDirectory=`) |
 
 The server runs as `minidaq` with no capabilities. The private signing key is never on the PC.
 
@@ -106,3 +106,4 @@ the outputs with the installation record.
 | 1 | First version (Chapter 25, CR-0011, ADR 0020). |
 | 2 | Approved by the software lead for release 1.1.0; the content is that of version 1 (MDQ-PR-066). |
 | 3 | Ubuntu 26.04 and `minidaq-platform-2`; the move from a 2.x installation (CR-0043). |
+| 4 | `/var/lib/minidaq` is the server's data root, which the unit names with `--data-root` (CR-0048). |

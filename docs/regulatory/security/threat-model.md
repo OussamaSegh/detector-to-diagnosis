@@ -1,6 +1,6 @@
 # MiniDAQ threat model
 
-Version 21 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 19 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 18 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 22 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 19 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 18 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document records the security analysis of MiniDAQ: what is worth protecting, who could
 attack it and how, which threats the software counters and which it leaves to the site, and
@@ -84,7 +84,7 @@ statements and notes. A status is one of:
 |---|---|---|---|---|---|---|
 | client (external) | T-01, T-02: mitigated | | T-03: mitigated | | | |
 | detector (external) | T-04: environment | | T-05: n/a | | | |
-| server (process) | T-06: mitigated | T-07: mitigated | T-08: mitigated | T-09: accepted | T-10, T-11: mitigated | T-12: mitigated |
+| server (process) | T-06: mitigated | T-07, T-58: mitigated | T-08: mitigated | T-09: accepted | T-10, T-11: mitigated | T-12: mitigated |
 | control (flow) | | T-13: mitigated | | T-14: mitigated | T-15: environment | |
 | readout (flow) | | T-16: environment | | T-17: accepted | T-18: mitigated | |
 | config (store) | | T-19: mitigated | T-20: mitigated | T-21: accepted | T-22: mitigated | |
@@ -161,9 +161,9 @@ hazard H-01 against data loss, not a security control.
 
 ## 5. Security requirements
 
-The threats that MiniDAQ mitigates itself led to the requirements SRS-SEC-001 to SRS-SEC-009
+The threats that MiniDAQ mitigates itself led to the requirements SRS-SEC-001 to SRS-SEC-010
 ([SRS, section 2.13](../srs.md#213-security-sec)). They implement the risk controls RC-21 to RC-24
-of hazard H-08, and their design is recorded in
+and RC-62 of hazard H-08, and their design is recorded in
 [ADR 0014](../../adr/0014-control-api-authentication-and-tls.md). In short:
 
 - **Authentication (SEC-001, SEC-002, SEC-008, SEC-009).** Bearer tokens of 256 random bits,
@@ -174,6 +174,14 @@ of hazard H-08, and their design is recorded in
   so a command added later is protected until someone decides otherwise.
 - **Confidentiality and integrity on the network (SEC-006, SEC-007).** TLS 1.3 only; the client
   verifies the server's certificate and name before it sends a token.
+- **Paths a client gives (SEC-010, CR-0048).** The output directory, the calibration table and
+  the real-time profile of a `configure` must be below the server's data root (`--data-root`, or
+  its working directory); `..` and links that leave it are refused (T-58). This is an invariant
+  of the control protocol: **no file path from a client is used outside the data root.** CodeQL's
+  `cpp/path-injection` query is filtered on it, because its alerts are the paths the operator
+  gives on the server's command line; a change that adds a path to the protocol confines it, or
+  removes the filter, and `DataRoot.EveryPathMemberOfTheConfigurationSchemaIsConfined` fails
+  until it does.
 - **Secure defaults (SEC-004, SEC-005).** No tokens means no start, unless authentication is
   turned off explicitly, which is allowed only on loopback; binding beyond loopback needs TLS
   and tokens; a connection that does not authenticate within 10 s is closed. The server makes a
@@ -306,3 +314,4 @@ IT security across the life cycle (Annex I, sections 17.2 and 17.4; guidance in 
 | 19 | Release 2.2.0 (CR-0036): the agent gate, the agent's files, its settings and its hooks reviewed against the diagram. They are development tools and add no element, flow or interface to the running MiniDAQ. The gap of the AI coding assistant records the review of an agent with shell access: its permissions, the secrets it can read, its network and what it installs. Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 20 | Release 3.0.0 (CR-0041, CR-0042, Chapters 44 and 45): the run-records tool server, the commands and the evals reviewed against the diagram. They are development tools and add no element, flow or interface to the running MiniDAQ. The gap of the AI coding assistant records the review: the tool server's results and descriptions as untrusted input, commands started only by a person, and an agent's claims checked against its record. CR-0043 moves the platform to Ubuntu 26.04 and OpenSSL 3.5.5, with no new element, flow or interface: TLS and the update signatures use the same calls, the TLS tests pass against 3.5, and section 8's scan uses the 26.04 OpenSSL package as its control copy. |
 | 21 | Release 3.0.0 (CR-0044): control API 4.0 sends events over the same authenticated connection; no new element or flow. T-09 (information disclosure by the server) now names the event stream, whose audit entries an observer can read, and T-11 (denial of service) a subscriber that never reads, which the bounded queue and `events_lost` counter (SRS-CTL-026). |
+| 22 | Release 3.0.0 (CR-0048, MDQ-PR-118): T-58, a client's paths in `configure` confined to the server's data root (SRS-SEC-010, RC-62); the invariant behind CodeQL's path-injection filter (section 5). |
