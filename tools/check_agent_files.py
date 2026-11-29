@@ -187,9 +187,15 @@ def check_fields(rel, kind, text, policy, root=None):
 
 
 def tracked(root):
+    """The repository's files: git's list in a clone; in a tree without git (the companion zip,
+    roadmap 3.0.0) every file but the build directories, so that a missing path is still found."""
     p = subprocess.run(["git", "-C", str(root), "ls-files", "--cached", "--others",
                         "--exclude-standard"], capture_output=True, text=True)
-    return p.stdout.splitlines() if p.returncode == 0 else []
+    if p.returncode == 0:
+        return p.stdout.splitlines()
+    root = pathlib.Path(root)
+    return sorted(f.relative_to(root).as_posix() for f in root.rglob("*")
+                  if f.is_file() and f.relative_to(root).parts[0] not in ("build", ".git"))
 
 
 def pattern(path):

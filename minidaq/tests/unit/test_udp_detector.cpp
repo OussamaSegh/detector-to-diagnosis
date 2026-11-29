@@ -8,6 +8,7 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
+#include <algorithm>
 #include <chrono>
 #include <filesystem>
 #include <fstream>
@@ -21,7 +22,9 @@
 
 #include "minidaq/control/acquisition_service.hpp"
 #include "minidaq/control/adapters.hpp"
+#include "minidaq/control/node_detector.hpp"
 #include "minidaq/control/udp_detector.hpp"
+#include "minidaq/core/geometry.hpp"
 #include "minidaq/format/packed_single.hpp"
 #include "minidaq/sim/readout_link.hpp"
 #include "traced.hpp"
@@ -134,11 +137,13 @@ TEST(UdpDetector, RejectsABadAddressAndReportsTheBoundPort) {
 }
 
 TEST(UdpDetector, DeliversWordsInOrderAndCountsEveryFault) {
-  // REQ: SRS-RDO-007, SRS-RDO-011, SRS-DIAG-004
+  // REQ: SRS-RDO-007, SRS-RDO-011, SRS-DIAG-004, SRS-CTL-014
   const std::uint64_t began = test_support::trace_clock_ns();
   auto opened = UdpDetector::open(loopback());
   ASSERT_TRUE(opened) << opened.error();
   UdpDetector& d = **opened;
+  int rung = 0;  // CR-0044: only a failed receive rings; a damaged link is counted
+  EXPECT_TRUE(d.set_fault_listener([&] { ++rung; })) << "the UDP detector can ring";
   Sender tx{d.port()};
 
   std::vector<std::uint64_t> words(50 * 182);
@@ -182,6 +187,7 @@ TEST(UdpDetector, DeliversWordsInOrderAndCountsEveryFault) {
   EXPECT_EQ(c["packets_delivered"], 49U);
   EXPECT_EQ(c["words_delivered"], got.size());
   EXPECT_FALSE(d.fault());
+  EXPECT_EQ(rung, 0) << "lost, reordered and stale packets are not a fault";
   // The loss reached the flight recorder once: one packet lost now, one in total.
   const auto gaps = test_support::traced_since(began, TraceCode::link_gap);
   ASSERT_EQ(gaps.size(), 1U);
@@ -229,7 +235,8 @@ TEST(UdpDetector, RunsAnAcquisitionThroughTheService) {
   // The service picks the UDP adapter from the configuration; the words come
   // from the network and the link counters appear in the status report.
   AcquisitionService svc{with_default_adapters()};
-  const char* cfg = R"({"schema_version": "2.0", "source": {"type": "udp", "udp": {"port": 0}},
+  const char* cfg = R"({"schema_version": "3.0", "source": {"type": "udp"},
+                        "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]], "udp": {"port": 0}}]},
                         "pipeline": {"max_batch_delay_us": 200}})";
   const auto parsed = config::parse_config(cfg);
   ASSERT_TRUE(parsed) << config::format_errors(parsed.error());
@@ -368,7 +375,7 @@ TEST(UdpDetector, ASecondRunOnTheSamePortStarts) {
   AcquisitionService svc{with_default_adapters()};
   config::AcquisitionConfig c;
   c.source.type = "udp";
-  c.source.udp.port = port;
+  c.topology.nodes[0].port = port;
   ASSERT_TRUE(svc.configure(c, "test").ok);
   for (int run = 0; run < 3; ++run) {
     const auto r = svc.start("test");
@@ -377,3 +384,101 @@ TEST(UdpDetector, ASecondRunOnTheSamePortStarts) {
     ASSERT_TRUE(svc.wait_for(AcqState::configured, std::chrono::seconds(5)));
   }
 }
+
+// [snippet:udp-node-loss-test]
+TEST(MergedNodesDetector, ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost) {
+  // REQ: SRS-RDO-016, SRS-MRG-008
+  // CR-0047: two nodes on the loopback, each with its own receiver; node 1 stops sending. The loss
+  // clock is the test's, so the timeout is exact and the test does not wait for it.
+  std::vector<std::unique_ptr<DetectorPort>> ports;
+  std::vector<std::uint16_t> port_of;
+  for (int n = 0; n < 2; ++n) {
+    auto d = UdpDetector::open(loopback());
+    ASSERT_TRUE(d) << d.error();
+    port_of.push_back((*d)->port());
+    ports.push_back(std::move(*d));
+  }
+  NodeMergeOptions o;
+  o.clock_offsets = {Picoseconds{0}, Picoseconds{0}};
+  o.node_of_block.resize(ScannerGeometry::num_blocks);
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    o.node_of_block[b] = static_cast<std::uint8_t>(b % 2);
+  }
+  o.loss_timeout = std::chrono::milliseconds(200);
+  std::chrono::nanoseconds now{0};
+  MergedNodesDetector merged{std::move(ports), {"even", "odd"}, o, [&now] { return now; }};
+  int rung = 0;
+  EXPECT_TRUE(merged.set_fault_listener([&] { ++rung; }));
+  EXPECT_NE(merged.describe().find("2 readout nodes merged: even, "), std::string::npos)
+      << merged.describe();
+
+  // A crystal of each node, and node n's singles every 1 us from n * 500 ns.
+  std::vector<CrystalId> crystal_of(2);
+  for (std::uint32_t c = 0; c < ScannerGeometry::num_crystals; ++c) {
+    crystal_of[ScannerGeometry::block_of(CrystalId{c}) % 2] = CrystalId{c};
+  }
+  const auto words_of = [&](std::size_t node, std::int64_t first_us, std::int64_t n) {
+    std::vector<std::uint64_t> w;
+    for (std::int64_t i = first_us; i < first_us + n; ++i) {
+      const Picoseconds t{i * 1'000'000 + static_cast<std::int64_t>(node) * 500'000};
+      w.push_back(packed::encode(Single{t, crystal_of[node], KeV{511.0F}}));
+    }
+    return w;
+  };
+  std::vector<sim::Packetizer> pk{sim::Packetizer{{.source = 1}}, sim::Packetizer{{.source = 2}}};
+  const auto send = [&](std::size_t node, const std::vector<std::uint64_t>& w) {
+    const Sender tx{port_of[node]};
+    for (const auto& p : pk[node].packetize(w, false)) {
+      tx.send(p.bytes);
+    }
+  };
+  std::vector<Single> got;
+  std::vector<std::uint64_t> buf(4096);
+  const auto read_some = [&] {
+    // clock: deadline (of the test, not the loss clock)
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
+    while (std::chrono::steady_clock::now() < deadline) {
+      const std::size_t k = merged.read(buf);
+      for (std::size_t i = 0; i < k; ++i) {
+        const auto f = packed::unpack(buf[i]);
+        got.push_back(Single{Picoseconds{static_cast<std::int64_t>(f.time_code)},
+                             CrystalId{f.crystal}, KeV{0.0F}});
+      }
+      if (k == 0) {
+        std::this_thread::sleep_for(std::chrono::microseconds(200));  // sleep: poll
+      }
+    }
+  };
+
+  send(0, words_of(0, 0, 1'000));
+  send(1, words_of(1, 0, 1'000));
+  read_some();
+  ASSERT_FALSE(got.empty()) << "both nodes delivered: the merge releases what both are past";
+  EXPECT_TRUE(std::ranges::is_sorted(got, {}, &Single::time));
+  EXPECT_EQ(merged.nodes()[1].state, "delivering");
+
+  // Node 1 stops. Node 0 goes on; 199 ms of the loss clock later node 1 is not lost yet.
+  now += std::chrono::milliseconds(199);
+  send(0, words_of(0, 1'000, 1'000));
+  read_some();
+  EXPECT_EQ(merged.nodes()[1].state, "delivering");
+  EXPECT_EQ(rung, 0);
+  const std::size_t before = got.size();
+
+  now += std::chrono::milliseconds(2);
+  send(0, words_of(0, 2'000, 1'000));
+  read_some();
+  const auto r = merged.nodes();
+  ASSERT_EQ(r.size(), 2U);
+  EXPECT_EQ(r[1].state, "lost");
+  ASSERT_TRUE(r[1].last_ps.has_value());
+  EXPECT_EQ(*r[1].last_ps, 999 * 1'000'000 + 500'000) << "node 1's last single";
+  EXPECT_EQ(r[1].singles, 1'000U);
+  EXPECT_EQ(rung, 1) << "the loss rings the service once";
+  EXPECT_GT(got.size(), before) << "node 0's singles are no longer held for node 1";
+  EXPECT_TRUE(std::ranges::is_sorted(got, {}, &Single::time));
+  const auto odd =
+      std::ranges::count_if(got, [&](const Single& s) { return s.crystal == crystal_of[1]; });
+  EXPECT_EQ(odd, 1'000) << "every single node 1 sent, and nothing invented";
+}
+// [/snippet:udp-node-loss-test]

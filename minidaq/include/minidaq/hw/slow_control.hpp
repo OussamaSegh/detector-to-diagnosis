@@ -154,6 +154,10 @@ class SlowControl {
   // Asks the next cycle to clear every latched fault and power the board up again; a fault whose
   // cause remains latches again in that cycle.
   void acknowledge();
+  // CR-0044: called from the cycle's thread after a cycle in which a board's fault latched, once
+  // fault() reports it; under the SlowControl's listener mutex, so that set_fault_listener({})
+  // returns once no call is in progress. The listener must not call back into this object.
+  void set_fault_listener(std::function<void()> listener);
   // [snippet:trigger-api]
   // Asks the next cycle, which starts at once, to switch every board's triggers on or off.
   void set_triggers(bool on);
@@ -197,6 +201,9 @@ class SlowControl {
   std::mutex wake_mu_;
   std::condition_variable_any wake_cv_;
   bool wake_ = false;  // under wake_mu_
+  std::mutex listener_mu_;
+  std::function<void()> listener_;  // under listener_mu_
+  bool latched_ = false;            // the cycle's own: a fault latched in this step()
   std::jthread thread_;
 };
 

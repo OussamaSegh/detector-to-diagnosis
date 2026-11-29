@@ -23,8 +23,10 @@ namespace minidaq::control {
 // order (sort stage and sorter); coincidences the sink could not encode, whose
 // energy it clamped, or that it dropped after a fault; intervals in which a detector block's
 // clock was at alarm (Chapter 38), which altered the times; lock losses of a board's
-// sampling clock during the run (register map 1.3, Chapter 38). A counter that is
-// missing from the status (no such port) counts as 0.
+// sampling clock during the run (register map 1.3, Chapter 38); a lost readout node and
+// the singles a node delivered for a crystal it does not read (CR-0047). A counter that is
+// missing from the status (no such port) counts as 0. With a lost node the verdict also has
+// "lost_nodes": [{"node", "name", "t_last_ps", "complete_until_ps"}, ...].
 [[nodiscard]] nlohmann::json assess_integrity(const nlohmann::json& status);
 // [/snippet:api]
 

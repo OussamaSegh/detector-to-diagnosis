@@ -15,6 +15,7 @@
 #include <chrono>
 #include <csignal>
 #include <map>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -24,6 +25,25 @@
 #include "minidaq/control/control_protocol.hpp"
 
 namespace minidaq::control {
+
+// A subscription may call its wake on another thread after the connection is gone, so the wake
+// holds this rather than the descriptor: closed() makes a late wake do nothing, never write to a
+// descriptor that has been closed and perhaps reused.
+struct EventWake {
+  std::mutex mu;
+  int fd = -1;
+  void ring() {
+    const std::lock_guard lock{mu};
+    if (fd >= 0) {
+      const std::uint64_t one = 1;
+      [[maybe_unused]] const auto n = ::write(fd, &one, sizeof one);  // non-blocking, a counter
+    }
+  }
+  void closed() {
+    const std::lock_guard lock{mu};
+    fd = -1;
+  }
+};
 
 namespace {
 
@@ -114,6 +134,9 @@ ControlServer::~ControlServer() {
   if (listen_fd_ >= 0) {
     ::close(listen_fd_);
   }
+  if (event_wake_) {
+    event_wake_->closed();
+  }
   if (wake_fd_ >= 0) {
     ::close(wake_fd_);
   }
@@ -157,6 +180,8 @@ Expected<std::uint16_t, std::string> ControlServer::start() {
   if (wake_fd_ < 0) {
     return Unexpected{errno_text("eventfd")};
   }
+  event_wake_ = std::make_shared<EventWake>();
+  event_wake_->fd = wake_fd_;
   port_ = ntohs(addr.sin_port);  // set before the thread starts, so that the thread could read it
   thread_ = std::jthread{[this](const std::stop_token& st) { run(st); }};
   service_.note("server", "listen",
@@ -200,6 +225,7 @@ void ControlServer::run(const std::stop_token& st) {
     if (!security_.tokens) {  // authentication is off (loopback only, by explicit choice)
       c.session.identity = {"unauthenticated", Role::operator_};
     }
+    c.session.wake = [w = event_wake_] { w->ring(); };
     if (security_.tls) {
       auto s = TlsStream::accept(*security_.tls, fd);
       if (!s) {
@@ -241,6 +267,21 @@ void ControlServer::run(const std::stop_token& st) {
     return false;
   };
 
+  // [snippet:write-events]
+  // A subscriber's events into its output. `before_response`: always, so that a response follows
+  // the events its command caused; otherwise only while the client keeps up with its output.
+  auto write_events = [](Client& c, bool before_response) {
+    if (!c.session.subscription || c.closing ||
+        (!before_response && c.out.size() >= max_unsent_event_bytes)) {
+      return;
+    }
+    for (const Event& e : c.session.subscription->take()) {
+      c.out += event_line(e);
+      c.out += '\n';
+    }
+  };
+  // [/snippet:write-events]
+
   // Reads and answers what the client sent; false if the connection is gone.
   auto serve = [&](Client& c, int fd) {
     std::array<char, 4096> buf{};
@@ -254,7 +295,12 @@ void ControlServer::run(const std::stop_token& st) {
       }
       c.framer.feed({buf.data(), static_cast<std::size_t>(n)});
       while (auto line = c.framer.next()) {
-        c.out += handle_request(*line, service_, c.session, security_.tokens.get());
+        const std::string response =
+            handle_request(*line, service_, c.session, security_.tokens.get());
+        for (auto& [other_fd, other] : connections) {  // the events this command caused, first
+          write_events(other, &other == &c);
+        }
+        c.out += response;
         c.out += '\n';
         if (c.session.failed_auth) {  // the auth handler recorded it
           c.closing = true;
@@ -274,6 +320,9 @@ void ControlServer::run(const std::stop_token& st) {
   };
 
   while (!st.stop_requested()) {
+    for (auto& [fd, c] : connections) {  // events published since the last pass
+      write_events(c, false);
+    }
     fds.clear();
     fds.push_back({listen_fd_, POLLIN, 0});
     fds.push_back({wake_fd_, POLLIN, 0});
@@ -285,6 +334,10 @@ void ControlServer::run(const std::stop_token& st) {
     heartbeat_->beat();  // Chapter 25: a command that never returns stops it
     if (::poll(fds.data(), fds.size(), 100) < 0 && errno != EINTR) {
       break;
+    }
+    if ((fds[1].revents & POLLIN) != 0) {
+      std::uint64_t count = 0;  // reset the eventfd; the events are written at the next pass
+      [[maybe_unused]] const auto n = ::read(wake_fd_, &count, sizeof count);
     }
     if ((fds[0].revents & POLLIN) != 0) {
       accept_client();

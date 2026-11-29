@@ -275,6 +275,13 @@ class ReadOnlyTest(unittest.TestCase):
 class RepositoryTest(unittest.TestCase):
     """On this repository's own records."""
 
+    def setUp(self):
+        if not (ROOT / ".git").exists() and not rrs.Records(ROOT).runs:
+            # The companion zip has no history and leaves the release evidence out (roadmap
+            # 3.0.0); the tool's own cases above still run on the records they make. In a clone
+            # the records must be there.
+            self.skipTest("not a clone and no run records: the records are in the repository")
+
     def test_every_recorded_verdict_agrees_with_its_counters(self):
         records = rrs.Records(ROOT)
         self.assertGreater(len(records.runs), 0)

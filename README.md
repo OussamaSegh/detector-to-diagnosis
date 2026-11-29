@@ -28,7 +28,7 @@ the exercises. The short version:
 ```bash
 sudo apt-get install -y build-essential cmake ninja-build git python3 python3-numpy python3-scipy \
   python3-matplotlib python3-dev clang clang-tidy clang-format libclang-rt-dev libssl-dev
-git clone <this repo> minidaq && cd minidaq      # or unzip minidaq-vX.Y.Z.zip
+git clone <this repo> minidaq && cd minidaq      # or the companion zip: see its COMPANION.md
 ci/run_all.sh                                    # configure, build and test: GCC, Clang, ASan+UBSan
 ```
 

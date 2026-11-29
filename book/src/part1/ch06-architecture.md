@@ -307,7 +307,7 @@ Here is what a server says to a file with five mistakes, captured from `minidaq_
 bad.json`:
 
 ```text
-/schema_version: written for a newer MiniDAQ (2.1 > 2.0)
+/schema_version: written for a newer MiniDAQ (3.1 > 3.0)
 /source/rate_hz: must be between 1.0 and 1000000000.0
 /source/pair_fracton: unknown key (did you mean "pair_fraction"?)
 /pipeline/batch_size: must be between 1 and 1048576
@@ -336,18 +336,19 @@ changing a unit, is a *major* change: the program refuses other major versions o
 conversion tool or a documented manual migration moves old files forward. Because unknown keys
 are errors, a minor-version mismatch cannot slip through as "an unknown key nobody noticed".
 
-MiniDAQ has made one such change. Schema 2.0 (CR-0030) moved `stop_after_s` into `source`
+MiniDAQ has made two such changes. Schema 2.0 (CR-0030) moved `stop_after_s` into `source`
 and the coincidence window into `sorter`, renamed two keys to say their units and their
 meaning, and made `source.type` required, where 1.x had taken a forgotten source to be the
-simulator. A 2.0 reader refuses a 1.x file with a message that names
-`tools/migrate_config.py`, which converts it, says what it changed and checks the result
-against the schema document; `docs/migration-2.0.md` lists every change.
+simulator. Schema 3.0 (CR-0045, Chapter 41) made the scanner's readout nodes a required
+`topology`, where 2.x had assumed one PC that reads every block. A 3.0 reader refuses a 2.x file
+with a message that names `tools/migrate_config.py`, which converts it, says what it changed
+and checks the result against the schema document; `docs/migration-3.0.md` lists every change.
 
 ### The schema document, and keeping it honest
 
 People and other tools (an editor, a GUI, a Python script that generates configurations) need
 the format as a document. `docs/architecture/acquisition-config.schema.json` is a JSON Schema
-(draft 2020-12) of version 2.0. Two descriptions of the same format will drift apart unless
+(draft 2020-12) of version 3.0. Two descriptions of the same format will drift apart unless
 something compares them, so the unit test `Config.SchemaDocumentAgreesWithTheReader` reads the
 schema and, for every property, checks that the reader knows the key, accepts every enum
 value and rejects others, and accepts the minimum and maximum and rejects values just outside
@@ -401,25 +402,27 @@ A session, recorded against `minidaq_server` started with `--no-auth` (line brea
 responses shortened only where marked):
 
 ```text
--> {"api": "3.1", "id": 1, "cmd": "hello"}
-<- {"api":"3.1","auth":"none","commands":["hello","auth","configure","start","stop","reset",
-    "status","diagnostics"],"id":1,"ok":true,"server":"minidaq ...","simulator":true}
--> {"api": "3.1", "id": 2, "cmd": "start"}
-<- {"api":"3.1","error":{"code":"illegal_transition","message":"cannot start in state idle"},
+-> {"api": "4.0", "id": 1, "cmd": "hello"}
+<- {"api":"4.0","auth":"none","commands":["hello","auth","configure","start","stop","reset",
+    "status","diagnostics","subscribe","unsubscribe"],"events":["state","fault","integrity",
+    "node","audit"],"id":1,"ok":true,"server":"minidaq ...","simulator":true}
+-> {"api": "4.0", "id": 2, "cmd": "start"}
+<- {"api":"4.0","error":{"code":"illegal_transition","message":"cannot start in state idle"},
     "id":2,"ok":false,"state":"idle"}
--> {"api": "3.1", "id": 3, "cmd": "configure",
-    "config": {"schema_version": "2.1", "source": {"type": "synthetic", "rate_hz": 1e6}}}
-<- {"api":"3.1","id":3,"ok":true,"state":"configured"}
--> {"api": "3.1", "id": 4, "cmd": "start"}
-<- {"api":"3.1","id":4,"ok":true,"state":"running"}
--> {"api": "4.0", "id": 5, "cmd": "status"}
-<- {"api":"3.1","error":{"code":"unsupported_api","message":"this server speaks API 3.1 and every
-    request names it (\"api\"); see docs/migration-2.0.md"},"id":5,"ok":false,"state":"running"}
+-> {"api": "4.0", "id": 3, "cmd": "configure",
+    "config": {"schema_version": "3.0", "source": {"type": "synthetic", "rate_hz": 1e6},
+               "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}}}
+<- {"api":"4.0","id":3,"ok":true,"state":"configured"}
+-> {"api": "4.0", "id": 4, "cmd": "start"}
+<- {"api":"4.0","id":4,"ok":true,"state":"running"}
+-> {"api": "5.0", "id": 5, "cmd": "status"}
+<- {"api":"4.0","error":{"code":"unsupported_api","message":"this server speaks API 4.0 and every
+    request names it (\"api\"); see docs/migration-3.0.md"},"id":5,"ok":false,"state":"running"}
 ```
 
 The chapter's commands are those of the first version of the API; the server you build speaks
-API 3.1, whose later commands (`auth` from Chapter 17, `diagnostics` from Chapter 21) the
-`hello` response lists. A server started without `--no-auth` asks a client to authenticate
+API 4.0, whose later commands (`auth` from Chapter 17, `diagnostics` from Chapter 21,
+`subscribe` and `unsubscribe` from Chapter 43) the `hello` response lists. A server started without `--no-auth` asks a client to authenticate
 before anything but `hello`; `minidaq_ctl` does that for you, so the commands of this chapter
 work as shown.
 
@@ -465,10 +468,10 @@ client, or the same operator reconnecting, sees it in `status` and can stop it. 
 session above with a second client after the first one disconnected:
 
 ```text
--> {"api": "3.1", "id": 1, "cmd": "status"}
-<- {"api":"3.1","id":1,"ok":true,"status":{...,"state":"running",...}}    (shortened)
--> {"api": "3.1", "id": 2, "cmd": "stop"}
-<- {"api":"3.1","id":2,"ok":true,"state":"stopping"}
+-> {"api": "4.0", "id": 1, "cmd": "status"}
+<- {"api":"4.0","id":1,"ok":true,"status":{...,"state":"running",...}}    (shortened)
+-> {"api": "4.0", "id": 2, "cmd": "stop"}
+<- {"api":"4.0","id":2,"ok":true,"state":"stopping"}
 ```
 
 The alternative, stopping on disconnect, is sometimes right: a motion controller that keeps

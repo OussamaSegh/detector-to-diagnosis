@@ -325,18 +325,18 @@
       "kind": "in-house",
       "class": "T3",
       "version": "the commit; Python 3.12 or later",
-      "use": "Turns an acquisition configuration of schema 1.x into schema 2.0, says what it changed and validates the result against the schema document (CR-0030); a site runs its output as the configuration of its acquisitions.",
-      "failure": "A converted file that validates but asks for another run than the old one meant (H-04): a value moved to the wrong place, dropped, or changed, or the synthetic source made explicit where the old file named another.",
+      "use": "Turns an acquisition configuration of schema 2.x into schema 3.0, says what it changed and validates the result against the schema document (CR-0045; 1.x into 2.0 until 2.3.0, CR-0030); a site runs its output as the configuration of its acquisitions.",
+      "failure": "A converted file that validates but asks for another run than the old one meant (H-04): a value moved to the wrong place, dropped, or changed, or a topology whose nodes read other blocks or have other clocks than the 2.x file's nodes.",
       "confidence": [
-        "tools/test_migrate_config.py converts every 1.x configuration that the repository and the book showed before 2.0 (tools/testdata/migrate_config) and checks that each result validates against schema 2.0 and holds every value of the old file at its new place and nothing else but the version and the source type; the repository's own configurations are compared with the converted fixtures.",
-        "The server reads the converted file with the C++ reader, which refuses an unknown key, a value out of range and a missing source, and Config.SchemaDocumentAgreesWithTheReader keeps the schema document that the tool validates against in step with that reader.",
+        "tools/test_migrate_config.py converts every 2.x configuration that the repository and the book showed before 3.0 (tools/testdata/migrate_config) and checks that each result validates against schema 3.0 and holds every value of the old file at its new place and nothing else but the version and the topology, whose nodes read the blocks that 2.2 gave them; the repository's own configurations are compared with the converted fixtures, and a 1.x file is refused.",
+        "The server reads the converted file with the C++ reader, which refuses an unknown key, a value out of range, a missing source and a topology that does not read every block exactly once, and Config.SchemaDocumentAgreesWithTheReader keeps the schema document that the tool validates against in step with that reader.",
         "The tool prints each change, so the person who converts a site's file sees what moved."
       ],
       "evidence": [
         "tools/test_migrate_config.py",
         "tools/testdata/migrate_config"
       ],
-      "shown_to_fail": "Conversion.test_what_is_not_a_1x_acquisition_configuration_is_refused"
+      "shown_to_fail": "Conversion.test_what_is_not_a_2x_acquisition_configuration_is_refused"
     },
     {
       "id": "TL-50",
@@ -557,6 +557,23 @@
         "tools/test_audit_exercises.py"
       ],
       "shown_to_fail": "Record.test_code_that_is_not_the_patch_applied_is_reported"
+    },
+    {
+      "id": "TL-71",
+      "name": "Companion zip tool (tools/companion_zip.py, tools/companion_check.sh)",
+      "kind": "in-house",
+      "class": "T2",
+      "version": "the commit; Python 3.12 or later",
+      "use": "Builds the book's companion zip from a commit or tag: every tracked file but the book's sources and the release evidence (except the files tools/companion/include.txt keeps), and a COMPANION.md that says how to build and test it; the same commit gives the same bytes. companion_check.sh unpacks it in an empty directory, builds the debug preset, runs its tests and checks that a sample of starters fails (roadmap 3.0.0, The deliverable). Run by the CI jobs companion and release-package; the zip's SHA-256 goes into the release record.",
+      "failure": "A zip that misses a file a reader needs, holds a file that should not ship, or differs from the one the release record names; a check that passes a tree that does not build or a starter that passes.",
+      "confidence": [
+        "tools/test_companion_zip.py: the same bytes from two clones, umasks and times; sorted entries, one time, fixed modes, no extra fields; book/ and measurements/ left out unless the include list names a file; only committed files; a symbolic link stored as its file; the README filled in; a tag and its commit give the same zip; refusals of an unused include pattern, an unknown placeholder, a bad version and a bad ref; verify finds each planted defect.",
+        "The CI job companion builds the zip twice and compares, then builds and tests the unpacked tree and the starter sample on every change."
+      ],
+      "evidence": [
+        "tools/test_companion_zip.py"
+      ],
+      "shown_to_fail": "CompanionZip.test_verify_finds_each_defect"
     }
   ]
 }

@@ -30,7 +30,7 @@ using Clock = std::chrono::steady_clock;
 int run(int argc, char** argv) {
   control::ListModeSinkConfig cfg;
   cfg.prefix = "bench";
-  cfg.metadata = {{"format", "MDQ-L1"}, {"records", {{"delayed_window_ps", 100'000}}}};
+  cfg.metadata = {{"format", "MDQ-L2"}, {"records", {{"delayed_window_ps", 100'000}}}};
   double total = 20e6;
   bool forever = false;
   std::string fsync = "close";

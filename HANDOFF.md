@@ -5,6 +5,20 @@ Diagnosis* (formerly titled after a product) and MiniDAQ if the current session 
 anything. It is kept up to date with every chapter and every release. The CHANGELOG and the git
 log record what changed. This file records why, how, and what is left.
 
+Added 2026-11-29 (3.0.0 workstream Z, CR-0049): **the companion zip**. `python3
+tools/companion_zip.py make . TAG OUT` writes `OUT/detector-to-diagnosis-companion-V.zip`
+(about 4.3 MB, 2,600 files): tracked files only, without `book/` and `measurements/` except what
+`tools/companion/include.txt` names (add a file there when a test or an exercise starts reading
+one; an unused pattern fails the build of the zip). The README at its root is
+`tools/companion/COMPANION.md` with `{{VERSION}}`-style placeholders. Same tag, same bytes (sorted
+entries, commit time, fixed modes). `tools/companion_check.sh ZIP WORK` is what the CI job
+`companion` runs: build, `ctest -LE '^(starter|system|repository)$'`, and seven starters that must
+fail. A test that reads the git history or the release evidence gets the label `repository` (as
+`docs.risk`, `docs.design_file`, `docs.changes`, `docs.capa`, `docs.tools`,
+`docs.evidence_paths`, `docs.agent_files` have) or skips with a reason without them; a book test goes in the
+`if(EXISTS .../book/tools)` block of `minidaq/tests/CMakeLists.txt`. At a release, the job
+`release-package` on the tag gives the zip and `SHA256SUMS`; the release record cites both.
+
 Added 2026-11-29 (3.0.0 workstream N, CR-0043, ADR 0046): **the platform is Ubuntu 26.04**
 (`minidaq-platform-2`): GCC 15.2, Clang/clang-tidy/clang-format 21.1.8, cppcheck 2.19 with
 `--std=c++23`, OpenSSL 3.5.5, CMake 4. Every workflow runs on `ubuntu-26.04` (arm64 on

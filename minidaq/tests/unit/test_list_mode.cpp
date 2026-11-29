@@ -11,6 +11,7 @@
 
 #include "minidaq/core/byte_io.hpp"
 #include "minidaq/core/crc32.hpp"
+#include "minidaq/core/geometry.hpp"
 #include "minidaq/format/list_mode.hpp"
 
 using namespace minidaq;
@@ -70,6 +71,34 @@ std::vector<Coincidence> read_all(std::span<const std::byte> file, Reader* out_r
   return out;
 }
 
+// The same file as MDQ-L1 wrote it before release 3.0.0: major version 1, 16-byte records (the
+// MDQ-L2 record without its node bytes and reserved bytes), every CRC computed again.
+std::vector<std::byte> as_mdq_l1(const File& f) {
+  const std::size_t header = f.block_offsets.empty() ? f.bytes.size() : f.block_offsets.front();
+  std::vector<std::byte> out{f.bytes.begin(),
+                             f.bytes.begin() + static_cast<std::ptrdiff_t>(header)};
+  store_le<std::uint16_t>(out, 8, l1_major);
+  store_le<std::uint32_t>(out, 24, static_cast<std::uint32_t>(l1_record_bytes));
+  store_le<std::uint32_t>(out, header - 8,
+                          crc32(std::span<const std::byte>{out}.first(header - 8)));
+  for (const std::size_t at : f.block_offsets) {
+    const auto n = load_le<std::uint32_t>(std::span<const std::byte>{f.bytes}, at + 8);
+    std::vector<std::byte> block{
+        f.bytes.begin() + static_cast<std::ptrdiff_t>(at),
+        f.bytes.begin() + static_cast<std::ptrdiff_t>(at + block_header_bytes)};
+    for (std::size_t i = 0; i < n; ++i) {
+      const auto r =
+          f.bytes.begin() + static_cast<std::ptrdiff_t>(at + block_header_bytes + i * record_bytes);
+      block.insert(block.end(), r, r + static_cast<std::ptrdiff_t>(l1_record_bytes));
+    }
+    store_le<std::uint32_t>(block, 24,
+                            crc32(std::span<const std::byte>{block}.subspan(block_header_bytes)));
+    store_le<std::uint32_t>(block, 28, crc32(std::span<const std::byte>{block}.first(28)));
+    out.insert(out.end(), block.begin(), block.end());
+  }
+  return out;
+}
+
 std::vector<Coincidence> stream(std::size_t n, std::uint64_t seed) {
   std::mt19937_64 rng{seed};
   std::uniform_int_distribution<std::uint32_t> crystal(0, 18431);
@@ -92,7 +121,7 @@ std::vector<Coincidence> stream(std::size_t n, std::uint64_t seed) {
 
 TEST(ListMode, FileHeaderRoundTrip) {
   // REQ: SRS-LMF-003
-  const std::string meta = R"({"format":"MDQ-L1","run":"r42"})";
+  const std::string meta = R"({"format":"MDQ-L2","run":"r4"})";
   const auto h = encode_file_header(meta);
   EXPECT_EQ(h.size() % 8, 0U);
   EXPECT_EQ(h.size(), 32U + 32U + 8U);  // 31 bytes of metadata padded to 32
@@ -100,8 +129,9 @@ TEST(ListMode, FileHeaderRoundTrip) {
   ASSERT_TRUE(p);
   EXPECT_EQ(p->metadata, meta);
   EXPECT_EQ(p->header_bytes, h.size());
-  EXPECT_EQ(p->major, 1);
+  EXPECT_EQ(p->major, 2);
   EXPECT_EQ(p->minor, 0);
+  EXPECT_EQ(p->record_size, record_bytes);
   EXPECT_TRUE(parse_file_header(encode_file_header("")));
   EXPECT_TRUE(encode_file_header(std::string(max_metadata_bytes + 1, ' ')).empty());
 }
@@ -120,10 +150,12 @@ TEST(ListMode, FileHeaderRejectsDamageAndUnknownVersions) {
   };
   auto minor = good;
   store_le<std::uint16_t>(minor, 10, 7);
-  EXPECT_TRUE(parse_file_header(reseal(minor))) << "a 1.0 reader reads a 1.7 file";
-  auto major = good;
-  store_le<std::uint16_t>(major, 8, 2);
-  EXPECT_EQ(parse_file_header(reseal(major)).error(), FormatError::bad_version);
+  EXPECT_TRUE(parse_file_header(reseal(minor))) << "a 2.0 reader reads a 2.7 file";
+  for (const std::uint16_t v : {std::uint16_t{0}, std::uint16_t{3}, std::uint16_t{0xFFFF}}) {
+    auto major = good;
+    store_le<std::uint16_t>(major, 8, v);
+    EXPECT_EQ(parse_file_header(reseal(major)).error(), FormatError::bad_version) << v;
+  }
   auto flags = good;
   store_le<std::uint32_t>(flags, 20, 1);
   EXPECT_EQ(parse_file_header(reseal(flags)).error(), FormatError::bad_field);
@@ -176,6 +208,77 @@ TEST(ListMode, TagsShareTheRecordStream) {
   EXPECT_EQ(decode_record(*b, 1).tag, (Tag{1, Picoseconds{150}, 3}));
   EXPECT_EQ(decode_record(*b, 2).tag, (Tag{2, Picoseconds{200}, -7}));
   EXPECT_EQ(decode_record(*b, 3).tag, (Tag{4000, Picoseconds{300}, 0}));
+}
+
+TEST(ListMode, EveryRecordCarriesTheReadoutNodeOfEachSingle) {
+  // REQ: SRS-LMF-004
+  std::vector<std::byte> buf(block_bytes(8));
+  BlockWriter w{buf, 8};
+  ASSERT_EQ(w.append(pair(100, 1, 2, 50), 0, 3), BlockWriter::Append::ok);
+  ASSERT_EQ(w.append(pair(120, 3, 4, 50)), BlockWriter::Append::ok);  // nodes not known
+  const Tag lost{static_cast<std::uint16_t>(TagKind::node_lost), Picoseconds{150}, 0, 2};
+  ASSERT_EQ(w.append(lost), BlockWriter::Append::ok);
+  const auto n = w.finish(0, block_flag_end_of_run);
+  EXPECT_EQ(n, block_header_bytes + 3 * 20U) << "20-byte records";
+  const auto b = parse_block(std::span{buf}.first(n));
+  ASSERT_TRUE(b);
+  EXPECT_EQ(b->record_size, record_bytes);
+  const auto r0 = decode_record(*b, 0);
+  EXPECT_EQ(r0.node_a, 0);
+  EXPECT_EQ(r0.node_b, 3);
+  EXPECT_EQ(r0.event, pair(100, 1, 2, 50));
+  EXPECT_EQ(decode_record(*b, 1).node_a, no_node);
+  EXPECT_EQ(decode_record(*b, 1).node_b, no_node);
+  const auto r2 = decode_record(*b, 2);
+  ASSERT_TRUE(r2.is_tag);
+  EXPECT_EQ(r2.tag, lost) << "a node_lost tag names its node";
+  EXPECT_EQ(r2.tag.node, 2);
+  // The reserved bytes are written as zero.
+  EXPECT_EQ(load_le<std::uint16_t>(std::span<const std::byte>{buf}, block_header_bytes + 18), 0U);
+}
+
+TEST(ListMode, ReadsAnMdqL1FileWithItsSixteenByteRecords) {
+  // REQ: SRS-LMF-009
+  const auto in = stream(3000, 11);
+  const auto l2 = write_file(in, 256);
+  const auto l1 = as_mdq_l1(l2);
+  EXPECT_EQ(l1.size(), l2.bytes.size() - 4 * in.size());
+  Reader r{l1};
+  ASSERT_TRUE(r.header());
+  EXPECT_EQ(r.header()->major, l1_major);
+  EXPECT_EQ(r.header()->record_size, l1_record_bytes);
+  std::vector<Coincidence> out;
+  BlockView b;
+  while (r.next(b)) {
+    EXPECT_EQ(b.record_size, l1_record_bytes);
+    for (std::size_t i = 0; i < b.record_count(); ++i) {
+      const auto rec = decode_record(b, i);
+      EXPECT_EQ(rec.node_a, no_node) << "an MDQ-L1 file names no node";
+      EXPECT_EQ(rec.node_b, no_node);
+      out.push_back(rec.event);
+    }
+  }
+  EXPECT_TRUE(r.issues().empty());
+  EXPECT_TRUE(r.stats().end_of_run);
+  EXPECT_EQ(out, read_all(l2.bytes)) << "the same coincidences as the MDQ-L2 file";
+}
+
+TEST(ListMode, RefusesARecordSizeThatIsNotItsVersions) {
+  // REQ: SRS-LMF-009
+  const auto l2 = write_file(stream(10, 12), 100);
+  const auto l1 = as_mdq_l1(l2);
+  auto reseal = [](std::vector<std::byte> h, std::uint16_t major, std::uint32_t size) {
+    const std::size_t header = load_le<std::uint32_t>(std::span<const std::byte>{h}, 12);
+    store_le<std::uint16_t>(h, 8, major);
+    store_le<std::uint32_t>(h, 24, size);
+    store_le<std::uint32_t>(h, header - 8, crc32(std::span<const std::byte>{h}.first(header - 8)));
+    return h;
+  };
+  // An MDQ-L2 file that says version 1, an MDQ-L1 file that says version 2, and sizes of neither.
+  EXPECT_EQ(parse_file_header(reseal(l2.bytes, 1, 20)).error(), FormatError::bad_field);
+  EXPECT_EQ(parse_file_header(reseal(l1, 2, 16)).error(), FormatError::bad_field);
+  EXPECT_EQ(parse_file_header(reseal(l2.bytes, 2, 24)).error(), FormatError::bad_field);
+  EXPECT_EQ(parse_file_header(reseal(l1, 1, 20)).error(), FormatError::bad_field);
 }
 
 TEST(ListMode, ABlockClosesWhenFullOutOfTimeRangeOrOnATimeReset) {
@@ -318,7 +421,8 @@ TEST(ListMode, ReadsAFileWrittenByAnIndependentImplementation) {
   const auto file = std::as_bytes(std::span{raw});
   Reader r{file};
   ASSERT_TRUE(r.header());
-  EXPECT_EQ(r.header()->metadata, R"({"format":"MDQ-L1"})");
+  EXPECT_EQ(r.header()->metadata, R"({"format":"MDQ-L1"})") << "an MDQ-L1 file (SRS-LMF-009)";
+  EXPECT_EQ(r.header()->record_size, l1_record_bytes);
   std::vector<Record> recs;
   BlockView b;
   while (r.next(b)) {
@@ -335,4 +439,72 @@ TEST(ListMode, ReadsAFileWrittenByAnIndependentImplementation) {
   EXPECT_EQ(recs[2].tag, (Tag{1, Picoseconds{1'000'002'000}, 3}));
   EXPECT_EQ(recs[3].event, pair(1'000'005'000, 100, 18431, 0, 450.0F, 520.0F));
   EXPECT_EQ(recs[4].tag, (Tag{2, Picoseconds{1'004'005'000}, 17}));
+}
+
+TEST(ListMode, ReadsAnMdqL2FileWrittenByAnIndependentImplementation) {
+  // REQ: SRS-LMF-004, SRS-LMF-008
+  // fuzz/corpus/listmode/two_nodes.mdql was written from docs/formats/mdq-l2.md with Python's
+  // struct and zlib.crc32: two blocks of coincidences across two readout nodes and a node_lost
+  // tag, then the closing block.
+  std::ifstream in{std::string{MINIDAQ_SOURCE_DIR} + "/fuzz/corpus/listmode/two_nodes.mdql",
+                   std::ios::binary};
+  ASSERT_TRUE(in);
+  std::vector<char> raw{std::istreambuf_iterator<char>{in}, std::istreambuf_iterator<char>{}};
+  const auto file = std::as_bytes(std::span{raw});
+  Reader r{file};
+  ASSERT_TRUE(r.header());
+  EXPECT_EQ(r.header()->major, 2);
+  EXPECT_EQ(r.header()->record_size, 20U);
+  EXPECT_EQ(r.header()->metadata, R"({"format":"MDQ-L2"})");
+  std::vector<Record> recs;
+  BlockView b;
+  while (r.next(b)) {
+    for (std::size_t i = 0; i < b.record_count(); ++i) {
+      recs.push_back(decode_record(b, i));
+    }
+  }
+  EXPECT_TRUE(r.issues().empty());
+  EXPECT_EQ(r.stats().blocks, 3U);
+  EXPECT_TRUE(r.stats().end_of_run);
+  ASSERT_EQ(recs.size(), 4U);
+  EXPECT_EQ(recs[0].event, pair(2'000'000'000, 3, 40, 250, 511.0F, 480.0F));
+  EXPECT_EQ(recs[0].node_a, 0);
+  EXPECT_EQ(recs[0].node_b, 1);
+  EXPECT_EQ(recs[1].event,
+            pair(2'000'001'000, 7, 9, 100'300, 500.0F, 505.0F, CoincidenceKind::delayed));
+  EXPECT_EQ(recs[1].node_b, 0);
+  ASSERT_TRUE(recs[2].is_tag);
+  EXPECT_EQ(recs[2].tag, (Tag{static_cast<std::uint16_t>(TagKind::node_lost),
+                              Picoseconds{2'000'002'000}, 0, 1}));
+  EXPECT_EQ(recs[3].event, pair(2'000'010'000, 18431, 0, 0, 450.0F, 520.0F));
+  EXPECT_EQ(recs[3].node_a, 1);
+  EXPECT_EQ(recs[3].node_b, 0);
+}
+
+TEST(ListMode, ARecordWhoseNodesDoNotReadItsCrystalsIsInconsistent) {
+  // REQ: SRS-LMF-011
+  // Blocks 0 and 1 are the first two of ring 0: crystals 0 to 15 and 16 to 31.
+  std::vector<std::uint8_t> node_of_block(ScannerGeometry::num_blocks, 0);
+  node_of_block[1] = 1;
+  node_of_block[2] = no_node;  // a block no node reads
+  Record r;
+  r.event = pair(0, 3, 20, 100);
+  r.node_a = 0;
+  r.node_b = 1;
+  EXPECT_TRUE(nodes_consistent(r, node_of_block));
+  r.node_b = 0;
+  EXPECT_FALSE(nodes_consistent(r, node_of_block)) << "the later single's block is node 1's";
+  r.node_a = no_node;
+  EXPECT_FALSE(nodes_consistent(r, node_of_block)) << "one node known and one not";
+  r.node_b = no_node;
+  EXPECT_TRUE(nodes_consistent(r, node_of_block)) << "no node known: an MDQ-L1 record";
+  r.event = pair(0, 3, 40, 100);  // crystal 40 is in block 2
+  r.node_a = 0;
+  r.node_b = 0;
+  EXPECT_FALSE(nodes_consistent(r, node_of_block)) << "a crystal no node reads";
+  Record tag;
+  tag.is_tag = true;
+  tag.node_a = 5;
+  EXPECT_TRUE(nodes_consistent(tag, node_of_block)) << "a tag names a node, not a crystal's";
+  EXPECT_FALSE(nodes_consistent(Record{false, pair(0, 3, 20, 100), {}, 0, 1}, {})) << "no topology";
 }

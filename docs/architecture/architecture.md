@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 30 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 32 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0050, for approval with release 3.0.0. Versions 31 (a draft for CR-0044 to CR-0047) and 30 (a draft for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -27,9 +27,12 @@ and monitors the acquisition over a control API. Version 0.5.0-dev covers:
 - a front-end dead-time and pile-up model in the simulator, and a replay source that drives
   the pipeline with a recorded stream to measure each stage's capacity
   (Chapter 11, [ADR 0011](../adr/0011-front-end-model-and-capacity-measurement.md)),
-- list-mode files in the MDQ-L1 format ([specification](../formats/mdq-l1.md)), written by a
+- list-mode files in the MDQ-L2 format ([specification](../formats/mdq-l2.md)), written by a
   two-thread sink with rotation, an fsync policy, crash-safe renames and a run record, and a
-  sinogram histogrammer (Chapter 12, [ADR 0012](../adr/0012-mdq-l1-list-mode-format-and-writer.md)).
+  sinogram histogrammer (Chapter 12, [ADR 0012](../adr/0012-mdq-l1-list-mode-format-and-writer.md));
+  each record names the readout node of each single and the files of earlier releases, MDQ-L1
+  ([specification](../formats/mdq-l1.md)), are still read (Chapter 41,
+  [ADR 0049](../adr/0049-each-record-names-the-readout-node-of-each-single.md)).
 - the regulatory file: intended use and regulatory context (Chapter 13), and the IEC 62304
   documents of Chapter 14: [development plan](../regulatory/sdp.md),
   [requirements](../regulatory/srs.md), [trace matrix](../regulatory/trace-matrix.md),
@@ -92,7 +95,7 @@ and monitors the acquisition over a control API. Version 0.5.0-dev covers:
   protocol is measured and accepted, in `tools/recon` (tool TL-31, Chapter 30,
   [ADR 0025](../adr/0025-image-quality-figures-of-merit-after-nema.md)).
 - the run analysis and the QC report: the installable Python package `analysis/`
-  (`minidaq_analysis`, program `minidaq-qc`), which reads MDQ-L1 runs through a memory map, fits
+  (`minidaq_analysis`, program `minidaq-qc`), which reads MDQ-L2 and MDQ-L1 runs through a memory map, fits
   peaks by Poisson maximum likelihood, checks a protocol's limits and records the provenance of
   every report; outside the product, tool TL-33, with its libraries pinned by a lock file (tools
   TL-34 to TL-36, Chapter 31,
@@ -117,9 +120,9 @@ processes or machines (roadmap 3.0.0, Chapters 41 and 42). The control API's sec
 | External entity | Interface | Direction | Notes |
 |---|---|---|---|
 | Detector readout | MDQ-P1 words (`minidaq/format/packed_single.hpp`) through `DetectorPort`: in-process (`SimulatedDetector`) or in MDQ-R1 packets over UDP (`UdpDetector`, `minidaq/format/readout_packet.hpp`) | in | One link per adapter; the readout network must be dedicated (no authentication, [ADR 0009](../adr/0009-udp-readout-link.md)) |
-| Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L1 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l1.md)), or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
+| Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L2 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l2.md)), MDQ-L1 files read, or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
 | Front-end boards | 32-bit registers through `RegisterBus`: `MmioBus` over a UIO device or a PCI resource file, or `FakeBoard`; described by a hardware description, schema 1.1 ([register map](../hw/feb-register-map.md) 1.3, the contract [ICD-FEB](../hw/icd-feb.md)) | both | The slow control owns the bias; the board's own protection switches it off above 60 C ([ADR 0017](../adr/0017-register-map-and-slow-control.md)) |
-| Operator, scripts, test harness | Control protocol 3.1 (major version 3: every request names its version, ADR 0036): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
+| Operator, scripts, test harness | Control protocol 4.0 (major version 4: every request names its version, ADR 0036; a subscribed client is also sent events, ADR 0047): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
 | Configuration files | JSON, schema version 2.2 ([schema](acquisition-config.schema.json); 1.x files refused, converted by `tools/migrate_config.py`) | in | Comments allowed; validated before use |
 | Calibration table | JSON, schema version 1.0 ([format](../formats/calibration.md)), written by `tools/calib` and named by the configuration | in | Checked against its CRC-32, the scanner serial, its expiry and the limits of a working detector before use |
 | Audit trail | JSON Lines file, one record per control action | out | Appended and flushed per record; optional fsync |
@@ -188,13 +191,13 @@ assume risk controls outside the software (assumption: confirm with team).
 | rt | `rt/` | server | B | Scheduling and memory locking of the stages |
 | processing | energy filter, sinogram, count rates, calibration table, photopeak monitor and singles counter | server | B | Hot-path filter and quality-control views; applies each crystal's calibration (H-11); counts the singles the randoms and dead-time corrections need (H-12) |
 | sorter | `CoincidenceSorter` | server | B | Decides every coincidence |
-| merger | `StreamMerger`, `NodeMerge` | server | B | Orders many boards' singles; merges the readout nodes' streams in true time (CR-0037) |
+| merger | `StreamMerger`, `NodeMerge` | server | B | Orders many boards' singles; merges the readout nodes' streams in true time (CR-0037) and declares a silent node lost (CR-0047) |
 | sim | `sim/`, the simulated board | development programs and tests | not shipped | The product build leaves it out of the server (CR-0029) |
 | config | `config/`, including the calibration table file | server | B | Validates the acquisition settings and the calibration table |
 | service | service, state machine, ports | server | B | Owns the run and its faults |
 | protocol | control protocol and server | server | B | Accepts commands from the network |
 | access | tokens, roles, start-up token, TLS (`control/access`, `control/tls`) | server, ctl | B | Decides who may control the acquisition |
-| readout | UDP detector, default adapters, host counters (`net/`) | server | B | Receives the readout link and counts its losses, the kernel's drops included |
+| readout | UDP detector, the multi-node UDP detector (`MergedNodesDetector`, CR-0047), default adapters, host counters (`net/`) | server | B | Receives the readout link and counts its losses, the kernel's drops included |
 | hw | registers, buses, slow control, hardware description and its adapter | server | B | Sets the detectors' bias and switches it off on a fault (H-10) |
 | output | list-mode sink, file operations | server | B | Makes the data durable with its run record |
 | audit | JSON Lines audit log | server | B | Records actions (A alone); B for the same reason as metrics |
@@ -205,6 +208,44 @@ assume risk controls outside the software (assumption: confirm with team).
 | tools | `minidaq_jitter`, `minidaq_latency`, `minidaq_send`, `minidaq_sim`, `minidaq_listmode` | not shipped | none | Development and verification tools (Chapter 20) |
 
 The software system is class B: its highest item.
+
+### Classification review for release 3.0.0
+
+Since CR-0050 the risk file names, for every hazard, the items that can contribute to it and the
+severity of its harm after the risk controls outside the software system, and `docs.risk` fails
+if an item's class is lower than that severity implies. The classification uses only controls
+outside the software (IEC 62304 4.3): it assumes that the software, its own risk controls
+included, fails.
+
+The one hazard whose two severities differ is H-18, the partial scan (CR-0047): its harm, a wrong
+diagnosis, is serious (S3), and merger, service, readout and output contribute to it. They stay
+class B because, after the controls outside the software, the harm is non-serious (S2), for the
+reasons the risk file gives:
+
+- **The controls counted** are those of HZ-1: image review by a trained reader, the daily quality
+  control with a phantom, and clinical correlation.
+- **Why they apply to a partial scan.** A lost node takes the data of whole detector blocks with
+  it, so the missing sensitivity follows the detector's geometry: a band of lines of response,
+  the same in every bed position and in the phantom. A reader knows that pattern from a failed
+  block, and no physiology makes it. A node that stays down (a failed PC, link or switch port)
+  fails the next daily quality control, before the next patient. A loss short enough to leave no
+  visible pattern lowers the counts of the band by the lost fraction of the run, a few percent,
+  which is within the variation a reader allows for. This is the reasoning that already keeps
+  H-01, coincidences lost without notice, non-serious; H-18 is a new cause of the same situation.
+- **Why RC-59 to RC-61 are not counted.** They are the software's own controls: the loss
+  detection, the integrity verdict and the QC report's check. The classification asks what
+  happens when the software fails, so it cannot count the software's detection of its own
+  failure. These controls lower the probability of harm in the risk analysis (P3 to P2), not the
+  class.
+- **What would make the items class C.** Any one of these would: the scanner used for
+  quantitative decisions (a threshold on uptake that changes a treatment), where a band lowered
+  by part of a run changes the decision without a visible pattern; a reader study showing that
+  readers take the band for a defect; or a workflow without the daily quality control or the
+  trained reader. Class C would bring the detailed design and unit acceptance criteria of SDP
+  section 9 to every item of the server process, since nothing segregates them (section 10).
+
+This review is part of the release review of 3.0.0, and the independent review of that release is
+asked to challenge it.
 
 ## 5. Interfaces between items
 
@@ -227,7 +268,7 @@ The software system is class B: its highest item.
 | Thread | Count | Created by | Real-time | Work |
 |---|---|---|---|---|
 | Pipeline stages | 5 | `AcquisitionPipeline::start` | Optional, from `rt_profile_file` | Source, decode, sort, pair, write |
-| Service monitor | 1 | `AcquisitionService` | No | Every 20 ms: port faults, late singles, end of run, latency snapshots |
+| Service monitor | 1 | `AcquisitionService` | No | Every 20 ms, and at once when a port rings (ADR 0047): port faults, late singles, end of run, latency snapshots |
 | List-mode I/O | 1 per run | `ListModeSink` | No | Writes blocks, calls fsync by policy, rotates and renames files, returns buffers to the writer |
 | Control server | 1 | `ControlServer::start` | No | `poll()` over up to 8 clients |
 | Slow control | 1 with front-end boards | `SlowControl::start` | No | Every cycle: reads each board's sensors and status, sets its bias for the temperature, switches it off on a fault (Chapter 22) |
@@ -236,6 +277,15 @@ The software system is class B: its highest item.
 
 Control threads take the service's mutex; stage threads never do. The only shared state
 between them is atomics (counters, histograms, the stop request).
+
+The lock order ([ADR 0047](../adr/0047-pushed-events-their-order-and-the-lock-order.md)): the
+service's mutex, then the state machine's, then the event bus's, then a subscription's; the bus
+is a leaf that calls nothing under its lock. A port that detects a fault on its own thread (the
+UDP receiver on the source stage, the list-mode I/O thread, the slow control) rings the
+service's bell: under the bell's own mutex it sets a flag under the monitor's wait mutex and
+wakes the monitor. No port thread takes the service's mutex, and the monitor never holds the
+wait mutex while it calls a port. The control server is woken by an eventfd when a subscriber's
+queue gets an event, and writes a command's events before its response.
 
 ### Acquisition states
 
@@ -285,6 +335,12 @@ changed. A 1.x file is refused with a message that names `tools/migrate_config.p
 converts it and validates the result against the schema document; `docs/migration-2.0.md`
 lists the changes of the configuration and of control API 3.0 together, and the additions of
 schema 2.1 and API 3.1 that need no migration.
+
+Schema 3.0 (CR-0045, ADR 0048) is the second: it requires a `topology` of named readout nodes,
+each with its blocks, its clock offset and, for the UDP source, its address and port, which
+move there from `source.udp`. A 2.x file is refused with the way to convert it; the tool's path
+for 1.x files is removed. `docs/migration-3.0.md` lists the changes of schema 3.0, control API
+4.0 and the list-mode format MDQ-L2 together.
 
 ## 8. Observability
 
@@ -353,7 +409,7 @@ The full SOUP list, with requirements on each item and the anomaly review, is
 | Access control and TLS | Tokens, roles, secure defaults, deadlines, TLS 1.3 only, certificate verification, an intruder and an eavesdropper; the protocol fuzzer's authorization property | `test_security.cpp`, `fuzz/fuzz_protocol.cpp` |
 | Threat model | Every element analyzed for each STRIDE category; mitigations verified | `tools/check_threats.py`, test `docs.threats` |
 | Configuration | Reader rules; schema document agrees with the reader | `test_config.cpp` |
-| Coincidence sorter and merger | Exact agreement with the simulator's truth counter, chunking independence, accounting, policies, randoms bias; merger order, waiting, late boards, ties; the node merge against the single-node oracle; fuzzing | `test_coincidence_sorter.cpp`, `test_stream_merger.cpp`, `test_readout_nodes.cpp`, `fuzz/fuzz_sorter.cpp` |
+| Coincidence sorter and merger | Exact agreement with the simulator's truth counter, chunking independence, accounting, policies, randoms bias; merger order, waiting, late boards, ties; the node merge against the single-node oracle; fuzzing | `test_coincidence_sorter.cpp`, `test_stream_merger.cpp`, `test_readout_nodes.cpp` (with the loss of a node), `fuzz/fuzz_sorter.cpp` |
 | Front-end model and capacity | Dead-time stage against both formulas and by hand, chunking, accounting; replay order and rate; count-rate and bottleneck measurements regenerated by one command each | `test_dead_time.cpp`, `test_count_rates.cpp`, `test_replay_source.cpp`, `measurements/ch11/` |
 | Front-end hardware | Register access rules at compile time, the bus, the simulated board's failures, the slow control at simulated time, the service with simulated boards, a board that overheats in a run | `test_hw_registers.cpp`, `test_slow_control.cpp`, `test_hardware_service.cpp`, `system.hardware` |
 | Receive path | Every datagram delivered or counted, the tail of a burst included; the kernel's counter formats from captured text | `test_udp_detector.cpp`, `test_host_counters.cpp`, `measurements/ch23/` |
@@ -370,8 +426,6 @@ Open issues:
 
 - Residual security gaps (unsigned list-mode files, an audit trail that its own user can
   rewrite, no rate limiting): [threat model, section 7](../regulatory/security/threat-model.md#7-residual-gaps).
-- The monitor polls every 20 ms, so a port fault is noticed up to 20 ms late; if a risk
-  analysis needs faster reaction, the stage that sees the fault must stop the pipeline itself.
 - Late singles end the run; whether a tolerance is acceptable is a physics and risk question
   for Chapter 15. The sorter itself counts and drops them, so a tolerance could be configured.
 - The sorter holds its last 104 ns of singles until more data or the end of the run; a silent
@@ -414,3 +468,5 @@ Open issues:
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046). |
+| 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047) |
+| 32 | The classification review for release 3.0.0, after the controls outside the software (CR-0050). |

@@ -11,6 +11,11 @@
 // changes: a run that ended by itself or finished draining ("drained"), and a
 // fault reported by a port or by the pipeline ("error"), and once per
 // interval_period a snapshot of the latency histograms.
+//
+// Control API 4.0 (CR-0044, ADR 0047): a port that detects a fault on its own thread rings the
+// service's bell, which only wakes the monitor, so the run stops within milliseconds instead of
+// at the next poll; and every change of state, fault, integrity verdict and audit entry is
+// published on the service's event bus, for the subscribers of the control API.
 #pragma once
 
 #include <array>
@@ -32,6 +37,7 @@
 #include "minidaq/config/acquisition_config.hpp"
 #include "minidaq/control/acquisition_state.hpp"
 #include "minidaq/control/audit.hpp"
+#include "minidaq/control/events.hpp"
 #include "minidaq/control/ports.hpp"
 #include "minidaq/metrics/histogram_interval.hpp"
 #include "minidaq/pipeline/acquisition_pipeline.hpp"
@@ -97,6 +103,19 @@ class AcquisitionService {
   [[nodiscard]] nlohmann::json status() const;
   // Blocks until the state is `s` or the timeout expires; returns whether it got there.
   bool wait_for(AcqState s, std::chrono::milliseconds timeout) const;
+  // [snippet:subscribe]
+  // CR-0044: a subscription to the event bus and, taken with it under the service's lock, the
+  // snapshot it starts from: state, run_id, run, fault and integrity, and the sequence number of
+  // the last event the snapshot already contains. Every later change arrives as an event.
+  struct Subscribed {
+    std::shared_ptr<Subscription> subscription;
+    std::uint64_t seq = 0;
+    nlohmann::json snapshot;
+  };
+  [[nodiscard]] Subscribed subscribe(const std::vector<EventKind>& kinds,
+                                     std::function<void()> wake);
+  // [/snippet:subscribe]
+  [[nodiscard]] const EventBus& events() const noexcept { return *events_; }
   // Records an event in the audit trail without changing anything.
   void note(std::string_view who, std::string_view action, std::string_view detail, bool ok = true) const;
   // Beats once per pass of the monitor thread (Chapter 25).
@@ -109,12 +128,18 @@ class AcquisitionService {
   [[nodiscard]] nlohmann::json calibration_json_locked() const;
   [[nodiscard]] nlohmann::json timing_json_locked() const;
   void enter_fault_locked(std::string reason, std::string_view who);
+  void begin_node_loss_locked(std::size_t node, const NodeReport& report);
+  [[nodiscard]] nlohmann::json nodes_json_locked() const;
   void take_latency_snapshot_locked();
   void triggers_off_locked();
+  void ring_monitor() const;  // the ports' fault listener: wakes the monitor, nothing else
+  void publish_integrity_locked(const nlohmann::json& integrity) const;
   CommandResult result(bool ok, std::string code = {}, std::string message = {}) const;
   CommandResult illegal(AcqEvent e) const;
 
   ServiceOptions opt_;
+  // The event bus (CR-0044): a leaf, taken after mu_ and the state machine's lock.
+  std::shared_ptr<EventBus> events_ = std::make_shared<EventBus>();
   StateMachine machine_;
   mutable std::mutex mu_;  // everything below; taken before the state machine's own lock
   std::optional<config::AcquisitionConfig> config_;
@@ -135,6 +160,15 @@ class AcquisitionService {
   std::uint64_t drain_timeouts_ = 0;
   // Each board's clock lock losses this run already noted in the audit trail (Chapter 38).
   std::vector<std::uint32_t> clock_losses_noted_;
+  // CR-0047 (ADR 0050): the readout node this run lost, once the service has begun to end the
+  // run for it; the run then ends in the fault state after the sink has closed.
+  struct NodeLoss {
+    std::size_t node = 0;
+    std::string name;
+    std::optional<std::int64_t> t_last_ps;          // its last delivered time
+    std::optional<std::int64_t> complete_until_ps;  // t_last - (window + delay)
+  };
+  std::optional<NodeLoss> node_loss_;
   // Latency histogram counts (one per stage, then end to end) at the start of
   // the last two intervals, for "recent" percentiles. Monitor thread writes.
   struct LatencySnapshot {
@@ -148,6 +182,7 @@ class AcquisitionService {
   std::atomic<AcqState> observed_{AcqState::idle};
   mutable std::mutex wait_mu_;
   mutable std::condition_variable_any wait_cv_;
+  mutable bool monitor_rung_ = false;  // under wait_mu_: a port rang (CR-0044)
   std::shared_ptr<rt::Heartbeat> heartbeat_ = std::make_shared<rt::Heartbeat>();
   std::jthread monitor_;  // last: started after everything else exists
 };

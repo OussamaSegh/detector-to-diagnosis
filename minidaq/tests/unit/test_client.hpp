@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -89,16 +90,29 @@ class Client {
     buf_.erase(0, nl + 1);
     return l;
   }
-  // Every request of API 3.0 names its API (ADR 0036); call() adds it when the test leaves it out,
-  // so that a test says only what it is about. send() sends exactly what it is given.
+  // Every request of API 3.0 and later names its API (ADR 0036); call() adds it when the test
+  // leaves it out, so that a test says only what it is about. send() sends exactly what it is
+  // given. A subscribed client (API 4.0) gets event lines too: call() skips them, events() keeps
+  // them.
   nlohmann::json call(nlohmann::json req) {
     if (req.is_object() && !req.contains("api")) {
       req["api"] = minidaq::control::api_version;
     }
     send(req.dump() + "\n");
-    const std::string l = line();
-    return l.empty() ? nlohmann::json{} : nlohmann::json::parse(l);
+    for (;;) {
+      const std::string l = line();
+      if (l.empty()) {
+        return nlohmann::json{};
+      }
+      auto j = nlohmann::json::parse(l);
+      if (!j.contains("event")) {
+        return j;
+      }
+      events_.push_back(std::move(j));
+    }
   }
+  // The event lines call() read before its responses, oldest first; taken.
+  std::vector<nlohmann::json> events() { return std::exchange(events_, {}); }
   // Authenticates; true if the server accepted the token.
   bool auth(const std::string& token) { return call({{"cmd", "auth"}, {"token", token}}).value("ok", false); }
 
@@ -108,6 +122,7 @@ class Client {
   std::optional<control::TlsStream> tls_;
   std::string error_;
   std::string buf_;
+  std::vector<nlohmann::json> events_;
 };
 
 }  // namespace minidaq::test_support

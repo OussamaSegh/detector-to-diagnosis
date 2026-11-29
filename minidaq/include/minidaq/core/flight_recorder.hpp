@@ -47,7 +47,18 @@ enum class TraceCode : std::uint8_t {
 [[nodiscard]] std::string_view to_string(TraceCode c) noexcept;
 
 // The commands that TraceCode::command records, as numbers (the event holds no strings).
-enum class CommandId : std::uint8_t { other = 0, configure, start, stop, reset, status, diagnostics, auth };
+enum class CommandId : std::uint8_t {
+  other = 0,
+  configure,
+  start,
+  stop,
+  reset,
+  status,
+  diagnostics,
+  auth,
+  subscribe,    // 4.0: CR-0044
+  unsubscribe,  // 4.0: CR-0044
+};
 
 // Where the fault of TraceCode::fault came from.
 enum class FaultSource : std::uint8_t { other = 0, detector, sink, sorter, hardware };

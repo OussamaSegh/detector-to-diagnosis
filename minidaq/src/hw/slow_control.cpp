@@ -86,6 +86,7 @@ void SlowControl::latch(Board& b, HwFaultCause cause, std::string why) {
   b.ready_deadline_ns.reset();
   b.s.triggers = false;
   b.s.fifo_empty = false;
+  latched_ = true;
   trace(TraceCode::hw_fault, b.s.index, std::to_underlying(cause));
   // The fail-safe state of a SiPM is unbiased, and a board in fault sends no data: bias and
   // triggers off in one write. Best effort: a board that does not answer cannot be told, and
@@ -356,11 +357,24 @@ void SlowControl::step(std::int64_t now_ns) {
   }
   cycles_.fetch_add(1, std::memory_order_relaxed);
   heartbeat_->beat();
-  const std::lock_guard lock{mu_};
-  for (std::size_t i = 0; i < boards_.size(); ++i) {
-    published_[i] = boards_[i].s;
+  {
+    const std::lock_guard lock{mu_};
+    for (std::size_t i = 0; i < boards_.size(); ++i) {
+      published_[i] = boards_[i].s;
+    }
+    published_ack_ = ack_done_;
   }
-  published_ack_ = ack_done_;
+  if (std::exchange(latched_, false)) {
+    const std::lock_guard lock{listener_mu_};  // after mu_: the listener may read fault()
+    if (listener_) {
+      listener_();
+    }
+  }
+}
+
+void SlowControl::set_fault_listener(std::function<void()> listener) {
+  const std::lock_guard lock{listener_mu_};
+  listener_ = std::move(listener);
 }
 
 void SlowControl::start(Clock clock, std::function<void()> before_each) {

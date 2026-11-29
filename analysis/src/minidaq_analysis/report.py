@@ -139,6 +139,11 @@ def quality_control(run: Run, protocol: dict[str, Any]) -> tuple[dict[str, Any],
                             h.prompts == int(recorded["prompts"])))
     checks.append(Check("coincidences out of time order", h.out_of_order, None, "", "= 0",
                         h.out_of_order == 0))
+    # CR-0047 (RC-61): a run that lost a readout node has a sector of the detector missing from
+    # the node's last delivered time on; the report fails it and names each node.
+    lost = _lost_nodes(run.record)
+    if lost:
+        checks.append(Check("readout nodes lost", len(lost), None, "", "= 0", False))
 
     duration_s = ((h.last_ps or 0) - (h.t0_ps or 0)) * 1e-12
     report = {
@@ -148,7 +153,7 @@ def quality_control(run: Run, protocol: dict[str, Any]) -> tuple[dict[str, Any],
                 "files": [f.name for f in run.files], "duration_s": duration_s,
                 "prompts": h.prompts, "delayeds": h.delayeds, "tags": h.tags,
                 "crystals_hit": int(np.count_nonzero(h.per_crystal)),
-                "pairs_hit": int(h.pairs[0].size)},
+                "pairs_hit": int(h.pairs[0].size), "lost_nodes": lost},
         "fits": {name: {"method": r.method,
                         "parameters": dict(zip(r.names, r.values.tolist(), strict=True)),
                         "errors": dict(zip(r.names, r.errors.tolist(), strict=True)),
@@ -162,6 +167,21 @@ def quality_control(run: Run, protocol: dict[str, Any]) -> tuple[dict[str, Any],
     }
     return report, h, {"photopeak": e, "timing": t}
 # [/snippet:qc]
+
+
+def _lost_nodes(record: dict[str, Any]) -> list[dict[str, Any]]:
+    """The readout nodes the run record's integrity verdict names as lost (CR-0047), as name,
+    last delivered time and the time up to which the run is complete; untrusted input."""
+    run = record.get("run")
+    integrity = run.get("integrity") if isinstance(run, dict) else None
+    nodes = integrity.get("lost_nodes") if isinstance(integrity, dict) else None
+    if not isinstance(nodes, list):
+        return []
+    return [{"name": str(n.get("name")), "t_last_ps": n.get("t_last_ps"),
+             "complete_until_ps": n.get("complete_until_ps")}
+            if isinstance(n, dict) else {"name": "(unreadable)", "t_last_ps": None,
+                                         "complete_until_ps": None}
+            for n in nodes]
 
 
 def _plain(v: Any) -> Any:
@@ -189,6 +209,11 @@ def markdown(report: dict[str, Any]) -> str:
     for c in report["checks"]:
         lines.append(f"| {c['name']} | {_fmt(c)} | {c['unit']} | {c['limit']} | "
                      f"{'pass' if c['passed'] else 'FAIL'} |")
+    for n in r.get("lost_nodes", []):
+        until = n["complete_until_ps"]
+        lines += ["", f"Readout node **{n['name']}** was lost: the run lacks its blocks after "
+                  f"{n['t_last_ps']} ps, and its coincidences are complete only until "
+                  f"{until} ps. Repeat the scan, or use it in part only by an explicit cut."]
     lines += ["", "Uncertainties are one standard error, from the fit's covariance. Figures: "
               "`energy.png`, `timing.png`, `rate.png`. Inputs and environment: `provenance.json`.",
               ""]

@@ -3,7 +3,8 @@
 //
 //   minidaq_ctl [OPTIONS] hello|status|start|stop|reset
 //   minidaq_ctl [OPTIONS] configure acq.json
-//   minidaq_ctl [OPTIONS] wait STATE [SECONDS]
+//   minidaq_ctl [OPTIONS] wait STATE [SECONDS]      (API 4.0: subscribes, does not poll)
+//   minidaq_ctl [OPTIONS] events [SECONDS]          (API 4.0: prints the events as they come)
 //   minidaq_ctl [OPTIONS] diagnostics [EVENTS]      (API 2.1: the newest flight-recorder events)
 //   minidaq_ctl new-token NAME observer|operator
 //
@@ -19,6 +20,7 @@
 // true, 1 if the server refused the command, 2 on a usage or connection error.
 #include <arpa/inet.h>
 #include <netinet/in.h>
+#include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
@@ -92,23 +94,53 @@ class Connection {
       }
       sent += static_cast<std::size_t>(n);
     }
+    // Before the response, the events the command caused (API 4.0), if subscribed: skipped here.
+    do {
+      if (next(response, std::nullopt) != Next::line) {
+        return false;
+      }
+    } while (response.contains("event"));
+    return true;
+  }
+
+  // [snippet:next]
+  // Reads the next line, a response or an event; waits until `deadline` at most, or for ever.
+  enum class Next : std::uint8_t { line, timeout, failed };
+  Next next(json& line, std::optional<std::chrono::steady_clock::time_point> deadline) {
     std::size_t nl = 0;
     while ((nl = buffer_.find('\n')) == std::string::npos) {
+      if (deadline && !(tls_ && tls_->pending())) {
+        const auto left = std::chrono::duration_cast<std::chrono::milliseconds>(
+            *deadline - std::chrono::steady_clock::now());
+        pollfd p{fd_, POLLIN, 0};
+        const int r = left.count() <= 0 ? 0 : ::poll(&p, 1, static_cast<int>(left.count()));
+        if (r == 0) {
+          return Next::timeout;
+        }
+        if (r < 0 && errno != EINTR) {
+          error_ = errno_text();
+          return Next::failed;
+        }
+        if (r < 0) {
+          continue;
+        }
+      }
       char buf[4096];
       const ssize_t n = receive(buf, sizeof buf);
       if (n <= 0) {
-        return false;
+        return Next::failed;
       }
       buffer_.append(buf, static_cast<std::size_t>(n));
     }
-    response = json::parse(buffer_.substr(0, nl), nullptr, false);
+    line = json::parse(buffer_.substr(0, nl), nullptr, false);
     buffer_.erase(0, nl + 1);
-    if (!response.is_object()) {  // a discarded (unparsable) response is not an object either
+    if (!line.is_object()) {  // a discarded (unparsable) line is not an object either
       error_ = "the server's response is not a JSON object";
-      return false;
+      return Next::failed;
     }
-    return true;
+    return Next::line;
   }
+  // [/snippet:next]
 
  private:
   // std::strerror may return a buffer shared between threads (concurrency-mt-unsafe).
@@ -157,10 +189,11 @@ int usage(const char* argv0) {
                "usage: {} [OPTIONS] hello|status|start|stop|reset\n"
                "       {} [OPTIONS] configure FILE.json\n"
                "       {} [OPTIONS] wait STATE [SECONDS]\n"
+               "       {} [OPTIONS] events [SECONDS]\n"
                "       {} [OPTIONS] diagnostics [EVENTS]\n"
                "       {} new-token NAME observer|operator\n"
                "OPTIONS: --host H, --port N, --token-file FILE, --tls-ca FILE",
-               argv0, argv0, argv0, argv0, argv0);
+               argv0, argv0, argv0, argv0, argv0, argv0);
   return 2;
 }
 
@@ -250,7 +283,7 @@ int run(int argc, char** argv) {
   }
   json response;
   if (!token.empty()) {
-    if (!conn.call(json{{"api", "3.0"}, {"id", 0}, {"cmd", "auth"}, {"token", token}}, response)) {
+    if (!conn.call(json{{"api", "4.0"}, {"id", 0}, {"cmd", "auth"}, {"token", token}}, response)) {
       std::println(stderr, "{}", conn.error());
       return 2;
     }
@@ -259,7 +292,7 @@ int run(int argc, char** argv) {
       return 1;
     }
   }
-  if (cmd == "wait") {  // poll status until the state is reached
+  if (cmd == "wait") {  // CR-0044: subscribe, and return on the event, never poll the status
     if (i + 1 >= argc) {
       return usage(argv[0]);
     }
@@ -269,28 +302,90 @@ int run(int argc, char** argv) {
       std::println(stderr, "wait: \"{}\" is not a number of seconds (0 to 86400)", argv[i + 2]);
       return 2;
     }
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::duration<double>(*seconds);
-    for (int id = 1;; ++id) {
-      if (!conn.call(json{{"api", "3.0"}, {"id", id}, {"cmd", "status"}}, response)) {
-        std::println(stderr, "{}", conn.error());
-        return 2;
-      }
-      // A response from another program may not have this shape: value() and
-      // a JSON Pointer do not throw where response["status"].value() would.
-      const auto state = response.value(json::json_pointer{"/status/state"}, std::string{});
+    const auto deadline = std::chrono::steady_clock::now() +
+                          std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                              std::chrono::duration<double>(*seconds));
+    if (!conn.call(
+            json{{"api", "4.0"}, {"id", 1}, {"cmd", "subscribe"}, {"events", {"state", "fault"}}},
+            response)) {
+      std::println(stderr, "{}", conn.error());
+      return 2;
+    }
+    if (!response.value("ok", false)) {
+      std::println("{}", response.dump(2));
+      return 1;
+    }
+    // A response or an event from another program may not have this shape: value() does not throw.
+    std::string state = response.value(json::json_pointer{"/snapshot/state"}, std::string{});
+    for (;;) {
       if (state == want) {
         std::println("{}", state);
         return 0;
       }
-      if (std::chrono::steady_clock::now() > deadline) {
-        std::println(stderr, "timeout: state is {}", state);
+      if (state == "fault") {  // the state waited for will not come before a reset
+        std::println(stderr, "fault: {}", response.value("fault", std::string{"(see status)"}));
         return 1;
       }
-      std::this_thread::sleep_for(std::chrono::milliseconds{100});
+      switch (conn.next(response, deadline)) {
+        case Connection::Next::line:
+          break;
+        case Connection::Next::timeout:
+          std::println(stderr, "timeout: state is {}", state);
+          return 1;
+        case Connection::Next::failed:
+          std::println(stderr, "{}", conn.error());
+          return 2;
+      }
+      const auto kind = response.value("event", std::string{});
+      if (kind == "state") {
+        state = response.value("state", std::string{});
+      } else if (kind == "events_lost") {
+        std::println(stderr, "events lost: {}", response.dump());
+        return 1;  // the state may have passed by: the caller decides what to do
+      }
+    }
+  }
+  if (cmd == "events") {  // CR-0044: every kind, one line each, until the deadline or a signal
+    std::optional<std::chrono::steady_clock::time_point> deadline;
+    if (i + 1 < argc) {
+      const auto seconds = minidaq::parse_number<double>(argv[i + 1], 0.0, 86400.0);
+      if (!seconds) {
+        std::println(stderr, "events: \"{}\" is not a number of seconds (0 to 86400)", argv[i + 1]);
+        return 2;
+      }
+      deadline = std::chrono::steady_clock::now() +
+                 std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                     std::chrono::duration<double>(*seconds));
+    }
+    if (!conn.call(json{{"api", "4.0"},
+                        {"id", 1},
+                        {"cmd", "subscribe"},
+                        {"events", {"state", "fault", "integrity", "node", "audit"}}},
+                   response)) {
+      std::println(stderr, "{}", conn.error());
+      return 2;
+    }
+    std::println("{}", response.dump());
+    (void)std::fflush(stdout);  // a line for a script; nothing to do if it fails
+    if (!response.value("ok", false)) {
+      return 1;
+    }
+    for (;;) {
+      switch (conn.next(response, deadline)) {
+        case Connection::Next::line:
+          std::println("{}", response.dump());
+          (void)std::fflush(stdout);
+          break;
+        case Connection::Next::timeout:
+          return 0;
+        case Connection::Next::failed:
+          std::println(stderr, "{}", conn.error());
+          return 2;
+      }
     }
   }
   json request{
-      {"api", "3.0"}, {"id", 1}, {"cmd", cmd}};  // any 3.x server accepts it (ADR 0003, 0036)
+      {"api", "4.0"}, {"id", 1}, {"cmd", cmd}};  // any 4.x server accepts it (ADR 0003, 0036)
   if (cmd == "configure") {
     if (i + 1 >= argc) {
       return usage(argv[0]);

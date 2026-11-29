@@ -53,6 +53,10 @@ class UdpDetector final : public DetectorPort {
 
   std::size_t read(std::span<std::uint64_t> out) override;
   [[nodiscard]] std::optional<std::string> fault() const override;
+  bool set_fault_listener(std::function<void()> listener) override {
+    bell_.set(std::move(listener));
+    return true;
+  }
   [[nodiscard]] std::string describe() const override { return description_; }
   [[nodiscard]] std::vector<DetectorCounter> counters() const override;
 
@@ -68,6 +72,7 @@ class UdpDetector final : public DetectorPort {
   static constexpr std::size_t batch_datagrams = 32;
 
   int fd_;
+  FaultBell bell_;  // CR-0044: rung when a receive fails
   std::uint16_t port_ = 0;
   std::size_t receive_buffer_bytes_ = 0;  // what the kernel granted for data
   std::uint64_t inode_ = 0;               // the socket's, to find it in /proc/net/udp

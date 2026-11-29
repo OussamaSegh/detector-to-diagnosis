@@ -14,9 +14,12 @@ import check_changes  # noqa: E402
 class Tests(unittest.TestCase):
     def test_every_place_that_holds_tests_is_read(self):
         names = check_changes.tests(ROOT)
-        for name in ("Photos.test_a_photo_without_a_credit_fails",     # book/tools
-                     "Recorded.test_the_rerun_of_2_2_0_fails_acc_04_but_not_acc_10",  # tools
-                     "Verdicts.test_the_candidate_is_compared_with_the_previous_release"):
+        expected = ["Recorded.test_the_rerun_of_2_2_0_fails_acc_04_but_not_acc_10",  # tools
+                    "Verdicts.test_the_candidate_is_compared_with_the_previous_release"]
+        # book/tools is in the repository, not in the companion zip (roadmap 3.0.0).
+        if (ROOT / "book/tools").is_dir():
+            expected.append("Photos.test_a_photo_without_a_credit_fails")
+        for name in expected:
             self.assertIn(name, names)
         self.assertNotIn("Photos.test_that_does_not_exist", names)
 

@@ -263,6 +263,42 @@ jobs:
           since="$(python3 -c 'import json; print(json.load(open("tools/commit_policy.json"))["since"])')"
           python3 tools/check_commits.py . "$since..$head"
 
+  companion:
+    # Roadmap 3.0.0, "The deliverable": the companion zip of MiniDAQ and the exercises
+    # (tools/companion_zip.py). Made twice, from two clones in different directories, it must be
+    # the same bytes; unpacked in an empty directory, with no git history and no book, it must
+    # build and pass its tests, and a sample of its starters must fail as the book says
+    # (tools/companion_check.sh).
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build clang libclang-rt-dev libssl-dev python3-numpy python3-dev \
+            python3-scipy python3-matplotlib unzip
+      - name: Tune the network stack as the acquisition PC is installed (ADR 0009)
+        run: sudo sysctl -w net.core.rmem_max=4194304
+      - name: Build the zip twice and compare
+        run: |
+          python3 tools/companion_zip.py make . "$GITHUB_SHA" "$RUNNER_TEMP/zip-a"
+          git clone -q --no-local . "$RUNNER_TEMP/second/clone"
+          python3 "$RUNNER_TEMP/second/clone/tools/companion_zip.py" make "$RUNNER_TEMP/second/clone" \
+            "$GITHUB_SHA" "$RUNNER_TEMP/zip-b"
+          cmp "$RUNNER_TEMP"/zip-a/*.zip "$RUNNER_TEMP"/zip-b/*.zip
+          python3 tools/companion_zip.py verify "$RUNNER_TEMP"/zip-a/*.zip
+          mkdir -p companion
+          cp "$RUNNER_TEMP"/zip-a/*.zip companion/
+          (cd companion && sha256sum ./*.zip | tee SHA256SUMS)
+      - name: Unpack, build, test, and the starters' expected failures
+        run: tools/companion_check.sh companion/*.zip "$RUNNER_TEMP/unpacked"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: companion-${{ github.sha }}
+          path: companion/
+
   release-package:
     # Chapter 20: for a release tag, the product archive of tools/release_bundle.py. Its SHA-256
     # must equal the one of the archive made on the reference machine from the same commit; the
@@ -284,6 +320,11 @@ jobs:
           python3 tools/release_bundle.py make build/product package
           python3 tools/release_bundle.py verify package/*.tar
           sha256sum package/*.tar
+      - name: The companion zip of the tag, and its SHA-256 for the release record
+        run: |
+          python3 tools/companion_zip.py make . "$GITHUB_REF_NAME" package
+          python3 tools/companion_zip.py verify package/detector-to-diagnosis-companion-*.zip
+          (cd package && sha256sum ./*.tar ./*.zip > SHA256SUMS && cat SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: release-package-${{ github.ref_name }}

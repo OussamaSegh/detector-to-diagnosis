@@ -156,9 +156,10 @@ describes the `corrections` object, and a reader that does not know it ignores i
 The corrections are the physicists' code, and in most teams it is Python. MiniDAQ's tool,
 `tools/recon`, uses numpy only, as `tools/calib` does: it is a tool whose output becomes part of
 the image (TL-30, class T3), and every library it uses would be one more item to qualify. Its
-reader is the second independent reader of MDQ-L1, after the crash tool of Chapter 12. It checks
-the file's magic, version and header CRC, each block's CRC and sequence number, and reads the
-records as one numpy structured type:
+reader is the second independent reader of the list-mode format, after the crash tool of
+Chapter 12. It checks the file's magic, version, record size and header CRC, each block's CRC and
+sequence number, and reads the records as one numpy structured type, the MDQ-L2 record of release
+3.0 (Chapter 41) or the MDQ-L1 record of the files written before it:
 
 ```{.python include="tools/recon/listmode.py" snippet="record"}
 ```

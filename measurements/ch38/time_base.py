@@ -43,9 +43,10 @@ HEALTHY_SEEDS = range(11, 21)
 
 def acquire(tmp, name, seconds, seed, *clock):
     cfg = write_json(tmp / f"{name}.json", {
-        "schema_version": "2.1",
+        "schema_version": "3.0",
         "description": "measurement, Chapter 38",
-        "source": {"type": "udp", "udp": {"address": "127.0.0.1", "port": 0}},
+        "source": {"type": "udp"},
+        "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]], "udp": {"address": "127.0.0.1", "port": 0}}]},
         "output": {"type": "none"},
         "timing_monitor": {"interval_s": INTERVAL_S},
     })

@@ -143,6 +143,9 @@ def check(root, d):
         errors.append(f"{rel}: solution/REPORT.md names no problem report (MDQ-PR-nnn) as the "
                       "defects' source")
     errors += [f"{rel}: solution/REPORT.md names {p}, which is not a problem report" for p in sorted(named - known)]
+    if not (root / "book/src").is_dir():
+        # The companion zip has no book (roadmap 3.0.0): the chapter is checked in the repository.
+        return errors
     book = chapter_file(root, d.parent.name)
     if book is None:
         errors.append(f"{rel}: no chapter file for {d.parent.name}")

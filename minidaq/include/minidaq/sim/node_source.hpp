@@ -6,12 +6,18 @@
 // stamps them with its own clock and reports its time after each step, and the
 // node merge (minidaq/processing/node_merge.hpp) corrects the clocks and merges
 // the streams back into one, which is packed into MDQ-P1 words as the
-// synthetic source packs its own. The nodes are played in one process: what
-// a network between them would do is roadmap 3.0.0, Chapters 41 and 42.
+// synthetic source packs its own. The nodes are played in one process.
+//
+// Fault injection (CR-0047, Chapter 42): one node can stop sending at a given
+// true time, as if its PC, link or switch port failed. The merge's loss clock
+// is then the simulated time itself (a node's delivery "arrives" at the true
+// time of its step), so a test of the loss is exact and takes no wall time.
 #pragma once
 
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -21,10 +27,21 @@
 
 namespace minidaq::sim {
 
+// [snippet:node-stop]
+struct NodeStop {
+  std::size_t node = 0;
+  Picoseconds at{};  // true time after which the node sends nothing
+};
+struct MultiNodeFaults {
+  std::chrono::nanoseconds loss_timeout{0};  // in simulated time; 0: no loss detection
+  std::optional<NodeStop> stop;
+};
+// [/snippet:node-stop]
+
 class MultiNodeSource {
  public:
   // Throws std::invalid_argument when the layout is not valid.
-  MultiNodeSource(SyntheticConfig cfg, NodeLayout layout);
+  MultiNodeSource(SyntheticConfig cfg, NodeLayout layout, MultiNodeFaults faults = {});
 
   // Fills `out` with packed words of the merged stream; returns out.size().
   std::size_t generate(std::span<std::uint64_t> out);
@@ -38,6 +55,7 @@ class MultiNodeSource {
 
   SyntheticSource gen_;
   NodeSplitter splitter_;
+  MultiNodeFaults faults_;
   NodeMerge merge_;
   std::vector<Single> fresh_;                  // one step's singles, in true time
   std::vector<std::vector<Single>> per_node_;  // the same, divided, in each node's clock

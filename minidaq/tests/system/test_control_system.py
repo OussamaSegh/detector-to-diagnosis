@@ -91,6 +91,38 @@ class ClientAndServer(SystemTest):
             self.assertEqual(code, 1)
             self.assertIn("timeout: state is idle", err)
 
+    def test_wait_returns_on_the_event_without_reading_the_status(self):
+        # REQ: SRS-CTL-042, SRS-CTL-024
+        cfg = write_json(self.tmp / "run.json", run_config(self.tmp, seconds=0.3))
+        with Server(self.tmp) as server:
+            ctl = Ctl(server)
+            ctl.ok("configure", str(cfg))
+            waiting = subprocess.Popen([app("minidaq_ctl"), *ctl.options, "wait", "configured", "60"],
+                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                       env=server.env)
+            try:
+                # configured already: wait returns at once, from the snapshot.
+                out, err = waiting.communicate(timeout=30)
+                self.assertEqual(waiting.returncode, 0, err)
+                self.assertEqual(out.strip(), "configured")
+                waiting = subprocess.Popen([app("minidaq_ctl"), *ctl.options, "wait", "running", "60"],
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                           env=server.env)
+                ctl.ok("start")  # the event, not a poll, ends the wait
+                out, err = waiting.communicate(timeout=30)
+                self.assertEqual(waiting.returncode, 0, err)
+                self.assertEqual(out.strip(), "running")
+            finally:
+                if waiting.poll() is None:
+                    waiting.kill()
+            code, _, err = ctl("wait", "configured", "60")
+            self.assertEqual(code, 0, err)
+            # The flight recorder holds every command: not one status was asked for.
+            events = ctl.ok("diagnostics", "1024")["diagnostics"]["events"]
+            commands = [e["a"] for e in events if e["code"] == "command"]
+            self.assertIn(8, commands, "subscribe (CommandId 8) was recorded")
+            self.assertNotIn(5, commands, "status (CommandId 5) was never asked for")
+
     def test_a_wrong_token_is_refused_and_the_connection_closed(self):
         # REQ: SRS-CTL-040, SRS-SEC-002
         with Server(self.tmp, "--audit", str(self.tmp / "audit.jsonl")) as server:

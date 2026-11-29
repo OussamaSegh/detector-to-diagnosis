@@ -458,7 +458,7 @@ minidaq_ctl --port 44685 diagnostics 5
 ```
 
 ```json
-{ "api": "3.1", "diagnostics": {
+{ "api": "4.0", "diagnostics": {
     "build_id": "21b019cf50d9c1f2fc5bdf9f79df36ed5314ed0a",
     "events": [
       { "a": 7, "b": 1, "code": "command", "ring": 0, "seq": 1, "t_ns": 24103080525489 } ],

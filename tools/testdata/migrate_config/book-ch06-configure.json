@@ -1,1 +1,7 @@
-{"schema_version": "1.0", "source": {"rate_hz": 1e6}}
+{
+  "schema_version": "2.0",
+  "source": {
+    "type": "synthetic",
+    "rate_hz": 1000000.0
+  }
+}

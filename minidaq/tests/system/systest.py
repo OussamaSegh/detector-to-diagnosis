@@ -163,12 +163,22 @@ def write_json(path, value):
     return path
 
 
+def one_node(**udp):
+    """The topology of schema 3.0 for one PC: one node that reads every block, with the UDP
+    endpoint `udp` (address, port) for the UDP source."""
+    node = {"name": "node-0", "blocks": [[0, 71]]}
+    if udp:
+        node["udp"] = udp
+    return {"nodes": [node]}
+
+
 def run_config(directory, prefix="st", rate_hz=1e6, seconds=1.0, seed=1, **sections):
     """A configuration for a synthetic run that writes list mode into directory."""
     cfg = {
-        "schema_version": "2.0",
+        "schema_version": "3.0",
         "description": "system test",
         "source": {"type": "synthetic", "rate_hz": rate_hz, "seed": seed, "stop_after_s": seconds},
+        "topology": one_node(),
         "output": {"type": "listmode", "directory": str(directory), "prefix": prefix},
     }
     for key, value in sections.items():
@@ -207,10 +217,11 @@ class Pki:
             raise AssertionError(f"openssl {args[0]} failed: {p.stderr}")
 
 
-# MDQ-L1 (docs/formats/mdq-l1.md, minidaq/include/minidaq/format/list_mode.hpp)
+# MDQ-L2 (docs/formats/mdq-l2.md, minidaq/include/minidaq/format/list_mode.hpp), and MDQ-L1
+# (docs/formats/mdq-l1.md), whose records lack the two node bytes and the two reserved ones
 FILE_MAGIC = b"MDQL\r\n\x1a\n"
 BLOCK = struct.Struct("<4sIIIqII")
-RECORD = struct.Struct("<IHHiHH")
+RECORDS = {1: struct.Struct("<IHHiHH"), 2: struct.Struct("<IHHiHHBBH")}  # by the major version
 TAG_CRYSTAL = 0x7FFF
 
 
@@ -221,19 +232,22 @@ def read_listmode(paths):
     for path in paths:
         data = pathlib.Path(path).read_bytes()
         if data[:8] != FILE_MAGIC:
-            raise AssertionError(f"{path}: not an MDQ-L1 file")
+            raise AssertionError(f"{path}: not a list-mode file")
+        (major,) = struct.unpack_from("<H", data, 8)
         (header_bytes,) = struct.unpack_from("<I", data, 12)
+        record = RECORDS[major]
         pos = header_bytes
         while pos + BLOCK.size <= len(data):
             magic, _seq, count, _flags, base, _pcrc, _hcrc = BLOCK.unpack_from(data, pos)
             if magic != b"MDQB":
                 raise AssertionError(f"{path}: no block at offset {pos}")
             pos += BLOCK.size
-            for off, a, b, dt, ea, eb in RECORD.iter_unpack(data[pos:pos + count * RECORD.size]):
+            for off, a, b, dt, ea, eb, *_nodes in record.iter_unpack(
+                    data[pos:pos + count * record.size]):
                 if a & TAG_CRYSTAL == TAG_CRYSTAL:
                     continue
                 yield base + off, a & TAG_CRYSTAL, b, bool(a & 0x8000), dt, ea / 32, eb / 32
-            pos += count * RECORD.size
+            pos += count * record.size
 
 
 def run_files(directory, prefix):

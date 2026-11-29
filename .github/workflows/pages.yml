@@ -27,7 +27,10 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-26.04
+    # The released edition is built on the platform it was released on (MDQ-PR-119): 2.3.0's
+    # book header cannot patch the longtable of Ubuntu 26.04 (MDQ-PR-116). From the 3.0.0 tag,
+    # whose header works with both, this runner moves to 26.04 with the release.
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5

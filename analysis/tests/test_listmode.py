@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from conftest import synthetic
 
-from minidaq_analysis.listmode import Coincidences, FormatError, ListModeFile, Run
+from minidaq_analysis.listmode import NO_NODE, Coincidences, FormatError, ListModeFile, Run
 
 
 def write(tmp_path: pathlib.Path, data: bytes, name: str = "f.mdql") -> pathlib.Path:
@@ -65,6 +65,36 @@ def test_a_file_with_no_coincidences_is_read(tmp_path: pathlib.Path) -> None:
         assert len(f.coincidences()) == 0
 
 
+def test_reads_the_readout_nodes_and_an_mdq_l1_file_without_them(
+        tmp_path: pathlib.Path, rng: np.random.Generator) -> None:
+    # REQ: SRS-LMF-009
+    r = synthetic(rng, 500)
+    r["na"] = rng.integers(0, 4, r["t"].size)
+    r["nb"] = rng.integers(0, 4, r["t"].size)
+    with ListModeFile(write(tmp_path, mdql.file_bytes(r, block_records=200), "l2.mdql")) as f:
+        assert f.major == 2
+        c2 = f.coincidences()
+    np.testing.assert_array_equal(c2.node_a, r["na"])
+    np.testing.assert_array_equal(c2.node_b, r["nb"])
+    with ListModeFile(write(tmp_path, mdql.file_bytes(r, block_records=200, major=1),
+                            "l1.mdql")) as f:
+        assert f.major == 1
+        c1 = f.coincidences()
+    np.testing.assert_array_equal(c1.time_ps, c2.time_ps)
+    np.testing.assert_array_equal(c1.crystal_b, c2.crystal_b)
+    assert (c1.node_a == NO_NODE).all() and (c1.node_b == NO_NODE).all()
+
+
+@pytest.mark.parametrize("major, size", [(1, 20), (2, 16), (2, 24)])
+def test_refuses_a_record_size_that_is_not_its_versions(tmp_path: pathlib.Path,
+                                                        rng: np.random.Generator, major: int,
+                                                        size: int) -> None:
+    # REQ: SRS-LMF-009
+    data = mdql.file_bytes(synthetic(rng, 10), major=major, record_bytes=size)
+    with pytest.raises(FormatError, match="record size"):
+        ListModeFile(write(tmp_path, data))
+
+
 def damaged(data: bytes, at: int, value: int | None = None) -> bytes:
     b = bytearray(data)
     b[at] = (b[at] ^ 0x01) if value is None else value
@@ -72,8 +102,8 @@ def damaged(data: bytes, at: int, value: int | None = None) -> bytes:
 
 
 @pytest.mark.parametrize("what, edit, message", [
-    ("magic", lambda d: damaged(d, 0), "not an MDQ-L1 file"),
-    ("version", lambda d: damaged(d, 8, 2), "format version 2"),
+    ("magic", lambda d: damaged(d, 0), "not a list-mode file"),
+    ("version", lambda d: damaged(d, 8, 3), "format version 3"),
     ("metadata", lambda d: damaged(d, 40), "file header CRC"),
     ("block header", lambda d: damaged(d, len(mdql.file_bytes(mdql.records(
         [], [], [], [], [], []), closing=None)) + 5), "no intact block header"),
@@ -143,5 +173,5 @@ def test_the_record_must_be_a_run_record(tmp_path: pathlib.Path) -> None:
     # REQ: SRS-ANA-001
     p = tmp_path / "x.run.json"
     p.write_text('{"format": "something else", "files": ["a"]}')
-    with pytest.raises(FormatError, match="not an MDQ-L1 run record"):
+    with pytest.raises(FormatError, match="not a list-mode run record"):
         Run(p)

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""MDQ-L1 list-mode files (docs/formats/mdq-l1.md) through a memory map.
+"""List-mode files through a memory map: MDQ-L2 (docs/formats/mdq-l2.md), and the MDQ-L1 files
+of earlier releases (docs/formats/mdq-l1.md), whose records are 16 bytes and name no readout node.
 
 ``tools/recon/listmode.py`` reads a whole file into memory, which is right for the 2D
 reconstruction of a short run. A run of the scanner is many segments of up to 1 GiB each, more
@@ -10,7 +11,7 @@ decoded one chunk of whole blocks at a time, so the memory a pass over a run nee
 chunk size, not by the run.
 
 The reader is strict, as the reconstruction's is: a file that is not intact is an error, not a
-partial result. Recovering a damaged run is a separate step that needs a person (MDQ-L1 section 7,
+partial result. Recovering a damaged run is a separate step that needs a person (MDQ-L2 section 7,
 Exercise 12.5).
 """
 from __future__ import annotations
@@ -35,21 +36,26 @@ FLAG_END_OF_FILE = 2
 TAG_CRYSTAL = 0x7FFF
 DELAYED_BIT = 0x8000
 ENERGY_LSB_KEV = 1.0 / 32.0
+NO_NODE = 0xFF
 
 # [snippet:dtypes]
-# One record, exactly as it is on disk: little-endian fields, no padding, 16 bytes.
+# One record, exactly as it is on disk: little-endian fields, no padding, 20 bytes; the readout
+# node of each single closes it. An MDQ-L1 record is the same without the last three fields.
 RECORD = np.dtype([("time_offset", "<u4"), ("crystal_a", "<u2"), ("crystal_b", "<u2"),
-                   ("dt_ps", "<i4"), ("energy_a", "<u2"), ("energy_b", "<u2")])
+                   ("dt_ps", "<i4"), ("energy_a", "<u2"), ("energy_b", "<u2"),
+                   ("node_a", "u1"), ("node_b", "u1"), ("reserved", "<u2")])
+RECORD_L1 = np.dtype(RECORD.descr[:6])
+RECORDS = {2: RECORD, 1: RECORD_L1}  # by the file's major version
 # One block header, 32 bytes.
 BLOCK_HEADER = np.dtype([("magic", "S4"), ("sequence", "<u4"), ("record_count", "<u4"),
                          ("flags", "<u4"), ("base_time_ps", "<i8"), ("payload_crc", "<u4"),
                          ("header_crc", "<u4")])
 # [/snippet:dtypes]
-assert RECORD.itemsize == 16 and BLOCK_HEADER.itemsize == 32
+assert RECORD.itemsize == 20 and RECORD_L1.itemsize == 16 and BLOCK_HEADER.itemsize == 32
 
 
 class FormatError(ValueError):
-    """A file that is not a complete, intact MDQ-L1 file."""
+    """A file that is not a complete, intact MDQ-L2 or MDQ-L1 file."""
 
 
 @dataclass(frozen=True)
@@ -58,7 +64,8 @@ class Coincidences:
 
     time_ps is the earlier single's time, crystal_a the earlier single's crystal and crystal_b the
     later one's; dt_ps is the later time minus the earlier, so it is never negative, and a delayed
-    coincidence's dt_ps includes the delay."""
+    coincidence's dt_ps includes the delay. node_a and node_b are the readout nodes of the two
+    singles, NO_NODE in an MDQ-L1 file."""
 
     time_ps: npt.NDArray[np.int64]
     crystal_a: npt.NDArray[np.int32]
@@ -67,6 +74,8 @@ class Coincidences:
     dt_ps: npt.NDArray[np.int32]
     energy_a_kev: npt.NDArray[np.float32]
     energy_b_kev: npt.NDArray[np.float32]
+    node_a: npt.NDArray[np.uint8]
+    node_b: npt.NDArray[np.uint8]
 
     def __len__(self) -> int:
         return int(self.time_ps.size)
@@ -82,7 +91,13 @@ class Coincidences:
 
 
 _FIELDS = ("time_ps", "crystal_a", "crystal_b", "delayed", "dt_ps", "energy_a_kev",
-           "energy_b_kev")
+           "energy_b_kev", "node_a", "node_b")
+
+
+def _nodes(r: npt.NDArray[np.void], name: str) -> npt.NDArray[np.uint8]:
+    if r.dtype.names is not None and name in r.dtype.names:
+        return r[name].astype(np.uint8)
+    return np.full(r.size, NO_NODE, dtype=np.uint8)
 
 
 # [snippet:decode]
@@ -102,6 +117,8 @@ def decode(records: npt.NDArray[np.void],
         dt_ps=r["dt_ps"].astype(np.int32),
         energy_a_kev=r["energy_a"].astype(np.float32) * np.float32(ENERGY_LSB_KEV),
         energy_b_kev=r["energy_b"].astype(np.float32) * np.float32(ENERGY_LSB_KEV),
+        node_a=_nodes(r, "node_a"),
+        node_b=_nodes(r, "node_b"),
     ), tags
 # [/snippet:decode]
 
@@ -120,7 +137,7 @@ def _pad8(n: int) -> int:
 
 
 class ListModeFile:
-    """One MDQ-L1 file, mapped read-only. Use it as a context manager, or call close().
+    """One list-mode file, mapped read-only. Use it as a context manager, or call close().
 
     Opening checks the file header and walks the block headers; with verify=True (the default) it
     also checks every block's payload CRC, which reads the whole file once, sequentially."""
@@ -167,10 +184,12 @@ class ListModeFile:
     def _read_header(self) -> tuple[dict[str, Any], int]:
         m = self._map
         if m[:8] != FILE_MAGIC:
-            raise FormatError(f"{self.path}: not an MDQ-L1 file")
+            raise FormatError(f"{self.path}: not a list-mode file")
         major = int.from_bytes(m[8:10], "little")
-        if major != 1:
-            raise FormatError(f"{self.path}: format version {major}, this reader reads 1")
+        if major not in RECORDS:
+            raise FormatError(f"{self.path}: format version {major}, this reader reads 1 and 2")
+        self.major = major
+        self.record = RECORDS[major]
         header_bytes, meta_bytes = self._u32(12), self._u32(16)
         if meta_bytes > MAX_METADATA_BYTES or header_bytes != 40 + _pad8(meta_bytes):
             raise FormatError(f"{self.path}: header size {header_bytes} for metadata of "
@@ -179,7 +198,7 @@ class ListModeFile:
             raise FormatError(f"{self.path}: shorter than its header")
         if self._u32(header_bytes - 8) != zlib.crc32(m[:header_bytes - 8]):
             raise FormatError(f"{self.path}: file header CRC")
-        if self._u32(20) != 0 or self._u32(24) != RECORD.itemsize or self._u32(28) != 0:
+        if self._u32(20) != 0 or self._u32(24) != self.record.itemsize or self._u32(28) != 0:
             raise FormatError(f"{self.path}: flags, record size or reserved field")
         try:
             meta = json.loads(bytes(m[32:32 + meta_bytes]).decode("utf-8"))
@@ -211,7 +230,7 @@ class ListModeFile:
                 raise FormatError(f"{where}: sequence number {int(h['sequence'])}")
             if n > MAX_BLOCK_RECORDS or flags & ~(FLAG_END_OF_RUN | FLAG_END_OF_FILE):
                 raise FormatError(f"{where}: record count {n} or flags {flags:#x}")
-            end = at + 32 + RECORD.itemsize * n
+            end = at + 32 + self.record.itemsize * n
             if end > size:
                 raise FormatError(f"{where}: {n} records do not fit in the file")
             if verify and int(h["payload_crc"]) != zlib.crc32(self._map[at + 32:end]):
@@ -232,7 +251,7 @@ class ListModeFile:
 
     def block_records(self, i: int) -> npt.NDArray[np.void]:
         """The raw records of block i: a read-only view of the mapped file, no copy."""
-        return np.frombuffer(self._map, dtype=RECORD, count=int(self.index.count[i]),
+        return np.frombuffer(self._map, dtype=self.record, count=int(self.index.count[i]),
                              offset=int(self.index.offset[i]))
 
     # [snippet:chunks]
@@ -258,14 +277,17 @@ class ListModeFile:
         return Coincidences.concatenate([c for c, _ in self.chunks()])
 
 
+RUN_RECORD_FORMATS = ("MDQ-L2 run record", "MDQ-L1 run record")
+
+
 class Run:
     """A whole run: its run record (``<prefix>-<run>.run.json``) and the files it lists."""
 
     def __init__(self, record_path: str | pathlib.Path) -> None:
         self.record_path = pathlib.Path(record_path)
         self.record: dict[str, Any] = json.loads(self.record_path.read_text())
-        if self.record.get("format") != "MDQ-L1 run record":
-            raise FormatError(f"{self.record_path}: not an MDQ-L1 run record")
+        if self.record.get("format") not in RUN_RECORD_FORMATS:
+            raise FormatError(f"{self.record_path}: not a list-mode run record")
         files = self.record.get("files")
         if not isinstance(files, list) or not files:
             raise FormatError(f"{self.record_path}: the run has no files")

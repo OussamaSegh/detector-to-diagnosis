@@ -1,6 +1,6 @@
 # MiniDAQ risk management plan
 
-Version 3 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 4 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0050, for approval with release 3.0.0. Version 3 was approved by the software lead for release 1.1.0, 2026-11-10.
 
 This plan describes how risk is managed for MiniDAQ's software, following the structure that
 ISO 14971:2019 expects of a risk management plan, for a teaching project. It is not a document
@@ -65,8 +65,10 @@ software lead and the clinical expert and recorded in the release record.
 ## 5. What the checks do not do
 
 `tools/check_risk.py` checks the form and the links of the risk file: scales, the
-acceptability rule, the existence and verification of every control, and that the
-classification's hazards agree with the analysis. It cannot tell whether a hazard is missing,
+acceptability rule, the existence and verification of every control, that the
+classification's hazards agree with the analysis, and that every item a hazard names has at least
+the class its severity after the controls outside the software implies, with those controls
+written down and no software risk control among them (CR-0050). It cannot tell whether a hazard is missing,
 whether a severity is right, or whether a test really shows that a control is effective. Those
 are the reviews of section 4.
 
@@ -77,3 +79,4 @@ are the reviews of section 4.
 | 1 | First version (Chapter 15). |
 | 2 | Editorial, recorded at the release checks of 0.4.0 (MDQ-PR-030): the text names no manufacturer (the book is generic, commit e50a79e); the content is unchanged. |
 | 3 | Approved by the software lead for release 1.1.0; the content is that of version 2 (MDQ-PR-066). |
+| 4 | The classification follows each hazard's severity after the controls outside the software, and `docs.risk` checks the items each hazard names against it (CR-0050). |

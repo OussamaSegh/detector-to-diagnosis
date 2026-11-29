@@ -166,6 +166,18 @@ class AgentFiles(unittest.TestCase):
         self.edit("CLAUDE.md", "`docs/srs.md`", "`docs/sds.md`")
         self.assertFound("CLAUDE.md:5: docs/sds.md does not exist")
 
+    def test_a_path_that_does_not_exist_is_reported_without_git(self):
+
+        # REQ: SRS-AI-007
+        # The companion zip has no .git (roadmap 3.0.0): the files on disk are the list then, and
+        # the build directory is not part of it.
+        shutil.rmtree(self.root / ".git")
+        self.assertEqual(self.problems(), [])
+        (self.root / "build/docs").mkdir(parents=True)
+        (self.root / "build/docs/sds.md").write_text("")
+        self.edit("CLAUDE.md", "`docs/srs.md`", "`docs/sds.md`")
+        self.assertFound("CLAUDE.md:5: docs/sds.md does not exist")
+
     def test_a_path_in_a_fenced_block_is_checked(self):
         self.edit("CLAUDE.md", "tools/release_checks.sh", "tools/release_check.sh")
         self.assertFound("tools/release_check.sh does not exist")

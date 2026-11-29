@@ -97,8 +97,12 @@ struct Tokens {
   }
 };
 
-const json configure{{"cmd", "configure"},
-                     {"config", {{"schema_version", "2.0"}, {"source", {{"type", "synthetic"}}}}}};
+const json configure{
+    {"cmd", "configure"},
+    {"config",
+     {{"schema_version", "3.0"},
+      {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+      {"source", {{"type", "synthetic"}}}}}};
 
 }  // namespace
 
@@ -338,11 +342,11 @@ TEST(ControlServer, ServesOnlyTls13Clients) {
   ASSERT_TRUE(c.auth(t.op));
   EXPECT_EQ(c.call(configure)["ok"], true);
   // Three requests in one TLS record: three responses, in order.
-  c.send(R"({"api":"3.0","id":1,"cmd":"hello"})"
+  c.send(R"({"api":"4.0","id":1,"cmd":"hello"})"
          "\n"
-         R"({"api":"3.0","id":2,"cmd":"status"})"
+         R"({"api":"4.0","id":2,"cmd":"status"})"
          "\n"
-         R"({"api":"3.0","id":3,"cmd":"reset"})"
+         R"({"api":"4.0","id":3,"cmd":"reset"})"
          "\n");
   EXPECT_EQ(json::parse(c.line())["id"], 1);
   EXPECT_EQ(json::parse(c.line())["id"], 2);
@@ -464,11 +468,14 @@ TEST(ControlServer, AnIntruderCannotStopARunningScan) {
   ASSERT_TRUE(port);
   Client console{*port};
   ASSERT_TRUE(console.auth(t.op));
-  ASSERT_EQ(console.call({{"cmd", "configure"},
-                          {"config",
-                           {{"schema_version", "2.0"},
-                            {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
-            true);
+  ASSERT_EQ(
+      console.call(
+          {{"cmd", "configure"},
+           {"config",
+            {{"schema_version", "3.0"},
+             {"topology", json::parse(R"({"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})")},
+             {"source", {{"type", "synthetic"}, {"rate_hz", 1e6}}}}}})["ok"],
+      true);
   ASSERT_EQ(console.call({{"cmd", "start"}})["state"], "running");
 
   const json attacks[] = {{{"cmd", "stop"}},

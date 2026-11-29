@@ -10,6 +10,28 @@ the patch version.
 
 ### Added
 
+- The companion zip (roadmap 3.0.0, The deliverable, CR-0049): `tools/companion_zip.py` makes
+  `detector-to-diagnosis-companion-VERSION.zip` from a commit or tag, every tracked file but
+  `book/` and `measurements/` (less the files `tools/companion/include.txt` keeps) with a
+  `COMPANION.md` that says how to build and test it; the same tag gives the same bytes.
+  `tools/companion_check.sh` unpacks it, builds the `debug` preset, runs its tests and checks a
+  sample of starters fails. CI job `companion`; `release-package` makes the zip of the tag and
+  writes `SHA256SUMS`. The `book.*` tests exist only where `book/tools` does, the repository's
+  own checks (and `docs.agent_files`) carry the label `repository`, `check_agent_files.py` works without git (it checked
+  no path there before), and the audit records' chapter check needs the book. SRS-BLD-006,
+  SRS-BLD-007, TL-71.
+- Part XI, the acquisition at scale (roadmap 3.0.0, Theme M, workstream X): the Part's page
+  and Chapters 41 (specifications an agent cannot misread), 42 (verifying code you did not
+  write) and 43 (interfaces an agent builds on), each with four exercises, one an audit (A),
+  and their solutions. Control API 4.0 with pushed events, their order and the lock order of
+  the fault path, and the ports' fault bell, which closes MDQ-PR-006 (CR-0044, ADR 0047);
+  configuration schema 3.0 with a required topology of readout nodes and its conversion by
+  `tools/migrate_config.py`, whose path for 1.x files is removed (CR-0045, ADR 0048); list-mode
+  format MDQ-L2, whose records name each single's readout node, MDQ-L1 still read (CR-0046,
+  ADR 0049); the loss of a readout node, which stops the run, keeps what is complete and then
+  faults, with hazard H-18 and RC-59 to RC-61 (CR-0047, ADR 0050). `docs/migration-3.0.md`.
+  SRS versions 41 to 44. The mutation test of the loss check is in `measurements/ch42/`; no
+  `tc netem` measurement was made (the build machine's kernel has no netem).
 - Part XII, Parallel computing, GPUs and learned reconstruction (roadmap 3.0.0, Theme G,
   CR-0040, ADR 0045): Chapters 46 (CPU parallel computing and OpenMP), 47 (CUDA from zero, with
   a SIMT emulator that tests kernels without a GPU), 48 (GPU reconstruction: `recon::GpuProjector`
@@ -49,6 +71,13 @@ the patch version.
 
 ### Changed
 
+- The safety classification follows each hazard's severity after the controls outside the
+  software (CR-0050): the risk file names, for every hazard, the items that contribute to it and
+  that severity, and `docs.risk` fails if a hazard serious after them names an item below class
+  C, or if its external controls name a software risk control. H-18 refines HZ-1 instead of HZ-5;
+  every item stays class B, for the reasons of the classification review of 3.0.0 (architecture
+  description, section 4), which Chapter 42 teaches as a worked judgment call. Test
+  `tools.check_risk`; risk management plan version 4 (draft).
 - The review of 2.3.0: the evidence path check finds a home directory after a doubled slash
   (MDQ-PR-107); `docs.soup` requires the SOUP review before each release from 3.0.0 on
   (MDQ-PR-108). The SOUP list's review for 3.0 (version 34).

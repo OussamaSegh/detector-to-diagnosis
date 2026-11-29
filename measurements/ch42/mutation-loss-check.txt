@@ -1,0 +1,23 @@
+# 2026-11-29T14:45:35Z minidaq/src/processing/node_merge.cpp, 19 mutants
+# source sha256 fea5aaf997e922427641179ee4c8835932aa7823ce9971871f668c1eb5bbc6b1
+# test: build/debug/minidaq/tests/minidaq_unit_tests --gtest_filter=NodeMerge.*:MergedNodesDetector.*:AcquisitionService.ALostNode*:AcquisitionService.ReportsNoNodes*
+timeout  minidaq/src/processing/node_merge.cpp:107:3 neg if (c) -> if (!(c))
+survived minidaq/src/processing/node_merge.cpp:107:29 ror <= -> <
+timeout  minidaq/src/processing/node_merge.cpp:107:29 ror <= -> >
+timeout  minidaq/src/processing/node_merge.cpp:110:3 neg if (c) -> if (!(c))
+timeout  minidaq/src/processing/node_merge.cpp:114:29 ror != -> ==
+killed   minidaq/src/processing/node_merge.cpp:114:48 lcr && -> ||
+timeout  minidaq/src/processing/node_merge.cpp:114:68 ror != -> ==
+timeout  minidaq/src/processing/node_merge.cpp:116:48 aor - -> +
+timeout  minidaq/src/processing/node_merge.cpp:116:67 ror >= -> <
+killed   minidaq/src/processing/node_merge.cpp:116:67 ror >= -> >
+killed   minidaq/src/processing/node_merge.cpp:118:29 ror < -> <=
+timeout  minidaq/src/processing/node_merge.cpp:118:29 ror < -> >=
+timeout  minidaq/src/processing/node_merge.cpp:119:41 lcr || -> &&
+killed   minidaq/src/processing/node_merge.cpp:119:53 lcr && -> ||
+killed   minidaq/src/processing/node_merge.cpp:121:29 ror < -> <=
+timeout  minidaq/src/processing/node_merge.cpp:121:29 ror < -> >=
+timeout  minidaq/src/processing/node_merge.cpp:122:5 neg if (c) -> if (!(c))
+timeout  minidaq/src/processing/node_merge.cpp:125:5 neg if (c) -> if (!(c))
+timeout  minidaq/src/processing/node_merge.cpp:127:12 neg if (c) -> if (!(c))
+# killed 5, timeout 13, survived 1, invalid 0; mutation score 94.7%

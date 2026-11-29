@@ -1,0 +1,4 @@
+minidaq_python_exercise(e1_event_order)
+minidaq_python_exercise(e2_version_refusal)
+minidaq_python_exercise(e3_lock_order)
+minidaq_python_exercise(e4_audit_api_change)

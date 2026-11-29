@@ -72,7 +72,7 @@ analysis/
   CMakeLists.txt          three CTest tests: pytest, mypy, ruff
   run_checks.py           runs one of them; skips (77) when the environment is not installed
   src/minidaq_analysis/
-    listmode.py           MDQ-L1 through a memory map
+    listmode.py           MDQ-L2 and MDQ-L1 through a memory map
     fitting.py            histograms, models, Poisson maximum likelihood
     histograms.py         the histograms of a run, filled chunk by chunk
     rates.py              constancy and dip tests of a count rate
@@ -122,24 +122,26 @@ pins are for one Python version.
 
 ## Reading runs larger than memory
 
-A run of the scanner is many MDQ-L1 files of up to 1 GiB each. The corrections tool's reader,
+A run of the scanner is many list-mode files of up to 1 GiB each. The corrections tool's reader,
 `tools/recon/listmode.py`, reads a whole file into memory and decodes it, which is right for the 2D
 reconstruction of a short run. For a QC pass over a long run on a laptop it is not.
 
 ### Structured dtypes: the format, in NumPy
 
-A record of MDQ-L1 is 16 bytes of little-endian fields with no padding. NumPy can describe exactly
-that:
+A record of MDQ-L2 is 20 bytes of little-endian fields with no padding: the 16 bytes of the MDQ-L1
+record of earlier releases and, since release 3.0, the readout node of each single (Chapter 41).
+NumPy can describe exactly that, and the MDQ-L1 record as the same fields without the last three:
 
 ```{.python include="analysis/src/minidaq_analysis/listmode.py" snippet="dtypes"}
 ```
 
 An array of `RECORD` is the bytes of the file, seen as records. `records["crystal_a"]` is a view of
-every record's crystal field, with a stride of 16 bytes; no Python loop touches a record. The `<` in
+every record's crystal field, with a stride of 20 bytes; no Python loop touches a record. The `<` in
 each field says little-endian, which the format specifies, so the reader is correct on a big-endian
 machine too, where NumPy converts on access. The `assert` after the definitions checks the sizes
 against the specification: a dtype with a field of the wrong width would shift every field after it,
-and every value would be wrong without an error.
+and every value would be wrong without an error. The reader chooses the dtype from the file's major
+version and refuses a file whose record size is not that version's, for the same reason.
 
 ### A memory map, block by block
 

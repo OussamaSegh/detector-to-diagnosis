@@ -62,6 +62,10 @@ src/part10/part10.md
 src/part10/ch38-clock-distribution.md
 src/part10/ch39-time-of-flight.md
 src/part10/ch40-maintenance.md
+src/part11/part11.md
+src/part11/ch41-specifications.md
+src/part11/ch42-verifying-code.md
+src/part11/ch43-interfaces.md
 src/part11/ch44-own-agent-tooling.md
 src/part11/ch45-agent-workflow-qms.md
 src/part12/part12.md

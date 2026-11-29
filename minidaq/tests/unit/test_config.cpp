@@ -13,6 +13,11 @@
 using namespace minidaq;
 using namespace minidaq::config;
 
+// A schema 3.0 header with the one-node topology that a 2.x file for one PC converts to.
+// NOLINTNEXTLINE(cppcoreguidelines-macro-usage): spliced into raw string literals
+#define ONE_NODE \
+  R"("schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})"
+
 namespace {
 ConfigErrors errors_of(std::string_view text) {
   auto r = parse_config(text);
@@ -36,7 +41,8 @@ std::string read(const std::string& path) {
 
 TEST(Config, MinimalDocumentGetsDefaults) {
   // REQ: SRS-CFG-001
-  const auto c = parse_config(R"({"schema_version": "2.2", "source": {"type": "synthetic"}})");
+  const auto c = parse_config(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}})");
   ASSERT_TRUE(c) << format_errors(c.error());
   EXPECT_EQ(*c, AcquisitionConfig{});
 }
@@ -44,9 +50,13 @@ TEST(Config, MinimalDocumentGetsDefaults) {
 TEST(Config, TheSourceIsNeverADefault) {
   // REQ: SRS-CFG-013
   // 2.0 (CR-0030): 1.x took a forgotten source to be the simulator (H-06).
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.0"})"), "/source", "is required"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.0", "source": {"rate_hz": 1000}})"),
-                  "/source/type", "is required"));
+  const std::string one_node =
+      R"("topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})";
+  const std::string no_source = R"({"schema_version": "3.0", )" + one_node + "}";
+  const std::string no_type =
+      R"({"schema_version": "3.0", )" + one_node + R"(, "source": {"rate_hz": 1000}})";
+  EXPECT_TRUE(has(errors_of(no_source), "/source", "is required"));
+  EXPECT_TRUE(has(errors_of(no_type), "/source/type", "is required"));
 }
 
 TEST(Config, AVersion1FileIsRefusedWithTheWayToConvertIt) {
@@ -55,15 +65,39 @@ TEST(Config, AVersion1FileIsRefusedWithTheWayToConvertIt) {
     const auto e = errors_of(std::string{R"({"schema_version": ")"} + v +
                              R"(", "source": {"type": "synthetic"}})");
     EXPECT_TRUE(has(e, "/schema_version", "major version 1")) << v;
-    EXPECT_TRUE(has(e, "/schema_version", "tools/migrate_config.py"))
+    EXPECT_TRUE(has(e, "/schema_version", "tools/migrate_config.py of MiniDAQ 2.x"))
         << v << ": " << format_errors(e);
   }
 }
 
+TEST(Config, AVersion2FileIsRefusedWithTheWayToConvertIt) {
+  // REQ: SRS-CFG-014
+  // 3.0 (CR-0045): a 2.x file is refused, never read with a topology guessed for it (H-04).
+  for (const char* v : {"2.0", "2.2"}) {
+    const auto e = errors_of(std::string{R"({"schema_version": ")"} + v +
+                             R"(", "source": {"type": "synthetic"}})");
+    EXPECT_TRUE(has(e, "/schema_version", "major version 2")) << v;
+    EXPECT_TRUE(has(e, "/schema_version", "tools/migrate_config.py"))
+        << v << ": " << format_errors(e);
+    EXPECT_TRUE(has(e, "/schema_version", "docs/migration-3.0.md")) << v;
+    EXPECT_FALSE(has(e, "/topology", "is required")) << "one error for the version, not a list";
+  }
+}
+
+TEST(Config, KeysThatSchema3MovedAreRefusedInTheirOldPlaces) {
+  // REQ: SRS-CFG-014
+  const auto e = errors_of(R"({)" ONE_NODE R"(, "source": {"type": "udp",
+      "udp": {"address": "0.0.0.0", "port": 9000}, "nodes": {"count": 2}}})");
+  EXPECT_TRUE(has(e, "/source/udp/address", "moved to /topology/nodes/N/udp")) << format_errors(e);
+  EXPECT_TRUE(has(e, "/source/udp/port", "tools/migrate_config.py"));
+  EXPECT_TRUE(has(e, "/source/nodes", "replaced by /topology"));
+  EXPECT_EQ(e.size(), 3U) << format_errors(e);
+}
+
 TEST(Config, RenamedFieldsAreUnknownInTheirOldPlaces) {
   // REQ: SRS-CFG-014
-  const auto e =
-      errors_of(R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "stop_after_s": 1,
+  const auto e = errors_of(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "stop_after_s": 1,
       "rt_profile": "rt.json", "pipeline": {"coincidence_window_ps": 3000}, "output": {"max_file_mb": 4}})");
   EXPECT_TRUE(has(e, "/stop_after_s", "unknown key")) << format_errors(e);
   EXPECT_TRUE(has(e, "/rt_profile", "unknown key"));
@@ -73,7 +107,8 @@ TEST(Config, RenamedFieldsAreUnknownInTheirOldPlaces) {
 
 TEST(Config, TheTimingMonitorIsReadFromSchema21) {
   // REQ: SRS-CFG-016
-  const auto c = parse_config(R"({"schema_version": "2.1", "source": {"type": "synthetic"},
+  const auto c = parse_config(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"},
       "timing_monitor": {"interval_s": 0.5, "baseline_intervals": 4, "min_trues": 20,
       "half_window_ps": 1500, "warning_ps": 80, "alarm_ps": 200, "significance": 4}})");
   ASSERT_TRUE(c) << format_errors(c.error());
@@ -86,12 +121,16 @@ TEST(Config, TheTimingMonitorIsReadFromSchema21) {
   EXPECT_EQ(p.timing.alarm_ps, 200.0);
   EXPECT_EQ(p.timing.significance, 4.0);
   EXPECT_TRUE(minidaq::validate(p.timing).has_value());
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.1", "source": {"type": "synthetic"},
+  EXPECT_TRUE(has(
+      errors_of(
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"},
       "timing_monitor": {"warning_ps": 300, "alarm_ps": 200}})"),
-                  "/timing_monitor/alarm_ps", "must not be below"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.1", "source": {"type": "synthetic"},
+      "/timing_monitor/alarm_ps", "must not be below"));
+  EXPECT_TRUE(has(
+      errors_of(
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"},
       "timing_monitor": {"interval": 1}})"),
-                  "/timing_monitor/interval", "unknown key"));
+      "/timing_monitor/interval", "unknown key"));
 }
 
 TEST(Config, ShippedConfigurationsAreValid) {
@@ -117,8 +156,8 @@ TEST(Config, EffectiveConfigurationRoundTrips) {
 TEST(Config, SchemaVersionRules) {
   // REQ: SRS-CFG-002
   EXPECT_TRUE(has(errors_of(R"({})"), "/schema_version", "is required"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0"})"), "/schema_version", "major version 3"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.3"})"), "/schema_version", "newer MiniDAQ"));
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "4.0"})"), "/schema_version", "major version 4"));
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.1"})"), "/schema_version", "newer MiniDAQ"));
   EXPECT_TRUE(has(errors_of(R"({"schema_version": ""})"), "/schema_version", "must look like"))
       << "an empty version is not a version (MDQ-PR-042)";
   EXPECT_TRUE(has(errors_of(R"({"schema_version": "1"})"), "/schema_version", "must look like"));
@@ -128,7 +167,7 @@ TEST(Config, SchemaVersionRules) {
 TEST(Config, UnknownKeysAreErrorsWithSuggestions) {
   // REQ: SRS-CFG-003
   const auto e = errors_of(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "pipeline": {"batchsize": 512}, "colour": 1})");
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "pipeline": {"batchsize": 512}, "colour": 1})");
   EXPECT_TRUE(has(e, "/pipeline/batchsize", "did you mean \"batch_size\"")) << format_errors(e);
   EXPECT_TRUE(has(e, "/colour", "unknown key"));
   EXPECT_FALSE(has(e, "/colour", "did you mean")) << "no suggestion when nothing is close";
@@ -137,7 +176,7 @@ TEST(Config, UnknownKeysAreErrorsWithSuggestions) {
 TEST(Config, TypesAndRangesAreCheckedAndAllErrorsReported) {
   // REQ: SRS-CFG-004
   const auto e = errors_of(R"({
-    "schema_version": "2.0",
+    "schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]},
     "source": {"rate_hz": "fast", "pair_fraction": 1.5, "type": "tcp", "seed": -1, "stop_after_s": -1},
     "pipeline": {"batch_size": 0, "batches_per_channel": 2.5, "overflow": "ignore"}
   })");
@@ -153,18 +192,22 @@ TEST(Config, TypesAndRangesAreCheckedAndAllErrorsReported) {
 }
 
 TEST(Config, SyntaxErrorsAndWrongDocumentTypes) {
-  const auto e = errors_of(R"({"schema_version": "2.0",)");
+  const auto e = errors_of(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]},)");
   ASSERT_EQ(e.size(), 1U);
   EXPECT_NE(e[0].message.find("not valid JSON"), std::string::npos);
   EXPECT_TRUE(has(errors_of("[1, 2]"), "", "must be an object"));
-  EXPECT_TRUE(
-      has(errors_of(R"({"schema_version": "2.0", "source": 3})"), "/source", "must be an object"));
+  EXPECT_TRUE(has(
+      errors_of(
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": 3})"),
+      "/source", "must be an object"));
 }
 
 TEST(Config, CommentsAreAllowed) {
   // Operators annotate configuration files; JSON has no comments, the parser allows them.
   EXPECT_TRUE(parse_config(
-      "// site A\n{\"schema_version\": \"2.0\" /* v2 */, \"source\": {\"type\": \"udp\"}}"));
+      "// site A\n{\"schema_version\": \"3.0\" /* v3 */, \"source\": {\"type\": \"udp\"},"
+      "\"topology\": {\"nodes\": [{\"name\": \"a\", \"blocks\": [[0, 71]]}]}}"));
 }
 
 TEST(Config, PipelineSettingsAreApplied) {
@@ -187,12 +230,13 @@ TEST(Config, PipelineSettingsAreApplied) {
 // C++ reader is the authority. This test keeps the two from drifting apart.
 TEST(Config, SchemaDocumentAgreesWithTheReader) {
   const auto schema = nlohmann::json::parse(read(MINIDAQ_SOURCE_DIR "/docs/architecture/acquisition-config.schema.json"));
-  // Several nodes, so that the effective configuration has every key the schema has.
-  AcquisitionConfig with_nodes;
-  with_nodes.source.nodes = {.count = 2, .clock_offsets_ps = {0, 0}};
-  const auto effective = to_json(with_nodes);
-  const auto base =
-      nlohmann::json::parse(R"({"schema_version": "2.2", "source": {"type": "synthetic"}})");
+  // The UDP source, so that the effective configuration has every key the schema has (a node's
+  // endpoint is written only for it).
+  AcquisitionConfig udp;
+  udp.source.type = "udp";
+  const auto effective = to_json(udp);
+  const auto base = nlohmann::json::parse(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}})");
 
   // Walks the schema and the effective configuration together, at any depth:
   // the same keys at every level, and every leaf's enum and range accepted
@@ -208,8 +252,18 @@ TEST(Config, SchemaDocumentAgreesWithTheReader) {
         check(spec["properties"], eff[key], path);
         continue;
       }
+      if (spec.value("type", "") == "array") {  // the nodes: the first one's fields
+        if (spec["items"].value("type", "") == "object") {
+          ASSERT_TRUE(eff[key].is_array() && !eff[key].empty());
+          check(spec["items"]["properties"], eff[key][0], path + "/0");
+        }
+        continue;  // a node's blocks: their own test
+      }
       auto with = [&](const nlohmann::json& v) {
         auto doc = base;
+        if (path.starts_with("/topology/nodes/0/udp/")) {
+          doc["source"]["type"] = "udp";  // an endpoint is the UDP source's only
+        }
         // The energy window's ends are checked against each other: open the
         // other end fully so that each end's own range is what is tested.
         if (path == "/sorter/energy_low_kev") {
@@ -257,96 +311,138 @@ TEST(Config, SchemaDocumentAgreesWithTheReader) {
   check(schema["properties"], effective, "");
 }
 
-TEST(Config, ReadoutNodesFromSchema22) {
-  // REQ: SRS-CFG-017
-  const auto c = parse_config(R"({"schema_version": "2.2",
-      "source": {"type": "synthetic", "nodes": {"count": 3, "clock_offsets_ps": [0, -1000000, 1000000]}}})");
+// [snippet:topology_tests]
+TEST(Config, TheTopologyNamesItsNodesTheirBlocksAndClocks) {
+  // REQ: SRS-CFG-018
+  const auto c = parse_config(R"({"schema_version": "3.0", "source": {"type": "synthetic"},
+      "topology": {"loss_timeout_ms": 500, "nodes": [
+        {"name": "east", "blocks": [[0, 35]], "clock_offset_ps": -1000000},
+        {"name": "west", "blocks": [71, [36, 70]], "clock_offset_ps": 1000000}]}})");
   ASSERT_TRUE(c.has_value()) << format_errors(c.error());
-  EXPECT_EQ(c->source.nodes.count, 3U);
-  EXPECT_EQ(c->source.nodes.clock_offsets_ps,
-            (std::vector<std::int64_t>{0, -1'000'000, 1'000'000}));
-  // Without offsets every node's is 0; without nodes there is one.
-  const auto zero = parse_config(
-      R"({"schema_version": "2.2", "source": {"type": "synthetic", "nodes": {"count": 4}}})");
-  ASSERT_TRUE(zero.has_value());
-  EXPECT_EQ(zero->source.nodes.clock_offsets_ps, (std::vector<std::int64_t>(4, 0)));
-  const auto one = parse_config(R"({"schema_version": "2.2", "source": {"type": "synthetic"}})");
-  ASSERT_TRUE(one.has_value());
-  EXPECT_EQ(one->source.nodes, NodeSettings{});
-  // A configuration with nodes is written back with them and read back the same.
-  const auto back = config_from_json(to_json(*c));
-  ASSERT_TRUE(back.has_value());
-  EXPECT_EQ(back->source.nodes, c->source.nodes);
-  // One node is written as before 2.2, with no nodes key.
-  EXPECT_FALSE(to_json(*one)["source"].contains("nodes"));
+  ASSERT_EQ(c->topology.nodes.size(), 2U);
+  EXPECT_EQ(c->topology.loss_timeout_ms, 500);
+  EXPECT_EQ(c->topology.nodes[0].name, "east");
+  EXPECT_EQ(c->topology.nodes[0].blocks.size(), 36U);
+  EXPECT_EQ(c->topology.nodes[1].blocks.front(), 36U) << "blocks are kept in ascending order";
+  EXPECT_EQ(c->topology.nodes[1].blocks.back(), 71U);
+  EXPECT_EQ(c->topology.nodes[1].clock_offset_ps, 1'000'000);
+  // Written back as ranges and read back the same.
+  const auto j = to_json(*c);
+  EXPECT_EQ(j["topology"]["nodes"][1]["blocks"], nlohmann::json::parse("[[36, 71]]"));
+  const auto back = config_from_json(j);
+  ASSERT_TRUE(back.has_value()) << format_errors(back.error());
+  EXPECT_EQ(back->topology, c->topology);
 }
 
-TEST(Config, ReadoutNodesAreRefusedOutOfRangeForUdpAndBefore22) {
-  // REQ: SRS-CFG-017
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "2.1", "source": {"type": "synthetic", "nodes": {"count": 2}}})"),
-      "/source/nodes", "2.2"));
-  EXPECT_TRUE(has(
-      errors_of(R"({"schema_version": "2.2", "source": {"type": "udp", "nodes": {"count": 2}}})"),
-      "/source/nodes", "only for source type"));
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "2.2", "source": {"type": "synthetic", "nodes": {"count": 9}}})"),
-      "/source/nodes/count", "between"));
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "2.2", "source": {"type": "synthetic", "nodes": {"count": 0}}})"),
-      "/source/nodes/count", "between"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "nodes": {"count": 2, "clock_offsets_ps": [0]}}})"),
-                  "/source/nodes/clock_offsets_ps", "one offset per node"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "nodes": {"count": 2, "clock_offsets_ps": [0, 1000001]}}})"),
-                  "/source/nodes/clock_offsets_ps/1", "between"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "nodes": {"count": 2, "clock_offsets_ps": [-1000001, 0]}}})"),
-                  "/source/nodes/clock_offsets_ps/0", "between"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "nodes": {"count": 1, "clock_offsets_ps": 0}}})"),
-                  "/source/nodes/clock_offsets_ps", "one offset per node"));
-  EXPECT_TRUE(has(errors_of(R"({"schema_version": "2.2", "source": {"type": "synthetic",
-      "nodes": {"count": 2, "clock_offsets_ps": [0, 1.5]}}})"),
-                  "/source/nodes/clock_offsets_ps/1", "integer"));
-  EXPECT_TRUE(
-      has(errors_of(
-              R"({"schema_version": "2.2", "source": {"type": "synthetic", "nodes": {"cnt": 2}}})"),
-          "/source/nodes/cnt", "unknown key"));
+TEST(Config, EveryBlockIsReadByExactlyOneNode) {
+  // REQ: SRS-CFG-018
+  auto doc = [](std::string_view nodes) {
+    return errors_of(std::string{R"({"schema_version": "3.0", "source": {"type": "synthetic"},
+        "topology": {"nodes": [)"} +
+                     std::string{nodes} + "]}}");
+  };
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": [[0, 35]]}, {"name": "b", "blocks": [[35, 71]]})"),
+                  "/topology/nodes/1/blocks", "block 35 is read by node 0 too"));
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": [[0, 35]]}, {"name": "b", "blocks": [[37, 71]]})"),
+                  "/topology/nodes", "block 36 is read by no node"));
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": [[0, 71], 3]})"), "/topology/nodes/0/blocks",
+                  "lists block 3 twice"));
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": [[0, 72]]})"), "/topology/nodes/0/blocks/0/1",
+                  "from 0 to 71"));
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": [[71, 0]]})"), "/topology/nodes/0/blocks/0",
+                  "first block must not be after"));
+  EXPECT_TRUE(has(doc(R"({"name": "a", "blocks": []})"), "/topology/nodes/0/blocks", "non-empty"));
+  EXPECT_TRUE(has(doc(R"({"name": "a"})"), "/topology/nodes/0/blocks", "is required"));
 }
+
+TEST(Config, NodeNamesClocksTimeoutsAndCountsAreChecked) {
+  // REQ: SRS-CFG-018
+  auto doc = [](std::string_view topology) {
+    return errors_of(
+        std::string{R"({"schema_version": "3.0", "source": {"type": "synthetic"}, "topology": )"} +
+        std::string{topology} + "}");
+  };
+  EXPECT_TRUE(has(
+      doc(R"({"nodes": [{"name": "a", "blocks": [[0, 35]]}, {"name": "a", "blocks": [[36, 71]]}]})"),
+      "/topology/nodes/1/name", "names node 0 too"));
+  // Matched whole (coding standard 3.6): a valid name followed by anything else is refused.
+  for (const char* bad :
+       {"", "Node", "node 1", "node-1\n", "a/b", "abcdefghijabcdefghijabcdefghijabc"}) {
+    EXPECT_TRUE(has(doc(std::string{R"({"nodes": [{"name": )"} + nlohmann::json(bad).dump() +
+                        R"(, "blocks": [[0, 71]]}]})"),
+                    "/topology/nodes/0/name", "1 to 32 characters"))
+        << nlohmann::json(bad).dump();
+  }
+  EXPECT_TRUE(
+      has(doc(R"({"nodes": [{"name": "a", "blocks": [[0, 71]], "clock_offset_ps": 1000001}]})"),
+          "/topology/nodes/0/clock_offset_ps", "between"));
+  EXPECT_TRUE(has(doc(R"({"loss_timeout_ms": 19, "nodes": [{"name": "a", "blocks": [[0, 71]]}]})"),
+                  "/topology/loss_timeout_ms", "between 20 and 10000"));
+  EXPECT_TRUE(has(doc(R"({"nodes": []})"), "/topology/nodes", "1 to 8 nodes"));
+  std::string nine;
+  for (int i = 0; i < 9; ++i) {
+    nine += (i == 0 ? "" : ",") + std::string{R"({"name": "n)"} + std::to_string(i) +
+            R"(", "blocks": [)" + std::to_string(i) + "]}";
+  }
+  EXPECT_TRUE(has(doc("{\"nodes\": [" + nine + "]}"), "/topology/nodes", "1 to 8 nodes"));
+  EXPECT_TRUE(has(doc(R"({})"), "/topology/nodes", "is required"));
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "synthetic"}})"),
+                  "/topology", "is required"));
+}
+
+TEST(Config, OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne) {
+  // REQ: SRS-CFG-018
+  // REQ: SRS-CFG-010
+  const auto c = parse_config(
+      R"({"schema_version": "3.0", "source": {"type": "udp", "udp": {"max_hold_us": 5}},
+      "topology": {"nodes": [{"name": "a", "blocks": [[0, 35]], "udp": {"address": "0.0.0.0", "port": 9000}},
+                             {"name": "b", "blocks": [[36, 71]], "udp": {"address": "0.0.0.0", "port": 9001}}]}})");
+  ASSERT_TRUE(c.has_value()) << format_errors(c.error());
+  const UdpSettings b = udp_settings(*c, 1);
+  EXPECT_EQ(b.address, "0.0.0.0");
+  EXPECT_EQ(b.port, 9001);
+  EXPECT_EQ(b.max_hold_us, 5) << "the link settings are shared";
+  EXPECT_THROW((void)udp_settings(*c, 2), std::out_of_range);
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "udp"},
+      "topology": {"nodes": [{"name": "a", "blocks": [[0, 35]], "udp": {"port": 9000}},
+                             {"name": "b", "blocks": [[36, 71]], "udp": {"port": 9000}}]}})"),
+                  "/topology/nodes/1/udp", "same address and port"));
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "synthetic"},
+      "topology": {"nodes": [{"name": "a", "blocks": [[0, 71]], "udp": {"port": 9000}}]}})"),
+                  "/topology/nodes/0/udp", "only for source type \"udp\""));
+  EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "udp"},
+      "topology": {"nodes": [{"name": "a", "blocks": [[0, 71]], "udp": {"port": 70000}}]}})"),
+                  "/topology/nodes/0/udp/port", "between 0 and 65535"));
+}
+// [/snippet:topology_tests]
 
 TEST(Config, UdpSource) {
   // REQ: SRS-CFG-010
-  const auto c = parse_config(R"({"schema_version": "2.0",
-      "source": {"type": "udp", "udp": {"address": "0.0.0.0", "port": 9000, "reorder_window_packets": 128}}})");
+  const auto c = parse_config(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]],
+      "udp": {"address": "0.0.0.0", "port": 9000}}]},
+      "source": {"type": "udp", "udp": {"reorder_window_packets": 128}}})");
   ASSERT_TRUE(c) << format_errors(c.error());
   EXPECT_EQ(c->source.type, "udp");
-  EXPECT_EQ(c->source.udp.address, "0.0.0.0");
-  EXPECT_EQ(c->source.udp.port, 9000);
+  EXPECT_EQ(udp_settings(*c).address, "0.0.0.0");
+  EXPECT_EQ(udp_settings(*c).port, 9000);
   EXPECT_EQ(c->source.udp.reorder_window_packets, 128U);
   EXPECT_EQ(c->source.udp.max_hold_us, 1000);  // default
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "udp", "udp": {"reorder_window_packets": 100}}})"),
-      "/source/udp/reorder_window_packets", "power of two"));
-  EXPECT_TRUE(has(
-      errors_of(R"({"schema_version": "2.0", "source": {"type": "udp", "udp": {"port": 70000}}})"),
-      "/source/udp/port", "between 0 and 65535"));
   EXPECT_TRUE(
-      has(errors_of(R"({"schema_version": "2.0", "source": {"type": "udp", "stop_after_s": 2}})"),
-          "/source/stop_after_s", "synthetic"));
+      has(errors_of(R"({)" ONE_NODE
+                    R"(, "source": {"type": "udp", "udp": {"reorder_window_packets": 100}}})"),
+          "/source/udp/reorder_window_packets", "power of two"));
+  EXPECT_TRUE(has(errors_of(R"({)" ONE_NODE R"(, "source": {"type": "udp", "stop_after_s": 2}})"),
+                  "/source/stop_after_s", "synthetic"));
   EXPECT_TRUE(
-      has(errors_of(R"({"schema_version": "2.0", "source": {"type": "udp", "udp": {"prot": 1}}})"),
-          "/source/udp/prot", "did you mean \"port\""));
+      has(errors_of(R"({)" ONE_NODE R"(, "source": {"type": "udp", "udp": {"max_hold_s": 1}}})"),
+          "/source/udp/max_hold_s", "did you mean \"max_hold_us\""));
 }
 
 TEST(Config, SorterSettings) {
   // REQ: SRS-CFG-011
-  const auto c = parse_config(R"({"schema_version": "2.0", "source": {"type": "synthetic"},
+  const auto c = parse_config(
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"},
       "sorter": {"window_ps": 3000, "delay_ps": 50000, "mode": "per_single", "multiples": "take_winner_of_goods",
                  "energy_low_kev": 400, "energy_high_kev": 650, "min_sector_difference": 2, "fov_radius_mm": 125}})");
   ASSERT_TRUE(c) << format_errors(c.error());
@@ -361,30 +457,30 @@ TEST(Config, SorterSettings) {
   EXPECT_TRUE(validate(p.sorter)) << "every configuration the parser accepts is a valid sorter";
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "sorter": {"delay_ps": 2000}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "sorter": {"delay_ps": 2000}})"),
       "/sorter/delay_ps", "window_ps"));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "sorter": {"energy_low_kev": 600}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "sorter": {"energy_low_kev": 600}})"),
       "/sorter/energy_low_kev", "must not exceed"));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "sorter": {"multiples": "keep_all"}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "sorter": {"multiples": "keep_all"}})"),
       "/sorter/multiples", "take_all_goods"));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "sorter": {"min_sector_difference": 4294967297}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "sorter": {"min_sector_difference": 4294967297}})"),
       "/sorter/min_sector_difference", "between 0 and 12"))
       << "2^32 + 1 must not wrap to 1";
   EXPECT_TRUE(parse_config(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "sorter": {"delay_ps": 0}})"))
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "sorter": {"delay_ps": 0}})"))
       << "0 turns the delayed window off";
 }
 
 TEST(Config, OutputSettings) {
   // REQ: SRS-CFG-012
   const auto c = parse_config(
-      R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "output": {"type": "listmode",
+      R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "output": {"type": "listmode",
       "directory": "/data/run", "prefix": "pet", "max_file_mib": 256, "fsync": "interval", "fsync_every_blocks": 32,
       "records_per_block": 1024, "buffers": 8, "max_block_delay_ms": 20}})");
   ASSERT_TRUE(c) << format_errors(c.error());
@@ -397,19 +493,19 @@ TEST(Config, OutputSettings) {
       << "without an output section nothing is written";
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "output": {"fsync": "always"}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "output": {"fsync": "always"}})"),
       "/output/fsync", "\"interval\""));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "output": {"prefix": "a/b"}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "output": {"prefix": "a/b"}})"),
       "/output/prefix", "'/'"));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "output": {"directory": ""}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "output": {"directory": ""}})"),
       "/output/directory", "must not be empty"));
   EXPECT_TRUE(has(
       errors_of(
-          R"({"schema_version": "2.0", "source": {"type": "synthetic"}, "output": {"records_per_block": 4294967297}})"),
+          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic"}, "output": {"records_per_block": 4294967297}})"),
       "/output/records_per_block", "between 1 and 65536"))
       << "2^32 + 1 must not wrap to 1";
 }
@@ -417,9 +513,10 @@ TEST(Config, OutputSettings) {
 TEST(Config, NumberOverflowIsAnErrorNotACrash) {
   // Regression: fuzz/fuzz_config found that "6e688" escaped parse_config as an
   // nlohmann out_of_range exception and terminated the program.
-  for (const char* text :
-       {"6e688",
-        R"({"schema_version": "2.0", "source": {"type": "synthetic", "rate_hz": 1e999}})"}) {
+  for (
+      const char* text :
+      {"6e688",
+       R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"type": "synthetic", "rate_hz": 1e999}})"}) {
     const auto r = parse_config(text);
     ASSERT_FALSE(r.has_value()) << text;
     ASSERT_EQ(r.error().size(), 1U);

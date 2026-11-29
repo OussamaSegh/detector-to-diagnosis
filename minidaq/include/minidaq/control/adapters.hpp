@@ -13,6 +13,7 @@
 #include "minidaq/control/build.hpp"
 #include "minidaq/control/ports.hpp"
 #include "minidaq/control/signing.hpp"
+#include "minidaq/processing/node_merge.hpp"
 
 namespace minidaq::control {
 
@@ -31,6 +32,10 @@ class CountingSink final : public CoincidenceSinkPort {
   std::atomic<std::uint64_t> coincidences_{0};
   std::atomic<std::uint64_t> batches_{0};
 };
+
+// CR-0047: the node merge of a topology: each node's offset, the node of each block and the
+// loss timeout.
+[[nodiscard]] NodeMergeOptions merge_options(const config::TopologySettings& t);
 
 // The production choice of adapters: the simulated detector or the UDP
 // readout (Chapter 9) by source type, and the counting sink or the list-mode

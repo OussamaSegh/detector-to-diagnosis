@@ -170,3 +170,34 @@ TEST(RunIntegrity, ABoardClockThatLostLockMakesTheRunIncomplete) {
   s["hardware"]["boards"][0]["clock_lock_losses"] = nullptr;  // a board with map 1.2
   EXPECT_EQ(assess_integrity(s)["complete"], true);
 }
+
+TEST(RunIntegrity, ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode) {
+  // REQ: SRS-CTL-030, SRS-MRG-010
+  // CR-0047: status.nodes as the service reports it for a topology of two nodes.
+  json s = clean_status();
+  s["nodes"] = json::parse(R"([
+    {"name": "east", "state": "delivering", "singles": 100, "foreign_singles": 0},
+    {"name": "west", "state": "delivering", "singles": 90, "foreign_singles": 0}])");
+  EXPECT_EQ(assess_integrity(s)["complete"], true);
+  EXPECT_FALSE(assess_integrity(s).contains("lost_nodes"));
+
+  s["nodes"][1]["state"] = "lost";
+  s["nodes"][1]["t_last_ps"] = 5'000'000;
+  s["nodes"][1]["complete_until_ps"] = 4'990'000;
+  json v = assess_integrity(s);
+  EXPECT_EQ(v["complete"], false);
+  ASSERT_EQ(v["losses"].size(), 1U);
+  EXPECT_EQ(v["losses"][0]["counter"], "/nodes/1/lost");
+  ASSERT_EQ(v["lost_nodes"].size(), 1U);
+  EXPECT_EQ(v["lost_nodes"][0]["name"], "west");
+  EXPECT_EQ(v["lost_nodes"][0]["t_last_ps"], 5'000'000);
+  EXPECT_EQ(v["lost_nodes"][0]["complete_until_ps"], 4'990'000);
+
+  s["nodes"][1]["state"] = "ended";
+  s["nodes"][0]["foreign_singles"] = 3U;
+  v = assess_integrity(s);
+  EXPECT_EQ(v["complete"], false) << "a single its node does not read was dropped";
+  ASSERT_EQ(v["losses"].size(), 1U);
+  EXPECT_EQ(v["losses"][0]["counter"], "/nodes/0/foreign_singles");
+  EXPECT_EQ(v["losses"][0]["count"], 3U);
+}

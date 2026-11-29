@@ -1,0 +1,6 @@
+{
+  "schema_version": "2.1",
+  "description": "The time base monitor of Chapter 38 on a UDP run",
+  "source": {"type": "udp", "udp": {"address": "0.0.0.0", "port": 9000, "max_hold_us": 2000}},
+  "timing_monitor": {"interval_s": 1.0, "warning_ps": 80, "alarm_ps": 200}
+}

@@ -8,17 +8,19 @@
 #include <chrono>
 #include <cstdio>
 #include <fstream>
+#include <functional>
 #include <mutex>
 #include <string>
 #include <vector>
 
 #include <nlohmann/json.hpp>
 
+#include "eventually.hpp"
 #include "minidaq/control/acquisition_service.hpp"
 #include "minidaq/control/adapters.hpp"
+#include "minidaq/core/geometry.hpp"
 #include "minidaq/format/packed_single.hpp"
 #include "minidaq/sim/synthetic_source.hpp"
-#include "eventually.hpp"
 #include "traced.hpp"
 
 using namespace minidaq;
@@ -190,6 +192,142 @@ TEST(AcquisitionService, DetectorFaultStopsTheRunAndNeedsAReset) {
   EXPECT_TRUE(svc.status()["fault"].is_null());
   ASSERT_TRUE(svc.configure(small(), "test").ok);
   ASSERT_TRUE(svc.start("test").ok) << "recovered";
+}
+
+namespace {
+
+// A detector that delivers nothing and fails when told to; with `rings`, it rings the service's
+// listener as a port that detects its fault on its own thread does (CR-0044).
+struct Bell {
+  bool rings = true;
+  std::atomic<bool> fail{false};
+  FaultBell bell;
+  void fail_now() {
+    fail = true;
+    bell.ring();
+  }
+};
+
+class BellDetector final : public DetectorPort {
+ public:
+  explicit BellDetector(Bell& b) : b_{b} {}
+  ~BellDetector() override { b_.bell.set({}); }
+  BellDetector(const BellDetector&) = delete;
+  BellDetector& operator=(const BellDetector&) = delete;
+  BellDetector(BellDetector&&) = delete;
+  BellDetector& operator=(BellDetector&&) = delete;
+  std::size_t read(std::span<std::uint64_t> /*out*/) override { return 0; }
+  [[nodiscard]] std::optional<std::string> fault() const override {
+    return b_.fail.load() ? std::optional<std::string>{"link down"} : std::nullopt;
+  }
+  bool set_fault_listener(std::function<void()> listener) override {
+    if (!b_.rings) {
+      return false;
+    }
+    b_.bell.set(std::move(listener));
+    return true;
+  }
+  [[nodiscard]] std::string describe() const override { return "bell"; }
+
+ private:
+  Bell& b_;
+};
+
+ServiceOptions bell_options(Bell& b, std::chrono::milliseconds period) {
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&b](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<BellDetector>(b);
+  };
+  o.monitor_period = period;
+  return o;
+}
+
+}  // namespace
+
+// [snippet:signalled-fault-test]
+TEST(AcquisitionService, ASignalledFaultStopsTheRunWithoutWaitingForThePoll) {
+  // REQ: SRS-CTL-011, SRS-CTL-014
+  // MDQ-PR-006: with a monitor period of 10 s, only the port's ring can stop the run in time.
+  Bell bell;
+  AcquisitionService svc{bell_options(bell, 10s)};
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+#if defined(MINIDAQ_SANITIZED)
+  constexpr int repeats = 100;  // ThreadSanitizer checks the locks; it slows every one of them
+#else
+  constexpr int repeats = 1'000;
+#endif
+  std::vector<double> ms;
+  ms.reserve(repeats);
+  for (int i = 0; i < repeats; ++i) {
+    ASSERT_TRUE(svc.start("test").ok);
+    bell.fail = false;
+    // clock: measure (the reaction time, the test's result)
+    const auto rung = std::chrono::steady_clock::now();
+    bell.fail_now();
+    ASSERT_TRUE(svc.wait_for(AcqState::fault, 1s)) << "repeat " << i << ": the poll is 10 s away";
+    // clock: measure
+    const auto took = std::chrono::steady_clock::now() - rung;
+    ms.push_back(std::chrono::duration<double, std::milli>(took).count());
+    ASSERT_EQ(svc.status()["fault"], "detector: link down");
+    bell.fail = false;
+    ASSERT_TRUE(svc.reset("test").ok);
+    ASSERT_TRUE(svc.configure(small(), "test").ok);
+  }
+  std::ranges::sort(ms);
+  const double p99 = ms[static_cast<std::size_t>(repeats * 99 / 100)];
+  RecordProperty("p99_ms", std::to_string(p99));
+  RecordProperty("max_ms", std::to_string(ms.back()));
+#if !defined(MINIDAQ_SANITIZED)
+  EXPECT_LT(p99, 5.0) << "SRS-CTL-011: within 5 ms of the port's report; max " << ms.back()
+                      << " ms";
+#endif
+  EXPECT_LT(ms.back(), 100.0) << "no repeat waited for a poll (10 s)";
+}
+// [/snippet:signalled-fault-test]
+
+TEST(AcquisitionService, AFaultOfAPortThatCannotSignalIsFoundAtTheNextPoll) {
+  // REQ: SRS-CTL-011
+  Bell bell;
+  bell.rings = false;  // a port written before 4.0, or one whose faults are only polled
+  AcquisitionService svc{bell_options(bell, 1s)};
+  // The monitor's first pass, which comes when its thread has started; the next is 1 s later.
+  ASSERT_TRUE(test_support::eventually([&] { return svc.heartbeat()->last().has_value(); }));
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  bell.fail_now();  // rings nothing: the port gave no listener a place
+  EXPECT_FALSE(svc.wait_for(AcqState::fault, 100ms)) << "found at the poll, not before";
+  EXPECT_TRUE(svc.wait_for(AcqState::fault, 2s)) << "within one monitor period";
+  EXPECT_EQ(svc.status()["fault"], "detector: link down");
+}
+
+TEST(AcquisitionService, PublishesItsStateFaultAndVerdictInOrder) {
+  // REQ: SRS-CTL-024, SRS-CTL-011
+  Bell bell;
+  AcquisitionService svc{bell_options(bell, 1s)};
+  auto sub = svc.subscribe({EventKind::state, EventKind::fault, EventKind::integrity}, {});
+  EXPECT_EQ(sub.snapshot["state"], "idle");
+  EXPECT_TRUE(sub.snapshot["fault"].is_null());
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  bell.fail_now();
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, 1s));
+  // The state is observed before its event is published, and the fault and the verdict follow
+  // under the same lock: status() returns once they are all on the bus.
+  (void)svc.status();
+  const auto events = sub.subscription->take();
+  std::vector<std::string> seen;
+  std::uint64_t seq = sub.seq;
+  for (const auto& e : events) {
+    EXPECT_GT(e.seq, seq) << "increasing";
+    seq = e.seq;
+    seen.push_back(e.kind + (e.kind == "state" ? ":" + e.body["state"].get<std::string>() : ""));
+  }
+  const std::vector<std::string> want{"state:configured", "state:running", "state:fault", "fault",
+                                      "integrity"};
+  EXPECT_EQ(seen, want);
+  EXPECT_EQ(events[3].body["source"], "detector");
+  EXPECT_EQ(events[4].body["integrity"]["complete"], false) << "a faulted run is incomplete";
+  EXPECT_EQ(events[1].body["run_id"], 1);
 }
 
 TEST(AcquisitionService, DeviceErrorAtStartKeepsTheConfiguration) {
@@ -431,4 +569,150 @@ TEST(AcquisitionService, ReportsTheTimeBaseOfEachBlock) {
     EXPECT_TRUE(b["first_alarm_s"].is_null());
   }
   EXPECT_EQ(st["integrity"]["complete"], true) << st["integrity"].dump();
+}
+
+namespace {
+
+// CR-0047: a detector of two readout nodes whose second node can be declared lost, as the node
+// merge declares it, and a sink that records what the service asks of it.
+struct NodeScript {
+  std::atomic<bool> lose{false};
+  std::atomic<std::uint64_t> words{0};
+};
+
+class TwoNodeDetector final : public DetectorPort {
+ public:
+  explicit TwoNodeDetector(NodeScript& s) : script_{s}, gen_{sim::SyntheticConfig{}} {}
+  std::size_t read(std::span<std::uint64_t> out) override {
+    const std::size_t n = gen_.generate(out.first(std::min<std::size_t>(out.size(), 1024)));
+    script_.words.fetch_add(n);
+    return n;
+  }
+  [[nodiscard]] std::string describe() const override { return "two nodes"; }
+  [[nodiscard]] std::vector<NodeReport> nodes() const override {
+    std::vector<NodeReport> r(2);
+    r[0].state = "delivering";
+    r[0].singles = 1'000;
+    r[0].last_ps = 9'000'000;
+    r[1].state = script_.lose.load() ? "lost" : "delivering";
+    r[1].singles = 900;
+    r[1].last_ps = 5'000'000;
+    return r;
+  }
+
+ private:
+  NodeScript& script_;
+  sim::SyntheticSource gen_;
+};
+
+struct SinkLog {
+  std::mutex mu;
+  int closes = 0;
+  std::string record;
+  std::vector<std::pair<std::uint8_t, std::int64_t>> lost;  // node, t_last in ps
+};
+
+class LoggingSink final : public CoincidenceSinkPort {
+ public:
+  explicit LoggingSink(SinkLog& l) : log_{l} {}
+  void write(std::span<const Coincidence> /*batch*/) override {}
+  std::optional<std::string> close(std::string_view run_record) override {
+    const std::lock_guard lock{log_.mu};
+    ++log_.closes;
+    log_.record = std::string{run_record};
+    return std::nullopt;
+  }
+  void note_node_lost(std::uint8_t node, Picoseconds t_last, std::int32_t /*value*/) override {
+    const std::lock_guard lock{log_.mu};
+    log_.lost.emplace_back(node, t_last.count());
+  }
+  [[nodiscard]] std::string describe() const override { return "logging"; }
+
+ private:
+  SinkLog& log_;
+};
+
+config::AcquisitionConfig two_nodes() {
+  config::AcquisitionConfig c = small();
+  c.topology.nodes.assign(2, config::ReadoutNode{});
+  c.topology.nodes[0].name = "east";
+  c.topology.nodes[1].name = "west";
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    c.topology.nodes[b < ScannerGeometry::num_blocks / 2 ? 0 : 1].blocks.push_back(b);
+  }
+  return c;
+}
+
+}  // namespace
+
+// [snippet:node-loss-test]
+TEST(AcquisitionService, ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault) {
+  // REQ: SRS-CTL-045, SRS-CTL-035, SRS-CTL-030
+  NodeScript script;
+  SinkLog log;
+  Audit audit;
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&script](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<TwoNodeDetector>(script);
+  };
+  o.sink = [&log](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<LoggingSink>(log);
+  };
+  o.audit = audit.sink();
+  o.monitor_period = 5ms;
+  AcquisitionService svc{o};
+  const config::AcquisitionConfig c = two_nodes();
+  ASSERT_TRUE(svc.configure(c, "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 50'000; }));
+  const auto running = svc.status();
+  ASSERT_EQ(running["nodes"].size(), 2U) << running.dump(2);
+  EXPECT_EQ(running["nodes"][1]["name"], "west");
+  EXPECT_EQ(running["nodes"][1]["state"], "delivering");
+
+  script.lose = true;
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, test_support::patience)) << to_string(svc.state());
+  const auto st = svc.status();
+  EXPECT_EQ(st["fault"], "node west lost");
+  const std::int64_t until = 5'000'000 - (c.sorter.window_ps + c.sorter.delay_ps);
+  EXPECT_EQ(st["nodes"][1]["state"], "lost");
+  EXPECT_EQ(st["nodes"][1]["t_last_ps"], 5'000'000);
+  EXPECT_EQ(st["nodes"][1]["complete_until_ps"], until);
+  {
+    const std::lock_guard lock{log.mu};
+    EXPECT_EQ(log.closes, 1) << "the sink is closed once: the other nodes' data is durable";
+    ASSERT_EQ(log.lost.size(), 1U);
+    EXPECT_EQ(log.lost[0].first, 1U);
+    EXPECT_EQ(log.lost[0].second, 5'000'000);
+    const auto record = nlohmann::json::parse(log.record);
+    EXPECT_EQ(record["integrity"]["complete"], false);
+    ASSERT_EQ(record["integrity"]["lost_nodes"].size(), 1U) << record["integrity"].dump();
+    EXPECT_EQ(record["integrity"]["lost_nodes"][0]["name"], "west");
+    EXPECT_EQ(record["integrity"]["lost_nodes"][0]["complete_until_ps"], until);
+  }
+  EXPECT_TRUE(audit.contains("node_lost", "node west lost, last delivered at 5000000 ps"));
+  EXPECT_TRUE(audit.contains("transition", "running -> stopping (stop)")) << "drained as a stop";
+
+  // The operator acknowledges the fault; the next run starts with no node lost.
+  script.lose = false;
+  ASSERT_TRUE(svc.reset("test").ok);
+  ASSERT_TRUE(svc.configure(c, "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  EXPECT_EQ(svc.status()["nodes"][1]["state"], "delivering");
+  ASSERT_TRUE(svc.stop("test").ok);
+  ASSERT_TRUE(svc.wait_for(AcqState::configured, test_support::patience));
+  const std::lock_guard lock{log.mu};
+  EXPECT_EQ(log.closes, 2);
+  EXPECT_EQ(nlohmann::json::parse(log.record)["integrity"]["complete"], true);
+}
+// [/snippet:node-loss-test]
+
+TEST(AcquisitionService, ReportsNoNodesForATopologyOfOne) {
+  // REQ: SRS-CTL-033
+  Script script;
+  AcquisitionService svc{options(script)};
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  const auto st = svc.status();
+  ASSERT_TRUE(st.contains("nodes"));
+  EXPECT_TRUE(st["nodes"].is_null()) << "one node: the run's other fields say it all";
 }
