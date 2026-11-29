@@ -244,7 +244,7 @@ TEST(NodeMerge, CountsALateSingleNeverDropsItSilently) {
   m.flush(out);
   EXPECT_EQ(m.stats().singles_in, m.stats().singles_out + m.stats().late + m.stats().out_of_order);
   EXPECT_EQ(m.stats().late + m.stats().out_of_order, 1U);
-  EXPECT_THROW(NodeMerge{{}}, std::invalid_argument);
+  EXPECT_THROW(NodeMerge{std::vector<Picoseconds>{}}, std::invalid_argument);
   EXPECT_THROW(m.end(2), std::out_of_range);  // no such node (coverage review of 2.2.0)
 }
 
@@ -343,3 +343,147 @@ TEST(NodeMerge, AConfigurationWithNodesFeedsTheSourceStageTheMergedStream) {
     EXPECT_EQ(coincidences(decoded), coincidences(want));
   }
 }
+
+// CR-0047: the loss of a node. Times of arrival are the caller's monotonic clock, here in ms.
+namespace {
+std::chrono::nanoseconds ms(std::int64_t v) { return std::chrono::milliseconds{v}; }
+}  // namespace
+
+TEST(NodeMerge, ANodeSilentWhileAnotherDeliversIsLostAfterTheTimeoutAndNotBefore) {
+  // REQ: SRS-MRG-008
+  NodeMerge m{NodeMergeOptions{.clock_offsets = {Picoseconds{0}, Picoseconds{0}},
+                               .node_of_block = {},
+                               .loss_timeout = ms(200)}};
+  std::vector<Single> out;
+  const std::vector<Single> a{at(1'000, 0), at(3'000, 0)};
+  const std::vector<Single> b{at(2'000, 300)};
+  m.push(0, a, ms(0));
+  m.push(1, b, ms(0));
+  m.drain(out);
+  EXPECT_EQ(out.size(), 1U) << "node 1 has reached 2000 ps: what is earlier is released";
+  for (std::int64_t t = 10; t < 200; t += 10) {  // node 0 delivers, node 1 says nothing
+    const std::vector<Single> more{at(3'000 + t * 1'000, 0)};
+    m.push(0, more, ms(t));
+    EXPECT_TRUE(m.check(ms(t)).empty()) << t << " ms: not yet";
+    EXPECT_EQ(m.node(1).state, NodeState::delivering);
+  }
+  const std::vector<Single> last{at(300'000, 0)};
+  m.push(0, last, ms(200));
+  EXPECT_EQ(m.check(ms(200)), std::vector<std::size_t>{1})
+      << "200 ms of silence while node 0 delivers";
+  EXPECT_EQ(m.node(1).state, NodeState::lost);
+  EXPECT_EQ(m.node(1).last, Picoseconds{2'000}) << "its last delivered time is kept";
+  EXPECT_TRUE(m.check(ms(210)).empty()) << "declared once";
+  m.drain(out);
+  EXPECT_EQ(out.size(), 22U) << "it holds nothing back any more: all but node 0's latest single";
+  const std::vector<Single> late{at(2'500, 301)};
+  m.push(1, late, ms(220));
+  EXPECT_EQ(m.node(1).after_loss, 1U) << "it stays lost: what it sends is dropped and counted";
+  EXPECT_EQ(m.node(1).state, NodeState::lost);
+  EXPECT_EQ(m.stats().late, 0U);
+}
+
+TEST(NodeMerge, NoNodeIsLostWhileEveryNodeIsSilent) {
+  // REQ: SRS-MRG-008
+  NodeMerge m{NodeMergeOptions{.clock_offsets = {Picoseconds{0}, Picoseconds{0}, Picoseconds{0}},
+                               .node_of_block = {},
+                               .loss_timeout = ms(200)}};
+  const std::vector<Single> one{at(1'000, 0)};
+  m.push(0, one, ms(0));
+  m.advance(1, Picoseconds{1'000}, ms(0));
+  m.advance(2, Picoseconds{1'000}, ms(0));
+  EXPECT_TRUE(m.check(ms(5'000)).empty()) << "five seconds without a single from anyone: idle";
+  for (std::size_t n = 0; n < 3; ++n) {
+    EXPECT_EQ(m.node(n).state, NodeState::silent);
+  }
+  m.end(2);
+  m.advance(0, Picoseconds{9'000}, ms(5'010));
+  EXPECT_EQ(m.check(ms(5'020)), std::vector<std::size_t>{})
+      << "node 1's silence is 5 s old, but node 0 resumed only 10 ms ago: silence counts from then";
+  m.advance(0, Picoseconds{10'000}, ms(5'100));
+  EXPECT_EQ(m.check(ms(5'210)), std::vector<std::size_t>{1})
+      << "200 ms after node 0 resumed, while it delivers";
+  EXPECT_EQ(m.node(2).state, NodeState::ended) << "an ended node is never lost";
+  NodeMerge never{std::vector<Picoseconds>{Picoseconds{0}, Picoseconds{0}}};
+  never.push(0, one, ms(0));
+  EXPECT_TRUE(never.check(ms(1'000'000)).empty()) << "no loss timeout: no node is ever lost";
+}
+
+TEST(NodeMerge, ASingleOfACrystalItsNodeDoesNotReadIsCountedAndDropped) {
+  // REQ: SRS-MRG-010
+  std::vector<std::uint8_t> node_of_block(blocks, 0);
+  node_of_block[1] = 1;  // crystals 16 to 31 of every ring are node 1's
+  NodeMerge m{NodeMergeOptions{.clock_offsets = {Picoseconds{0}, Picoseconds{0}},
+                               .node_of_block = node_of_block,
+                               .loss_timeout = {}}};
+  const std::vector<Single> zero{at(1'000, 3), at(2'000, 20), at(3'000, 4)};  // 20 is node 1's
+  const std::vector<Single> one{at(1'500, 17), at(2'500, 5)};                 // 5 is node 0's
+  m.push(0, zero);
+  m.push(1, one);
+  m.end(0);
+  m.end(1);
+  std::vector<Single> out;
+  m.drain(out);
+  EXPECT_EQ(m.node(0).foreign_singles, 1U);
+  EXPECT_EQ(m.node(1).foreign_singles, 1U);
+  EXPECT_EQ(m.node(0).singles, 2U);
+  ASSERT_EQ(out.size(), 3U);
+  EXPECT_EQ(out[0], at(1'000, 3));
+  EXPECT_EQ(out[1], at(1'500, 17));
+  EXPECT_EQ(out[2], at(3'000, 4));
+}
+
+// [snippet:loss-oracle]
+// CR-0047: for any division of the blocks, any offsets and a node lost at any time, the merged
+// run equals the single-node oracle up to complete_until = t_last - (window + delay), and after
+// it no coincidence involves the lost node's blocks after its last delivered time.
+TEST(NodeMerge, UpToCompleteUntilARunThatLostANodeEqualsTheOracle) {
+  // REQ: SRS-MRG-009
+  std::mt19937_64 rng{4242};
+  const SorterConfig sorter{};
+  int cases = 0;
+  while (cases < 40) {
+    auto layout = random_layout(rng);
+    if (layout.nodes() < 2) {
+      continue;
+    }
+    ++cases;
+    const std::uint64_t seed = rng();
+    const std::size_t lost = rng() % layout.nodes();
+    const Picoseconds stop{
+        static_cast<std::int64_t>(200'000'000 + rng() % 400'000'000)};  // 0.2 to 0.6 ms
+    SCOPED_TRACE("case " + std::to_string(cases) + ", seed " + std::to_string(seed) + ", " +
+                 std::to_string(layout.nodes()) + " nodes, node " + std::to_string(lost) +
+                 " stops at " + std::to_string(stop.count()) + " ps");
+    const auto layout_copy = layout;
+    sim::MultiNodeSource src{
+        {.rate_hz = 20e6, .seed = seed},
+        std::move(layout),
+        {.loss_timeout = std::chrono::microseconds{50}, .stop = sim::NodeStop{lost, stop}}};
+    std::vector<Single> out(30'000);  // about 1.5 ms of the run
+    for (std::size_t i = 0; i < out.size(); i += 1'000) {
+      src.generate(std::span{out}.subspan(i, 1'000));
+    }
+    ASSERT_EQ(src.merge().node(lost).state, NodeState::lost);
+    const Picoseconds t_last = src.merge().node(lost).last;
+    EXPECT_LE(t_last, stop);
+    const Picoseconds complete_until = t_last - (sorter.window + sorter.delay);
+    const auto all = singles(60'000, seed, 20e6);  // the oracle: every single, as one stream
+    auto upto = [&](std::vector<Coincidence> v) {
+      std::erase_if(v, [&](const Coincidence& c) { return c.first.time > complete_until; });
+      return v;
+    };
+    const auto mine = coincidences(out);
+    const auto want = upto(coincidences(all));
+    ASSERT_FALSE(want.empty());
+    EXPECT_EQ(upto(mine), want);
+    for (const Coincidence& c : mine) {
+      for (const Single& s : {c.first, c.second}) {
+        ASSERT_FALSE(layout_copy.node_of(s.crystal) == lost && s.time > t_last)
+            << "a single of the lost node after its last delivered time";
+      }
+    }
+    EXPECT_EQ(src.merge().stats().late, 0U);
+  }
+}
+// [/snippet:loss-oracle]

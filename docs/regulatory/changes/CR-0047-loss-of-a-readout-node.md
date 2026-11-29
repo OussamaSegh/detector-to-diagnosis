@@ -183,6 +183,53 @@ chapter says what that assessment would weigh.
   off), the time to detect the loss against the timeout, recorded in `measurements/ch42/`.
 - `tools.agent_gate --full`; the release checks with one node.
 
+The tests that verify it include
+`NodeMerge.ANodeSilentWhileAnotherDeliversIsLostAfterTheTimeoutAndNotBefore`,
+`NodeMerge.NoNodeIsLostWhileEveryNodeIsSilent`,
+`NodeMerge.ASingleOfACrystalItsNodeDoesNotReadIsCountedAndDropped`,
+`NodeMerge.UpToCompleteUntilARunThatLostANodeEqualsTheOracle`,
+`MergedNodesDetector.ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost`,
+`AcquisitionService.ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault`,
+`AcquisitionService.ReportsNoNodesForATopologyOfOne`,
+`RunIntegrity.ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode`,
+`ListModeSink.RecordsALostNodeAsATagAfterItsLastCoincidenceAndBeforeTheClosingBlock` and
+`test_a_run_that_lost_a_readout_node_fails_and_names_the_node`.
+
+## Implementation notes
+
+- The requirements added are SRS-MRG-008 (the loss detection), SRS-MRG-009 (the oracle up to
+  the complete-until time), SRS-MRG-010 (the foreign single), SRS-CTL-045 (the service's path),
+  SRS-RDO-016 (several UDP nodes) and SRS-ANA-009 (the QC report); SRS-CTL-030 and SRS-CTL-035
+  are changed (SRS version 44). The hazard H-X is H-18, its controls RC-Xa to RC-Xc are RC-59,
+  RC-60 and RC-61, and ADR X-d is ADR 0050.
+- **H-18 refines the preliminary hazard HZ-5, not HZ-1.** The risk file requires every hazard's
+  severity to be at most that of the preliminary hazard it refines (`docs.risk`), and HZ-1
+  (coincidences lost without notice) is non-serious after the external controls, while this
+  analysis rates the partial scan serious (S3), as approved. HZ-5 already covers an image read
+  with wrong values, which is the hazardous situation here. The items' classes do not change:
+  merger, service, readout and output are class B, and the software controls RC-59 to RC-61
+  bring the partial scan to acceptable. Whether a serious hazard to which class B items
+  contribute should make any of them class C is a question for the review of the
+  classification at release 3.0.0; this change records it rather than decides it.
+- **RC-Xc as built.** The QC report fails a run whose record names a lost node, with a check
+  "readout nodes lost" and a sentence naming the node, its last time and the complete-until
+  time; a record without a lost node gets no such check, so the reports of earlier runs are
+  unchanged. The cut of a run at `complete_until_ps` (by `minidaq_listmode` or the analysis
+  package, only when told) is not in 3.0: the residual risk of H-18 says that a partial use
+  needs a person's explicit cut outside MiniDAQ.
+- **The `node_lost` tag** is appended at close, after the run's last coincidence. A node lost
+  earlier than the last coincidence gives the tag a block of its own (MDQ-L2's rule for an
+  earlier time); the sink does not count that block in `time_resets`, a loss counter, because
+  no clock went back and the lost node is already a loss of the verdict.
+- **The loss clock** of the UDP path is the reading thread's steady clock
+  (`MergedNodesDetector`), injectable for tests, so the loopback test does not wait for the
+  timeout; the simulator's is the true time of its singles.
+- The merge's FMEA is `docs/regulatory/risk/fmea-merge.json`, checked by `tools/check_risk.py`
+  as the sorter's is; the fault tree of H-01 gains the basic event E9, a lost node.
+- The status field `nodes` is always present (`null` for one node), as SRS-CTL-033 requires of
+  every field of API 4.0.
+- Chapter 42's `tc netem` measurement is not part of this change's commit; see the chapter.
+
 ## Decision
 
 Approved on 2026-11-29 by the coordinator, under the software lead's standing delegation of

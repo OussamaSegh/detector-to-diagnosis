@@ -87,6 +87,7 @@ inline constexpr std::array status_fields{
     StatusField{"hardware", true},            // 2.2: Chapter 22, null without hardware
     StatusField{"calibration", true},         // 2.4: Chapter 26, null until configured
     StatusField{"timing", true},              // 3.1: Chapter 38, null until configured
+    StatusField{"nodes", true},               // 4.0: CR-0047, null without several readout nodes
     StatusField{"detector_counters", false},  // 1.1: Chapter 9
     StatusField{"sink_counters", false},      // 1.1: Chapter 12
     StatusField{"run", false},

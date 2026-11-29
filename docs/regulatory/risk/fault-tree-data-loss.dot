@@ -1,6 +1,7 @@
 // Fault tree of hazard H-01 (Chapter 15): the top event, the gates and the basic events.
-// Basic events E1 to E5 lose data, E6 to E8 hide the loss; risk controls RC-01 to RC-05 and
-// RC-20 (hazards.json) act on them. Exercise 15.4 works out the minimal cut sets.
+// Basic events E1 to E5 and E9 lose data, E6 to E8 hide the loss; risk controls RC-01 to RC-05
+// and RC-20 (hazards.json) act on them, and on E9, a lost readout node (CR-0047, hazard H-18),
+// RC-59 to RC-61. Exercise 15.4 works out the minimal cut sets of E1 to E8.
 digraph fault_tree {
   rankdir=LR; nodesep=0.15; ranksep=0.4;
   node [fontname="Helvetica", fontsize=10];
@@ -21,6 +22,7 @@ digraph fault_tree {
   e6 [shape=ellipse, label="E6: a loss path\nwithout a counter"];
   e7 [shape=ellipse, label="E7: the integrity check\nmisses a counter"];
   e8 [shape=ellipse, label="E8: the consumer does\nnot read the verdict"];
+  e9 [shape=ellipse, label="E9: a readout node lost\nduring the run (H-18)"];
 
   top -> g_and;
   g_and -> g_lost;
@@ -31,6 +33,7 @@ digraph fault_tree {
   g_lost_or -> e3;
   g_lost_or -> e4;
   g_lost_or -> e5;
+  g_lost_or -> e9;
   g_miss -> g_miss_or;
   g_miss_or -> e6;
   g_miss_or -> e7;

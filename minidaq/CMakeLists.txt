@@ -68,6 +68,7 @@ add_library(minidaq_control
   src/control/corrections_record.cpp
   src/control/tls.cpp
   src/control/events.cpp
+  src/control/node_detector.cpp
   src/control/control_protocol.cpp
   src/control/control_server.cpp
   src/control/udp_detector.cpp

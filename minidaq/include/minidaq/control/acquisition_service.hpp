@@ -128,6 +128,8 @@ class AcquisitionService {
   [[nodiscard]] nlohmann::json calibration_json_locked() const;
   [[nodiscard]] nlohmann::json timing_json_locked() const;
   void enter_fault_locked(std::string reason, std::string_view who);
+  void begin_node_loss_locked(std::size_t node, const NodeReport& report);
+  [[nodiscard]] nlohmann::json nodes_json_locked() const;
   void take_latency_snapshot_locked();
   void triggers_off_locked();
   void ring_monitor() const;  // the ports' fault listener: wakes the monitor, nothing else
@@ -158,6 +160,15 @@ class AcquisitionService {
   std::uint64_t drain_timeouts_ = 0;
   // Each board's clock lock losses this run already noted in the audit trail (Chapter 38).
   std::vector<std::uint32_t> clock_losses_noted_;
+  // CR-0047 (ADR 0050): the readout node this run lost, once the service has begun to end the
+  // run for it; the run then ends in the fault state after the sink has closed.
+  struct NodeLoss {
+    std::size_t node = 0;
+    std::string name;
+    std::optional<std::int64_t> t_last_ps;          // its last delivered time
+    std::optional<std::int64_t> complete_until_ps;  // t_last - (window + delay)
+  };
+  std::optional<NodeLoss> node_loss_;
   // Latency histogram counts (one per stage, then end to end) at the start of
   // the last two intervals, for "recent" percentiles. Monitor thread writes.
   struct LatencySnapshot {

@@ -56,3 +56,4 @@ A decision that changes is not edited away: write a new record and mark the old 
 | [0047](0047-pushed-events-their-order-and-the-lock-order.md) | Pushed events, their order, and the lock order of the fault path | Accepted |
 | [0048](0048-a-topology-of-named-readout-nodes.md) | A topology of named readout nodes, required in every configuration | Accepted |
 | [0049](0049-each-record-names-the-readout-node-of-each-single.md) | Each list-mode record names the readout node of each single | Accepted |
+| [0050](0050-stop-and-keep-when-a-readout-node-is-lost.md) | Stop and keep what is complete when a readout node is lost | Accepted |

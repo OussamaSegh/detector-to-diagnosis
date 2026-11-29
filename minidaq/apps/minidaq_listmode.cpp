@@ -152,10 +152,10 @@ int info(const std::vector<std::string>& files) {
                                    ? "end of file, the run continues in the next file"
                                    : "no closing block (the writer did not finish this file)");
     if (r.header()->major >= lm::version_major) {
-      std::println("  readout nodes: {}, {} records whose nodes do not read their crystals",
-                   s.topology ? "checked against the metadata's topology"
-                              : "no topology in the metadata",
-                   static_cast<unsigned long long>(s.node_mismatches));
+      std::println(
+          "  readout nodes: {}, {} records whose nodes do not read their crystals",
+          s.topology ? "checked against the metadata's topology" : "no topology in the metadata",
+          static_cast<unsigned long long>(s.node_mismatches));
     }
     print_issues(s.issues);
     if (!s.issues.empty() || !s.stats.end_of_file || s.node_mismatches > 0) {

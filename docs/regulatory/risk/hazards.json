@@ -23,7 +23,7 @@
       "id": "H-01",
       "preliminary": "HZ-1",
       "hazard": "Coincidence data lost without notice",
-      "sequence": "Packets are lost or rejected on the readout link, words arrive corrupted, the source drops words under overload, the sink drops blocks after a fault, or, with several readout nodes, a single held too briefly at a node boundary is dropped as late or two nodes' singles are merged out of order and a coincidence across two nodes is lost (CR-0037); the run ends normally.",
+      "sequence": "Packets are lost or rejected on the readout link, words arrive corrupted, the source drops words under overload, the sink drops blocks after a fault, or, with several readout nodes, a single held too briefly at a node boundary is dropped as late or two nodes' singles are merged out of order and a coincidence across two nodes is lost (CR-0037), or a loss timeout shorter than a healthy node's normal silence at a low rate declares that node lost, which ends the run incomplete rather than silently (CR-0047); the run ends normally.",
       "hazardous_situation": "Images are reconstructed from a run whose data is incomplete, and the run is treated as complete.",
       "harm": "A quantitation error or artifact contributes to a delayed or incorrect diagnosis.",
       "severity": "S2",
@@ -389,6 +389,63 @@
       ],
       "probability_after": "P2",
       "residual": "The outbox tells a person that something is pending or failed only through its counts and its journal; a scanner shows them on the console and alarms after a time (assumption: confirm with team the time the department accepts). A series is complete when the archive holds every instance; the export does not ask the archive (storage commitment, part 4) whether it has kept them.",
+      "status": "closed"
+    },
+    {
+      "id": "H-18",
+      "preliminary": "HZ-5",
+      "hazard": "A scan with part of the detector missing for part of the run (a partial scan)",
+      "sequence": "A readout node's PC, link or switch port fails during a run of several readout nodes; its blocks' singles stop arriving; the node merge holds the run without a word, or, with a skew limit, releases past the node; the run's data lacks the node's blocks from the failure on, and it is reconstructed as if it were complete (CR-0047).",
+      "hazardous_situation": "An image with a sector of reduced or no sensitivity, read as a real reduction of uptake.",
+      "harm": "A wrong diagnosis: a defect of perfusion or metabolism that is not there, or one hidden by the artefact.",
+      "severity": "S3",
+      "probability_before": "P3",
+      "controls": [
+        {
+          "id": "RC-59",
+          "type": "protective",
+          "description": "The node merge declares a node lost when nothing has arrived from it for the topology's loss timeout while another node delivers, and never while every node is silent; the service then stops the run as a stop does, so that the other nodes' data is drained and made durable, and enters the fault state, which an operator acknowledges with reset; the coincidences up to the complete-until time equal those of the single-node oracle (CR-0047, ADR 0050).",
+          "requirements": [
+            "SRS-MRG-008",
+            "SRS-MRG-009",
+            "SRS-CTL-045",
+            "SRS-CTL-035",
+            "SRS-RDO-016"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "AcquisitionService.ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault"
+          }
+        },
+        {
+          "id": "RC-60",
+          "type": "protective",
+          "description": "The integrity verdict counts a lost node and every single its node does not read as losses, so the run is incomplete, and names each lost node with its last delivered time and the time up to which the run's coincidences are complete; the run record, the audit trail, the node event and the list-mode data's node_lost tag carry it (CR-0047).",
+          "requirements": [
+            "SRS-CTL-030",
+            "SRS-MRG-010",
+            "SRS-LMF-010"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "RunIntegrity.ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode"
+          }
+        },
+        {
+          "id": "RC-61",
+          "type": "protective",
+          "description": "The QC report fails a run whose record names a lost readout node and names the node, its last delivered time and the complete-until time, so a partial scan does not pass the daily QC (CR-0047, extends RC-46).",
+          "requirements": [
+            "SRS-ANA-009"
+          ],
+          "effectiveness": {
+            "method": "test",
+            "evidence": "test_a_run_that_lost_a_readout_node_fails_and_names_the_node"
+          }
+        }
+      ],
+      "probability_after": "P2",
+      "residual": "A node that slows down without stopping (a congested link) delays the run up to the loss timeout; a node whose clock drifts beyond its offset is H-02's (RC-53, per block). A scan that lost a node must be repeated or used in part, which is H-05's harm (an extra dose); MiniDAQ 3.0 does not cut a run at the complete-until time itself, so a partial use needs a person's explicit cut outside it. A node that reconnects during a run stays lost until the next run.",
       "status": "closed"
     }
   ]

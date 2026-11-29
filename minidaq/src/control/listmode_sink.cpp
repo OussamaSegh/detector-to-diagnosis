@@ -202,6 +202,25 @@ std::optional<std::string> ListModeSink::close(std::string_view run_record) {
     return close_result_;
   }
   closed_ = true;
+  // CR-0047: the evidence of a partial scan, in the data itself. The writer thread has returned
+  // from its last write(), so this thread owns the encoder. The tag's time is earlier than the
+  // records after it, so it starts a block of its own (a time reset, MDQ-L2 section 5).
+  std::vector<listmode::Tag> tags;
+  {
+    const std::lock_guard lock{lost_mu_};
+    tags.swap(lost_tags_);
+  }
+  for (const listmode::Tag& t : tags) {
+    for (;;) {
+      const auto r = writer_.append(t);
+      if (r == listmode::BlockWriter::Append::ok || r == listmode::BlockWriter::Append::invalid) {
+        break;
+      }
+      // A time_reset here is the tag's own block, not a clock that went back: it is not counted
+      // in time_resets, a loss counter of the integrity verdict; the lost node already is one.
+      submit(false);
+    }
+  }
   submit(true);
   io_.join();
   if (!faulted()) {
@@ -213,6 +232,12 @@ std::optional<std::string> ListModeSink::close(std::string_view run_record) {
   }
   close_result_ = fault();
   return close_result_;
+}
+
+void ListModeSink::note_node_lost(std::uint8_t node, Picoseconds t_last, std::int32_t value) {
+  const std::lock_guard lock{lost_mu_};
+  lost_tags_.push_back(
+      listmode::Tag{static_cast<std::uint16_t>(listmode::TagKind::node_lost), t_last, value, node});
 }
 
 // [snippet:run_record]

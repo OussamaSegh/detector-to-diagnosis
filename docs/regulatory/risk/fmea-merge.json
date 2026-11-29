@@ -1,0 +1,104 @@
+{
+  "comment": "Failure modes and effects analysis of the node merge (Chapter 42, CR-0047), in the form of the sorter's (fmea-sorter.json). Bottom-up: for each function of the node merge (node_merge.hpp), how it can fail, what the failure does to the data, which hazard of hazards.json it can lead to, how the failure would be detected, and which requirements or risk controls address it. Software failure is not given an occurrence (hazards.json, criteria.software_probability). tools/check_risk.py checks that every function has a failure mode and that every reference exists. Severities are MiniDAQ's teaching choices (assumption: confirm with team).",
+  "item": "merger",
+  "functions": [
+    "clock offset",
+    "release",
+    "loss detection",
+    "after the loss",
+    "node check",
+    "complete-until time"
+  ],
+  "rows": [
+    {
+      "function": "clock offset",
+      "failure_mode": "A node's offset is applied with the wrong sign or to the wrong node",
+      "effect": "That node's singles are shifted against the others: coincidences across the node boundary are lost or formed wrongly (H-01, H-02)",
+      "cause": "The topology's offsets reach the merge in another order than the nodes; the offset is added instead of subtracted",
+      "severity": "S2",
+      "detection": "The property test against the single-node oracle with random offsets; the time base monitor per block",
+      "controls": [
+        "SRS-MRG-006",
+        "SRS-MRG-007",
+        "RC-56",
+        "RC-53"
+      ]
+    },
+    {
+      "function": "release",
+      "failure_mode": "A single is released before every node is past its time",
+      "effect": "A later node's earlier single arrives after it and is dropped as late: a coincidence across two nodes is lost (H-01)",
+      "cause": "The watermark is the maximum instead of the minimum of the nodes' times; a comparison that is not strict",
+      "severity": "S2",
+      "detection": "The late-single counter, a loss counter of the integrity verdict; the oracle property test",
+      "controls": [
+        "SRS-MRG-006",
+        "RC-56"
+      ]
+    },
+    {
+      "function": "loss detection",
+      "failure_mode": "A node that stopped is never declared lost",
+      "effect": "The merge holds every later single for it: the run neither ends nor reports why, and a skew limit added to escape that would release past the node without a word (H-18)",
+      "cause": "The arrival time is taken from the data's clock instead of the steady clock; the timeout is never compared",
+      "severity": "S3",
+      "detection": "Fault injection in the unit suite: a node stopped while another delivers, on the loopback and in the simulator",
+      "controls": [
+        "SRS-MRG-008",
+        "SRS-RDO-016",
+        "RC-59"
+      ]
+    },
+    {
+      "function": "loss detection",
+      "failure_mode": "A healthy node is declared lost",
+      "effect": "A good run ends incomplete and is repeated (H-01's new cause, H-05)",
+      "cause": "Every node silent counted as a loss; a loss timeout shorter than a node's silence at a low rate",
+      "severity": "S2",
+      "detection": "The unit test with every node silent; the topology's lower bound of the timeout",
+      "controls": [
+        "SRS-MRG-008",
+        "SRS-CFG-018"
+      ]
+    },
+    {
+      "function": "after the loss",
+      "failure_mode": "What a lost node sends after the loss is merged",
+      "effect": "Singles earlier than those already released enter the stream out of order, or the run looks less incomplete than it is (H-18)",
+      "cause": "The lost node is reset to delivering when a datagram arrives",
+      "severity": "S2",
+      "detection": "The after-loss counter, reported per node; the stopped node's test",
+      "controls": [
+        "SRS-MRG-008",
+        "RC-60"
+      ]
+    },
+    {
+      "function": "node check",
+      "failure_mode": "A single whose crystal its node does not read is merged",
+      "effect": "The list-mode record names a node that did not read the crystal, and a misconfigured topology goes unnoticed (H-12)",
+      "cause": "The node of each block is not given to the merge, or the check is skipped for one node",
+      "severity": "S2",
+      "detection": "The foreign-singles counter, a loss counter of the integrity verdict; the verifier's node check",
+      "controls": [
+        "SRS-MRG-010",
+        "SRS-LMF-011",
+        "RC-58"
+      ]
+    },
+    {
+      "function": "complete-until time",
+      "failure_mode": "The complete-until time is later than the last time every node's singles are in",
+      "effect": "A part of the run that lacks the lost node's blocks is used as complete (H-18)",
+      "cause": "The coincidence window or the delayed window's delay is left out of the subtraction; the lost node's time is not its last delivered one",
+      "severity": "S3",
+      "detection": "The property test: up to the complete-until time the coincidences equal the oracle's",
+      "controls": [
+        "SRS-MRG-009",
+        "SRS-CTL-030",
+        "RC-60",
+        "RC-61"
+      ]
+    }
+  ]
+}

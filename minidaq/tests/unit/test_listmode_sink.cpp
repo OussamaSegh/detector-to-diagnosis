@@ -142,6 +142,7 @@ struct ReadBack {
   std::size_t issues = 0;
   std::string metadata;
   std::vector<std::pair<std::uint8_t, std::uint8_t>> nodes;  // of each event, MDQ-L2
+  std::vector<listmode::Tag> tags;                           // also in events, as written
 };
 
 ReadBack read_file(std::span<const std::byte> bytes) {
@@ -156,6 +157,9 @@ ReadBack read_file(std::span<const std::byte> bytes) {
   while (r.next(b)) {
     for (std::size_t i = 0; i < b.record_count(); ++i) {
       const auto rec = listmode::decode_record(b, i);
+      if (rec.is_tag) {
+        out.tags.push_back(rec.tag);
+      }
       out.events.push_back(rec.event);
       out.nodes.emplace_back(rec.node_a, rec.node_b);
     }
@@ -495,6 +499,34 @@ TEST(ListModeSink, WritesTheReadoutNodeOfEachSingleFromTheTopology) {
   }
   EXPECT_EQ(files, 1);
   std::filesystem::remove_all(dir);
+}
+
+TEST(ListModeSink, RecordsALostNodeAsATagAfterItsLastCoincidenceAndBeforeTheClosingBlock) {
+  // REQ: SRS-CTL-045, SRS-LMF-010
+  // CR-0047: the service notes the loss before close(); the tag follows the run's last record.
+  Disk disk;
+  auto s = ListModeSink::open(small_config(), std::make_unique<FakeOps>(disk));
+  ASSERT_TRUE(s) << s.error();
+  const auto in = stream(500);
+  write_in_batches(**s, in);
+  (*s)->note_node_lost(1, Picoseconds{123'456'789}, 200'000);
+  // A node lost earlier than the last coincidence: its tag starts a block of its own, which is
+  // not a clock that went back.
+  (*s)->note_node_lost(2, Picoseconds{1'000}, 200'000);
+  EXPECT_EQ((*s)->close(""), std::nullopt);
+  EXPECT_EQ((*s)->stats().time_resets, 0U);
+  const auto back = read_file(disk.files.at("/d/t-run1-0000.mdql"));
+  EXPECT_EQ(back.issues, 0U);
+  EXPECT_TRUE(back.stats.end_of_run);
+  ASSERT_EQ(back.tags.size(), 2U);
+  EXPECT_EQ(back.tags[1].node, 2U);
+  EXPECT_EQ(back.tags[1].time, Picoseconds{1'000});
+  EXPECT_EQ(back.tags[0].kind, static_cast<std::uint16_t>(listmode::TagKind::node_lost));
+  EXPECT_EQ(back.tags[0].node, 1U);
+  EXPECT_EQ(back.tags[0].time, Picoseconds{123'456'789});
+  EXPECT_EQ(back.tags[0].value, 200'000) << "the loss timeout in microseconds";
+  ASSERT_EQ(back.events.size(), in.size() + 2) << "every coincidence, then the tags";
+  EXPECT_TRUE(std::equal(in.begin(), in.end(), back.events.begin()));
 }
 
 TEST(ListModeSink, StoresTheRunRecordNextToTheFiles) {

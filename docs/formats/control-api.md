@@ -1,7 +1,7 @@
 # Control API 4.0: the interface between MiniDAQ's server and its clients
 
-Version 1 of this document, for control API 4.0 (MiniDAQ 3.0.0). Owner: software lead.
-Changes: CR-0044 (ADR 0047). The code is the reference where this text is silent:
+Version 2 of this document, for control API 4.0 (MiniDAQ 3.0.0). Owner: software lead.
+Changes: CR-0044 (ADR 0047), CR-0047 (ADR 0050). The code is the reference where this text is silent:
 `minidaq/include/minidaq/control/control_protocol.hpp`, its tests in
 `minidaq/tests/unit/test_control_protocol.cpp` and `test_events.cpp`.
 
@@ -39,6 +39,26 @@ Error codes: `bad_request`, `unsupported_api`, `unauthenticated`, `forbidden`,
 `unknown_command`, `illegal_transition`, `config_error` (with `details`, a list of `path` and
 `message`), `device_error`, `busy`.
 
+### The readout nodes in the status (CR-0047)
+
+`status.nodes` is `null` for a topology of one node. For several, it lists each node in the
+topology's order:
+
+| Member | Meaning |
+|---|---|
+| `name`, `blocks` | as in the configuration's topology |
+| `state` | `delivering`, `silent` (every node is silent), `lost` or `ended` |
+| `singles` | singles the node delivered and the merge kept |
+| `foreign_singles` | singles of a crystal the node does not read: counted and dropped, a loss |
+| `after_loss` | singles that arrived after the node was declared lost: dropped |
+| `last_ps` | the latest time the node delivered, in the true time; `null` before its first |
+| `t_last_ps`, `complete_until_ps` | a lost node only: its last delivered time, and the time up to which the run's coincidences are complete |
+
+A lost node makes the run incomplete: the integrity verdict lists `/nodes/N/lost` among its
+losses and names the node in `lost_nodes`, each with `node`, `name`, `t_last_ps` and
+`complete_until_ps`. The service stops the run, closes the sink with that verdict in the run
+record, and then enters the fault state with the fault `node <name> lost` (ADR 0050).
+
 ## 3. Events
 
 After `subscribe`, the server also writes event lines on the same connection. An event line
@@ -55,7 +75,7 @@ has `event` and `seq` and no `id`:
 | `state` | `state`, `from`, `cause` (the state machine's event), `run_id` |
 | `fault` | `source` (`detector`, `sink`, `sorter`, `hardware`, `other`), `fault`, `run_id` |
 | `integrity` | `run_id`, `integrity` (the verdict of the run that ended, as in `status`) |
-| `node` | a readout node's change of state (CR-0047) |
+| `node` | `run_id`, `node` (its index), `name`, `state` (`lost`), `t_last_ps`, `complete_until_ps`: a readout node lost (CR-0047) |
 | `audit` | `who`, `action`, `detail`, `ok`: each entry of the audit trail |
 | `events_lost` | `count`, `last_seq`: sent to one subscriber whose queue overflowed |
 
@@ -84,10 +104,11 @@ has `event` and `seq` and no `id`:
 |---|---|
 | 1.0 to 2.5 | Chapters 6 to 26 (see the protocol header's history) |
 | 3.0, 3.1 | CR-0030, CR-0031: every request names its API; renamed status fields; status.timing |
-| 4.0 | CR-0044: `subscribe`, `unsubscribe`, event lines, responses after their events; `configure` takes schema 3.0 |
+| 4.0 | CR-0044: `subscribe`, `unsubscribe`, event lines, responses after their events; `configure` takes schema 3.0. CR-0047: `status.nodes`, the `node` event |
 
 ## 5. Document history
 
 | Version | Change |
 |---|---|
 | 1 | First version, for control API 4.0 (CR-0044). |
+| 2 | The readout nodes in the status and the `node` event (CR-0047, ADR 0050). |

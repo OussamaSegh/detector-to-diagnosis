@@ -127,6 +127,8 @@ class ListModeSink final : public CoincidenceSinkPort {
   // text if it does not parse), made durable like a segment. Only once;
   // later calls return the same result.
   [[nodiscard]] std::optional<std::string> close(std::string_view run_record) override;
+  // CR-0047: a node_lost tag, written at close(), before the closing block (MDQ-L2 section 4.1).
+  void note_node_lost(std::uint8_t node, Picoseconds t_last, std::int32_t value) override;
   [[nodiscard]] std::optional<std::string> fault() const override;
   bool set_fault_listener(std::function<void()> listener) override {
     bell_.set(std::move(listener));
@@ -180,6 +182,8 @@ class ListModeSink final : public CoincidenceSinkPort {
   std::chrono::steady_clock::time_point block_started_;
   bool closed_ = false;
   std::optional<std::string> close_result_;
+  std::mutex lost_mu_;  // the service thread notes, close() writes
+  std::vector<listmode::Tag> lost_tags_;
 
   // Shared between the two threads.
   mutable std::mutex mu_;

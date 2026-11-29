@@ -356,6 +356,7 @@ CommandResult AcquisitionService::start(std::string_view who) {
   drain_timeouts_ = 0;
   drain_by_.reset();
   clock_losses_noted_.clear();
+  node_loss_.reset();
   if (opt_.hardware) {
     opt_.hardware->set_triggers(true);
     triggers_on_by_ = std::chrono::steady_clock::now() + opt_.trigger_timeout;
@@ -480,6 +481,19 @@ void AcquisitionService::check_run_locked() {
   if (auto f = detector_ ? detector_->fault() : std::nullopt) {
     return enter_fault_locked("detector: " + *f, "service");
   }
+  // [snippet:node-loss-check]
+  // CR-0047: a readout node lost (ADR 0050). The run ends as a stop would end it, so that what
+  // the other nodes delivered is drained and made durable; the fault comes after the sink closed.
+  if (detector_ && !node_loss_) {
+    const std::vector<NodeReport> reports = detector_->nodes();
+    for (std::size_t n = 0; n < reports.size(); ++n) {
+      if (reports[n].state == "lost") {
+        begin_node_loss_locked(n, reports[n]);
+        break;
+      }
+    }
+  }
+  // [/snippet:node-loss-check]
   if (auto f = sink_ ? sink_->fault() : std::nullopt) {
     return enter_fault_locked("sink: " + *f, "service");
   }
@@ -568,10 +582,99 @@ void AcquisitionService::check_run_locked() {
       note("service", "data_incomplete", "run " + std::to_string(run_id_) + ": " + losses, false);
     }
     // [/snippet:incomplete]
+    if (node_loss_) {
+      // CR-0047: the data of the other nodes is durable, with a record that says the run is
+      // incomplete and why; now the fault, which the operator acknowledges with reset. It
+      // publishes the verdict before the state.
+      return enter_fault_locked("node " + node_loss_->name + " lost", "service");
+    }
     publish_integrity_locked(record["integrity"]);  // before the state: a waiter has it first
     (void)machine_.apply(AcqEvent::drained);
   }
 }
+
+// [snippet:node-loss]
+void AcquisitionService::begin_node_loss_locked(std::size_t node, const NodeReport& report) {
+  NodeLoss loss;
+  loss.node = node;
+  loss.name = config_ && node < config_->topology.nodes.size() ? config_->topology.nodes[node].name
+                                                               : "#" + std::to_string(node);
+  loss.t_last_ps = report.last_ps;
+  if (report.last_ps && config_) {
+    // A coincidence whose earlier single is at or before this time was formed with every node's
+    // singles: its partners, prompt or delayed, are at most window + delay later.
+    loss.complete_until_ps =
+        *report.last_ps - (config_->sorter.window_ps + config_->sorter.delay_ps);
+  }
+  node_loss_ = loss;
+  const std::string at =
+      loss.t_last_ps ? std::to_string(*loss.t_last_ps) + " ps" : "no time (it delivered nothing)";
+  const std::string until =
+      loss.complete_until_ps ? std::to_string(*loss.complete_until_ps) + " ps" : "no time";
+  note("service", "node_lost",
+       "run " + std::to_string(run_id_) + ": node " + loss.name + " lost, last delivered at " + at +
+           "; the run's coincidences are complete until " + until,
+       false);
+  events_->publish(EventKind::node,
+                   json{{"run_id", run_id_},
+                        {"node", node},
+                        {"name", loss.name},
+                        {"state", "lost"},
+                        {"t_last_ps", loss.t_last_ps ? json(*loss.t_last_ps) : json(nullptr)},
+                        {"complete_until_ps",
+                         loss.complete_until_ps ? json(*loss.complete_until_ps) : json(nullptr)}});
+  if (sink_ && loss.t_last_ps && config_) {
+    const auto timeout_us = static_cast<std::int32_t>(config_->topology.loss_timeout_ms * 1'000);
+    sink_->note_node_lost(static_cast<std::uint8_t>(node), Picoseconds{*loss.t_last_ps},
+                          timeout_us);
+  }
+  // As stop() does: with boards, triggers off and the pipeline after their drain; else now.
+  if (machine_.state() == AcqState::running) {
+    if (opt_.hardware) {
+      triggers_off_locked();
+      drain_by_ = std::chrono::steady_clock::now() + opt_.drain_timeout;
+    } else {
+      pipeline_->request_stop();
+    }
+    (void)machine_.apply(AcqEvent::stop);
+  }
+}
+// [/snippet:node-loss]
+
+// [snippet:nodes-status]
+// CR-0047: each readout node of a topology of several, with what its detector reports; the
+// lost node with its last delivered time and the time up to which the run is complete.
+json AcquisitionService::nodes_json_locked() const {
+  if (!config_ || config_->topology.nodes.size() < 2) {
+    return nullptr;
+  }
+  const std::vector<NodeReport> reports =
+      detector_ ? detector_->nodes() : std::vector<NodeReport>{};
+  const json topology = config::to_json(*config_)["topology"]["nodes"];
+  json nodes = json::array();
+  for (std::size_t n = 0; n < config_->topology.nodes.size(); ++n) {
+    json j{{"name", config_->topology.nodes[n].name}, {"blocks", topology[n]["blocks"]}};
+    if (n < reports.size()) {
+      const NodeReport& r = reports[n];
+      j["state"] = r.state;
+      j["singles"] = r.singles;
+      j["foreign_singles"] = r.foreign_singles;
+      j["after_loss"] = r.after_loss;
+      j["last_ps"] = r.last_ps ? json(*r.last_ps) : json(nullptr);
+    } else {
+      j["state"] = pipeline_ ? "delivering" : "idle";
+    }
+    if (node_loss_ && node_loss_->node == n) {
+      j["state"] = "lost";
+      j["t_last_ps"] = node_loss_->t_last_ps ? json(*node_loss_->t_last_ps) : json(nullptr);
+      j["complete_until_ps"] =
+          node_loss_->complete_until_ps ? json(*node_loss_->complete_until_ps) : json(nullptr);
+    }
+    nodes.push_back(std::move(j));
+  }
+  return nodes;
+}
+// [/snippet:nodes-status]
 
 void AcquisitionService::monitor(const std::stop_token& st) {
   while (!st.stop_requested()) {
@@ -675,6 +778,7 @@ json AcquisitionService::status_locked() const {
   }
   j["calibration"] = calibration_json_locked();  // 2.4: Chapter 26
   j["timing"] = timing_json_locked();            // 3.1: Chapter 38
+  j["nodes"] = nodes_json_locked();              // 4.0: CR-0047
   j["integrity"] = assess_integrity(j);  // risk control RC-01
   return j;
 }

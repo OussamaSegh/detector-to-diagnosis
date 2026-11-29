@@ -2,10 +2,12 @@
 #include "minidaq/control/adapters.hpp"
 
 #include <cstdio>
+#include <mutex>
 #include <string>
 #include <vector>
 
 #include "minidaq/control/listmode_sink.hpp"
+#include "minidaq/control/node_detector.hpp"
 #include "minidaq/control/udp_detector.hpp"
 #include "minidaq/core/geometry.hpp"
 #if MINIDAQ_WITH_SIMULATOR
@@ -14,13 +16,45 @@
 
 namespace minidaq::control {
 
+NodeMergeOptions merge_options(const config::TopologySettings& t) {
+  NodeMergeOptions o;
+  o.node_of_block.assign(ScannerGeometry::num_blocks, 0xFF);
+  for (std::size_t n = 0; n < t.nodes.size(); ++n) {
+    o.clock_offsets.emplace_back(t.nodes[n].clock_offset_ps);
+    for (const std::uint32_t b : t.nodes[n].blocks) {
+      o.node_of_block.at(b) = static_cast<std::uint8_t>(n);
+    }
+  }
+  o.loss_timeout = std::chrono::milliseconds{t.loss_timeout_ms};
+  return o;
+}
+
 #if MINIDAQ_WITH_SIMULATOR
 namespace {
 // Synthetic singles delivered at the configured rate, with due times.
 class SimulatedDetector final : public DetectorPort {
  public:
   explicit SimulatedDetector(const config::AcquisitionConfig& c);
-  std::size_t read(std::span<std::uint64_t> out) override { return source_(out); }
+  std::size_t read(std::span<std::uint64_t> out) override {
+    const std::size_t n = source_(out);
+    if (const sim::MultiNodeSource* m = source_.nodes(); m != nullptr && n > 0) {
+      std::vector<NodeReport> r(m->merge().nodes());
+      for (std::size_t k = 0; k < r.size(); ++k) {
+        const NodeStatus& s = m->merge().node(k);
+        r[k] =
+            NodeReport{std::string{to_string(s.state)}, s.singles, s.foreign_singles, s.after_loss,
+                       s.delivered ? std::optional<std::int64_t>{s.last.count()} : std::nullopt};
+      }
+      const std::lock_guard lock{mu_};
+      reports_ = std::move(r);
+    }
+    return n;
+  }
+  // CR-0047: the nodes of a multi-node synthetic source, as of the last read.
+  [[nodiscard]] std::vector<NodeReport> nodes() const override {
+    const std::lock_guard lock{mu_};
+    return reports_;
+  }
   [[nodiscard]] std::function<std::int64_t(std::uint64_t)> due_times() override {
     return [this](std::uint64_t i) { return source_.due_ns(i); };
   }
@@ -29,6 +63,8 @@ class SimulatedDetector final : public DetectorPort {
  private:
   sim::PacedSource source_;
   std::string description_;
+  mutable std::mutex mu_;
+  std::vector<NodeReport> reports_;
 };
 
 sim::SyntheticConfig synthetic(const config::SourceSettings& s) {
@@ -79,8 +115,20 @@ std::unique_ptr<DetectorPort> make_default_detector(const config::AcquisitionCon
   }
   if (c.source.type == "udp") {
     if (c.topology.nodes.size() > 1) {
-      error = "several readout nodes over UDP are not supported yet";
-      return nullptr;
+      // CR-0047: one receiver per node, merged, with the loss of a node detected.
+      std::vector<std::unique_ptr<DetectorPort>> nodes;
+      std::vector<std::string> names;
+      for (std::size_t n = 0; n < c.topology.nodes.size(); ++n) {
+        auto d = UdpDetector::open(config::udp_settings(c, n));
+        if (!d) {
+          error = "node " + c.topology.nodes[n].name + ": " + d.error();
+          return nullptr;
+        }
+        nodes.push_back(std::move(*d));
+        names.push_back(c.topology.nodes[n].name);
+      }
+      return std::make_unique<MergedNodesDetector>(std::move(nodes), std::move(names),
+                                                   merge_options(c.topology));
     }
     auto d = UdpDetector::open(config::udp_settings(c));
     if (!d) {

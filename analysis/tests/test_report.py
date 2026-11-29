@@ -75,6 +75,30 @@ def test_a_lost_block_and_a_wrong_count_are_found(tmp_path: pathlib.Path,
     assert not c["prompts in the files minus prompts recorded"]
 
 
+def test_a_run_that_lost_a_readout_node_fails_and_names_the_node(tmp_path: pathlib.Path,
+                                                                 rng: np.random.Generator) -> None:
+    # REQ: SRS-ANA-009
+    r = synthetic(rng, N, seconds=2.0)
+    delayed = (r["a"] & 0x8000) != 0
+    lost = {"node": 1, "name": "west", "t_last_ps": 1_500_000_000_000,
+            "complete_until_ps": 1_499_999_896_000}
+    record = mdql.write_run(tmp_path / "run", [r], {
+        "corrections": {"prompts": int(np.count_nonzero(~delayed))},
+        "integrity": {"complete": False, "losses": [{"counter": "/nodes/1/lost", "count": 1}],
+                      "lost_nodes": [lost]}})
+    out = tmp_path / "qc"
+    assert main([str(record), str(out)]) == 1
+    report = json.loads((out / "report.json").read_text())
+    assert not checks(report)["readout nodes lost"]
+    assert report["run"]["lost_nodes"] == [{k: lost[k] for k in
+                                            ("name", "t_last_ps", "complete_until_ps")}]
+    text = (out / "report.md").read_text()
+    assert "Readout node **west** was lost" in text and "1499999896000 ps" in text
+    # A record without a lost node has no such check, as before 3.0.
+    good = write_report(run_of(tmp_path / "good", r), tmp_path / "qc-good")
+    assert "readout nodes lost" not in checks(good) and good["run"]["lost_nodes"] == []
+
+
 def test_a_protocol_file_sets_the_limits(tmp_path: pathlib.Path,
                                          rng: np.random.Generator) -> None:
     # REQ: SRS-ANA-005

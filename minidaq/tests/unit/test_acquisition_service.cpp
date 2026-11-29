@@ -15,11 +15,12 @@
 
 #include <nlohmann/json.hpp>
 
+#include "eventually.hpp"
 #include "minidaq/control/acquisition_service.hpp"
 #include "minidaq/control/adapters.hpp"
+#include "minidaq/core/geometry.hpp"
 #include "minidaq/format/packed_single.hpp"
 #include "minidaq/sim/synthetic_source.hpp"
-#include "eventually.hpp"
 #include "traced.hpp"
 
 using namespace minidaq;
@@ -568,4 +569,150 @@ TEST(AcquisitionService, ReportsTheTimeBaseOfEachBlock) {
     EXPECT_TRUE(b["first_alarm_s"].is_null());
   }
   EXPECT_EQ(st["integrity"]["complete"], true) << st["integrity"].dump();
+}
+
+namespace {
+
+// CR-0047: a detector of two readout nodes whose second node can be declared lost, as the node
+// merge declares it, and a sink that records what the service asks of it.
+struct NodeScript {
+  std::atomic<bool> lose{false};
+  std::atomic<std::uint64_t> words{0};
+};
+
+class TwoNodeDetector final : public DetectorPort {
+ public:
+  explicit TwoNodeDetector(NodeScript& s) : script_{s}, gen_{sim::SyntheticConfig{}} {}
+  std::size_t read(std::span<std::uint64_t> out) override {
+    const std::size_t n = gen_.generate(out.first(std::min<std::size_t>(out.size(), 1024)));
+    script_.words.fetch_add(n);
+    return n;
+  }
+  [[nodiscard]] std::string describe() const override { return "two nodes"; }
+  [[nodiscard]] std::vector<NodeReport> nodes() const override {
+    std::vector<NodeReport> r(2);
+    r[0].state = "delivering";
+    r[0].singles = 1'000;
+    r[0].last_ps = 9'000'000;
+    r[1].state = script_.lose.load() ? "lost" : "delivering";
+    r[1].singles = 900;
+    r[1].last_ps = 5'000'000;
+    return r;
+  }
+
+ private:
+  NodeScript& script_;
+  sim::SyntheticSource gen_;
+};
+
+struct SinkLog {
+  std::mutex mu;
+  int closes = 0;
+  std::string record;
+  std::vector<std::pair<std::uint8_t, std::int64_t>> lost;  // node, t_last in ps
+};
+
+class LoggingSink final : public CoincidenceSinkPort {
+ public:
+  explicit LoggingSink(SinkLog& l) : log_{l} {}
+  void write(std::span<const Coincidence> /*batch*/) override {}
+  std::optional<std::string> close(std::string_view run_record) override {
+    const std::lock_guard lock{log_.mu};
+    ++log_.closes;
+    log_.record = std::string{run_record};
+    return std::nullopt;
+  }
+  void note_node_lost(std::uint8_t node, Picoseconds t_last, std::int32_t /*value*/) override {
+    const std::lock_guard lock{log_.mu};
+    log_.lost.emplace_back(node, t_last.count());
+  }
+  [[nodiscard]] std::string describe() const override { return "logging"; }
+
+ private:
+  SinkLog& log_;
+};
+
+config::AcquisitionConfig two_nodes() {
+  config::AcquisitionConfig c = small();
+  c.topology.nodes.assign(2, config::ReadoutNode{});
+  c.topology.nodes[0].name = "east";
+  c.topology.nodes[1].name = "west";
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    c.topology.nodes[b < ScannerGeometry::num_blocks / 2 ? 0 : 1].blocks.push_back(b);
+  }
+  return c;
+}
+
+}  // namespace
+
+// [snippet:node-loss-test]
+TEST(AcquisitionService, ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault) {
+  // REQ: SRS-CTL-045, SRS-CTL-035, SRS-CTL-030
+  NodeScript script;
+  SinkLog log;
+  Audit audit;
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&script](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<TwoNodeDetector>(script);
+  };
+  o.sink = [&log](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<LoggingSink>(log);
+  };
+  o.audit = audit.sink();
+  o.monitor_period = 5ms;
+  AcquisitionService svc{o};
+  const config::AcquisitionConfig c = two_nodes();
+  ASSERT_TRUE(svc.configure(c, "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 50'000; }));
+  const auto running = svc.status();
+  ASSERT_EQ(running["nodes"].size(), 2U) << running.dump(2);
+  EXPECT_EQ(running["nodes"][1]["name"], "west");
+  EXPECT_EQ(running["nodes"][1]["state"], "delivering");
+
+  script.lose = true;
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, test_support::patience)) << to_string(svc.state());
+  const auto st = svc.status();
+  EXPECT_EQ(st["fault"], "node west lost");
+  const std::int64_t until = 5'000'000 - (c.sorter.window_ps + c.sorter.delay_ps);
+  EXPECT_EQ(st["nodes"][1]["state"], "lost");
+  EXPECT_EQ(st["nodes"][1]["t_last_ps"], 5'000'000);
+  EXPECT_EQ(st["nodes"][1]["complete_until_ps"], until);
+  {
+    const std::lock_guard lock{log.mu};
+    EXPECT_EQ(log.closes, 1) << "the sink is closed once: the other nodes' data is durable";
+    ASSERT_EQ(log.lost.size(), 1U);
+    EXPECT_EQ(log.lost[0].first, 1U);
+    EXPECT_EQ(log.lost[0].second, 5'000'000);
+    const auto record = nlohmann::json::parse(log.record);
+    EXPECT_EQ(record["integrity"]["complete"], false);
+    ASSERT_EQ(record["integrity"]["lost_nodes"].size(), 1U) << record["integrity"].dump();
+    EXPECT_EQ(record["integrity"]["lost_nodes"][0]["name"], "west");
+    EXPECT_EQ(record["integrity"]["lost_nodes"][0]["complete_until_ps"], until);
+  }
+  EXPECT_TRUE(audit.contains("node_lost", "node west lost, last delivered at 5000000 ps"));
+  EXPECT_TRUE(audit.contains("transition", "running -> stopping (stop)")) << "drained as a stop";
+
+  // The operator acknowledges the fault; the next run starts with no node lost.
+  script.lose = false;
+  ASSERT_TRUE(svc.reset("test").ok);
+  ASSERT_TRUE(svc.configure(c, "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  EXPECT_EQ(svc.status()["nodes"][1]["state"], "delivering");
+  ASSERT_TRUE(svc.stop("test").ok);
+  ASSERT_TRUE(svc.wait_for(AcqState::configured, test_support::patience));
+  const std::lock_guard lock{log.mu};
+  EXPECT_EQ(log.closes, 2);
+  EXPECT_EQ(nlohmann::json::parse(log.record)["integrity"]["complete"], true);
+}
+// [/snippet:node-loss-test]
+
+TEST(AcquisitionService, ReportsNoNodesForATopologyOfOne) {
+  // REQ: SRS-CTL-033
+  Script script;
+  AcquisitionService svc{options(script)};
+  ASSERT_TRUE(svc.configure(small(), "test").ok);
+  const auto st = svc.status();
+  ASSERT_TRUE(st.contains("nodes"));
+  EXPECT_TRUE(st["nodes"].is_null()) << "one node: the run's other fields say it all";
 }
