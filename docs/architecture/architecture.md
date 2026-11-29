@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 30 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043 to CR-0047, for approval with release 3.0.0. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 31 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0044 to CR-0047, for approval with release 3.0.0. Version 30, a draft for CR-0043, is not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -429,4 +429,5 @@ Open issues:
 | 27 | The external interfaces name the versions of release 2.0.0: control API 3.1, configuration schema 2.1, register map 1.3 (review of 2.0.0). |
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
-| 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046); configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047). |
+| 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046). |
+| 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047). |

@@ -50,14 +50,13 @@ TEST(Config, MinimalDocumentGetsDefaults) {
 TEST(Config, TheSourceIsNeverADefault) {
   // REQ: SRS-CFG-013
   // 2.0 (CR-0030): 1.x took a forgotten source to be the simulator (H-06).
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}})"),
-      "/source", "is required"));
-  EXPECT_TRUE(has(
-      errors_of(
-          R"({"schema_version": "3.0", "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}, "source": {"rate_hz": 1000}})"),
-      "/source/type", "is required"));
+  const std::string one_node =
+      R"("topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]})";
+  const std::string no_source = R"({"schema_version": "3.0", )" + one_node + "}";
+  const std::string no_type =
+      R"({"schema_version": "3.0", )" + one_node + R"(, "source": {"rate_hz": 1000}})";
+  EXPECT_TRUE(has(errors_of(no_source), "/source", "is required"));
+  EXPECT_TRUE(has(errors_of(no_type), "/source/type", "is required"));
 }
 
 TEST(Config, AVersion1FileIsRefusedWithTheWayToConvertIt) {

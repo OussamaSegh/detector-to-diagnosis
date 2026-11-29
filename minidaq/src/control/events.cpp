@@ -67,7 +67,7 @@ std::uint64_t EventBus::publish(EventKind kind, nlohmann::json body) {
   {
     const std::lock_guard lock{mu_};
     seq = ++seq_;
-    Event e{seq, std::string{to_string(kind)}, utc_now_iso8601(), std::move(body)};
+    const Event e{seq, std::string{to_string(kind)}, utc_now_iso8601(), std::move(body)};
     std::erase_if(subs_, [](const std::weak_ptr<Subscription>& w) { return w.expired(); });
     for (const auto& w : subs_) {
       auto s = w.lock();

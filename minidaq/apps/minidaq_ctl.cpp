@@ -366,7 +366,7 @@ int run(int argc, char** argv) {
       return 2;
     }
     std::println("{}", response.dump());
-    std::fflush(stdout);
+    (void)std::fflush(stdout);  // a line for a script; nothing to do if it fails
     if (!response.value("ok", false)) {
       return 1;
     }
@@ -374,7 +374,7 @@ int run(int argc, char** argv) {
       switch (conn.next(response, deadline)) {
         case Connection::Next::line:
           std::println("{}", response.dump());
-          std::fflush(stdout);
+          (void)std::fflush(stdout);
           break;
         case Connection::Next::timeout:
           return 0;
