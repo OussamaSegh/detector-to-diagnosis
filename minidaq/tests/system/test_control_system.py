@@ -295,7 +295,8 @@ class Startup(SystemTest):
 
     def refused(self, *args):
         """Runs the server with args; it must exit at start-up with a nonzero status. Returns stderr."""
-        p = subprocess.run([app("minidaq_server"), "--port", "0", *map(str, args)], capture_output=True,
+        root = [] if "--data-root" in map(str, args) else ["--data-root", str(self.tmp)]  # CR-0048
+        p = subprocess.run([app("minidaq_server"), "--port", "0", *root, *map(str, args)], capture_output=True,
                            text=True, timeout=30, stdin=subprocess.DEVNULL,
                            env=dict(os.environ, MINIDAQ_RUNTIME_DIR=str(self.tmp)))
         self.assertNotEqual(p.returncode, 0, args)
@@ -336,9 +337,32 @@ class Startup(SystemTest):
                 (["--signing-key", missing], "--signing-key: cannot open"),
                 (["--signing-key", encrypted], "is encrypted"),
                 (["--signing-key", public / "site.pub.pem"], "not an Ed25519 private key"),
-                (["--config", cal], str(missing))):
+                (["--config", cal], str(missing)),
+                (["--data-root", missing], "--data-root:"),
+                (["--data-root", bad_hw], "--data-root:")):
             with self.subTest(args=[str(a) for a in args]):
                 self.assertIn(reason, self.refused(*args))
+
+    def test_a_client_cannot_direct_a_run_outside_the_data_root(self):
+        # REQ: SRS-SEC-010
+        root = self.tmp / "root"
+        (root / "runs").mkdir(parents=True)
+        outside = self.tmp / "outside"
+        outside.mkdir()
+        (root / "escape").symlink_to(outside)
+        with Server(self.tmp, "--data-root", root) as server:
+            ctl = Ctl(server)
+            for directory in (outside, "../outside", "escape"):
+                with self.subTest(directory=str(directory)):
+                    config = write_json(self.tmp / "c.json", run_config(directory))
+                    code, response, err = ctl("configure", str(config))
+                    self.assertNotEqual(code, 0, err)
+                    self.assertEqual(response["error"]["code"], "config_error", response)
+                    self.assertIn("/output/directory", response["error"]["message"])
+                    self.assertNotIn(str(outside), response["error"]["message"].replace(str(directory), ""))
+            self.assertEqual(list(outside.iterdir()), [])
+            ctl.run(write_json(self.tmp / "ok.json", run_config("runs", seconds=0.2)))
+            self.assertTrue(list((root / "runs").glob("st-*.run.json")), "a relative directory is below the root")
 
     def test_a_server_with_a_signing_key_signs_each_run(self):
         # REQ: SRS-OUT-013, SRS-OUT-014

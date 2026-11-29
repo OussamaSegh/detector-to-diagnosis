@@ -222,6 +222,31 @@ def dumps(doc, indent=0):
     return json.dumps(doc)
 
 
+# CR-0048: the members whose paths the server confines to its data root.
+CONFINED = (("output", "directory"), ("calibration", "file"), ("rt_profile_file",))
+
+
+def outside_root(doc, root):
+    """The paths of doc that a server with this data root would refuse, as messages."""
+    root = pathlib.Path(root).resolve()
+    found = []
+    for keys in CONFINED:
+        value = doc
+        for k in keys:
+            value = value.get(k) if isinstance(value, dict) else None
+        if not isinstance(value, str) or not value:
+            continue
+        p = pathlib.PurePosixPath(value)
+        member = "/" + "/".join(keys)
+        if ".." in p.parts:
+            found.append(f"{member}: {value!r} has a '..' component, which the server refuses")
+            continue
+        resolved = (root / p).resolve()
+        if resolved != root and root not in resolved.parents:
+            found.append(f"{member}: {value!r} is outside the data root {root}")
+    return found
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("file", type=pathlib.Path)
@@ -229,6 +254,8 @@ def main(argv=None):
     out.add_argument("-o", "--output", type=pathlib.Path)
     out.add_argument("--in-place", action="store_true")
     out.add_argument("--check", action="store_true", help="validate against schema 3.0 only")
+    ap.add_argument("--data-root", type=pathlib.Path,
+                    help="also name each path that a server with this data root refuses (CR-0048)")
     args = ap.parse_args(argv)
     text, had_comments = strip_comments(args.file.read_text())
     try:
@@ -237,7 +264,7 @@ def main(argv=None):
         print(f"{args.file}: not valid JSON: {e}", file=sys.stderr)
         return 2
     if args.check:
-        errors = validate(doc)
+        errors = validate(doc) + (outside_root(doc, args.data_root) if args.data_root else [])
         for e in errors:
             print(f"{args.file}: {e}", file=sys.stderr)
         return 1 if errors else 0
@@ -253,6 +280,8 @@ def main(argv=None):
         return 1
     for c in changes:
         print(f"{args.file}: {c}", file=sys.stderr)
+    for w in outside_root(new, args.data_root) if args.data_root else []:
+        print(f"{args.file}: warning: {w}", file=sys.stderr)
     if had_comments:
         print(f"{args.file}: comments removed; add them again where they matter", file=sys.stderr)
     result = dumps(new) + "\n"

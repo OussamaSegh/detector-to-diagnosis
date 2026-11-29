@@ -39,7 +39,8 @@ ExecStart=/opt/minidaq/current/bin/minidaq_server \
     --bind ${MINIDAQ_BIND} --port ${MINIDAQ_PORT} \
     --tls-cert /etc/minidaq/tls/server.crt --tls-key %d/server.key --tokens %d/tokens.json \
     --hardware /etc/minidaq/hardware.json \
-    --audit /var/lib/minidaq/audit.jsonl --crash-report /var/lib/minidaq/crash-reports.txt
+    --audit /var/lib/minidaq/audit.jsonl --crash-report /var/lib/minidaq/crash-reports.txt \
+    --data-root /var/lib/minidaq
 # After READY: a trial version that has come up is confirmed; it then stays after a reboot.
 # '+' runs this one command with full privileges, which writing the update state needs.
 ExecStartPost=+/usr/lib/minidaq/minidaq_update confirm --root /opt/minidaq

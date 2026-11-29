@@ -206,9 +206,14 @@ OpenSSL (Chapter 25, ADR 0034).
 The acquisition configuration names the table and the scanner it must belong to (schema 1.4):
 
 ```json
-"calibration": { "file": "/etc/minidaq/calibration/CAL-0002.json",
+"calibration": { "file": "calibration/CAL-0002.json",
                  "scanner_serial": "MDQ-REF-0001", "drift_tolerance_percent": 2.0 }
 ```
+
+The path is relative to the server's data root, `/var/lib/minidaq` under the shipped unit: since
+release 3.0.0 a client may name no file outside it (CR-0048, Chapter 17). The location does not
+make a table trustworthy, since the server's own user can write there; the checks below and, with
+`--calibration-keys`, the signature do.
 
 The service reads and checks the table when the acquisition is configured, not when a run starts,
 so that an operator learns about a bad table before the patient is on the bed:

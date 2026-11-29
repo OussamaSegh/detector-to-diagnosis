@@ -22,6 +22,7 @@ jobs:
         with:
           languages: c-cpp
           queries: security-and-quality
+          config-file: ./.github/codeql/codeql-config.yml  # one filtered query, and why (CR-0048)
       - name: Build (CodeQL observes the compiler)
         run: |
           sudo apt-get update

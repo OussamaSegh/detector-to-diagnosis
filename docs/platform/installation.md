@@ -27,7 +27,7 @@ with team" are the ones a manufacturer's service and security processes must set
 | `/etc/minidaq/minidaq.env`, `hardware.json`, `tls/server.crt` | site settings | root, 0644 | the site's installation record |
 | `/etc/minidaq/tls/server.key`, `tokens.json` | secrets, given to the service as credentials | root, 0600 | made at installation |
 | `/opt/minidaq/slots/a`, `/opt/minidaq/slots/b`, `/opt/minidaq/current` | the two slots and the link to the running one | root, 0755 | `minidaq_update` |
-| `/var/lib/minidaq` | data, audit trail, crash reports | `minidaq`, 0750 | systemd (`StateDirectory=`) |
+| `/var/lib/minidaq` | data, audit trail, crash reports; the server's data root (`--data-root`): a configuration's output directory, calibration tables and real-time profiles must be below it (CR-0048) | `minidaq`, 0750 | systemd (`StateDirectory=`) |
 
 The server runs as `minidaq` with no capabilities. The private signing key is never on the PC.
 

@@ -4,7 +4,7 @@
 //   minidaq_server [--port 7700] [--bind 127.0.0.1] [--audit audit.jsonl] [--config acq.json]
 //                  [--tokens tokens.json] [--tls-cert cert.pem --tls-key key.pem] [--no-auth]
 //                  [--crash-report FILE] [--hardware FILE]
-//                  [--signing-key key.pem] [--calibration-keys DIR]
+//                  [--signing-key key.pem] [--calibration-keys DIR] [--data-root DIR]
 //
 // Clients authenticate with a token (Chapter 17). With --tokens, the server
 // accepts the tokens whose hashes that file lists; without it, the server makes
@@ -28,6 +28,11 @@
 // Ed25519 public keys, a calibration table is used only with a signature in <table>.sig that one
 // of them verifies.
 //
+// CR-0048: the output directory, calibration table and real-time profile of a configuration, sent
+// by a client or given with --config, must be below the data root: --data-root DIR, or the working
+// directory at start-up (WorkingDirectory=/var/lib/minidaq under the shipped unit). A relative
+// path is taken below it; ".." and a link that leaves it are refused (SRS-SEC-010).
+//
 // Under systemd (Chapter 25, packaging/systemd/minidaq.service), the server says READY once its
 // control API is listening and STOPPING at shutdown, and, with WatchdogSec=, pings the watchdog
 // only while its loops beat: the acquisition service's monitor, the control server and the
@@ -49,6 +54,7 @@
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 
 #include "minidaq/config/acquisition_config.hpp"
 #include "minidaq/config/hardware_config.hpp"
@@ -83,6 +89,7 @@ int main(int argc, char** argv) try {
   std::string hardware_path;
   std::string signing_key_path;
   std::string calibration_keys;
+  std::string data_root_path;
   bool no_auth = false;
   for (int i = 1; i < argc; ++i) {
     const std::string_view a{argv[i]};
@@ -116,12 +123,14 @@ int main(int argc, char** argv) try {
       signing_key_path = v;
     } else if (a == "--calibration-keys" && v) {
       calibration_keys = v;
+    } else if (a == "--data-root" && v) {
+      data_root_path = v;
     } else {
       std::println(stderr,
                    "usage: {} [--port N] [--bind ADDR] [--audit FILE] [--config FILE]\n"
                    "          [--tokens FILE] [--tls-cert FILE --tls-key FILE] [--no-auth]\n"
                    "          [--crash-report FILE] [--hardware FILE]\n"
-                   "          [--signing-key FILE] [--calibration-keys DIR]",
+                   "          [--signing-key FILE] [--calibration-keys DIR] [--data-root DIR]",
                    argv[0]);
       return 2;
     }
@@ -210,6 +219,17 @@ int main(int argc, char** argv) try {
     run_key = std::make_shared<const signing::SigningKey>(std::move(*key));
   }
   control::ServiceOptions opt = control::with_default_adapters({}, run_key);
+  {
+    std::error_code ec;
+    auto root =
+        control::DataRoot::open(data_root_path.empty() ? std::filesystem::current_path(ec)
+                                                       : std::filesystem::path{data_root_path});
+    if (!root) {
+      std::println(stderr, "--data-root: {}", root.error());
+      return 2;
+    }
+    opt.data_root = std::move(*root);
+  }
   if (!calibration_keys.empty()) {
     opt.calibration_verifier = [dir = std::filesystem::path{calibration_keys}](
                                    std::string_view table,

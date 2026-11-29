@@ -20,7 +20,7 @@
       "type": "string"
     },
     "rt_profile_file": {
-      "description": "Path of a real-time profile (Chapter 4); empty for none. Read when the configuration is applied.",
+      "description": "Path of a real-time profile (Chapter 4); empty for none. Read when the configuration is applied, relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
       "type": "string"
     },
     "source": {
@@ -271,6 +271,7 @@
           ]
         },
         "directory": {
+          "description": "Where the run's list-mode files are written: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
           "type": "string"
         },
         "prefix": {
@@ -320,6 +321,7 @@
       "additionalProperties": false,
       "properties": {
         "file": {
+          "description": "The calibration table (docs/formats/calibration.md), and its signature beside it: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
           "type": "string"
         },
         "scanner_serial": {

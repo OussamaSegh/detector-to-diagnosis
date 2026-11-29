@@ -2663,7 +2663,7 @@
       "title": "The configure command takes file paths from the client and confines none of them",
       "found": "2026-11-29, review of CodeQL's six cpp/path-injection alerts on PR #35 (all on paths from the server's command line, on lines unchanged since the first commit): looking for the client-given paths that a query filter would have to exclude found three",
       "item": "control",
-      "status": "open",
+      "status": "closed",
       "affects": [
         "0.1.0",
         "0.2.0",
@@ -2691,6 +2691,10 @@
         "rationale": "Through H-08 (acquisition controlled by an unauthorized party): a holder of an operator token can already stop or reconfigure a scan, and RC-21's authentication is what keeps anyone else out, so the probability of H-08 is unchanged. The paths widen its hazardous situation: the run's data can be written where the site's archive does not look for it, or onto a file system that fills (a lost scan, a repeated scan with its dose, severity S2 as in H-08), and files the server's user can read become inputs of a run. No file is overwritten and no unsigned table is used where keys are configured."
       },
       "decision": "Fix in 3.0.0 by a change request for an operator-set data root (CR-0048): the server confines every path a client gives to it. Until that change is implemented, the CodeQL alerts stay open and no query filter is added. Decided 2026-11-29 by the integration thread under the coordinator's approval authority (the software lead's standing delegation of 2026-11-23).",
+      "resolution": {
+        "change": "CR-0048: the server has a data root (--data-root, or its working directory: /var/lib/minidaq under the shipped unit, which now names it). The acquisition service resolves the output directory, the calibration table and its signature and the real-time profile against it, refuses a '..' component and any path that, with its links followed, leaves the root, and checks the output directory again at start; the run uses the canonical paths. CodeQL's cpp/path-injection query is filtered with that invariant as its reason, and a test fails for a path member of the configuration schema that is not confined.",
+        "verification": "DataRoot tests (SRS-SEC-010, among them EveryPathMemberOfTheConfigurationSchemaIsConfined), the system test test_a_client_cannot_direct_a_run_outside_the_data_root, the whole unit suite with GCC 15 and Clang 21 and the system tests on ubuntu:26.04, and the CodeQL job with the filter."
+      },
       "root_cause": {
         "whys": [
           "The configuration was designed as a file the operator writes, and the control protocol later carried it from a client unchanged.",
