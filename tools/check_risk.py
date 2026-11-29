@@ -16,7 +16,16 @@ This tool checks what can be checked mechanically:
    a closed hazard has an acceptable residual risk.
 4. Every hazard refines one preliminary hazard of the software item classification
    (docs/architecture/software-items.json), every preliminary hazard is refined, and its
-   severity there is the worst severity of the hazards that refine it.
+   severity there is the worst severity after external controls (severity_external) of the
+   hazards that refine it (CR-0050).
+6. The classification (CR-0050, IEC 62304 4.3): a hazard's severity_external is on the scale
+   and at most its severity; where it is lower, the hazard's external_controls say which
+   controls outside the software lower it and why, and name no risk control of the risk file
+   (RC-nn: those are software, and the classification does not count them). Every item a
+   hazard names contributes to its preliminary hazard in software-items.json, and its class is
+   at least what the severity after external controls implies: a hazard that is serious after
+   them fails the check unless every item it names is class C. A hazard names no item only if
+   no shipped item contributes to its preliminary hazard.
 5. The sorter's FMEA (docs/regulatory/risk/fmea-sorter.json) and the node merge's
    (fmea-merge.json, CR-0047) each cover every function of their item and
    rates each failure mode on the severity scale and names existing requirements or controls.
@@ -35,8 +44,10 @@ RISK = pathlib.Path("docs/regulatory/risk/hazards.json")
 FMEAS = (pathlib.Path("docs/regulatory/risk/fmea-sorter.json"),
          pathlib.Path("docs/regulatory/risk/fmea-merge.json"))
 ITEMS = pathlib.Path("docs/architecture/software-items.json")
-FIELDS = ("preliminary", "hazard", "sequence", "hazardous_situation", "harm", "severity", "probability_before",
-          "controls", "probability_after", "residual", "status")
+FIELDS = ("preliminary", "items", "hazard", "sequence", "hazardous_situation", "harm", "severity",
+          "severity_external", "probability_before", "controls", "probability_after", "residual", "status")
+IMPLIED = {"none": "A", "non-serious": "B", "serious": "C", "death": "C"}  # as tools/check_items.py
+ORDER = {"A": 0, "B": 1, "C": 2}
 TYPES = {"inherent", "protective", "information"}
 
 
@@ -115,8 +126,8 @@ def check_items(doc, items):
         z = h.get("preliminary")
         if z is None:
             errors.append(f"{h['id']}: no preliminary hazard of the classification")
-        elif h.get("severity") in order:
-            worst[z] = max(worst.get(z, h["severity"]), h["severity"], key=order.index)
+        elif h.get("severity_external") in order:
+            worst[z] = max(worst.get(z, h["severity_external"]), h["severity_external"], key=order.index)
     for z in items["hazards"]:
         if z["id"] not in worst:
             errors.append(f"software-items.json: {z['id']} is analyzed by no hazard of the risk file")
@@ -128,7 +139,51 @@ def check_items(doc, items):
     known = {z["id"] for z in items["hazards"]}
     for z in sorted(set(worst) - known):
         errors.append(f"risk file: preliminary hazard {z} is not in software-items.json")
+    return errors + check_classification(doc, items)
+
+
+# [snippet:classification]
+def check_classification(doc, items):
+    """CR-0050: the class follows the severity after the controls outside the software."""
+    errors = []
+    order = list(doc["criteria"]["severity"])
+    by_id = {i["id"]: i for i in items["items"]}
+    for h in doc["hazards"]:
+        hid, sev, ext = h.get("id", "?"), h.get("severity"), h.get("severity_external")
+        if sev not in order or ext not in order:
+            if ext is not None and ext not in order:
+                errors.append(f"{hid}: severity_external {ext} is not on the scale")
+            continue
+        if order.index(ext) > order.index(sev):
+            errors.append(f"{hid}: severity_external {ext} is worse than its severity {sev}")
+        if order.index(ext) < order.index(sev):
+            why = h.get("external_controls", "")
+            if not why.strip():
+                errors.append(f"{hid}: severity_external {ext} is lower than {sev}, so external_controls"
+                              " say which controls outside the software lower it")
+            elif re.search(r"\bRC-\d+", why):
+                errors.append(f"{hid}: external_controls name a risk control of the software "
+                              f"({re.search(r'RC-[0-9]+', why).group(0)}); the classification does not count it")
+        need = IMPLIED[doc["criteria"]["severity_class"][ext]]
+        named = h.get("items", [])
+        for iid in named:
+            item = by_id.get(iid)
+            if item is None:
+                errors.append(f"{hid}: item {iid} is not in software-items.json")
+                continue
+            if h.get("preliminary") not in item["hazards"]:
+                errors.append(f"{hid}: item {iid} does not contribute to {h.get('preliminary')} in software-items.json")
+            if not item["shipped"]:
+                errors.append(f"{hid}: item {iid} is not shipped, so it is not classified")
+            elif ORDER.get(item["class"], -1) < ORDER[need]:
+                errors.append(f"{hid}: {ext} after external controls needs class {need}, "
+                              f"but {iid} is class {item['class']}")
+        if not named:
+            carriers = [i["id"] for i in items["items"] if i["shipped"] and h.get("preliminary") in i["hazards"]]
+            if carriers:
+                errors.append(f"{hid}: names no item, but {', '.join(carriers)} contribute to {h.get('preliminary')}")
     return errors
+# [/snippet:classification]
 
 
 def check_fmea(fmea, reqs, controls, scale):

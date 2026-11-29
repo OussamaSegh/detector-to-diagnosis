@@ -364,14 +364,52 @@ reference exists. The fault tree of data loss gains an event for a lost node, so
 view of Chapter 15 still covers every cause. Where the two disagree, one of them is wrong, and
 finding which is the work.
 
-One question in this analysis was left open on purpose and recorded. H-18 refines the preliminary
-hazard of an image read with wrong values (HZ-5), not the one of coincidences lost without notice
-(HZ-1), because its harm is a wrong diagnosis and its severity is serious, while HZ-1 is rated
-non-serious after its external controls. Whether a serious hazard to which class B items contribute
-should make any of them class C is a question CR-0047 leaves to the review of the software's
-classification, with the reasoning written down. An analysis
-that records the questions it could not settle is more useful to its next reader than one that
-looks finished.
+One question in this analysis was left open on purpose and recorded, and settled later by a
+separate change. It is worth following, because it is the kind of judgment the standard leaves to
+the engineer and a reviewer will challenge.
+
+### A worked judgment call: does the partial scan make the merge class C?
+
+The harm of a partial scan is a wrong diagnosis, which the risk file rates serious (S3).
+IEC 62304 classifies an item by the harm its failure can contribute to *after the risk controls
+outside the software system*; a serious harm makes it class C. The merge, the service, the readout
+and the output contribute to H-18, and they are class B. Either that is wrong, or there is a
+reason, and the reason must be written where a reviewer and a check can see it.
+
+The first draft of the analysis hid the question instead. The risk file allowed a hazard no worse
+than the preliminary hazard it refines; the preliminary hazard of unreported losses (HZ-1) is
+non-serious, so H-18 was filed under the one of an image read with wrong values (HZ-5), which is
+serious but which no server item carries. Every check passed, and the classification no longer
+followed from the risk file. A check that passes because a hazard was put where it does not
+belong is a weakened test made by a person: it still runs, and it no longer asks the question.
+
+The change that settled it (CR-0050) makes the file say what the decision rests on. Each hazard
+names the items that contribute to it and its severity after the external controls, and
+`docs.risk` fails if a hazard that is serious after them names an item that is not class C. Where
+the two severities differ, the hazard must say which controls outside the software lower it and
+why, and it may not name a software risk control. The reasoning for H-18 then has three parts.
+
+1. **Which controls count.** Those of HZ-1: a trained reader, the daily phantom QC and clinical
+   correlation. RC-59 to RC-61 do not count. They are the software's own detection of the
+   failure, and the classification assumes that the software fails. They lower the probability
+   in the risk analysis, not the class.
+2. **Why they apply to this failure.** A lost node takes whole detector blocks with it, so the
+   missing sensitivity is a band that follows the detector's geometry. A reader knows that band
+   from a failed block, and no physiology makes it. A node that stays down fails the next morning's
+   QC. A loss too short to see lowers the band by the lost fraction of the run, a few percent.
+   This is the reasoning that already keeps unreported losses (H-01) non-serious; a lost node is
+   a new cause of the same situation, so the classification must treat it the same way, or
+   reclassify both.
+3. **What would force class C.** A use for quantitative decisions, where a band lowered by part
+   of a run changes a treatment without a visible pattern; a reader study showing readers take
+   the band for a defect; or a workflow without the daily QC or the trained reader. Each is a fact
+   about the clinical use, not about the code. When one becomes true, the classification changes,
+   and with it every item in the server's process (nothing segregates them), with the detailed
+   design and unit criteria that class C brings.
+
+The answer could have gone the other way, and a notified body may still disagree. What makes it
+defensible is not that it is B, but that the reasons are written down, the check fails when the
+numbers contradict them, and the conditions that would reverse it are named.
 
 ::: box-mistakes
 - **Trusting the agent's tests as evidence.** They test its reading of the task.
@@ -386,6 +424,8 @@ looks finished.
 - **A reference written after reading the code under test.** It shares the defect.
 - **Numbers for a measurement that could not be run.** Say what was not measured and why.
 - **Delegating the risk analysis.**
+- **Filing a hazard where the check passes** instead of where it belongs, and keeping a
+  classification that no longer follows from the risk file.
 :::
 
 ## What this leaves out

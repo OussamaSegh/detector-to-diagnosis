@@ -71,6 +71,13 @@ the patch version.
 
 ### Changed
 
+- The safety classification follows each hazard's severity after the controls outside the
+  software (CR-0050): the risk file names, for every hazard, the items that contribute to it and
+  that severity, and `docs.risk` fails if a hazard serious after them names an item below class
+  C, or if its external controls name a software risk control. H-18 refines HZ-1 instead of HZ-5;
+  every item stays class B, for the reasons of the classification review of 3.0.0 (architecture
+  description, section 4), which Chapter 42 teaches as a worked judgment call. Test
+  `tools.check_risk`; risk management plan version 4 (draft).
 - The review of 2.3.0: the evidence path check finds a home directory after a doubled slash
   (MDQ-PR-107); `docs.soup` requires the SOUP review before each release from 3.0.0 on
   (MDQ-PR-108). The SOUP list's review for 3.0 (version 34).

@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 31 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0044 to CR-0047, for approval with release 3.0.0. Version 30, a draft for CR-0043, is not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 32 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0050, for approval with release 3.0.0. Versions 31 (a draft for CR-0044 to CR-0047) and 30 (a draft for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -208,6 +208,44 @@ assume risk controls outside the software (assumption: confirm with team).
 | tools | `minidaq_jitter`, `minidaq_latency`, `minidaq_send`, `minidaq_sim`, `minidaq_listmode` | not shipped | none | Development and verification tools (Chapter 20) |
 
 The software system is class B: its highest item.
+
+### Classification review for release 3.0.0
+
+Since CR-0050 the risk file names, for every hazard, the items that can contribute to it and the
+severity of its harm after the risk controls outside the software system, and `docs.risk` fails
+if an item's class is lower than that severity implies. The classification uses only controls
+outside the software (IEC 62304 4.3): it assumes that the software, its own risk controls
+included, fails.
+
+The one hazard whose two severities differ is H-18, the partial scan (CR-0047): its harm, a wrong
+diagnosis, is serious (S3), and merger, service, readout and output contribute to it. They stay
+class B because, after the controls outside the software, the harm is non-serious (S2), for the
+reasons the risk file gives:
+
+- **The controls counted** are those of HZ-1: image review by a trained reader, the daily quality
+  control with a phantom, and clinical correlation.
+- **Why they apply to a partial scan.** A lost node takes the data of whole detector blocks with
+  it, so the missing sensitivity follows the detector's geometry: a band of lines of response,
+  the same in every bed position and in the phantom. A reader knows that pattern from a failed
+  block, and no physiology makes it. A node that stays down (a failed PC, link or switch port)
+  fails the next daily quality control, before the next patient. A loss short enough to leave no
+  visible pattern lowers the counts of the band by the lost fraction of the run, a few percent,
+  which is within the variation a reader allows for. This is the reasoning that already keeps
+  H-01, coincidences lost without notice, non-serious; H-18 is a new cause of the same situation.
+- **Why RC-59 to RC-61 are not counted.** They are the software's own controls: the loss
+  detection, the integrity verdict and the QC report's check. The classification asks what
+  happens when the software fails, so it cannot count the software's detection of its own
+  failure. These controls lower the probability of harm in the risk analysis (P3 to P2), not the
+  class.
+- **What would make the items class C.** Any one of these would: the scanner used for
+  quantitative decisions (a threshold on uptake that changes a treatment), where a band lowered
+  by part of a run changes the decision without a visible pattern; a reader study showing that
+  readers take the band for a defect; or a workflow without the daily quality control or the
+  trained reader. Class C would bring the detailed design and unit acceptance criteria of SDP
+  section 9 to every item of the server process, since nothing segregates them (section 10).
+
+This review is part of the release review of 3.0.0, and the independent review of that release is
+asked to challenge it.
 
 ## 5. Interfaces between items
 
@@ -430,4 +468,5 @@ Open issues:
 | 28 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 27. |
 | 29 | Several readout nodes in the simulator and the node merge before the sort stage, configuration schema 2.2 (ADR 0041, CR-0037). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046). |
-| 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047). |
+| 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047) |
+| 32 | The classification review for release 3.0.0, after the controls outside the software (CR-0050). |

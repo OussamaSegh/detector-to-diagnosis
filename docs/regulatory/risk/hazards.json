@@ -8,6 +8,8 @@
       "S4": "Critical: death or life-threatening injury"
     },
     "severity_class": {"S1": "none", "S2": "non-serious", "S3": "serious", "S4": "death"},
+    "severity_external": "The severity of the harm after the risk controls outside the software system (the workflow, the reader, the quality control), which the software safety classification uses (IEC 62304 4.3, CR-0050). It is at most the severity; where it is lower, external_controls say which controls lower it and why they apply, and they name no risk control of this file, which are the software's own. The hazards of Chapters 15 to 35 were rated with these external controls in view, so for them the two are equal.",
+    "items": "The shipped software items whose failure can contribute to the hazard; each contributes to its preliminary hazard in software-items.json, and its class is at least what severity_external implies (CR-0050).",
     "probability": {
       "P1": "Improbable: not expected in the life of the product",
       "P2": "Remote: possible, not expected in a year of a site's use",
@@ -22,11 +24,13 @@
     {
       "id": "H-01",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Coincidence data lost without notice",
       "sequence": "Packets are lost or rejected on the readout link, words arrive corrupted, the source drops words under overload, the sink drops blocks after a fault, or, with several readout nodes, a single held too briefly at a node boundary is dropped as late or two nodes' singles are merged out of order and a coincidence across two nodes is lost (CR-0037), or a loss timeout shorter than a healthy node's normal silence at a low rate declares that node lost, which ends the run incomplete rather than silently (CR-0047); the run ends normally.",
       "hazardous_situation": "Images are reconstructed from a run whose data is incomplete, and the run is treated as complete.",
       "harm": "A quantitation error or artifact contributes to a delayed or incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-01", "type": "protective", "description": "The service judges every run complete or incomplete from all loss counters and a fault, reports the verdict in its status and stores it in the run record next to the data.", "requirements": ["SRS-CTL-030", "SRS-OUT-011"], "effectiveness": {"method": "test", "evidence": "AcquisitionService.ALossMakesTheRunIncomplete"}},
@@ -46,11 +50,13 @@
     {
       "id": "H-02",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Wrong event times",
       "sequence": "Time unwrapping fails across a wrap of the time code, or singles reach the sorter out of time order; or the time base of one detector block moves during a run (its phase-locked loop loses lock and locks again elsewhere, the board resets its counter, its reference drifts), which keeps the order of the singles.",
       "hazardous_situation": "Coincidences are formed from the wrong singles and their time-of-flight positions are wrong.",
       "harm": "Artifacts contribute to a delayed or incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-06", "type": "inherent", "description": "Times are unwrapped across any number of wraps, with the limit on the gap between singles stated.", "requirements": ["SRS-FMT-012"], "effectiveness": {"method": "test", "evidence": "TimeUnwrapper.ReconstructsAcrossManyWraps"}},
@@ -65,11 +71,13 @@
     {
       "id": "H-03",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Stored data corrupted",
       "sequence": "A disk error, a crash or a power loss damages a list-mode file; or a reader reads a file of one major version with the record size of the other (MDQ-L1 with 16-byte records, MDQ-L2 with 20, CR-0046).",
       "hazardous_situation": "A damaged file is reconstructed as if it were intact.",
       "harm": "Artifacts or a quantitation error contribute to a delayed or incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-08", "type": "protective", "description": "Every block carries CRC-32 checksums; the reader returns no record of a damaged block, reports it, and resynchronizes.", "requirements": ["SRS-LMF-002", "SRS-LMF-006", "SRS-LMF-007"], "effectiveness": {"method": "test", "evidence": "ListMode.OneCorruptByteCostsOneBlockAndNothingElse"}},
@@ -84,11 +92,13 @@
     {
       "id": "H-04",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "Acquisition settings other than intended",
       "sequence": "A misspelled key falls back to its default, or an outdated configuration file is used.",
       "hazardous_situation": "Data is acquired with an energy or coincidence window that differs from the one reconstruction assumes.",
       "harm": "Wrong scatter and randoms corrections contribute to a quantitation error and an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-11", "type": "protective", "description": "Unknown keys, unknown schema versions and type and range errors are rejected, each reported with where it is, all at once.", "requirements": ["SRS-CFG-002", "SRS-CFG-003", "SRS-CFG-004"], "effectiveness": {"method": "test", "evidence": "Config.UnknownKeysAreErrorsWithSuggestions"}},
@@ -101,11 +111,13 @@
     {
       "id": "H-05",
       "preliminary": "HZ-2",
+      "items": ["pipeline", "rt", "service", "protocol", "hw", "platform", "update", "server"],
       "hazard": "Acquisition interrupted",
       "sequence": "A control client crashes, sends an overlong request or subscribes to events and never reads them (API 4.0), the disk is briefly slow, or the service ends the run in a fault to protect the data (RC-07, RC-10), and the run stops; or a thread of the server hangs (a register read that never returns, a lock never released, a deadlock between a port's thread, the service's monitor and the control server) and the server stops working while it keeps running; or an update leaves a version that does not start.",
       "hazardous_situation": "The scan is incomplete and must be repeated.",
       "harm": "Additional radiation dose from a second injection, or a delayed diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-13", "type": "inherent", "description": "The service owns the run: a client that disconnects or misbehaves loses only its own connection, and a subscriber that does not read loses only its own events (CR-0044, ADR 0047).", "requirements": ["SRS-CTL-023", "SRS-CTL-021", "SRS-CTL-026"], "effectiveness": {"method": "test", "evidence": "ControlServer.AClientThatDisconnectsDoesNotStopTheAcquisition"}},
@@ -120,11 +132,13 @@
     {
       "id": "H-06",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "Simulated data stored as a patient scan",
       "sequence": "A configuration at the scanner selects the synthetic source.",
       "hazardous_situation": "Invented data is stored and reconstructed as a patient's scan.",
       "harm": "An incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-15", "type": "information", "description": "Every list-mode file's metadata states whether its data is simulated, and the run record names the source.", "requirements": ["SRS-OUT-012"], "effectiveness": {"method": "test", "evidence": "ListModeSink.WritesRealFilesThroughTheService"}},
@@ -137,11 +151,13 @@
     {
       "id": "H-07",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Wrong coincidence selection",
       "sequence": "A defect or a configuration error in the sorter accepts or rejects the wrong pairs.",
       "hazardous_situation": "Prompts, randoms estimate or scatter fraction are biased in every scan.",
       "harm": "A systematic quantitation error contributes to incorrect diagnoses.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-16", "type": "inherent", "description": "The sorter is verified against the simulator's ground truth and its randoms estimate against the true randoms.", "requirements": ["SRS-SRT-010", "SRS-SRT-011"], "effectiveness": {"method": "test", "evidence": "CoincidenceSorter.MatchesTheSimulatorsGroundTruth"}},
@@ -154,11 +170,13 @@
     {
       "id": "H-08",
       "preliminary": "HZ-4",
+      "items": ["protocol", "access", "update", "ctl"],
       "hazard": "Acquisition controlled by an unauthorized party",
       "sequence": "A process on the acquisition PC, or on the network if the port is exposed, connects to the control port and sends stop or configure.; or someone replaces the programs on the acquisition PC (threat T-07).",
       "hazardous_situation": "A scan is stopped, or acquired with altered settings.",
       "harm": "A repeated scan with its additional dose, or a quantitation error.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-18", "type": "protective", "description": "Every control action, accepted or rejected, is recorded in the audit trail with the client's address and port.", "requirements": ["SRS-CTL-032"], "effectiveness": {"method": "analysis", "evidence": "The audit trail detects misuse after the fact; it does not prevent it, so it does not reduce the probability."}},
@@ -176,11 +194,13 @@
     {
       "id": "H-09",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Data of two runs mixed",
       "sequence": "Two runs get the same name (the clock is set back, or two servers write into one directory), and the second writes into or replaces the first one's files.",
       "hazardous_situation": "A file set holds coincidences of two acquisitions, possibly of two patients, and is reconstructed as one.",
       "harm": "Artifacts or activity from another acquisition contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-19", "type": "inherent", "description": "A sink never writes into or replaces an existing file: it creates each file only if no file has its name, and gives a file its final name only if that name is free.", "requirements": ["SRS-OUT-008", "SRS-OUT-003"], "effectiveness": {"method": "test", "evidence": "ListModeSink.RejectsBadConfigurationsAndExistingFiles"}}
@@ -192,11 +212,13 @@
     {
       "id": "H-10",
       "preliminary": "HZ-1",
+      "items": ["core", "format", "pipeline", "processing", "sorter", "merger", "service", "readout", "output", "hw"],
       "hazard": "Detector gain drifts with temperature",
       "sequence": "The detectors warm up or cool down (room, electronics, a failed fan) while their bias stays fixed; the breakdown voltage moves by 34 mV/C, the overvoltage and the gain by about 1.3% per degree, and the 511 keV photopeak moves relative to the energy window. Or a board's supply cannot hold its setpoint, or a board stops answering and its bias is no longer controlled.",
       "hazardous_situation": "The energy window cuts a different and uneven share of each detector's events: counts, scatter fraction and uniformity are wrong without any error being reported.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-26", "type": "inherent", "description": "The slow control sets each board's bias from its measured temperature every cycle, so that the overvoltage stays constant, inside fixed limits.", "requirements": ["SRS-HW-001", "SRS-HW-002"], "effectiveness": {"method": "test", "evidence": "SlowControl.KeepsTheOvervoltageConstantAsTheTemperatureMoves"}},
@@ -211,11 +233,13 @@
     {
       "id": "H-11",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "A wrong calibration table is applied",
       "sequence": "A table is computed from a bad acquisition (too few counts, the wrong source, a detector that changed during it), is damaged or edited after it was written, belongs to another scanner, has expired, or becomes wrong as the detector drifts after it was made; the server applies it to every single of every run.",
       "hazardous_situation": "Energies are shifted crystal by crystal, so the energy window keeps a different share of each detector's events, and channel delays are wrong, so true coincidences fall outside the coincidence window and the time-of-flight information is biased; nothing reports an error.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P4",
       "controls": [
         {"id": "RC-35", "type": "protective", "description": "The server refuses a calibration table that is damaged or edited by hand (its CRC-32 does not match its coefficients), has a coefficient outside the limits of a working detector, was made for another scanner or has expired, and the acquisition is not configured.", "requirements": ["SRS-CAL-001", "SRS-CAL-004"], "effectiveness": {"method": "test", "evidence": "CalibrationFile.RefusesADamagedOrHandEditedTable"}},
@@ -230,11 +254,13 @@
     {
       "id": "H-12",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "Corrections computed from inputs that do not belong to the data",
       "sequence": "The randoms or dead-time correction uses singles counted through another energy window than the coincidences, or of another run; or a normalization measured with another energy window, coincidence window, window mode or calibration table is applied to a run, because a scan was repeated, a setting changed or a file was taken from the wrong directory; or coincidences are counted per readout node with a topology that is not the one the data was taken with (CR-0046).",
       "hazardous_situation": "Each bin is corrected by a factor that is wrong by the difference between the two settings: crystal efficiencies through another energy window differ crystal by crystal, a randoms estimate scales with the window, and nothing reports an error.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-39", "type": "protective", "description": "The run record carries the sorter's energy window, coincidence window, window mode and delayed window, and the singles of each crystal and block counted by the same pipeline that made the run's coincidences, so the corrections of a run are computed from that run's own inputs.", "requirements": ["SRS-COR-001", "SRS-COR-002"], "effectiveness": {"method": "test", "evidence": "ListModeSink.WritesRealFilesThroughTheService"}},
@@ -248,11 +274,13 @@
     {
       "id": "H-13",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "A reconstruction whose model differs from the measurement",
       "sequence": "The backprojection is not the adjoint of the projection after one of them is changed, or a second implementation of them (in C++) differs from the first, reads an array of another layout as if it were contiguous, or loses lines between its threads; the lines of response are placed at the wrong radius or angle; the corrections are applied to the data before the reconstruction, with negative bins set to zero; bins that were not measured, in the gaps between blocks or of a dead crystal, are treated as bins that measured zero counts; or, with time of flight, the TOF bins are read with the wrong sign of tau or a run whose block clocks moved is reconstructed as if they had not.",
       "hazardous_situation": "The reconstruction converges to an image that is not the maximum-likelihood image of the data: activity is placed too close to or too far from the axis or, with time of flight, displaced along its lines, a low-count background is overestimated and the contrast of small objects underestimated, or stripes follow the gaps, and the image looks plausible.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-41", "type": "protective", "description": "The reconstruction tool's projector uses each bin's own line, and its backprojector is the adjoint of the projector, checked by the dot-product test and by the sinusoid of an off-center object.", "requirements": ["SRS-REC-001"], "effectiveness": {"method": "test", "evidence": "test_the_backprojector_is_the_adjoint"}},
@@ -268,11 +296,13 @@
     {
       "id": "H-14",
       "preliminary": "HZ-3",
+      "items": ["config", "service", "output"],
       "hazard": "A quality control report that passes a degraded detector or a run that lost data",
       "sequence": "The QC analysis of a daily or acceptance run fits the photopeak or the timing peak by least squares weighted by the observed counts, which underestimates a weak peak's area and changes its width; measures the time resolution on the folded time difference; reads a run whose files are truncated, out of order or damaged without noticing; does not test the rate for a lost block; or reports numbers that cannot be traced to the files and code that produced them.",
       "hazardous_situation": "The report states that the scanner meets its limits while its energy or time resolution has degraded or a run lost coincidences, and the scanner is used for patients; or a failed check cannot be investigated because its inputs are not known.",
       "harm": "Quantitative values or artifacts in the image contribute to an incorrect diagnosis.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {"id": "RC-45", "type": "protective", "description": "The analysis package fits by Poisson maximum likelihood with errors from the inverse Fisher information, checked by pull tests, measures the time resolution on the crystal-ordered time difference, and raises an error when a fit does not converge.", "requirements": ["SRS-ANA-002", "SRS-ANA-003"], "effectiveness": {"method": "test", "evidence": "test_the_errors_are_the_spread_of_the_estimates"}},
@@ -285,11 +315,13 @@
     {
       "id": "H-15",
       "preliminary": "HZ-5",
+      "items": [],
       "hazard": "An image filed under another patient or another study",
       "sequence": "The export takes a patient or study attribute from somewhere other than the order the hospital gave (a default, the previous study, a field the operator typed), changes it on the way (truncates an ID, drops a character it cannot encode), writes a series whose instances do not all carry the same patient and study, or gives two different reconstructions the same UIDs.",
       "hazardous_situation": "The archive files the series under another patient, merges it into another study, or replaces one patient's images with another's; the reader opens it from that patient's record.",
       "harm": "A diagnosis or a treatment decision made on another patient's images.",
       "severity": "S3",
+      "severity_external": "S3",
       "probability_before": "P3",
       "controls": [
         {
@@ -326,11 +358,13 @@
     {
       "id": "H-16",
       "preliminary": "HZ-5",
+      "items": [],
       "hazard": "Image values or positions that a reader takes differently from what the reconstruction made",
       "sequence": "The pixel values are scaled with a slope that differs from the one written, a slope is rounded to fewer digits than it needs, a negative value wraps in an unsigned pixel, the intercept is not zero, a value that is not finite is written, the rows are written bottom up while the orientation says top down, the patient position is mapped wrong, or the slices are numbered against their positions.",
       "hazardous_situation": "The viewer shows activity values (and standardized uptake values computed from them) that are wrong by a factor, or shows a lesion on the wrong side or in the wrong slice, and the image looks plausible.",
       "harm": "Quantitative values or a wrong side in the image contribute to an incorrect diagnosis or to treatment planned on the wrong side.",
       "severity": "S3",
+      "severity_external": "S3",
       "probability_before": "P3",
       "controls": [
         {
@@ -366,11 +400,13 @@
     {
       "id": "H-17",
       "preliminary": "HZ-5",
+      "items": [],
       "hazard": "A series that does not reach the archive, or reaches it in part",
       "sequence": "The export reports a series as sent when the archive answered with a failure, or did not answer; drops the instances that were in flight when the association was aborted; deletes the files after the attempt and not after the archive's success status; or retries forever an instance the archive refuses for good, without anyone seeing it.",
       "hazardous_situation": "The reader reads a series with slices missing as if it were whole, or the study has no images and nobody knows until the patient's next visit.",
       "harm": "A delayed diagnosis, or a scan repeated with its additional dose.",
       "severity": "S2",
+      "severity_external": "S2",
       "probability_before": "P3",
       "controls": [
         {
@@ -393,12 +429,15 @@
     },
     {
       "id": "H-18",
-      "preliminary": "HZ-5",
+      "preliminary": "HZ-1",
+      "items": ["merger", "service", "readout", "output"],
       "hazard": "A scan with part of the detector missing for part of the run (a partial scan)",
       "sequence": "A readout node's PC, link or switch port fails during a run of several readout nodes; its blocks' singles stop arriving; the node merge holds the run without a word, or, with a skew limit, releases past the node; the run's data lacks the node's blocks from the failure on, and it is reconstructed as if it were complete (CR-0047).",
       "hazardous_situation": "An image with a sector of reduced or no sensitivity, read as a real reduction of uptake.",
       "harm": "A wrong diagnosis: a defect of perfusion or metabolism that is not there, or one hidden by the artefact.",
       "severity": "S3",
+      "severity_external": "S2",
+      "external_controls": "Those of HZ-1, outside the software: image review by a trained reader, the daily quality control with a phantom, and clinical correlation. They apply to a partial scan as to every other loss of coincidences that the software does not report (H-01): the data a lost node takes with it is that of whole detector blocks, so the missing sensitivity follows the detector's geometry (a band of lines of response, the same in every bed position and in the phantom), a pattern that the reader knows from a failed block and that no physiology makes; a node that stays down (a failed PC, link or switch port) fails the next daily quality control, before the next patient; and a loss short enough to leave no visible pattern lowers the counts of the band by the lost fraction of the run, a few percent, within the variation that a reader allows for. The software's own controls of this hazard are not counted (IEC 62304 4.3 counts only controls outside the software system): the classification assumes that the loss detection itself fails. Class C would be needed if the scanner were used for quantitative decisions (a threshold on uptake that changes a treatment) where a band lowered by a fraction of the run changes the decision without a visible pattern, if a reader study showed that readers take the band for a defect, or if the daily quality control or the trained reader were removed from the workflow (CR-0050).",
       "probability_before": "P3",
       "controls": [
         {
