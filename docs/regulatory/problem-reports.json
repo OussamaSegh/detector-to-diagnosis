@@ -2652,6 +2652,49 @@
         "category": "test",
         "escape": "Found by the CI of the platform's pull request, before the merge reached main."
       }
+    },
+    {
+      "id": "MDQ-PR-118",
+      "title": "The configure command takes file paths from the client and confines none of them",
+      "found": "2026-11-29, review of CodeQL's six cpp/path-injection alerts on PR #35 (all on paths from the server's command line, on lines unchanged since the first commit): looking for the client-given paths that a query filter would have to exclude found three",
+      "item": "control",
+      "status": "open",
+      "affects": [
+        "0.1.0",
+        "0.2.0",
+        "0.3.0",
+        "0.4.0",
+        "0.5.0",
+        "0.6.0",
+        "0.7.0",
+        "0.8.0",
+        "0.9.0",
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+        "2.0.0",
+        "2.0.1",
+        "2.1.0",
+        "2.2.0",
+        "2.3.0"
+      ],
+      "capa": "",
+      "description": "A client with the operator role sends a configuration whose output.directory the server writes the run's list-mode files into, and whose calibration.file and rt_profile_file it reads. The reader checks only that the directory is not empty and that the prefix has no '/' (SRS-CFG-012): an absolute path, '..' or a symbolic link takes the server's writes and reads to any directory its user can reach. The list-mode sink never replaces a file (rename without replacing), and a calibration table is refused unless it parses, passes its CRC and, with --calibration-keys, its signature (SRS-CAL-008); a profile file is parsed as one. Neither the threat model nor threats.json names the threat. CodeQL does not see it, because it does not take the control socket's JSON for user input; its six alerts are on paths the operator gives on the command line (--crash-report, --hardware, --config, --tokens, --audit, --signing-key). The scan on ubuntu-26.04 raised them on lines unchanged since the first commit; the job's move from 24.04 (GCC 15's libstdc++) or the server's main becoming a function-try-block changed the analysis, and which one could not be told without the code-scanning API.",
+      "evaluation": {
+        "safety_relevant": true,
+        "rationale": "Through H-08 (acquisition controlled by an unauthorized party): a holder of an operator token can already stop or reconfigure a scan, and RC-21's authentication is what keeps anyone else out, so the probability of H-08 is unchanged. The paths widen its hazardous situation: the run's data can be written where the site's archive does not look for it, or onto a file system that fills (a lost scan, a repeated scan with its dose, severity S2 as in H-08), and files the server's user can read become inputs of a run. No file is overwritten and no unsigned table is used where keys are configured."
+      },
+      "decision": "Fix in 3.0.0 by a change request for an operator-set data root (CR-0048): the server confines every path a client gives to it. Until that change is implemented, the CodeQL alerts stay open and no query filter is added. Decided 2026-11-29 by the integration thread under the coordinator's approval authority (the software lead's standing delegation of 2026-11-23).",
+      "root_cause": {
+        "whys": [
+          "The configuration was designed as a file the operator writes, and the control protocol later carried it from a client unchanged.",
+          "The threat model listed the protocol's commands but not the file paths inside the configuration."
+        ],
+        "cause": "A path's trust was set by where the configuration was first written, not by who sends it now.",
+        "category": "requirements",
+        "escape": "Chapter 17's threat model and the security reviews looked at the commands, not at the members of configure's argument; static analysis does not see the socket as a source."
+      }
     }
   ]
 }
