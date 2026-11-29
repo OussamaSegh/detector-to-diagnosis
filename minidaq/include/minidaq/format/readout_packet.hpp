@@ -127,7 +127,7 @@ struct TrackerStats {
 // allocate. Not thread-safe: one tracker per receiving thread.
 class SequenceTracker {
  public:
-  explicit SequenceTracker(TrackerConfig cfg = {});
+  explicit SequenceTracker(const TrackerConfig& cfg = {});
 
   // `deliver(const PacketHeader&, std::span<const std::byte> payload)` is
   // called zero or more times, in sequence order. It is taken by value (it is
@@ -171,7 +171,7 @@ class SequenceTracker {
   void skip_gap(Deliver& deliver);  // declare next_ lost, move on
 
   TrackerConfig cfg_;
-  std::size_t slot_bytes_;
+  std::size_t slot_bytes_ = max_words * word_bytes;
   std::vector<Slot> slots_;
   std::vector<std::byte> data_;
   std::uint32_t next_ = 0;     // the sequence number we wait for

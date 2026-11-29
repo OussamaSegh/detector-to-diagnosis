@@ -1,6 +1,6 @@
 # MiniDAQ SOUP list
 
-Version 35 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 33 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 32 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC.
+Version 36 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 33 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 32 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC.
 
 SOUP is software of unknown provenance: software that MiniDAQ uses but did not
 develop under its own process. This list identifies each item exactly, says why
@@ -42,7 +42,7 @@ the support period of the [maintenance plan](maintenance-plan.md) without a plan
 
 | Field | OpenSSL (platform library) |
 |---|---|
-| Identification | OpenSSL 3, `libssl` and `libcrypto`, from the target system: `find_package(OpenSSL 3.0 REQUIRED)` in `cmake/Dependencies.cmake`, not pinned by this repository. On the build machine of MiniDAQ 0.3: OpenSSL 3.0.13, Ubuntu 24.04 package `libssl3t64` version `3.0.13-0ubuntu3.16`. The SBOM records the version that the build found, with its distribution package URL. Since change request CR-0004. |
+| Identification | OpenSSL 3, `libssl` and `libcrypto`, from the target system: `find_package(OpenSSL 3.0 REQUIRED)` in `cmake/Dependencies.cmake`, not pinned by this repository. On the build machine of MiniDAQ 0.3 to 2.3: OpenSSL 3.0.13, Ubuntu 24.04 package `libssl3t64` version `3.0.13-0ubuntu3.16`. From MiniDAQ 3.0 (CR-0043, `minidaq-platform-2`): OpenSSL 3.5.5, Ubuntu 26.04 package `libssl3t64` version `3.5.5-1ubuntu3.7`. The SBOM records the version that the build found, with its distribution package URL. Since change request CR-0004. |
 | Supplier | The OpenSSL Project (https://openssl-library.org), packaged and patched by Canonical for Ubuntu |
 | License | Apache-2.0 |
 | Used by | `minidaq_control`, linked privately, only in the `access` item (`control/access.cpp`, `control/tls.cpp`); through it `minidaq_server` and `minidaq_ctl`. Since CR-0011 also `libcrypto` in the `update` item (`update/bundle.cpp`), through it `minidaq_update`. Since CR-0027 the Ed25519 signatures and SHA-256 are in `control/signing.cpp` (item `access`, library `minidaq_signing`), which the server, `minidaq_listmode` and `minidaq_update` link; the `openssl` command line signs and verifies from the tools (`tools/make_update.py`, `tools/calib`, the analysis package's `signature` module). No OpenSSL header in MiniDAQ's public headers; `tools/check_layers.py` forbids it in the core and application layers. |
@@ -56,16 +56,16 @@ the support period of the [maintenance plan](maintenance-plan.md) without a plan
 | Risk controls outside it | The server refuses insecure configurations itself (SRS-SEC-005); authorization is MiniDAQ's code, tested independently of TLS; the acquisition threads do not use OpenSSL; the platform's security updates (threat-model.md, section 6, item 7); the vulnerability scan of the SBOM and its triage (threat-model.md, section 8). |
 | How MiniDAQ verifies its use | `test_security.cpp`: TLS 1.3 only (a TLS 1.2 client is refused), a client that trusts another CA or connects by another name is refused, an eavesdropper sees no token; the whole suite under AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer (the sanitizers instrument MiniDAQ's code, not the prebuilt library). |
 | Anomalies found by MiniDAQ | None. A write to a connection that the peer had closed raised `SIGPIPE` and ended the process; this is the documented behavior of `write(2)` on a socket, not an OpenSSL defect, and MiniDAQ blocks or ignores the signal (Chapter 17). |
-| Known-anomaly review | Before each release: read the security advisories of OpenSSL 3.0 and the changelog of the platform's package, and evaluate each fix against the features used above. Record the result below. Between releases: the vulnerability scan of the SBOM (CI job `vulnerability-scan`). |
-| Last review | 2026-11-26, for MiniDAQ 3.0 (no change; record in [section 4](#4-known-anomaly-reviews)), 2026-11-24, for MiniDAQ 2.3 (record in [section 4](#4-known-anomaly-reviews)), 2026-11-24, for MiniDAQ 2.2, before release 2.2.0 (no change; record in [section 4](#4-known-anomaly-reviews)), 2026-11-23, for MiniDAQ 2.2 (record in [section 4](#4-known-anomaly-reviews)), and earlier the same day 2026-11-23, before release 2.1.0: the OpenSSL advisory of 2026-11-17 and five CVE records of 2026-11-18 add eight findings to the scan; two are known to affect 3.0 (CVE-2026-107493 in `PEM_X509_INFO_read*`, CVE-2026-95690 in DTLS) and four have no 3.0 range in the sources read, none in a feature MiniDAQ uses; the package is unchanged (record in [section 4](#4-known-anomaly-reviews), decisions in `security/vulnerability-triage.json`). 2026-11-17, for MiniDAQ 2.1 (record in [section 4](#4-known-anomaly-reviews)), 2026-11-16, for MiniDAQ 2.0, and before it 2026-11-15, for MiniDAQ 1.3, and 2026-11-14, for MiniDAQ 1.2: the Ubuntu package `3.0.13-0ubuntu3.16` is still the archive's candidate. The OpenSSL advisories of 2026-11-10 add one vulnerability of 3.0, CVE-2026-107496 in `CMS_encrypt()`, which MiniDAQ does not call; Ubuntu has not yet evaluated it for 24.04 (record in [section 4](#4-known-anomaly-reviews), decisions in `security/vulnerability-triage.json`). Result: as for 0.5; MiniDAQ 1.2 needs that package version or later. |
-| Support ends | 2026-09-07 for OpenSSL 3.0 from the OpenSSL project (its release strategy: 3.0 was a long-term support release of five years). The platform's package is maintained by Canonical for Ubuntu 24.04 LTS: security updates in standard support until 2029-05, and with Expanded Security Maintenance until 2034-04 (assumption: confirm with team which support the product's platform contract includes). |
-| End-of-support plan | Decided 2026-11-16 (CR-0033): the project's own support for 3.0 has ended, so its fixes reach MiniDAQ only through the distribution's backports; the known-anomaly review reads Ubuntu's security notices for `openssl` as the primary source from now on, and the project's advisories as information. The move to OpenSSL 3.5 (a long-term support release, supported by the project until 2030-04-08) is made with the next platform definition, minidaq-platform-2, on the next Ubuntu LTS, as a SOUP change with its own change request, whose impact analysis checks every OpenSSL call that MiniDAQ makes against 3.5. |
+| Known-anomaly review | Before each release: read the security advisories of OpenSSL 3.5 (3.0 until MiniDAQ 2.3) and the changelog of the platform's package, and evaluate each fix against the features used above. Record the result below. Between releases: the vulnerability scan of the SBOM (CI job `vulnerability-scan`). |
+| Last review | 2026-11-29, for MiniDAQ 3.0: OpenSSL 3.5.5 as packaged by Ubuntu 26.04 (`3.5.5-1ubuntu3.7`), the version of CR-0043; 12 Low CVEs of OpenSSL's advisories of 2026-11-10, 2026-11-17 and 2026-11-24 affect 3.5 before 3.5.10 and have no Ubuntu fix yet, none reachable from the network in the features MiniDAQ uses (record in [section 4](#4-known-anomaly-reviews)). Before it 2026-11-26, for MiniDAQ 3.0 (no change; record in [section 4](#4-known-anomaly-reviews)), 2026-11-24, for MiniDAQ 2.3 (record in [section 4](#4-known-anomaly-reviews)), 2026-11-24, for MiniDAQ 2.2, before release 2.2.0 (no change; record in [section 4](#4-known-anomaly-reviews)), 2026-11-23, for MiniDAQ 2.2 (record in [section 4](#4-known-anomaly-reviews)), and earlier the same day 2026-11-23, before release 2.1.0: the OpenSSL advisory of 2026-11-17 and five CVE records of 2026-11-18 add eight findings to the scan; two are known to affect 3.0 (CVE-2026-107493 in `PEM_X509_INFO_read*`, CVE-2026-95690 in DTLS) and four have no 3.0 range in the sources read, none in a feature MiniDAQ uses; the package is unchanged (record in [section 4](#4-known-anomaly-reviews), decisions in `security/vulnerability-triage.json`). 2026-11-17, for MiniDAQ 2.1 (record in [section 4](#4-known-anomaly-reviews)), 2026-11-16, for MiniDAQ 2.0, and before it 2026-11-15, for MiniDAQ 1.3, and 2026-11-14, for MiniDAQ 1.2: the Ubuntu package `3.0.13-0ubuntu3.16` is still the archive's candidate. The OpenSSL advisories of 2026-11-10 add one vulnerability of 3.0, CVE-2026-107496 in `CMS_encrypt()`, which MiniDAQ does not call; Ubuntu has not yet evaluated it for 24.04 (record in [section 4](#4-known-anomaly-reviews), decisions in `security/vulnerability-triage.json`). Result: as for 0.5; MiniDAQ 1.2 needs that package version or later. |
+| Support ends | 2030-04-08 for OpenSSL 3.5, from MiniDAQ 3.0, from the OpenSSL project (a long-term support release), and Canonical's standard security maintenance of Ubuntu 26.04 LTS until 2031-05 (assumption: confirm with team which support the product's platform contract includes). Until MiniDAQ 2.3: 2026-09-07 for OpenSSL 3.0 from the OpenSSL project (its release strategy: 3.0 was a long-term support release of five years). The platform's package is maintained by Canonical for Ubuntu 24.04 LTS: security updates in standard support until 2029-05, and with Expanded Security Maintenance until 2034-04 (assumption: confirm with team which support the product's platform contract includes). |
+| End-of-support plan | Done in MiniDAQ 3.0: CR-0043 moves the platform to Ubuntu 26.04 (`minidaq-platform-2`) and OpenSSL 3.5, as planned below; the released 2.x versions keep OpenSSL 3.0 and Ubuntu's backports. Decided 2026-11-16 (CR-0033): the project's own support for 3.0 has ended, so its fixes reach MiniDAQ only through the distribution's backports; the known-anomaly review reads Ubuntu's security notices for `openssl` as the primary source from now on, and the project's advisories as information. The move to OpenSSL 3.5 (a long-term support release, supported by the project until 2030-04-08) is made with the next platform definition, minidaq-platform-2, on the next Ubuntu LTS, as a SOUP change with its own change request, whose impact analysis checks every OpenSSL call that MiniDAQ makes against 3.5. |
 
 The rest of the platform that the shipped programs run on (C++ standard library, C
 library, Linux kernel interfaces, systemd, GNU tar, which `minidaq_update` runs) is also
 SOUP, supplied by the target system rather than pinned by this repository. Since CR-0011 it
 is identified with exact package versions in the platform definition,
-[`platform/platform.json`](../../platform/platform.json) (minidaq-platform-1), checked at each
+[`platform/platform.json`](../../platform/platform.json) (minidaq-platform-1 until MiniDAQ 2.3; minidaq-platform-2, Ubuntu 26.04, from 3.0, CR-0043), checked at each
 installation by `tools/platform_check.py`, which writes the platform's own SBOM. A change of
 any of these versions is a platform change, reviewed as a SOUP change (section 3).
 
@@ -83,9 +83,9 @@ defect in MiniDAQ, so they are pinned and reviewed too, with lighter records.
 | Python packages of the analysis package | exact versions in `analysis/requirements.lock` (NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2, Numba 0.68.1 with llvmlite 0.50.0, pytest 9.2.0, mypy 2.4.1, ruff 0.17.3, scikit-build-core 1.1.2, and the packages they need, among them Pillow 13.0.0 and Pygments 2.21.0 since release 0.7.0), installed from wheels into a virtual environment; CI runs `pip check` and, since release 0.7.0, `tools/lock_audit.py` (TL-39), which fails for a pinned version with a published vulnerability | As each package's metadata states: BSD-3-Clause with bundled permissive parts (NumPy), BSD (SciPy, Numba), BSD-2-Clause and Apache-2.0 with the LLVM exception (llvmlite), PSF-based (Matplotlib), MIT (pytest, mypy, ruff), Apache-2.0 (scikit-build-core) | The analysis package `analysis/` (TL-33): computation and figures (TL-34), its tests and static checks (TL-35), a measurement (Numba, TL-36); since CR-0017 |
 | pydicom and pynetdicom | 3.0.2 and 3.0.4, pinned in `analysis/requirements.lock` and audited with it (TL-39); pydicom 3.0.1, the first pin, had a published vulnerability (CVE-2026-32711, a path traversal through a crafted DICOMDIR, listed under two advisory identifiers) and was replaced before the first commit | MIT (both) | Independent reader and network peer of the DICOM export's tests (TL-44, TL-45); test only, the export does not import them; since CR-0022 |
 | CycloneDX 1.5 JSON schemas | vendored in `tools/sbom/schemas/`, SHA-256 in its README | Apache-2.0 | SBOM validation |
-| Compilers and analyzers | GCC 13.3, Clang 18, clang-tidy 18, cppcheck 2.13, libFuzzer (Clang 18) as installed on the build machine | various | Building, checking, fuzzing |
+| Compilers and analyzers | GCC 15.2, Clang 21.1, clang-tidy 21.1, cppcheck 2.19, libFuzzer (Clang 21.1) of Ubuntu 26.04, as installed on the build machine (GCC 13.3, Clang 18, clang-tidy 18, cppcheck 2.13 of Ubuntu 24.04 until MiniDAQ 2.3; CR-0043) | various | Building, checking, fuzzing |
 | CUDA toolkit (nvcc, CUDA runtime `cudart`, compute-sanitizer) | 12.8, installed from NVIDIA's apt repository by workflow `cuda.yml`, packages `cuda-nvcc-12-8` and `cuda-cudart-dev-12-8` | NVIDIA CUDA Toolkit EULA | The optional GPU projector of the reconstruction tool and Chapter 47's kernels (TL-60, TL-61); built only with `MINIDAQ_BUILD_CUDA`, off by default; outside the product; since CR-0040 |
-| OpenMP runtime (`libgomp`) | Ubuntu 24.04's `libgomp1` 14.2.0-4ubuntu2~24.04.1, which GCC 13.3's `-fopenmp` links | GPL-3.0 with the GCC Runtime Library Exception | The optional OpenMP projector of the reconstruction tool (Chapter 46); built only with `MINIDAQ_BUILD_OPENMP`, off by default; outside the product; since CR-0040 |
+| OpenMP runtime (`libgomp`) | Ubuntu 26.04's `libgomp1` 16-20260322-1ubuntu1, which GCC 15.2's `-fopenmp` links (Ubuntu 24.04's 14.2.0-4ubuntu2~24.04.1 with GCC 13.3 until CR-0043) | GPL-3.0 with the GCC Runtime Library Exception | The optional OpenMP projector of the reconstruction tool (Chapter 46); built only with `MINIDAQ_BUILD_OPENMP`, off by default; outside the product; since CR-0040 |
 | PyTorch, CPU build | not pinned: CI does not install it; a reader installs 2.10.0 or later to run the oracle, and loads no checkpoint they did not make (section 4, 2026-11-28) | BSD-3-Clause | Optional test oracle of Exercise 49.1, skipped when it is not installed; test only; since CR-0040 |
 
 These items are tools, not part of the product. What each is used for, what a defect in it
@@ -101,6 +101,52 @@ the license, the requirements above against the new version's release notes,
 and the known-anomaly review.
 
 ## 4. Known-anomaly reviews
+
+### 2026-11-29: OpenSSL 3.5.5 and the platform of Ubuntu 26.04, for MiniDAQ 3.0 (CR-0043)
+
+The platform moves to Ubuntu 26.04 (`minidaq-platform-2`), so the platform's items are new
+versions and are reviewed as such; the pinned items (nlohmann/json, GoogleTest, Google
+Benchmark, pybind11, the analysis lock file) keep their pins and were reviewed on 2026-11-26.
+The lock file installs from binary wheels on Python 3.14 (checked 2026-11-29, `pip check`
+clean).
+
+- OpenSSL 3.5.5, `libssl3t64 3.5.5-1ubuntu3.7` (installed and candidate in `ubuntu:26.04` on
+  2026-11-29). Ubuntu's notices for resolute, read on 2026-11-29: the newest for `openssl` is
+  USN-8861-1 of 2026-10-01 (CVE-2026-42772 and CVE-2026-54873, both QUIC), fixed in
+  `3.5.5-1ubuntu3.7`; the earlier ones (USN-8847-1, USN-8678-1 and -3, USN-8625-1) are fixed in
+  earlier updates of the same package. The release's own `3.5.5-1ubuntu3` already carries the
+  fix of CVE-2026-2673 (a TLS 1.3 server that may choose an unexpected key group), the one fix
+  of the package's changelog in a feature MiniDAQ uses; the changelog lists every fix to
+  2026-09-30. OpenSSL's own list of vulnerabilities, read on 2026-11-29
+  (`openssl-library.org/news/vulnerabilities`; its rows before September were read from a
+  summary of the page, not verbatim): the advisories of 2026-11-10, 2026-11-17 and 2026-11-24
+  have twelve Low CVEs that affect 3.5 before 3.5.10 and that Ubuntu has not fixed yet.
+  Evaluated against the features used (section 1):
+  - CVE-2026-35190, an out-of-bounds read in TLS 1.3 key_share processing, needs the Suite B
+    certificate flags (`SSL_CTX_set_cert_flags`); MiniDAQ does not set them.
+  - CVE-2026-107493, a use-after-free in `PEM_X509_INFO_read_bio_ex()` and its siblings when
+    they fail on a caller's stack: MiniDAQ calls none of them, and OpenSSL's own CA loading
+    (`SSL_CTX_load_verify_locations`) passes no stack, which is not affected.
+  - CVE-2026-84786 (DANE client), CVE-2026-107496 (`CMS_encrypt`), CVE-2026-121482 (CRL
+    distribution points in CMS and PKCS#7 verification), CVE-2026-88823 and CVE-2026-95692
+    (AES-GCM-SIV), and the QUIC records CVE-2026-84785, CVE-2026-107494, CVE-2026-124709,
+    CVE-2026-88822 and CVE-2026-95691: features MiniDAQ does not use (no DANE, CMS, PKCS#7, CRL
+    checking, AES-GCM-SIV or QUIC).
+
+  Result: OpenSSL 3.5.5 as packaged is acceptable for MiniDAQ 3.0; the review before release
+  3.0.0 reads Ubuntu's notices for the 3.5.10 fixes. The scan of the SBOM on `ubuntu:26.04` and
+  its triage (`security/vulnerability-triage.json`) run in CI.
+- OpenSSL 3.5's changes against MiniDAQ's 72 OpenSSL functions (`control/access.cpp`,
+  `control/tls.cpp`, `control/signing.cpp`, `update/bundle.cpp`): every call builds with
+  OpenSSL 3.5's headers with warnings as errors, so none is deprecated, and the TLS, signing and
+  update tests pass against it (CR-0043). 3.5 prefers the hybrid group X25519MLKEM768; a
+  TLS 1.3 client that offers X25519 only, as OpenSSL 3.0 does, is still served
+  (`ControlServer.ServesOnlyTls13Clients`).
+- The C and C++ runtimes (`libc6 2.43-2ubuntu2.7`, `libstdc++6` and `libgcc-s1`
+  `16-20260322-1ubuntu1`), systemd `259.9-0ubuntu0.1`, tar `1.35+dfsg-4ubuntu0.4` and zlib1g
+  `1:1.3.dfsg+really1.3.1-1ubuntu3.2` (`platform/platform.json`): the archive's versions on
+  2026-11-29. A defect in them shows in the whole test suite, which runs on them in every
+  preset.
 
 ### 2026-11-28: the optional items of CR-0040, for MiniDAQ 3.0
 
@@ -708,3 +754,4 @@ that records an older package version reports the fixed vulnerabilities as open.
 | 33 | The known-anomaly review for MiniDAQ 2.3, 2026-11-24: no item changes. Approved for release 2.3.0 by the coordinator under the software lead's standing delegation, in writing on 2026-11-26. |
 | 34 | The known-anomaly review for MiniDAQ 3.0, 2026-11-26, after release 2.3.0 went out without the review promised before it (MDQ-PR-108): no item changes. |
 | 35 | OpenSSL's advisory of 2026-11-24 added to the review for MiniDAQ 3.0, on 2026-11-27 (MDQ-PR-109): only CVE-2026-84786 (DANE) affects 3.0, and MiniDAQ enables no DANE; no item changes. A review of OpenSSL reads the supplier's advisories as well as Ubuntu's notices. Section 2 adds the optional CUDA toolkit 12.8, the OpenMP runtime of GCC and PyTorch, outside the product, for Part XII (CR-0040); their known-anomaly review of 2026-11-28 finds no anomaly that affects them, with the rest of CUDA 12.8's release notes and libgomp's tracker to read before release 3.0.0. |
+| 36 | Ubuntu 26.04 and OpenSSL 3.5.5 for MiniDAQ 3.0 (CR-0043): the platform's items, the compilers and the OpenMP runtime; the review of 2026-11-29 with OpenSSL's advisories to 2026-11-24 and Ubuntu's notices for resolute (the condition of CR-0043's approval). |

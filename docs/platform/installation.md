@@ -1,6 +1,7 @@
 # Installation, updates and installation qualification of MiniDAQ
 
-Version 2 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 3 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0;
+version 2 was approved by the software lead for release 1.1.0, 2026-11-10.
 Document ID: INST. Owner: the software lead; the service organization reviews every version.
 
 This document says how MiniDAQ is installed on the acquisition PC, how it is updated and rolled
@@ -14,14 +15,14 @@ with team" are the ones a manufacturer's service and security processes must set
 
 | Path on the PC | What | Owner and mode | Source |
 |---|---|---|---|
-| packages of `platform.json` | Ubuntu 24.04 with exact package versions, no unattended upgrades | root | the image process (assumption: confirm with team) |
+| packages of `platform.json` | Ubuntu 26.04 with exact package versions, no unattended upgrades | root | the image process (assumption: confirm with team) |
 | kernel command line | `isolcpus=1-3 nohz_full=1-3`, the CPUs of the real-time profile (Chapter 4) | root | the boot loader's configuration |
 | `/etc/sysctl.d/90-minidaq.conf` | `net.core.rmem_max = 4194304` (Chapter 23) | root, 0644 | `packaging/sysctl/` |
 | `/usr/lib/sysusers.d/minidaq.conf` | the user and group `minidaq` | root, 0644 | `packaging/sysusers/` |
 | `/etc/udev/rules.d/90-minidaq-feb.rules` | the boards' register windows for group `minidaq` (Chapter 22) | root, 0644 | `packaging/udev/` |
 | `/etc/systemd/system/minidaq.service`, `minidaq-rollback.service` | the server under systemd, and its rollback | root, 0644 | `packaging/systemd/` |
 | `/usr/lib/minidaq/minidaq_update` | the updater, outside the slots | root, 0755 | the release, built for this platform |
-| `/etc/minidaq/platform-id` | `minidaq-platform-1` | root, 0644 | `platform.json` |
+| `/etc/minidaq/platform-id` | `minidaq-platform-2` | root, 0644 | `platform.json` |
 | `/etc/minidaq/update-keys/*.pem` | the manufacturer's Ed25519 public keys | root, 0644 | the manufacturer's key process |
 | `/etc/minidaq/minidaq.env`, `hardware.json`, `tls/server.crt` | site settings | root, 0644 | the site's installation record |
 | `/etc/minidaq/tls/server.key`, `tokens.json` | secrets, given to the service as credentials | root, 0600 | made at installation |
@@ -37,6 +38,15 @@ The server runs as `minidaq` with no capabilities. The private signing key is ne
    at once; there is nothing to go back to.
 3. `systemctl enable --now minidaq.service`.
 4. Qualify the installation (section 5).
+
+**From MiniDAQ 2.x (platform 1, Ubuntu 24.04) to 3.0.** MiniDAQ 3.0 runs on
+`minidaq-platform-2` (Ubuntu 26.04, OpenSSL 3.5; CR-0043, ADR 0046), and its bundles name that
+platform, so `minidaq_update` on a 2.x PC refuses them, as it should: a bundle cannot change the
+system below it. Keep the site files of section 1 (settings, certificate, key, tokens) and the
+data of `/var/lib/minidaq`, install the platform 2 image, put the site files back, and continue
+with step 2. The 2.x version is not on the new image, so there is no rollback to it; to go back,
+install the platform 1 image again (assumption: confirm with team whether the service
+organization keeps both images, and for how long).
 
 ## 3. Updating MiniDAQ
 
@@ -95,3 +105,4 @@ the outputs with the installation record.
 |---|---|
 | 1 | First version (Chapter 25, CR-0011, ADR 0020). |
 | 2 | Approved by the software lead for release 1.1.0; the content is that of version 1 (MDQ-PR-066). |
+| 3 | Ubuntu 26.04 and `minidaq-platform-2`; the move from a 2.x installation (CR-0043). |

@@ -1,6 +1,6 @@
 # MiniDAQ software development plan
 
-Version 25 (MiniDAQ 2.3.0-dev). Status: approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 24 was written by the review of 2.2.0 and not released. Version 23 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 22 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 21 was approved for release 2.0.1, 2026-11-16, given by the author (software lead) in writing on 2026-11-16 at 23:53 UTC.
+Version 26 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0043, for approval with release 3.0.0. Version 25 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 24 was written by the review of 2.2.0 and not released. Version 23 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 22 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 21 was approved for release 2.0.1, 2026-11-16, given by the author (software lead) in writing on 2026-11-16 at 23:53 UTC.
 
 This plan says how MiniDAQ is developed, verified, released and maintained. It covers the
 topics that IEC 62304 expects a software development plan to address, for a teaching
@@ -68,10 +68,10 @@ activity starts. AAMI TIR45 describes how agile practices map to the standard's 
 
 ## 4. Standards, methods and tools
 
-- **Language and coding standard:** C++23, within what GCC 13 and Clang 18 accept (ADR 0035), the
+- **Language and coding standard:** C++23, as GCC 15 and Clang 21 with libstdc++ 15 on Ubuntu 26.04 accept it (ADR 0046), the
   [coding standard](../coding-standard.md) with its rule rationale.
 - **Build:** CMake presets, dependencies pinned by commit or hash (`cmake/Dependencies.cmake`).
-- **Static analysis:** clang-tidy 18 and cppcheck 2.13 with zero findings
+- **Static analysis:** clang-tidy 21 and cppcheck 2.19 with zero findings
   (`tools/static_analysis.sh`); compiler warnings are errors.
 - **Dynamic analysis:** AddressSanitizer, UndefinedBehaviorSanitizer and ThreadSanitizer
   presets; libFuzzer targets for every parser.
@@ -302,3 +302,4 @@ assessment of Chapter 13.
 | 23 | Section 5: a change to C++ code passes the static analysis before a push (internal audit before release 2.2.0, MDQ-PR-094). The release checks read their shared facts from `tools/release_facts.json` (CAPA-0007). Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 24 | Review of release 2.2.0: section 8, the release with a deviation, which the plan did not provide for although releases 1.0.0 and 2.2.0 used it: who decides, what the section Deviation of the record states, and the check that it names each row released so (MDQ-PR-099). |
 | 25 | Section 6: the release soak interleaves the candidate's blocks with the previous release's, as part 5 of the release checks, and ACC-10 compares them (CR-0038, MDQ-PR-096). Approved for release 2.3.0 by the coordinator under the software lead's standing delegation, in writing on 2026-11-26. |
+| 26 | Section 4: Ubuntu 26.04, C++23 as GCC 15 and Clang 21 accept it, clang-tidy 21 and cppcheck 2.19 (CR-0043, ADR 0046). |

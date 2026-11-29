@@ -12,8 +12,8 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 build="${1:-$root/build/clang-release}"
-tidy="${RUN_CLANG_TIDY:-run-clang-tidy-18}"      # the parallel driver
-tidy_bin="${CLANG_TIDY:-clang-tidy-18}"          # the analyzer it runs
+tidy="${RUN_CLANG_TIDY:-run-clang-tidy}"         # the parallel driver
+tidy_bin="${CLANG_TIDY:-clang-tidy}"             # the analyzer it runs
 jobs="${JOBS:-$(nproc)}"
 [[ -f "$build/compile_commands.json" ]] || { echo "no compile_commands.json in $build; configure a preset first" >&2; exit 2; }
 
@@ -30,8 +30,8 @@ rm -f "$log"
 # [/snippet:tidy]
 
 echo "== cppcheck ($(cppcheck --version))"
-# cppcheck 2.13 knows no C++23: it parses the C++23 sources as C++20 (ADR 0035).
-cppcheck --std=c++20 --language=c++ --enable=warning,performance,portability,style \
+# cppcheck 2.19 (Ubuntu 26.04) parses C++23; 2.13 read the sources as C++20 (ADR 0046).
+cppcheck --std=c++23 --language=c++ --enable=warning,performance,portability,style \
   --inline-suppr --suppress=missingIncludeSystem \
   --suppressions-list="$root/tools/cppcheck-suppressions.txt" \
   -I "$root/minidaq/include" -I "$root/recon/include" -j "$jobs" --error-exitcode=1 --quiet \

@@ -19,6 +19,7 @@
 #include <exception>
 #include <fstream>
 #include <nlohmann/json.hpp>
+#include <print>
 #include <string>
 #include <string_view>
 
@@ -27,10 +28,10 @@
 namespace {
 
 int usage(const char* argv0) {
-  std::fprintf(stderr,
-               "usage: %s install BUNDLE_DIR [--root DIR] [--keys DIR] [--platform-file FILE] "
+  std::println(stderr,
+               "usage: {} install BUNDLE_DIR [--root DIR] [--keys DIR] [--platform-file FILE] "
                "[--allow-older]\n"
-               "       %s confirm|rollback|status [--root DIR]\n",
+               "       {} confirm|rollback|status [--root DIR]",
                argv0, argv0);
   return 2;
 }
@@ -76,42 +77,45 @@ int run(int argc, char** argv) {
 
   auto store = SlotStore::open(root);
   if (!store) {
-    std::fprintf(stderr, "minidaq_update: %s\n", store.error().c_str());
+    std::println(stderr, "minidaq_update: {}", store.error());
     return 1;
   }
   for (const auto& r : store->repairs()) {
-    std::printf("minidaq_update: repaired: %s\n", r.c_str());
+    std::println("minidaq_update: repaired: {}", r);
   }
 
   if (command == "install") {
     std::ifstream in{platform_file};
     std::getline(in, options.platform);
     if (!in || options.platform.empty()) {
-      std::fprintf(stderr, "minidaq_update: cannot read this PC's platform from %s\n",
-                   platform_file.c_str());
+      std::println(stderr, "minidaq_update: cannot read this PC's platform from {}", platform_file);
       return 1;
     }
     auto r = store->install(bundle, options);
     if (!r) {
-      std::fprintf(stderr, "minidaq_update: install refused: %s\n", r.error().c_str());
+      std::println(stderr, "minidaq_update: install refused: {}", r.error());
       return 1;
     }
-    std::printf("minidaq_update: installed %s\n", r->c_str());
+    std::println("minidaq_update: installed {}", *r);
     return 0;
   }
   if (command == "confirm" || command == "rollback") {
     auto r = command == "confirm" ? store->confirm() : store->rollback();
     if (!r) {
-      std::fprintf(stderr, "minidaq_update: %s failed: %s\n", argv[1], r.error().c_str());
+      std::println(stderr, "minidaq_update: {} failed: {}", argv[1], r.error());
       return 1;
     }
     if (*r == Outcome::nothing_to_do) {
-      std::printf("minidaq_update: %s: no trial version installed\n", argv[1]);
+      std::println("minidaq_update: {}: no trial version installed", argv[1]);
       return command == "rollback" ? 3 : 0;
     }
-    const auto& st = *store->state();
-    std::printf("minidaq_update: %s: version %s in slot %s runs\n", argv[1],
-                st.good_version.c_str(), st.good.c_str());
+    const auto& st = store->state();
+    if (!st) {  // done means a state was written; a store without one is not this program's
+      std::println(stderr, "minidaq_update: {}: done, but no state to report", argv[1]);
+      return 1;
+    }
+    std::println("minidaq_update: {}: version {} in slot {} runs", argv[1], st->good_version,
+                 st->good);
     return 0;
   }
   nlohmann::json j{{"root", root}, {"current", store->current()}};
@@ -120,7 +124,7 @@ int run(int argc, char** argv) {
     j["trial"] = st->trial ? nlohmann::json{{"slot", *st->trial}, {"version", st->trial_version}}
                            : nlohmann::json(nullptr);
   }
-  std::printf("%s\n", j.dump(2).c_str());
+  std::println("{}", j.dump(2));
   return 0;
 }
 
@@ -130,6 +134,8 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& e) {  // e.g. std::bad_alloc, or a filesystem error not foreseen
+    // Not std::print: it throws when it cannot write, and nothing would catch it here.
+    // NOLINTNEXTLINE(modernize-use-std-print)
     std::fprintf(stderr, "minidaq_update: %s\n", e.what());
     return 1;
   }

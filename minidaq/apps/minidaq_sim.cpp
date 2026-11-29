@@ -27,11 +27,12 @@
 // view, the normalization source.
 #include <algorithm>
 #include <cstddef>
-#include <exception>
 #include <cstdio>
+#include <exception>
 #include <fstream>
-#include <span>
 #include <memory>
+#include <print>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -193,26 +194,33 @@ minidaq::CountRates print_sorter_report(const minidaq::SorterConfig& cfg,
   const SorterStats& st = sorter.stats();
   stats_out = st;
   const auto rate = [&](std::uint64_t n) { return static_cast<double>(n) / seconds; };
-  std::printf("sorter: %s window, %s, delay %lld ps, sectors >= %u apart, fov %.0f mm\n",
-              std::string{to_string(cfg.mode)}.c_str(), std::string{to_string(cfg.multiples)}.c_str(),
-              static_cast<long long>(cfg.delay.count()), cfg.min_sector_difference, cfg.fov_radius_mm);
-  std::printf("  prompts   %10llu  %8.0f /s\n", static_cast<unsigned long long>(st.prompts), rate(st.prompts));
-  std::printf("    trues   %10llu  %8.0f /s\n", static_cast<unsigned long long>(trues), rate(trues));
-  std::printf("    scatter %10llu  %8.0f /s\n", static_cast<unsigned long long>(scatters), rate(scatters));
-  std::printf("    randoms %10llu  %8.0f /s  %5.1f%% of prompts\n", static_cast<unsigned long long>(randoms),
-              rate(randoms), percent(randoms, st.prompts));
-  std::printf("    from multiples %5llu\n", static_cast<unsigned long long>(st.prompts_from_multiples));
+  std::println("sorter: {} window, {}, delay {} ps, sectors >= {} apart, fov {:.0f} mm",
+               std::string{to_string(cfg.mode)}, std::string{to_string(cfg.multiples)},
+               static_cast<long long>(cfg.delay.count()), cfg.min_sector_difference,
+               cfg.fov_radius_mm);
+  std::println("  prompts   {:10}  {:8.0f} /s", static_cast<unsigned long long>(st.prompts),
+               rate(st.prompts));
+  std::println("    trues   {:10}  {:8.0f} /s", static_cast<unsigned long long>(trues),
+               rate(trues));
+  std::println("    scatter {:10}  {:8.0f} /s", static_cast<unsigned long long>(scatters),
+               rate(scatters));
+  std::println("    randoms {:10}  {:8.0f} /s  {:5.1f}% of prompts",
+               static_cast<unsigned long long>(randoms), rate(randoms),
+               percent(randoms, st.prompts));
+  std::println("    from multiples {:5}",
+               static_cast<unsigned long long>(st.prompts_from_multiples));
   if (cfg.delay.count() > 0) {
     const double err = randoms == 0 ? 0.0
                                     : 100.0 * (static_cast<double>(st.delayed) - static_cast<double>(randoms)) /
                                           static_cast<double>(randoms);
-    std::printf("  delayed   %10llu  %8.0f /s  randoms estimate %+.1f%% from truth\n",
-                static_cast<unsigned long long>(st.delayed), rate(st.delayed), err);
+    std::println("  delayed   {:10}  {:8.0f} /s  randoms estimate {:+.1f}% from truth",
+                 static_cast<unsigned long long>(st.delayed), rate(st.delayed), err);
   }
-  std::printf("  multiple windows %llu (%llu singles), geometry rejected %llu, ambiguous singles %llu\n",
-              static_cast<unsigned long long>(st.multiple_windows),
-              static_cast<unsigned long long>(st.singles_in_multiples),
-              static_cast<unsigned long long>(st.geometry_rejected), static_cast<unsigned long long>(ambiguous));
+  std::println("  multiple windows {} ({} singles), geometry rejected {}, ambiguous singles {}",
+               static_cast<unsigned long long>(st.multiple_windows),
+               static_cast<unsigned long long>(st.singles_in_multiples),
+               static_cast<unsigned long long>(st.geometry_rejected),
+               static_cast<unsigned long long>(ambiguous));
   return CountRates{.trues = rate(trues), .scatters = rate(scatters), .randoms = rate(randoms)};
 }
 
@@ -374,18 +382,18 @@ int run(int argc, char** argv) {
     cfg.source = {SourceShape::Kind::cylinder, {0.0, -45.0, 0.0}, 1.6, 700.0};
   }
   if (auto v = validate(dead); !v) {
-    std::fprintf(stderr, "minidaq_sim: %s\n", v.error().c_str());
+    std::println(stderr, "minidaq_sim: {}", v.error());
     return 2;
   }
   if (auto v = validate(cfg); !v) {
-    std::fprintf(stderr, "minidaq_sim: %s\n", v.error().c_str());
+    std::println(stderr, "minidaq_sim: {}", v.error());
     return 2;
   }
   sorter.window = window.width;
   sorter.energy_low_kev = window.energy_low_kev;
   sorter.energy_high_kev = window.energy_high_kev;
   if (auto v = minidaq::validate(sorter); !v) {
-    std::fprintf(stderr, "minidaq_sim: sorter: %s\n", v.error().c_str());
+    std::println(stderr, "minidaq_sim: sorter: {}", v.error());
     return 2;
   }
 
@@ -402,60 +410,70 @@ int run(int argc, char** argv) {
   const auto& st = sim.stats();
   const auto counts = count_coincidences(singles, window);
 
-  std::printf("decays                %12llu  (%.3g Bq for %.3g s)\n", static_cast<unsigned long long>(st.decays),
-              cfg.activity_bq, seconds);
-  std::printf("photons               %12llu\n", static_cast<unsigned long long>(st.photons));
-  std::printf("  scattered in phantom %11llu  %5.1f%%\n", static_cast<unsigned long long>(st.scattered_in_phantom),
-              percent(st.scattered_in_phantom, st.photons));
-  std::printf("  left the ring ends   %11llu  %5.1f%%\n", static_cast<unsigned long long>(st.missed_ring),
-              percent(st.missed_ring, st.photons));
-  std::printf("  passed the crystal   %11llu  %5.1f%%\n", static_cast<unsigned long long>(st.passed_through),
-              percent(st.passed_through, st.photons));
-  std::printf("  below threshold      %11llu  %5.1f%%\n", static_cast<unsigned long long>(st.below_threshold),
-              percent(st.below_threshold, st.photons));
+  std::println("decays                {:12}  ({:.3g} Bq for {:.3g} s)",
+               static_cast<unsigned long long>(st.decays), cfg.activity_bq, seconds);
+  std::println("photons               {:12}", static_cast<unsigned long long>(st.photons));
+  std::println("  scattered in phantom {:11}  {:5.1f}%",
+               static_cast<unsigned long long>(st.scattered_in_phantom),
+               percent(st.scattered_in_phantom, st.photons));
+  std::println("  left the ring ends   {:11}  {:5.1f}%",
+               static_cast<unsigned long long>(st.missed_ring),
+               percent(st.missed_ring, st.photons));
+  std::println("  passed the crystal   {:11}  {:5.1f}%",
+               static_cast<unsigned long long>(st.passed_through),
+               percent(st.passed_through, st.photons));
+  std::println("  below threshold      {:11}  {:5.1f}%",
+               static_cast<unsigned long long>(st.below_threshold),
+               percent(st.below_threshold, st.photons));
   if (cfg.detector.efficiency_spread > 0.0) {
-    std::printf("  not detected         %11llu  %5.1f%%\n", static_cast<unsigned long long>(st.not_detected),
-                percent(st.not_detected, st.photons));
+    std::println("  not detected         {:11}  {:5.1f}%",
+                 static_cast<unsigned long long>(st.not_detected),
+                 percent(st.not_detected, st.photons));
   }
   // The simulator stops at the first single at or after the end; the singles of the decays it had
   // simulated past the end are counted in its statistics but not used (MDQ-PR-055).
-  std::printf("  recorded singles     %11zu  %5.1f%%\n", generated.size(),
-              percent(generated.size(), st.photons));
+  std::println("  recorded singles     {:11}  {:5.1f}%", generated.size(),
+               percent(generated.size(), st.photons));
   if (st.singles > generated.size()) {
-    std::printf("  past the end         %11llu  (simulated, not used)\n",
-                static_cast<unsigned long long>(st.singles - generated.size()));
+    std::println("  past the end         {:11}  (simulated, not used)",
+                 static_cast<unsigned long long>(st.singles - generated.size()));
   }
   if (dead.model != DeadTimeModel::none) {
     const auto& d = front_end.stats();
-    std::printf("dead time %s per %s, %.0f ns%s: %llu lost (%.1f%%), %llu piled up\n",
-                std::string{to_string(dead.model)}.c_str(), dead.unit == DeadTimeUnit::block ? "block" : "crystal",
-                static_cast<double>(dead.tau.count()) / 1e3, dead.pileup ? ", pile-up" : "",
-                static_cast<unsigned long long>(d.lost), percent(d.lost, d.singles_in),
-                static_cast<unsigned long long>(d.piled_up));
+    std::println("dead time {} per {}, {:.0f} ns{}: {} lost ({:.1f}%), {} piled up",
+                 std::string{to_string(dead.model)},
+                 dead.unit == DeadTimeUnit::block ? "block" : "crystal",
+                 static_cast<double>(dead.tau.count()) / 1e3, dead.pileup ? ", pile-up" : "",
+                 static_cast<unsigned long long>(d.lost), percent(d.lost, d.singles_in),
+                 static_cast<unsigned long long>(d.piled_up));
   }
-  std::printf("window %lld ps, energy %.0f to %.0f keV: %llu singles\n",
-              static_cast<long long>(window.width.count()), window.energy_low_kev, window.energy_high_kev,
-              static_cast<unsigned long long>(counts.singles));
-  std::printf("  trues     %10llu  %8.0f /s\n", static_cast<unsigned long long>(counts.trues),
-              static_cast<double>(counts.trues) / seconds);
-  std::printf("  scatters  %10llu  %8.0f /s  scatter fraction %.3f\n", static_cast<unsigned long long>(counts.scatters),
-              static_cast<double>(counts.scatters) / seconds,
-              counts.trues + counts.scatters == 0
-                  ? 0.0
-                  : static_cast<double>(counts.scatters) / static_cast<double>(counts.trues + counts.scatters));
-  std::printf("  randoms   %10llu  %8.0f /s\n", static_cast<unsigned long long>(counts.randoms),
-              static_cast<double>(counts.randoms) / seconds);
-  std::printf("  multiples %10llu  %8.0f /s\n", static_cast<unsigned long long>(counts.multiples),
-              static_cast<double>(counts.multiples) / seconds);
+  std::println("window {} ps, energy {:.0f} to {:.0f} keV: {} singles",
+               static_cast<long long>(window.width.count()), window.energy_low_kev,
+               window.energy_high_kev, static_cast<unsigned long long>(counts.singles));
+  std::println("  trues     {:10}  {:8.0f} /s", static_cast<unsigned long long>(counts.trues),
+               static_cast<double>(counts.trues) / seconds);
+  std::println("  scatters  {:10}  {:8.0f} /s  scatter fraction {:.3f}",
+               static_cast<unsigned long long>(counts.scatters),
+               static_cast<double>(counts.scatters) / seconds,
+               counts.trues + counts.scatters == 0
+                   ? 0.0
+                   : static_cast<double>(counts.scatters) /
+                         static_cast<double>(counts.trues + counts.scatters));
+  std::println("  randoms   {:10}  {:8.0f} /s", static_cast<unsigned long long>(counts.randoms),
+               static_cast<double>(counts.randoms) / seconds);
+  std::println("  multiples {:10}  {:8.0f} /s", static_cast<unsigned long long>(counts.multiples),
+               static_cast<double>(counts.multiples) / seconds);
 
   std::vector<minidaq::Coincidence> found;
   std::vector<std::uint8_t> kinds;
   minidaq::SorterStats sorter_stats;
   const minidaq::CountRates r = print_sorter_report(sorter, singles, seconds, found, kinds, sorter_stats);
   // One line for scripts (measurements/ch11/countrate.py): rates per second.
-  std::printf("countrate activity=%.6g singles=%.6g trues=%.6g scatters=%.6g randoms=%.6g sf=%.4f necr1=%.6g necr2=%.6g\n",
-              cfg.activity_bq, static_cast<double>(singles.size()) / seconds, r.trues, r.scatters, r.randoms,
-              r.scatter_fraction(), r.necr(1.0), r.necr(2.0));
+  std::println(
+      "countrate activity={:.6g} singles={:.6g} trues={:.6g} scatters={:.6g} randoms={:.6g} "
+      "sf={:.4f} necr1={:.6g} necr2={:.6g}",
+      cfg.activity_bq, static_cast<double>(singles.size()) / seconds, r.trues, r.scatters,
+      r.randoms, r.scatter_fraction(), r.necr(1.0), r.necr(2.0));
 
   if (listmode.output.type == "listmode") {
     // The metadata records the sorter that made these coincidences.
@@ -469,7 +487,7 @@ int run(int argc, char** argv) {
     std::string error;
     auto sink = minidaq::control::make_listmode_sink(listmode, error);
     if (!sink) {
-      std::fprintf(stderr, "minidaq_sim: %s\n", error.c_str());
+      std::println(stderr, "minidaq_sim: {}", error);
       return 1;
     }
     for (std::size_t i = 0; i < found.size(); i += 4096) {
@@ -498,13 +516,13 @@ int run(int argc, char** argv) {
     }
     record["corrections"] = minidaq::control::corrections_record(counter.snapshot(), sorter, sorter_stats);
     if (auto e = sink->close(record.dump())) {
-      std::fprintf(stderr, "minidaq_sim: %s\n", e->c_str());
+      std::println(stderr, "minidaq_sim: {}", *e);
       return 1;
     }
-    std::printf("list mode: %s\n", sink->describe().c_str());
+    std::println("list mode: {}", sink->describe());
     for (const auto& c : sink->counters()) {
       if (c.name == "coincidences" || c.name == "files" || c.name == "bytes") {
-        std::printf("  %s %llu\n", c.name.c_str(), static_cast<unsigned long long>(c.value));
+        std::println("  {} {}", c.name, static_cast<unsigned long long>(c.value));
       }
     }
   }
@@ -517,16 +535,17 @@ int run(int argc, char** argv) {
                         cfg.detector.saturation_kev, sim.crystal_efficiencies()[c]) > 0;
     }
     if (!ok) {
-      std::fprintf(stderr, "minidaq_sim: cannot write %s\n", crystal_truth_path.c_str());
+      std::println(stderr, "minidaq_sim: cannot write {}", crystal_truth_path);
       return 1;
     }
   }
   if (!truth_sino_prefix.empty()) {
     if (!write_truth_sinograms(truth_sino_prefix, sorter, found, kinds)) {
-      std::fprintf(stderr, "minidaq_sim: cannot write %s.*\n", truth_sino_prefix.c_str());
+      std::println(stderr, "minidaq_sim: cannot write {}.*", truth_sino_prefix);
       return 1;
     }
-    std::printf("truth sinograms: %s.{trues,scatters,randoms,prompts,delayeds}.u32\n", truth_sino_prefix.c_str());
+    std::println("truth sinograms: {}.{{trues,scatters,randoms,prompts,delayeds}}.u32",
+                 truth_sino_prefix);
   }
   if (!words_path.empty()) {
     const File f{std::fopen(words_path.c_str(), "wb")};  // NOLINT(cppcoreguidelines-owning-memory): owned by File
@@ -543,7 +562,7 @@ int run(int argc, char** argv) {
       ok = std::fwrite(bytes, 1, sizeof bytes, f.get()) == sizeof bytes;
     }
     if (!ok || std::fflush(f.get()) != 0) {
-      std::fprintf(stderr, "minidaq_sim: cannot write %s\n", words_path.c_str());
+      std::println(stderr, "minidaq_sim: cannot write {}", words_path);
       return 1;
     }
   }
@@ -560,7 +579,7 @@ int run(int argc, char** argv) {
                         s.scattered ? 1 : 0) > 0;
     }
     if (!ok || std::fflush(f.get()) != 0) {
-      std::fprintf(stderr, "minidaq_sim: cannot write %s\n", truth_path.c_str());
+      std::println(stderr, "minidaq_sim: cannot write {}", truth_path);
       return 1;
     }
   }
@@ -573,6 +592,8 @@ int main(int argc, char** argv) {
   try {
     return run(argc, argv);
   } catch (const std::exception& e) {  // e.g. std::bad_alloc, or JSON with invalid UTF-8
+    // Not std::print: it throws when it cannot write, and nothing would catch it here.
+    // NOLINTNEXTLINE(modernize-use-std-print)
     std::fprintf(stderr, "minidaq_sim: %s\n", e.what());
     return 2;
   }

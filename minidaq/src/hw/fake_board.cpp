@@ -20,10 +20,7 @@ constexpr double vbd_mv_per_c = 34.0;
 }  // namespace
 
 FakeBoard::FakeBoard(std::uint8_t slot, Clock clock)
-    : clock_{std::move(clock)},
-      last_ns_{clock_()},
-      slot_{slot},
-      fw_version_{feb::FwVersion::reset} {
+    : clock_{std::move(clock)}, last_ns_{clock_()}, slot_{slot} {
   soft_reset_locked();
 }
 

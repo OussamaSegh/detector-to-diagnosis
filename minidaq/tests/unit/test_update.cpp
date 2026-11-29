@@ -147,6 +147,29 @@ TEST(UpdateVersion, OrdersReleasesAndTheirPreReleases) {
   }
 }
 
+TEST(UpdateDigest, IsRightAtEveryLengthAroundTheReadBuffer) {
+  // REQ: SRS-PLT-003
+  // digest_file reads 64 KiB at a time and stops at the first short read (CR-0043: clang-tidy
+  // 21's stream check); a length of exactly one or two buffers is the case that rewrite changed.
+  const fs::path dir = fs::temp_directory_path() / ("minidaq-digest-" + std::to_string(::getpid()));
+  fs::create_directories(dir);
+  const std::vector<std::pair<std::size_t, std::string>> cases{
+      {0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+      {65535, "6e1bebca6a8229364a162a72ef064826c4cd7457bf54f190ef782bd9deff3e42"},
+      {65536, "bf718b6f653bebc184e1479f1935b8da974d701b893afcf49e701f3e2f9f9c5a"},
+      {65537, "008ffc88d3c96a9f307524eb361e47c5222a887fc45fa0c1fb8d429c5c23b430"},
+      {131072, "b44ffb72fcc259676bd80495fef1b44b808ca8f1ffe1b1706a4d7911b0e31f11"}};
+  for (const auto& [size, sha256] : cases) {
+    const fs::path file = dir / ("a" + std::to_string(size));
+    std::ofstream{file, std::ios::binary} << std::string(size, 'a');
+    const auto d = digest_file(file);
+    ASSERT_TRUE(d) << d.error();
+    EXPECT_EQ(d->size, size);
+    EXPECT_EQ(d->sha256, sha256) << size << " bytes";
+  }
+  fs::remove_all(dir);
+}
+
 TEST(UpdateManifest, EveryFieldIsRequiredAndTheArchiveIsAPlainName) {
   // REQ: SRS-PLT-003
   nlohmann::json good{{"format", "minidaq-update 1"},

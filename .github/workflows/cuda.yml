@@ -16,6 +16,9 @@ permissions:
 
 jobs:
   cuda-compile:
+    # Stays on Ubuntu 24.04 (CR-0043): nvcc 12.8 accepts host compilers up to GCC 14, and
+    # Ubuntu 26.04's GCC is 15. It builds only the reconstruction targets, which need nothing
+    # newer than GCC 13; the CUDA path is optional and outside the product (CR-0040).
     runs-on: ubuntu-24.04
     env:
       CUDA_VERSION: "12-8"
@@ -48,7 +51,7 @@ jobs:
           done
 
   openmp:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v5
       - name: Install toolchain

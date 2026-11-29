@@ -7,6 +7,8 @@
 //   minidaq_jitter --seconds 30 --interval-us 200 --cpu 1 --slack-ns 1
 #include <cstdio>
 #include <ctime>
+#include <exception>
+#include <print>
 #include <string_view>
 
 #include "minidaq/core/parse_number.hpp"
@@ -50,7 +52,10 @@ bool parse(int argc, char** argv, Options& o) {
       ok = false;
     }
     if (!ok) {
-      std::fprintf(stderr, "usage: %s [--seconds S] [--interval-us N] [--cpu C] [--fifo PRIO] [--slack-ns N] [--mlock]\n", argv[0]);
+      std::println(stderr,
+                   "usage: {} [--seconds S] [--interval-us N] [--cpu C] [--fifo PRIO] [--slack-ns "
+                   "N] [--mlock]",
+                   argv[0]);
       return false;
     }
   }
@@ -61,7 +66,7 @@ std::int64_t to_ns(const timespec& t) { return std::int64_t{t.tv_sec} * 1'000'00
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
   Options o;
   if (!parse(argc, argv, o)) {
     return 2;
@@ -69,18 +74,18 @@ int main(int argc, char** argv) {
   namespace rt = minidaq::rt;
   if (o.mlock) {
     if (auto r = rt::lock_all_memory(); !r) {
-      std::fprintf(stderr, "mlockall: %s\n", r.error().message().c_str());
+      std::println(stderr, "mlockall: {}", r.error().message());
     }
   }
   const auto st = rt::apply_stage(
       {o.cpu, o.fifo_priority > 0 ? rt::SchedPolicy::fifo : rt::SchedPolicy::other, o.fifo_priority},
       std::size_t{256} * 1024);
   if (st.error) {
-    std::fprintf(stderr, "real-time settings: %s\n", st.error.message().c_str());
+    std::println(stderr, "real-time settings: {}", st.error.message());
   }
   if (o.slack_ns >= 0) {
     if (auto r = rt::set_timer_slack_ns(static_cast<unsigned long>(o.slack_ns)); !r) {
-      std::fprintf(stderr, "timer slack: %s\n", r.error().message().c_str());
+      std::println(stderr, "timer slack: {}", r.error().message());
     }
   }
   minidaq::LatencyHistogram h;
@@ -88,7 +93,7 @@ int main(int argc, char** argv) {
   const std::int64_t interval_ns = o.interval_us * 1000;
   const auto loops = static_cast<std::int64_t>(o.seconds * 1e9) / interval_ns;
   timespec next{};
-  clock_gettime(CLOCK_MONOTONIC, &next);
+  (void)clock_gettime(CLOCK_MONOTONIC, &next);  // cannot fail: a valid clock and address
   for (std::int64_t i = 0; i < loops; ++i) {
     const std::int64_t deadline = to_ns(next) + interval_ns;
     next.tv_sec = static_cast<time_t>(deadline / 1'000'000'000);
@@ -97,15 +102,23 @@ int main(int argc, char** argv) {
     while (clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &next, nullptr) != 0) {
     }
     timespec now{};
-    clock_gettime(CLOCK_MONOTONIC, &now);
+    (void)clock_gettime(CLOCK_MONOTONIC, &now);
     h.record(to_ns(now) - deadline);  // how late we woke up
   }
   // [/snippet:loop]
   const auto s = h.summary();
-  std::printf("samples %llu  cpu %d  policy %s  wake-up latency (us): min %.1f  p50 %.1f  p99 %.1f  p99.9 %.1f  p99.99 %.1f  max %.1f\n",
-              static_cast<unsigned long long>(s.count), st.running_cpu,
-              o.fifo_priority > 0 && st.scheduled ? "fifo" : "other", static_cast<double>(s.min) / 1e3,
-              static_cast<double>(s.p50) / 1e3, static_cast<double>(s.p99) / 1e3, static_cast<double>(s.p999) / 1e3,
-              static_cast<double>(s.p9999) / 1e3, static_cast<double>(s.max) / 1e3);
+  std::println(
+      "samples {}  cpu {}  policy {}  wake-up latency (us): min {:.1f}  p50 {:.1f}  p99 {:.1f}  "
+      "p99.9 {:.1f}  p99.99 {:.1f}  max {:.1f}",
+      static_cast<unsigned long long>(s.count), st.running_cpu,
+      o.fifo_priority > 0 && st.scheduled ? "fifo" : "other", static_cast<double>(s.min) / 1e3,
+      static_cast<double>(s.p50) / 1e3, static_cast<double>(s.p99) / 1e3,
+      static_cast<double>(s.p999) / 1e3, static_cast<double>(s.p9999) / 1e3,
+      static_cast<double>(s.max) / 1e3);
   return 0;
+} catch (const std::exception& e) {  // e.g. std::print failing to write (std::system_error)
+  // Not std::print: it throws when it cannot write, and nothing would catch it here.
+  // NOLINTNEXTLINE(modernize-use-std-print)
+  std::fprintf(stderr, "minidaq_jitter: %s\n", e.what());
+  return 1;
 }

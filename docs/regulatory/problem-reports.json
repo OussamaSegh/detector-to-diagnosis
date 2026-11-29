@@ -2517,7 +2517,7 @@
       "title": "Two exercises fail on Ubuntu 26.04, unnoticed because the platform probe does not fail the run",
       "found": "2026-11-27, CI on main (2022f28 and bd27372), jobs platform-probe on ubuntu-26.04",
       "item": "exercises",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "On Ubuntu 26.04 the solution of exercise ch07/e1_tidy_zero fails its clang-tidy test with the newer clang-tidy in all three presets, and the solution of ch32/e2_presets fails its unit test in the debug and clang-release presets. The probe jobs run with continue-on-error, as the roadmap planned for a preview of the platform, so the run stays green and the failure is seen only by reading the jobs.",
@@ -2525,7 +2525,49 @@
         "safety_relevant": false,
         "rationale": "The exercises are teaching material outside the product; the product's own tests pass on 26.04 in every preset. The platform of the released versions is Ubuntu 24.04, where both exercises pass."
       },
-      "decision": "Fix in 3.0.0 with the move of CI to Ubuntu 26.04 (Theme N): both exercises made to pass on 26.04 and 24.04, and the probe then made a required job. Decided 2026-11-28 by integration."
+      "decision": "Fix in 3.0.0 with the move of CI to Ubuntu 26.04 (Theme N): both exercises made to pass on 26.04 and 24.04, and the probe then made a required job. Decided 2026-11-28 by integration.",
+      "resolution": {
+        "change": "fac6d04: the repository's .clang-tidy, which the exercise's check uses, excludes portability-avoid-pragma-once with a reason, and Exercise 32.2's test matches both CTest summaries with a regular expression. CR-0043 then moves every CI job to Ubuntu 26.04 and removes the platform probe, so the platform the exercises are tested on is the one that gates.",
+        "verification": "Locally on ubuntu:26.04 (2026-11-29): ch07/e1_tidy_zero/solution/clang-tidy and ch32/e2_presets/solution/unittest pass with the debug and clang-release presets; CI on the merge commit of CR-0043, every job on ubuntu-26.04."
+      },
+      "root_cause": {
+        "whys": [
+          "clang-tidy 21 adds portability-avoid-pragma-once, which portability-* in the repository's .clang-tidy enabled for Exercise 7.1's solution, whose header uses #pragma once.",
+          "CTest 4 writes its summary as '100% tests passed out of 2', and Exercise 32.2's test looked for CTest 3.28's text as a fixed string.",
+          "The probe ran with continue-on-error, as the roadmap planned for a preview, so the run stayed green."
+        ],
+        "cause": "Tests that matched a tool's exact output and configuration, run on a new tool version by a job that could not fail.",
+        "category": "tool",
+        "escape": "A job that cannot fail is not evidence; its failures were seen only by reading the job's log."
+      }
+    },
+    {
+      "id": "MDQ-PR-114",
+      "title": "clang-tidy 21 and cppcheck 2.19 report findings in the product code that the analyzers of Ubuntu 24.04 did not",
+      "found": "2026-11-29, tools/static_analysis.sh on ubuntu:26.04 at 53e9544 (CR-0043, before any change)",
+      "item": "programs",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "With clang-tidy 21.1.8 and cppcheck 2.19.0 the static analysis gate fails on main: 239 clang-tidy findings and two of cppcheck. Most come from checks that are new in clang-tidy 19 to 21 (use-designated-initializers 149, use-scoped-lock 34, use-ranges 22, use-integer-sign-comparison 6). The other 29 are in 15 places of the access, update, control, pipeline, processing, format and hw items and the programs: an intentional (void) discard of a std::expected, which bugprone-unused-return-value now checks; filesystem removals and clock_gettime results discarded without (void); optional accesses that clang-tidy 21 no longer proves checked, in update/slots.cpp and minidaq_update; a returned const reference parameter in the sorter's config check; a read after a short read in the bundle digest; two members that could have default initializers; and false positives in parse_number and acquire_blocking. cppcheck reports the tracker's by-value config and the branchless energy filter.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "No finding is a defect on the paths MiniDAQ takes: each optional is set before it is read (the store never resets it), the digest's extra read after the end of the file returns 0, and the returned reference is copied at once. Fixing them keeps the gate's rule of zero findings on the new platform."
+      },
+      "decision": "Fix in 3.0.0 with CR-0043. Decided 2026-11-29 in the platform workstream, under the coordinator's approval of CR-0043.",
+      "resolution": {
+        "change": "The four style checks new in clang-tidy 19 to 21 are excluded in .clang-tidy, each with a reason; a cast to void is accepted as a deliberate discard (AllowCastToVoid, coding standard rule 2.3) and the discards get one; minidaq_update reports a done confirm or rollback without a state instead of dereferencing it; the sorter's check returns a copy; the digest stops at the first short read; slot_bytes_ and fw_version_ get default member initializers; the tracker takes its config by const reference; the proven false positives are suppressed in the source with a reason.",
+        "verification": "tools/static_analysis.sh clean on ubuntu:26.04; UpdateDigest.IsRightAtEveryLengthAroundTheReadBuffer for the digest; the whole suite with GCC 15 and Clang 21."
+      },
+      "root_cause": {
+        "whys": [
+          "The analyzers are the distribution's, and Ubuntu 26.04 ships versions with new checks and a stricter dataflow model.",
+          "The gate had never run with them: the platform probe built and tested, but did not analyze."
+        ],
+        "cause": "A new analyzer version is a change to a tool, and its new findings arrive all at once with the platform.",
+        "category": "tool",
+        "escape": "Found when the platform's change request ran the gate, before any change was merged."
+      }
     }
   ]
 }

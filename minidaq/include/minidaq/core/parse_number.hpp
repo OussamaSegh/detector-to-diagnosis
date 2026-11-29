@@ -24,6 +24,7 @@ template <typename T>
                                             T hi = std::numeric_limits<T>::max()) noexcept {
   T value{};
   const char* const end = text.data() + text.size();
+  // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage): from_chars takes the end too
   const auto [ptr, ec] = std::from_chars(text.data(), end, value);
   if (text.empty() || ec != std::errc{} || ptr != end) {
     return std::nullopt;  // empty, not a number, out of T's range, or trailing text

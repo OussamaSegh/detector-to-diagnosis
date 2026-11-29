@@ -27,7 +27,7 @@ CPP = (".cpp", ".hpp", ".h", ".cc")
 
 
 def formatter():
-    return shutil.which("clang-format-18") or shutil.which("clang-format")
+    return shutil.which("clang-format")
 
 
 def target(event, root):

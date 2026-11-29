@@ -15,6 +15,8 @@
 #include <chrono>
 #include <cstdio>
 #include <cstring>
+#include <exception>
+#include <print>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -141,7 +143,7 @@ std::int64_t packet_time_ps(const minidaq::sim::Datagram& d, minidaq::packed::Ti
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int main(int argc, char** argv) try {
   using namespace minidaq;
   Options o;
   if (!parse(argc, argv, o)) {
@@ -153,14 +155,14 @@ int main(int argc, char** argv) {
     o.sim.phantom = {o.phantom_mm, 180.0};
   }
   if (auto v = sim::validate(o.sim); !v) {
-    std::fprintf(stderr, "minidaq_send: %s\n", v.error().c_str());
+    std::println(stderr, "minidaq_send: {}", v.error());
     return 2;
   }
   sockaddr_in to{};
   to.sin_family = AF_INET;
   to.sin_port = htons(o.port);
   if (inet_pton(AF_INET, o.host.c_str(), &to.sin_addr) != 1) {
-    std::fprintf(stderr, "minidaq_send: \"%s\" is not an IPv4 address\n", o.host.c_str());
+    std::println(stderr, "minidaq_send: \"{}\" is not an IPv4 address", o.host);
     return 2;
   }
 
@@ -181,7 +183,8 @@ int main(int argc, char** argv) {
   // has "happened", scaled by --speed.
   const int fd = ::socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC, 0);
   if (fd < 0) {
-    std::fprintf(stderr, "minidaq_send: socket: %s\n", std::strerror(errno));  // NOLINT(concurrency-mt-unsafe)
+    std::println(stderr, "minidaq_send: socket: {}",
+                 std::strerror(errno));  // NOLINT(concurrency-mt-unsafe)
     return 1;
   }
   packed::TimeUnwrapper unwrap;
@@ -209,14 +212,23 @@ int main(int argc, char** argv) {
   ::close(fd);
 
   const auto& f = faults.counts();
-  std::printf("singles %zu in %.3g s of detector time (%.3g Bq)\n", singles.size(), o.seconds, o.sim.activity_bq);
-  std::printf("packets %zu of up to %zu words, sequence %u .. %u\n", prepared, o.packets.words_per_packet,
-              o.packets.first_sequence, packetizer.next_sequence() - 1U);
-  std::printf("injected: lost %llu, delayed %llu, duplicated %llu, both delayed and duplicated %llu\n",
-              static_cast<unsigned long long>(f.lost), static_cast<unsigned long long>(f.delayed),
-              static_cast<unsigned long long>(f.duplicated), static_cast<unsigned long long>(f.delayed_duplicated));
-  std::printf("sent %zu datagrams, %.3g MB in %.3f s: %.0f packets/s, %.1f Mbit/s, %llu send errors\n", sent,
-              static_cast<double>(bytes) * 1e-6, elapsed, static_cast<double>(sent) / elapsed,
-              static_cast<double>(bytes) * 8e-6 / elapsed, static_cast<unsigned long long>(send_errors));
+  std::println("singles {} in {:.3g} s of detector time ({:.3g} Bq)", singles.size(), o.seconds,
+               o.sim.activity_bq);
+  std::println("packets {} of up to {} words, sequence {} .. {}", prepared,
+               o.packets.words_per_packet, o.packets.first_sequence,
+               packetizer.next_sequence() - 1U);
+  std::println("injected: lost {}, delayed {}, duplicated {}, both delayed and duplicated {}",
+               static_cast<unsigned long long>(f.lost), static_cast<unsigned long long>(f.delayed),
+               static_cast<unsigned long long>(f.duplicated),
+               static_cast<unsigned long long>(f.delayed_duplicated));
+  std::println(
+      "sent {} datagrams, {:.3g} MB in {:.3f} s: {:.0f} packets/s, {:.1f} Mbit/s, {} send errors",
+      sent, static_cast<double>(bytes) * 1e-6, elapsed, static_cast<double>(sent) / elapsed,
+      static_cast<double>(bytes) * 8e-6 / elapsed, static_cast<unsigned long long>(send_errors));
   return send_errors == 0 ? 0 : 1;
+} catch (const std::exception& e) {  // e.g. std::print failing to write (std::system_error)
+  // Not std::print: it throws when it cannot write, and nothing would catch it here.
+  // NOLINTNEXTLINE(modernize-use-std-print)
+  std::fprintf(stderr, "minidaq_send: %s\n", e.what());
+  return 1;
 }
