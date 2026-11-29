@@ -85,8 +85,8 @@ defect in MiniDAQ, so they are pinned and reviewed too, with lighter records.
 | CycloneDX 1.5 JSON schemas | vendored in `tools/sbom/schemas/`, SHA-256 in its README | Apache-2.0 | SBOM validation |
 | Compilers and analyzers | GCC 13.3, Clang 18, clang-tidy 18, cppcheck 2.13, libFuzzer (Clang 18) as installed on the build machine | various | Building, checking, fuzzing |
 | CUDA toolkit (nvcc, CUDA runtime `cudart`, compute-sanitizer) | 12.8, installed from NVIDIA's apt repository by workflow `cuda.yml`, packages `cuda-nvcc-12-8` and `cuda-cudart-dev-12-8` | NVIDIA CUDA Toolkit EULA | The optional GPU projector of the reconstruction tool and Chapter 47's kernels (TL-60, TL-61); built only with `MINIDAQ_BUILD_CUDA`, off by default; outside the product; since CR-0040 |
-| OpenMP runtime (`libgomp`) | with the compiler, GCC 13.3 | GPL-3.0 with the GCC Runtime Library Exception | The optional OpenMP projector of the reconstruction tool (Chapter 46); built only with `MINIDAQ_BUILD_OPENMP`, off by default; outside the product; since CR-0040 |
-| PyTorch, CPU build | not pinned: CI does not install it; a reader installs it to run the oracle | BSD-3-Clause | Optional test oracle of Exercise 49.1, skipped when it is not installed; test only; since CR-0040 |
+| OpenMP runtime (`libgomp`) | Ubuntu 24.04's `libgomp1` 14.2.0-4ubuntu2~24.04.1, which GCC 13.3's `-fopenmp` links | GPL-3.0 with the GCC Runtime Library Exception | The optional OpenMP projector of the reconstruction tool (Chapter 46); built only with `MINIDAQ_BUILD_OPENMP`, off by default; outside the product; since CR-0040 |
+| PyTorch, CPU build | not pinned: CI does not install it; a reader installs 2.10.0 or later to run the oracle, and loads no checkpoint they did not make (section 4, 2026-11-28) | BSD-3-Clause | Optional test oracle of Exercise 49.1, skipped when it is not installed; test only; since CR-0040 |
 
 These items are tools, not part of the product. What each is used for, what a defect in it
 would do and why its output is trusted are in the [tool list](verification/tools.md)
@@ -101,6 +101,48 @@ the license, the requirements above against the new version's release notes,
 and the known-anomaly review.
 
 ## 4. Known-anomaly reviews
+
+### 2026-11-28: the optional items of CR-0040, for MiniDAQ 3.0
+
+Reviewer: the assistant, for the book's author. Why now: 3.0.0 adds the CUDA path
+(`MINIDAQ_BUILD_CUDA`), the OpenMP build (`MINIDAQ_BUILD_OPENMP`) and PyTorch as a test-only
+oracle, and the review for 3.0 of 2026-11-26 deferred them to this point.
+
+- CUDA toolkit 12.8 (nvcc and cudart, TL-60; compute-sanitizer, TL-61): the release notes of
+  CUDA 12.8 Update 2, read on 2026-11-28 (in part: about the first 40 percent verbatim), list
+  nvcc 12.8.90, cudart 12.8.90 and the Compute Sanitizer API 12.8.93, and need a Linux driver
+  of 570.211.01 or later. Known issues: CUDA initialization can fail on a kernel with KASLR and
+  HMM (workaround `nokaslr` or `uvm_disable_hmm=1`), and context creation can be slower with
+  570 drivers. Neither changes a result; the first makes `cuda_available()` false, and the
+  projector then refuses `Device::cuda` with the reason (SRS-REC-015), which is the designed
+  behavior. Resolved in Update 2: code that GCC built and nvcc refused on Ubuntu 24.04, and
+  C++20 requires-expressions; MiniDAQ's CI compiles with nvcc on Ubuntu 24.04, so the pin
+  should be the Update 2 packages (`cuda-nvcc-12-8` and `cuda-cudart-dev-12-8` resolve to the
+  newest 12.8 update, which is that). Deprecations: Maxwell, Pascal and Volta are frozen;
+  Turing (sm_75, the target in `cuda.yml`) is not named. NVIDIA's 2026 security bulletins seen
+  (for example CVE-2026-24187, a use-after-free, CVSS 8.8, May 2026) concern the GPU display
+  driver, not the toolkit; the driver is the reader's, outside the repository, and the book
+  tells the reader to keep it current. Result: no anomaly affects the GPU projector's
+  requirements; open: the rest of the release notes, to read before release 3.0.0.
+- OpenMP runtime (libgomp): GCC 13.3's `-fopenmp` links `libgomp.so.1` from the Ubuntu 24.04
+  package `libgomp1` 14.2.0-4ubuntu2~24.04.1 (installed and candidate on 2026-11-28). The
+  projector's OpenMP path uses only `parallel for` with `schedule(static)` over fixed chunks and
+  no OpenMP reduction, so its result does not depend on the runtime's scheduling: the tests
+  check the same bits as the std::jthread path for every thread count, so a runtime defect in
+  scheduling or work sharing would show as a failed test, not a wrong image. GCC's Bugzilla for
+  libgomp was not read report by report in this review. Result: no anomaly known to affect the
+  OpenMP path; open: GCC's libgomp reports against 14.2 and Ubuntu's notices for the `gcc-14`
+  source package, to read before release 3.0.0.
+- PyTorch (test only, not pinned while CI does not install it): OSV, read on 2026-11-28, has
+  two records for `torch`. CVE-2026-24747 (PYSEC-2026-2286, GHSA-63cw-57p8-fm3p): a crafted
+  checkpoint loaded with `torch.load(..., weights_only=True)` can corrupt memory, CVSS 8.8,
+  fixed in 2.10.0. CVE-2026-4538 (PYSEC-2026-139): deserialization in the pt2 loading handler,
+  local, CVSS 7.8, last affected 2.10.0, no fixed version listed. Exercise 49.1 calls only
+  `torch.nn.functional.conv2d` and autograd on arrays it makes itself; it loads no file, so
+  neither applies. Result: a reader who installs PyTorch should take 2.10.0 or later, and never
+  load a checkpoint they did not make; if PyTorch is ever pinned in `analysis/requirements.lock`,
+  `tools/lock_audit.py` (TL-39) will report CVE-2026-4538 until a fixed version exists, which
+  then needs a triage entry in `security/vulnerability-triage.json`.
 
 ### 2026-11-26: every item, for MiniDAQ 3.0
 
@@ -665,4 +707,4 @@ that records an older package version reports the fixed vulnerabilities as open.
 | 32 | The known-anomaly reviews for MiniDAQ 2.2, 2026-11-23 and 2026-11-24 (CVE-2026-121481 read again: no 3.0 range): no item changes. Approved for release 2.2.0 by the author (software lead), in writing on 2026-11-24. |
 | 33 | The known-anomaly review for MiniDAQ 2.3, 2026-11-24: no item changes. Approved for release 2.3.0 by the coordinator under the software lead's standing delegation, in writing on 2026-11-26. |
 | 34 | The known-anomaly review for MiniDAQ 3.0, 2026-11-26, after release 2.3.0 went out without the review promised before it (MDQ-PR-108): no item changes. |
-| 35 | OpenSSL's advisory of 2026-11-24 added to the review for MiniDAQ 3.0, on 2026-11-27 (MDQ-PR-109): only CVE-2026-84786 (DANE) affects 3.0, and MiniDAQ enables no DANE; no item changes. A review of OpenSSL reads the supplier's advisories as well as Ubuntu's notices. Section 2 adds the optional CUDA toolkit 12.8, the OpenMP runtime of GCC and PyTorch, outside the product, for Part XII (CR-0040); their known-anomaly review is due before 3.0.0. |
+| 35 | OpenSSL's advisory of 2026-11-24 added to the review for MiniDAQ 3.0, on 2026-11-27 (MDQ-PR-109): only CVE-2026-84786 (DANE) affects 3.0, and MiniDAQ enables no DANE; no item changes. A review of OpenSSL reads the supplier's advisories as well as Ubuntu's notices. Section 2 adds the optional CUDA toolkit 12.8, the OpenMP runtime of GCC and PyTorch, outside the product, for Part XII (CR-0040); their known-anomaly review of 2026-11-28 finds no anomaly that affects them, with the rest of CUDA 12.8's release notes and libgomp's tracker to read before release 3.0.0. |
