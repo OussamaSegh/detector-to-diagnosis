@@ -4,17 +4,18 @@
 
 #include <cmath>
 #include <cstring>
+#include <initializer_list>
 
 namespace ex {
 
 Xoshiro256::Xoshiro256(std::uint64_t seed) noexcept {
   // splitmix64 expands the seed into the 256-bit state, as the authors recommend.
-  for (auto& s : s_) {
+  for (std::uint64_t* s : {&s0_, &s1_, &s2_, &s3_}) {
     seed += 0x9e3779b97f4a7c15ULL;
     std::uint64_t z = seed;
     z = (z ^ (z >> 30)) * 0xbf58476d1ce4e5b9ULL;
     z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
-    s = z ^ (z >> 31);
+    *s = z ^ (z >> 31);
   }
 }
 

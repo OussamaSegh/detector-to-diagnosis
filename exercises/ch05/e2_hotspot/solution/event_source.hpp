@@ -26,15 +26,18 @@ struct SourceConfig {
 class Xoshiro256 {
  public:
   explicit Xoshiro256(std::uint64_t seed) noexcept;
+  // The state is four named words, not an array: GCC 15 turned the array's update into SSE
+  // moves whose loads wait for the stores of the call before, and the source ran half as fast
+  // (CR-0043). The generator and its output are the same.
   std::uint64_t next() noexcept {
-    const std::uint64_t result = rotl(s_[1] * 5, 7) * 9;
-    const std::uint64_t t = s_[1] << 17;
-    s_[2] ^= s_[0];
-    s_[3] ^= s_[1];
-    s_[1] ^= s_[2];
-    s_[0] ^= s_[3];
-    s_[2] ^= t;
-    s_[3] = rotl(s_[3], 45);
+    const std::uint64_t result = rotl(s1_ * 5, 7) * 9;
+    const std::uint64_t t = s1_ << 17;
+    s2_ ^= s0_;
+    s3_ ^= s1_;
+    s1_ ^= s2_;
+    s0_ ^= s3_;
+    s2_ ^= t;
+    s3_ = rotl(s3_, 45);
     return result;
   }
   // Uniform in [0, 1), 53 random bits.
@@ -46,7 +49,10 @@ class Xoshiro256 {
 
  private:
   static std::uint64_t rotl(std::uint64_t x, int k) noexcept { return (x << k) | (x >> (64 - k)); }
-  std::array<std::uint64_t, 4> s_{};
+  std::uint64_t s0_ = 0;
+  std::uint64_t s1_ = 0;
+  std::uint64_t s2_ = 0;
+  std::uint64_t s3_ = 0;
 };
 
 class EventSource {

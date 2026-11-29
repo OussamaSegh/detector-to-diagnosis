@@ -2568,6 +2568,90 @@
         "category": "tool",
         "escape": "Found when the platform's change request ran the gate, before any change was merged."
       }
+    },
+    {
+      "id": "MDQ-PR-115",
+      "title": "On GitHub's ubuntu-26.04 runner GCC builds for x86-64-v3, so FMA changes exact results; and GCC 15 halves the speed of Exercise 5.2's generator",
+      "found": "2026-11-29, CI of PR #35 (bacfa63): build-test (release) and (hardened) failed in ch47/e2_tiled_convolution, ch46/e1_openmp_projector (hardened) and ch05/e2_hotspot FastEnough; debug, clang-release and the local ubuntu:26.04 runs passed",
+      "item": "programs",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "The runner image installs Ubuntu 26.04's amd64v3 packages, and its GCC 15 then targets x86-64-v3 by default: with FMA available, the default -ffp-contract=fast fuses a * b + c, and the exercise tests that compare a parallel result with a sequential one bit for bit see the last bit change (the same values were reproduced locally with -march=x86-64-v3). The shipped programs built there would also need an AVX2 processor, which platform-2 (amd64) does not promise. Separately, GCC 15 compiles the array state of Exercise 5.2's xoshiro256** generator into SSE moves whose loads wait on the stores of the previous call: 20 ns per single against 11 ns with GCC 13 or 14 (ubuntu:26.04, g++-13/14/15 on the same source), so the 2x speed test fails.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "No product result depends on the last bit of a floating-point sum, and no release was built on the runner; but building the product for an instruction set the platform does not define would make it fail on a supported acquisition PC without AVX2, so the target is fixed before 3.0.0."
+      },
+      "decision": "Fix in 3.0.0 with CR-0043. Decided 2026-11-29 in the platform workstream, under the coordinator's approval of CR-0043.",
+      "resolution": {
+        "change": "CMakeLists.txt compiles C and C++ for -march=x86-64 -mtune=generic on x86-64 (MINIDAQ_X86_64_ARCH, the platform's baseline), whatever the compiler's default. Exercise 5.2's solution keeps the generator's state in four named words, which GCC 15 compiles as scalar code (11 ns per single, the same output).",
+        "verification": "The three exercise tests and the whole suite in the release and hardened presets on the runner; locally the convolution test fails with -march=x86-64-v3 and passes with the pinned baseline, and the generator runs at 11 ns with GCC 15."
+      },
+      "root_cause": {
+        "whys": [
+          "The runner image's packages are the amd64v3 variant, whose compiler default differs from the archive's amd64 packages that the local container and the acquisition PC use.",
+          "The build relied on the compiler's default target instead of stating the platform's."
+        ],
+        "cause": "The instruction set was an implicit property of the build machine, not a stated property of the platform.",
+        "category": "tool",
+        "escape": "Found by the CI of the platform's pull request, before the merge reached main."
+      }
+    },
+    {
+      "id": "MDQ-PR-116",
+      "title": "The book's longtable patch fails with longtable 4.24 on Ubuntu 26.04, so neither volume builds",
+      "found": "2026-11-29, CI of PR #35 (bacfa63): the kdp job stopped with \"Package d2d Error: cannot patch longtable's LT@start\"",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "book/templates/book-header.tex restores \\@colroom after a long table (roadmap 2.1.0, Theme G) by patching longtable's \\LT@start and \\endlongtable with etoolbox's \\patchcmd and \\apptocmd. Longtable 4.24 (2025-10-13), the version in Ubuntu 26.04's TeX Live 2025, defines both macros under \\ExplSyntaxOn; \\patchcmd retokenizes a macro under the current catcodes to patch it, cannot do so for these, and the header's guard stops the build. The patched text itself, \\global\\@colroom\\@colht, is unchanged in 4.24.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The book is not part of the product; no release was built from the failing tree."
+      },
+      "decision": "Fix in 3.0.0 with CR-0043. Decided 2026-11-29 in the platform workstream, under the coordinator's approval of CR-0043.",
+      "resolution": {
+        "change": "The header edits the two macros as token lists (\\tl_replace_once:Nnn and \\tl_put_right:Nn), which needs no retokenization and works with both the old and the new longtable; the guard still stops the build if the patched text is missing.",
+        "verification": "A test document on ubuntu:26.04 with longtable 4.24 shows the patched \\LT@start and \\endlongtable and compiles without errors; the kdp and pages jobs build both volumes on the runner."
+      },
+      "root_cause": {
+        "whys": [
+          "etoolbox's patch commands depend on the catcodes the patched macro was written under.",
+          "Longtable moved its code to expl3 syntax between TeX Live 2023 and 2025."
+        ],
+        "cause": "The patch relied on a property of longtable's source text rather than on its tokens.",
+        "category": "tool",
+        "escape": "Found by the CI of the platform's pull request, before the merge reached main."
+      }
+    },
+    {
+      "id": "MDQ-PR-117",
+      "title": "Exercise 12.3's timing tests fail under ThreadSanitizer with Clang 21: the test disk's growing vector stops every thread",
+      "found": "2026-11-29, CI of PR #35 (bacfa63), build-test (tsan): FastSink.NoDataWaitsLongerThanMaxUnsyncedForAnFsync failed; locally on ubuntu:26.04 it and FastSink.KeepsUpWithTheSorterAndLosesNothing failed in the tsan preset, the first in 2 of 3 runs alone on an idle machine",
+      "item": "exercises",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "The tests' simulated disk appends every write to a std::vector that grows to 5 to 8 MB. Under Clang 21's ThreadSanitizer each reallocation of it stopped the whole process for 77 to 224 ms (the write and fsync times recorded by the test have gaps in which neither thread ran), so blocks queued, an fsync covered data up to 460 ms old against the 220 ms bound, and write() waited on backpressure. With the vector reserved before the run the gaps are gone. The sink itself was never late: its fsyncs were 120 ms apart in every run.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "An exercise's test double; the product's list-mode writer has its own tests, which passed in the same runs."
+      },
+      "decision": "Fix in 3.0.0 with CR-0043. Decided 2026-11-29 in the platform workstream, under the coordinator's approval of CR-0043.",
+      "resolution": {
+        "change": "SlowDisk reserves its records (16 MiB of data, 4096 writes and syncs) when it is made; the tests' bounds and assertions are unchanged.",
+        "verification": "The exercise's three tests passed 5 of 5 times in the tsan preset on ubuntu:26.04 (they failed 2 of 3 before), and the tsan job on the pull request."
+      },
+      "root_cause": {
+        "whys": [
+          "The test double's own memory growth ran inside the measured interval.",
+          "ThreadSanitizer's cost for a large reallocation grew with Clang 21."
+        ],
+        "cause": "A timing test measured its own test double's allocation along with the code under test.",
+        "category": "test",
+        "escape": "Found by the CI of the platform's pull request, before the merge reached main."
+      }
     }
   ]
 }

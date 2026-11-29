@@ -6,7 +6,7 @@
 | Requested | 2026-11-29, by the software lead |
 | Source | improvement; roadmap 3.0.0, Theme N (answer 6); CR-0033's end-of-support plan for OpenSSL 3.0; MDQ-PR-113 |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23), with the condition that the known-anomaly review of OpenSSL 3.5.5 is done before release (MDQ-PR-108) |
-| Commits | 68ccdb6 (CI, toolchain, code, records), 377b947 (the book), and the commit that sets this status |
+| Commits | 68ccdb6 (CI, toolchain, code, records), 377b947 (the book), the commit that sets this status, and the fixes of the first CI run (MDQ-PR-115 to MDQ-PR-117) |
 
 ## Description
 
@@ -253,6 +253,28 @@ hardened and reproducible-build runs are the CI jobs of the pull request.
   (`pages.yml`, `kdp.yml`), each volume within 828 pages.
 - At 3.0.0, the full release checks on 26.04, with the performance gate and the soak against
   book-v2.3.0.
+
+The pull request's first CI run found MDQ-PR-115: GitHub's `ubuntu-26.04` runner installs the
+archive's amd64v3 packages, and its GCC then builds for x86-64-v3, whose FMA changed the last bit
+of three exercise results compared exactly (release and hardened presets), and GCC 15 compiled
+Exercise 5.2's generator half as fast. The build now states the platform's instruction set,
+`-march=x86-64 -mtune=generic` on x86-64 (`MINIDAQ_X86_64_ARCH`, top-level `CMakeLists.txt`),
+whatever the compiler's default, and the exercise's generator keeps its state in four named
+words. Verified locally with the runner's default imitated (`CXXFLAGS=-march=x86-64-v3`): the
+release and hardened presets, and on the pull request's next CI run.
+
+The same run found MDQ-PR-116: longtable 4.24, in 26.04's TeX Live 2025, defines `\LT@start`
+and `\endlongtable` under expl3 syntax, which etoolbox's `\patchcmd` cannot retokenize, so the
+book header's patch of them stopped both volumes' build. The header now edits them as token
+lists (`\tl_replace_once:Nnn`, `\tl_put_right:Nn`); a test document with longtable 4.24 on
+`ubuntu:26.04` compiles with both macros patched, and the `kdp` and `pages` jobs are the check
+on the runner.
+
+The tsan job found MDQ-PR-117: under Clang 21's ThreadSanitizer, the reallocation of Exercise
+12.3's simulated disk, a vector of several megabytes, stopped every thread for up to 224 ms, and
+two timing tests of the exercise took that for the sink's delay. The test disk now reserves its
+records up front; the bounds are unchanged. The exercise's tests passed 5 of 5 times in the tsan
+preset on `ubuntu:26.04`.
 
 ## Decision
 
