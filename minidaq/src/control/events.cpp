@@ -63,11 +63,11 @@ EventBus::Subscribed EventBus::subscribe(const std::vector<EventKind>& kinds,
 // [snippet:publish]
 std::uint64_t EventBus::publish(EventKind kind, nlohmann::json body) {
   std::vector<std::shared_ptr<Subscription>> to_wake;
-  std::uint64_t seq = 0;
+  std::uint64_t number = 0;
   {
     const std::lock_guard lock{mu_};
-    seq = ++seq_;
-    const Event e{seq, std::string{to_string(kind)}, utc_now_iso8601(), std::move(body)};
+    number = ++seq_;
+    const Event e{number, std::string{to_string(kind)}, utc_now_iso8601(), std::move(body)};
     std::erase_if(subs_, [](const std::weak_ptr<Subscription>& w) { return w.expired(); });
     for (const auto& w : subs_) {
       auto s = w.lock();
@@ -93,7 +93,7 @@ std::uint64_t EventBus::publish(EventKind kind, nlohmann::json body) {
       s->wake_();
     }
   }
-  return seq;
+  return number;
 }
 // [/snippet:publish]
 
