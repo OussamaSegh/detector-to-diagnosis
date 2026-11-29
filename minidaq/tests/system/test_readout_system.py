@@ -12,7 +12,7 @@ import re
 import subprocess
 import unittest
 
-from systest import SLOW, Ctl, Server, SystemTest, app, eventually, write_json
+from systest import SLOW, Ctl, Server, SystemTest, app, eventually, one_node, write_json
 
 UDP_PORT = re.compile(r"UDP readout on [\d.]+:(\d+)")
 RECEIVE_BUFFER = re.compile(r"receive buffer (\d+) B")
@@ -27,7 +27,7 @@ def udp_config(directory, prefix, **udp):
         "schema_version": "3.0",
         "description": "system test, UDP readout",
         "source": {"type": "udp", "udp": udp},
-        "topology": systest.one_node(address="127.0.0.1", port=0),
+        "topology": one_node(address="127.0.0.1", port=0),
         "output": {"type": "listmode", "directory": str(directory), "prefix": prefix},
     }
 
