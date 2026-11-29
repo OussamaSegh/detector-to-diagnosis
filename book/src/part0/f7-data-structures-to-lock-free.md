@@ -116,9 +116,9 @@ small enough for a linear scan, it wins.
 
 - **Flat map.** A sorted vector of keys and values with binary search: lookup O(log n) with no
   pointer chasing, insertion O(n), iteration contiguous. Right for a table that is built once
-  and read many times. C++23 adds `std::flat_map`, which libstdc++ ships from GCC 15, not in the
-  GCC 13 of this book; until then a sorted `std::vector<std::pair<K, V>>` and `lower_bound` do
-  the job.
+  and read many times. C++23 adds `std::flat_map`, which libstdc++ ships from GCC 15, the
+  compiler of this book; with an older library, a sorted `std::vector<std::pair<K, V>>` and
+  `lower_bound` do the job.
 - **Small-buffer vector.** Keeps the first N elements inside the object and allocates only beyond
   that: the hits of one event usually fit in 8, and then nothing is allocated. Boost's
   `small_vector` and LLVM's `SmallVector` are the well-known ones; C++26's `std::inplace_vector`
@@ -286,7 +286,7 @@ The hazard pointer protocol of Exercise F7.4:
 ```
 
 C++26 adds `std::hazard_pointer` and `std::rcu_domain` to the standard library (proposals P2530
-and P2545). Neither ships with GCC 13 or Clang 18, the compilers of this book; check your
+and P2545). Neither ships with GCC 15 or Clang 21, the compilers of this book; check your
 compiler's status page before you plan on them, and use a library (Folly, libcds) or your own
 until then.
 

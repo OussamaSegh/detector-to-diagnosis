@@ -606,8 +606,9 @@ tests everything in C++23 with `std::expected`, beside the C++20 presets that us
 record also said when to look again ("revisit when the toolchain baseline changes"), and that
 is how it ended: when C++23 became MiniDAQ's baseline in 2.0, ADR 0035 superseded it. Every
 preset is now C++23, so the GCC presets test `std::expected` and the Clang presets the shim,
-and the extra preset was retired; the shim itself stays, because Clang 18 with libstdc++ 13
-still lacks `std::expected` (Chapter 1).
+and the extra preset was retired; the shim itself stayed, because Clang 18 with libstdc++ 13
+still lacked `std::expected`. ADR 0035 named the condition for deleting it, and in 3.0, on
+Ubuntu 26.04, where Clang 21 has it too, ADR 0046 superseded 0035 and the shim went (Chapter 1).
 
 Exercise 6.3 writes a linter for the format; MiniDAQ's own records pass it in every CI run.
 Record 0007 is *Proposed* on purpose: writing down an undecided question with its options is

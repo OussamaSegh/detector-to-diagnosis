@@ -40,8 +40,8 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 You should be comfortable with C++17: classes, templates, `std::unique_ptr`, lambdas and
-the standard containers. You need a Linux machine (Ubuntu 24.04 or WSL2) with GCC 13,
-Clang 18, CMake 3.28 and Ninja; the repository README lists the one-line install.
+the standard containers. You need a Linux machine (Ubuntu 26.04 or WSL2) with GCC 15,
+Clang 21, CMake 3.28 or later and Ninja; the repository README lists the one-line install.
 
 Reading time is about 3 hours. The exercises take 5 to 6 hours and the MiniDAQ milestone about 2
 hours.
@@ -189,8 +189,8 @@ Figure [](#fig-ch01-dangling) shows the container case step by step. How experts
   path; }` is a dangling pointer waiting for a refactoring.
 - **Do not hold a view, reference or iterator into a container across an operation that
   may reallocate it** (`push_back`, `insert`, `resize`, `reserve`).
-- **Compile with lifetime warnings.** GCC 13 warns about some dangling references
-  (`-Wdangling-reference`; GCC 13.3, the compiler of this book, enables it with `-Wextra`,
+- **Compile with lifetime warnings.** GCC warns about some dangling references
+  (`-Wdangling-reference`, since GCC 13; GCC 15.2, the compiler of this book, enables it with `-Wextra`,
   not with `-Wall` alone, so name it or use both, and check your version); Clang has
   `-Wdangling` and `-Wreturn-stack-address`. They catch the simple cases, not the
   container case.
@@ -306,7 +306,7 @@ something the build server rejects.
 
 ### Worked example: the cost of a strong type
 
-Is the wrapper really free? Compile this with `-O2` on GCC 13 or Clang 18 (Compiler
+Is the wrapper really free? Compile this with `-O2` on GCC 15 or Clang 21 (Compiler
 Explorer, <https://godbolt.org>, is the fastest way):
 
 ```cpp
@@ -373,14 +373,14 @@ never throws** and reports per-event problems through return values and counters
 ```{.figure #fig-ch01-errors src="book/figures/tikz/ch01/errors.tex" caption="Which error mechanism, as MiniDAQ decides it. A bug is an assertion; a failure in start-up or control code is an exception; on the data path, a failure the caller must handle is a std::expected, and anything else is counted and the event dropped." alt="A decision tree. First question: can it happen if the code is correct? No, it is a bug: assertion or contract. Yes: is it on the per-event data path? No, it is start-up or control: exception, which aborts an operation a human started. Yes: must the caller act on it, event by event? Yes, as for parsing and validation: std::expected. No: a counter, and the event is dropped, never throwing and never logging per event." width="90%"}
 ```
 
-### std::expected and MiniDAQ's shim
+### std::expected, and the shim MiniDAQ no longer needs
 
 `std::expected<T, E>` (C++23) holds either a value of type `T` or an error of type `E`.
 The caller must look at it to get the value, and the error type documents exactly which
 failures can happen. It is the right default for "this can fail for reasons outside the
 program's control".
 
-Here is the standard type at work, as C++23 code would write it with GCC 13:
+Here is the standard type at work, with GCC 15 or Clang 21:
 
 ```cpp
 #include <expected>
@@ -397,24 +397,23 @@ if (!c) { count_error(c.error()); }  // the error type says exactly what can go 
 else    { use(*c); }
 ```
 
-MiniDAQ is C++23 on both of its compilers (ADR 0035), yet it does not write `std::expected`
-directly, for a reason you will meet in real projects. `std::expected` is a library feature,
-and a compiler can support C++23 while the standard library it uses hides part of it. GCC 13
-with its own library, libstdc++ 13, provides `std::expected`. Clang 18 with the same libstdc++
-13, which is the default pairing on Ubuntu 24.04, does not: the header `<expected>` is guarded
-on the concepts feature-test macro `__cpp_concepts >= 202002L`, Clang 18 still defines
-201907L, and so in `-std=c++23` the header declares nothing and `__cpp_lib_expected` stays
-undefined. MiniDAQ builds and tests with both compilers, because each finds bugs the other
-misses, so it ships a small `minidaq::Expected`. Where the library provides `std::expected`
-(GCC), `minidaq::Expected` is an alias of it, and code written against it is ordinary C++23;
-where it does not (Clang 18), the header provides the subset MiniDAQ uses, with the same
-meaning. The GCC builds therefore test the standard type and the Clang builds the shim, in every
-run. This is the kind of portability decision you record in an architecture decision record
-(Chapter 6): ADR 0006 made it for C++20, and ADR 0035 kept it when C++23 became the baseline,
-with the condition for deleting the shim (a Clang that defines the concepts macro libstdc++
-needs, Clang 19 or later).
+MiniDAQ writes it as `minidaq::Expected<T, E>`, which is `std::expected<T, E>` under the
+project's own name, for a reason you will meet in real projects. `std::expected` is a library
+feature, and a compiler can support C++23 while the standard library it uses hides part of it.
+Until MiniDAQ 3.0, the book's platform was Ubuntu 24.04, where GCC 13 with its own libstdc++ 13
+provided `std::expected` and Clang 18 with the same libstdc++ did not: the header `<expected>`
+was guarded on the concepts feature-test macro `__cpp_concepts >= 202002L`, Clang 18 still
+defined 201907L, and so in `-std=c++23` the header declared nothing. MiniDAQ builds and tests
+with both compilers, because each finds bugs the other misses, so it shipped a small
+implementation of its own for Clang, with the same meaning, behind the one name; the GCC builds
+tested the standard type and the Clang builds the shim. Chapter 6 records the decision (ADR 0006
+for C++20, ADR 0035 for C++23), with the condition for deleting the shim: a Clang that defines
+the macro libstdc++ needs. Ubuntu 26.04's GCC 15 and Clang 21, with libstdc++ 15, both provide
+`std::expected`, so MiniDAQ 3.0 deleted the shim (ADR 0046). The name stays, as an alias, so no
+call site changed; and the header now refuses to compile where the library lacks the type,
+instead of working around it:
 
-```{.cpp include="minidaq/include/minidaq/core/expected.hpp" lines="1-22"}
+```{.cpp include="minidaq/include/minidaq/core/expected.hpp" lines="1-23"}
 ```
 
 The parser that the rest of the pipeline uses for MiniDAQ's 16-byte debug record shows
@@ -740,13 +739,17 @@ concrete and auditable:
 
 ## What C++23 adds, and what it replaces
 
-MiniDAQ's baseline is C++23 as far as GCC 13 and Clang 18 with libstdc++ 13 both accept it
-(ADR 0035). If your project is still on C++20 or C++17, each feature below has an older
-equivalent, which is what you will find in existing code:
+MiniDAQ's baseline is C++23 as GCC 15 and Clang 21 with libstdc++ 15 both accept it
+(ADR 0046). If your project is still on C++20 or C++17, each feature below has an older
+equivalent, which is what you will find in existing code. Chapter F2 tours the language from
+C++11 on; this table is only what MiniDAQ uses, and where:
 
 | C++23 | Replaces | In MiniDAQ |
 |---|---|---|
-| `std::expected<T, E>` | an error code plus an out-parameter, or a hand-made result type | through `minidaq::Expected`, an alias of it with GCC and a shim with Clang 18 (above) |
+| `std::expected<T, E>` | an error code plus an out-parameter, or a hand-made result type | through `minidaq::Expected`, an alias of it (above) |
+| `std::print`, `std::println` | `printf` and its `%zu`/`%llu` choices, or `std::cout <<` chains | the command-line programs in `minidaq/apps/`, with the format string checked against the arguments at compile time (coding standard, rule 1.5) |
+| explicit object parameters (`this Self& self`) | a `const` and a non-`const` overload with the same body | `Batch<T>::view()`, one function that gives a `std::span<const T>` on a `const` batch |
+| `std::ranges::to<C>()` | a loop that pushes each transformed element into a new container | the clock offsets in `layout()` (`control/adapters.cpp`) |
 | `std::to_underlying(e)` | `static_cast<std::underlying_type_t<E>>(e)` | enumerations stored as integers in the flight recorder and traces |
 | `if consteval` | `if (std::is_constant_evaluated())`, which is easy to get wrong inside `if constexpr` | not needed: no function asks whether it runs at compile time |
 | `std::unreachable()` | `__builtin_unreachable()` | not used on values from outside the program (below) |
@@ -759,10 +762,11 @@ from a register, a file or a datagram: an enumeration read from the readout can 
 no `case` names, and MiniDAQ's switches over such values end in a defined fallback
 (`return "unknown";`) instead. The coding standard says so in rule 1.
 
-Some well-known C++23 features are out of reach of this baseline: explicit object parameters
-("deducing this"), `std::print`, `std::ranges::to`, `std::mdspan` and importable modules need
-GCC 14 or later or a newer standard library. Check a feature against your compilers' status
-pages and against the standard library you actually link, as the `std::expected` case shows.
+Two well-known C++23 features are still out of reach: libstdc++ 15 has no `std::mdspan`
+(`__cpp_lib_mdspan` is undefined), and `import std;` needs build-system and compiler support that
+MiniDAQ does not depend on (modules stay out, ADR 0046). Check a feature against your compilers'
+status pages and against the standard library you actually link, as the `std::expected` case
+shows; Chapter F2 does it with feature-test macros.
 
 ## Exercises {.unnumbered}
 
@@ -863,7 +867,9 @@ implementation, and unit tests for each. The tests carry requirement tags in com
 - `static_assert(sizeof(Single) == 16)` holds.
 - The raw16 parser rejects every malformed input in the test suite.
 
-**Verification output** (the author's run, Ubuntu 24.04, GCC 13.3, Clang 18.1.3):
+**Verification output** (the author's run at the tag, on the book's first platform, Ubuntu
+24.04 with GCC 13.3 and Clang 18.1.3; CTest 4, on Ubuntu 26.04, writes each summary as
+"100% tests passed out of 39"):
 
 ```text
 $ ci/run_all.sh

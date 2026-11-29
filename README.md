@@ -10,7 +10,7 @@ This repository contains:
 
 | Path | What |
 |---|---|
-| `minidaq/` | MiniDAQ, a simulated PET data acquisition chain in C++20, grown one milestone per chapter |
+| `minidaq/` | MiniDAQ, a simulated PET data acquisition chain in C++23, grown one milestone per chapter |
 | `exercises/chNN/` | Every coding exercise: `starter/` (TODOs, failing tests), `solution/`, shared `tests/` |
 | `measurements/chNN/` | The raw results behind every number the book quotes, and the scripts that regenerate them |
 | `docs/` | Architecture, decision records and the regulatory file (from Part III) |
@@ -19,7 +19,7 @@ This repository contains:
 
 MiniDAQ is a learning project, not a medical device.
 
-## Quick start (Ubuntu 24.04, about 10 minutes)
+## Quick start (Ubuntu 26.04, about 10 minutes)
 
 The book's front matter, *How to use this book*, has the full step-by-step guide: what to
 install, building and testing, a first MiniDAQ session, working from the chapter tags, and doing
@@ -27,7 +27,7 @@ the exercises. The short version:
 
 ```bash
 sudo apt-get install -y build-essential cmake ninja-build git python3 python3-numpy python3-scipy \
-  python3-matplotlib python3-dev clang-18 clang-tidy-18 libclang-rt-18-dev libssl-dev
+  python3-matplotlib python3-dev clang clang-tidy clang-format libclang-rt-dev libssl-dev
 git clone <this repo> minidaq && cd minidaq      # or unzip minidaq-vX.Y.Z.zip
 ci/run_all.sh                                    # configure, build and test: GCC, Clang, ASan+UBSan
 ```
@@ -41,10 +41,10 @@ ctest --preset debug -LE starter
 ```
 
 MiniDAQ uses Linux interfaces and builds on Linux only, x86-64 or aarch64.
-**Mac with Apple silicon:** work in an Ubuntu 24.04 ARM64 virtual machine (OrbStack:
-`orb create ubuntu:noble minidaq`, then `orb -m minidaq`; or UTM) and follow the Ubuntu
+**Mac with Apple silicon:** work in an Ubuntu 26.04 ARM64 virtual machine (OrbStack:
+`orb create ubuntu:resolute minidaq`, then `orb -m minidaq`; or UTM) and follow the Ubuntu
 instructions there; *How to use this book* lists what differs on ARM.
-**Windows:** follow the Ubuntu instructions inside WSL2 with an Ubuntu 24.04 distribution.
+**Windows:** follow the Ubuntu instructions inside WSL2 with an Ubuntu 26.04 distribution.
 
 Offline builds: configure with `-DMINIDAQ_USE_SYSTEM_DEPS=ON` after
 `sudo apt-get install libgtest-dev libgmock-dev`.
