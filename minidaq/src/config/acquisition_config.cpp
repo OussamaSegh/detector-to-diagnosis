@@ -84,7 +84,7 @@ std::vector<std::uint32_t> read_blocks(const json& v, const std::string& at, Con
 // [/snippet:read_blocks]
 
 // [snippet:read_topology]
-// /topology (schema 3.0, CR-X2): the readout nodes, each with its blocks, its clock offset and,
+// /topology (schema 3.0, CR-0045): the readout nodes, each with its blocks, its clock offset and,
 // for the UDP source, its endpoint; together they read every block exactly once.
 void read_topology(const json& t, const std::string& at, AcquisitionConfig& c,
                    ConfigErrors& errors) {

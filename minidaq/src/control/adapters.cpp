@@ -75,7 +75,7 @@ sim::SyntheticConfig synthetic(const config::SourceSettings& s) {
   return c;
 }
 
-// The readout nodes of the topology (schema 3.0, CR-X2); one node bypasses the merge.
+// The readout nodes of the topology (schema 3.0, CR-0045); one node bypasses the merge.
 sim::NodeLayout layout(const config::TopologySettings& t) {
   std::vector<std::uint32_t> node_of_block(ScannerGeometry::num_blocks, 0);
   std::vector<Picoseconds> offsets;

@@ -36,7 +36,7 @@ inline constexpr int supported_major = 3;
 // 1.4: "calibration" (Chapter 26). 2.0 (CR-0030): /source/type required, /stop_after_s in
 // /source, /pipeline/coincidence_window_ps is /sorter/window_ps, /output/max_file_mb is
 // max_file_mib, /rt_profile is /rt_profile_file. 2.1 (CR-0031): "timing_monitor" (Chapter 38).
-// 2.2 (CR-0037): /source/nodes. 3.0 (CR-X2, Chapter 41): "topology" required, the readout
+// 2.2 (CR-0037): /source/nodes. 3.0 (CR-0045, Chapter 41): "topology" required, the readout
 // nodes with their blocks, clocks and UDP endpoints; /source/nodes and /source/udp/address and
 // port moved into it. tools/migrate_config.py converts a 2.x file.
 inline constexpr int supported_minor = 0;
@@ -72,7 +72,7 @@ inline constexpr std::size_t max_readout_nodes = 8;
 inline constexpr std::int64_t max_node_clock_offset_ps = 1'000'000;  // 1 us either way
 
 // [snippet:topology]
-// One readout node (schema 3.0, CR-X2, Chapter 41): an acquisition PC that reads some of the
+// One readout node (schema 3.0, CR-0045, Chapter 41): an acquisition PC that reads some of the
 // scanner's blocks and sends their singles as one time-ordered stream in its own clock.
 struct ReadoutNode {
   std::string name = "node-0";        // [a-z0-9-]{1,32}, unique in the topology

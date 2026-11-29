@@ -10,6 +10,18 @@ the patch version.
 
 ### Added
 
+- Part XI, the acquisition at scale (roadmap 3.0.0, Theme M, workstream X): the Part's page
+  and Chapters 41 (specifications an agent cannot misread), 42 (verifying code you did not
+  write) and 43 (interfaces an agent builds on), each with four exercises, one an audit (A),
+  and their solutions. Control API 4.0 with pushed events, their order and the lock order of
+  the fault path, and the ports' fault bell, which closes MDQ-PR-006 (CR-0044, ADR 0047);
+  configuration schema 3.0 with a required topology of readout nodes and its conversion by
+  `tools/migrate_config.py`, whose path for 1.x files is removed (CR-0045, ADR 0048); list-mode
+  format MDQ-L2, whose records name each single's readout node, MDQ-L1 still read (CR-0046,
+  ADR 0049); the loss of a readout node, which stops the run, keeps what is complete and then
+  faults, with hazard H-18 and RC-59 to RC-61 (CR-0047, ADR 0050). `docs/migration-3.0.md`.
+  SRS versions 41 to 44. The mutation test of the loss check is in `measurements/ch42/`; no
+  `tc netem` measurement was made (the build machine's kernel has no netem).
 - Part XII, Parallel computing, GPUs and learned reconstruction (roadmap 3.0.0, Theme G,
   CR-0040, ADR 0045): Chapters 46 (CPU parallel computing and OpenMP), 47 (CUDA from zero, with
   a SIMT emulator that tests kernels without a GPU), 48 (GPU reconstruction: `recon::GpuProjector`
