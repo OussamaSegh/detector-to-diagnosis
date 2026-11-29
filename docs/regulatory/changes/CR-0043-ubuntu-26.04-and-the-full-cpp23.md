@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead |
 | Source | improvement; roadmap 3.0.0, Theme N (answer 6); CR-0033's end-of-support plan for OpenSSL 3.0; MDQ-PR-113 |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23), with the condition that the known-anomaly review of OpenSSL 3.5.5 is done before release (MDQ-PR-108) |
-| Commits | none yet |
+| Commits | 68ccdb6 (CI, toolchain, code, records), 377b947 (the book), and the commit that sets this status |
 
 ## Description
 
@@ -43,8 +43,13 @@ features that the old toolchain lacked:
      its own. ADR 0006's shim and ADR 0035's split between the GCC and Clang presets end.
    - **`std::print` in the command-line programs** (`minidaq/apps/`): the `printf` family is
      replaced by `std::print` and `std::println`, whose format strings are checked at compile
-     time against the argument types, so the casts to `unsigned long long` and the `%zu`/`%lld`
-     choices go away. Each program's output stays byte for byte the same. clang-tidy's
+     time against the argument types, so a `%zu`/`%lld` mismatch can no longer happen (the
+     casts to `unsigned long long` that chose a `printf` conversion stay, harmless, so that each
+     changed line is only the call). Each program's output stays byte for byte the same.
+     `std::print` throws `std::system_error` when it cannot write, where `printf` returned an
+     ignored value: each program's `main` catches `std::exception` and reports it with
+     `fprintf`, which cannot throw, so a failed write ends the program with its error status
+     instead of `std::terminate` (clang-tidy 21's `bugprone-exception-escape`). clang-tidy's
      `modernize-use-std-print` is enabled (it was excluded because libstdc++ 13 had no `<print>`),
      so new `printf` code is reported. The library's `snprintf` into fixed buffers is not part of
      this change.
@@ -207,8 +212,9 @@ book's device has no submission.)
 
 Before this request (2026-11-29, `ubuntu:26.04` in a container, main at 53e9544): debug and
 clang-release presets, `ctest -LE system`, 1241 of 1242 passed (`docs.changes`: shallow
-checkout only); the analysis lock file installs on Python 3.14. Static analysis, hardened,
-reproducible, asan-ubsan and tsan runs on 26.04: results added here before approval.
+checkout only); the analysis lock file installs on Python 3.14. `tools/static_analysis.sh` on
+the same tree: 239 clang-tidy 21 and 2 cppcheck 2.19 findings, new checks of the newer analyzers,
+recorded and fixed as MDQ-PR-114.
 clang-format 21 formats 11 of 809 C++ files differently from clang-format 18 (brace spacing in
 `T x {}`, pointer-to-member spacing, a one-line block); the format check judges only the lines a
 change touches (ADR 0027), so a file changes when it is next edited, not in one commit.
@@ -219,10 +225,26 @@ After the change:
   merge commit; `check_tools.py --environment` passes there.
 - `ctest -LE system` with the debug and clang-release presets, and `tools/static_analysis.sh`,
   locally on 26.04 before each push.
-- Tests: `Expected.IsStdExpectedInEveryBuild`; `Batch.ViewIsConstWhereTheBatchIs`; the test of
-  `layout()`; the programs' output tests; `test_security.cpp`'s TLS tests against OpenSSL 3.5,
-  with a client that offers X25519 only; `tools/test_platform_check.py` with
-  `minidaq-platform-2`.
+- Tests: `Expected.IsStdExpectedInEveryBuild`; `Channel.ABatchIsViewedConstWhereItIsConst`;
+  `NodeMerge.AConfigurationWithNodesFeedsTheSourceStageTheMergedStream` (the test of `layout()`,
+  now over two offset lists); `UpdateDigest.IsRightAtEveryLengthAroundTheReadBuffer` (the
+  digest loop that clang-tidy 21's stream check changed); `ControlServer.ServesOnlyTls13Clients`
+  against OpenSSL 3.5, with a client that offers X25519 only;
+  `PlatformCheck.test_the_platform_is_ubuntu_26_04_with_openssl_3_5`;
+  `MakeUpdate.test_a_message_that_cannot_be_written_ends_the_program_with_an_error`
+  (standard error on `/dev/full`: the exit status is 1, not a signal). The programs' output is
+  covered by their existing tests, which compare it as before.
+
+Results in `ubuntu:26.04` (2026-11-29, on 68ccdb6's tree): `tools/static_analysis.sh` clean
+(clang-tidy 21.1.8, cppcheck 2.19.0); `ctest -LE system` with debug (GCC 15.2) and
+clang-release (Clang 21.1.8) passed 1241 of 1244, the three being `docs.changes` (the shallow
+checkout), `ch06/e3_adrs` (the ADR's file name had a dot) and `ch18/e5_kill_survivors` (its
+mutation report was of the old header); the last two were fixed and passed on a rerun of the
+130 documentation, tool and exercise tests. Exercise 18.5's mutation run on the changed header:
+41 mutants, 31 killed, 7 timeout, 0 survived, 3 invalid, as before. `check_hardening.py`: the
+`release` programs have every protection with GCC 15's defaults; `clang-release`'s lack immediate
+binding, canary, FORTIFY and CET, as with Clang 18 (Chapter 7 says so). The asan-ubsan, tsan,
+hardened and reproducible-build runs are the CI jobs of the pull request.
 - The hardened build: `tools/check_hardening.py` on the shipped programs built with GCC 15 (its
   defaults for canary, FORTIFY, PIE, RELRO, now and CET are checked, not assumed), and the
   reproducible-build job.
@@ -237,4 +259,4 @@ After the change:
 Approved on 2026-11-29 by the coordinator, under the software lead's standing delegation of
 2026-11-23 ("I am the customer, you are the planner and builder, you approve and decide").
 Condition: the known-anomaly review of OpenSSL 3.5.5, from its project's own advisories, is
-recorded in the SOUP list before the release (MDQ-PR-108). ADR 0046 is ADR 0046.
+recorded in the SOUP list before the release (MDQ-PR-108). The ADR is ADR 0046.
