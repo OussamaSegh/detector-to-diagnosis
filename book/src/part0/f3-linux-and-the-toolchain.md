@@ -107,7 +107,7 @@ $ dir="night shift"
 $ ls $dir          # two arguments: "night" and "shift"
 $ ls "$dir"        # one argument: "night shift"
 $ STAGE=
-$ echo rm -rf ./$STAGE/*     # rm -rf ./bin ./build ./src ... every file here
+$ echo rm -rf ./$STAGE/*     # rm -rf .//bin .//build .//src ... every file here
 ```
 
 Double quotes stop the split and the glob but allow `$` expansions; single quotes stop
@@ -163,7 +163,7 @@ convention, the Filesystem Hierarchy Standard:
 | `/usr/local` | Software installed by hand on this machine | Nothing: packages or `/opt` only |
 | `/opt/<name>` | A self-contained application | `/opt/minidaq/current`, a link to a slot |
 | `/etc` | Configuration, edited by administrators | `/etc/minidaq/minidaq.env`, the TLS files |
-| `/var/lib/<name>` | State a service keeps between runs | Audit log, crash reports |
+| `/var/lib/<name>` | State a service keeps between runs | Audit log, crash reports, the data root of the runs (`--data-root`) |
 | `/var/log` | Logs that are files | Most logs go to the journal instead |
 | `/run`, `/tmp` | Files that disappear at reboot | The service's runtime directory |
 | `/proc`, `/sys` | The kernel's view of processes and devices | Chapter 22's device files and counters |
@@ -243,9 +243,10 @@ $ readelf -d calibrate | grep -E 'NEEDED|RUNPATH'
  0x000000000000001d (RUNPATH)            Library runpath: [build]
 ```
 
-The loader searches for each `NEEDED` library in the executable's **run path** (`RUNPATH`,
-written by the linker; CMake sets it to the build directory and rewrites it on install), then in
-`LD_LIBRARY_PATH`, then in the cache of `ldconfig` and the system directories. "error while
+The loader searches for each `NEEDED` library first in `LD_LIBRARY_PATH`, then in the
+executable's **run path** (`RUNPATH`, written by the linker; CMake sets it to the build
+directory and rewrites it on install), then in the cache of `ldconfig` and the system
+directories (`ld.so(8)` gives the whole order, with the older `RPATH`, which comes first). "error while
 loading shared libraries: libcalib.so: cannot open shared object file" means that search failed;
 `ldd` shows which library and where it looked.
 

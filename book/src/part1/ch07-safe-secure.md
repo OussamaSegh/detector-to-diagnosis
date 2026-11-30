@@ -172,8 +172,8 @@ MiniDAQ runs four layers:
 | Layer | Tool | Runs | What it finds best |
 |---|---|---|---|
 | Compiler | GCC 15 and Clang 21 with `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion -Wshadow -Wold-style-cast -Wformat=2` and more, as errors | every build | conversions, shadowing, format strings, unused results |
-| Linter and path analysis | clang-tidy 18 with a curated `.clang-tidy` | CI job `static-analysis`, `tools/static_analysis.sh` | CERT and Core Guidelines patterns, ownership, concurrency hazards, unchecked optionals |
-| Second linter | cppcheck 2.13 | same job | a different parser and different heuristics; cheap |
+| Linter and path analysis | clang-tidy 21 (18 until MiniDAQ 2.3) with a curated `.clang-tidy` | CI job `static-analysis`, `tools/static_analysis.sh` | CERT and Core Guidelines patterns, ownership, concurrency hazards, unchecked optionals |
+| Second linter | cppcheck 2.19 (2.13 until 2.3) | same job | a different parser and different heuristics; cheap |
 | Semantic queries | CodeQL (`security-and-quality` queries) | CI workflow `codeql.yml`, weekly and on pull requests | data flow from inputs to dangerous sinks |
 
 The sanitizers of Chapter 1 (AddressSanitizer, UndefinedBehaviorSanitizer, ThreadSanitizer)
@@ -203,7 +203,7 @@ the 4-vCPU build machine with `-j 1`) reported 175 distinct findings:
 | Check | Findings | Decision |
 |---|---|---|
 | `cppcoreguidelines-pro-type-vararg` | 32 | Disabled: `printf` output in the tools and `open`/`fcntl`; `-Wformat=2` checks the format strings. |
-| `cppcoreguidelines-pro-type-union-access` | 26 | Suppressed in one region: the union in the `Expected` shim (Chapter 1) is guarded by `has_value_`; and one line where glibc declares `rusage` fields in unions. |
+| `cppcoreguidelines-pro-type-union-access` | 26 | Suppressed in one region: the union in the `Expected` shim (Chapter 1) is guarded by `has_value_` (the shim was deleted in 3.0); and one line where glibc declares `rusage` fields in unions. |
 | `cert-err33-c` (unchecked return value) | 25 | Mixed: `fprintf` to the terminal removed from the checked list with a reason; `fwrite`, `fflush`, `fclose` and `snprintf` checked, or discarded with `(void)` and a reason. One was a real bug (below). |
 | `cppcoreguidelines-pro-bounds-array-to-pointer-decay` | 13 | Disabled: `char` buffers handed to C APIs. |
 | `cppcoreguidelines-special-member-functions` | 11 | Fixed: classes that deleted copying now also delete moving, explicitly. |
@@ -287,8 +287,8 @@ findings of checks added next year. The cppcheck equivalent is
 Two of MiniDAQ's suppressions show where judgment comes in. `cert-dcl58-cpp` flags the
 `std::hash` specialization for `StrongId` as a modification of namespace `std`. The C++
 standard explicitly allows specializing standard templates for program-defined types, and
-clang-tidy 18 accepts a full specialization but flags a partial one, as a three-line test file
-shows. That is a false positive, suppressed with a one-line explanation. `cert-err33-c`'s list
+clang-tidy accepts a full specialization but flags a partial one, as a three-line test file
+shows (version 18 did, and version 21 still does). That is a false positive, suppressed with a one-line explanation. `cert-err33-c`'s list
 of checked functions, on the other hand, was edited to drop `fprintf`, `fputs` and `fputc`.
 That hides real findings too: in Exercise 7.1 the same exclusion hides an ignored `fputc`
 result on a file, which is a bug. Every suppression trades noise for blindness somewhere, and
@@ -423,7 +423,10 @@ process could change in between (a time-of-check to time-of-use race, CERT FIO45
 ```
 
 The test `ProfilePathMustBeASmallRegularFile` tries `/dev/zero`, a directory and a missing
-file. Exercise 7.4 adds symbolic links, FIFOs and world-writable files.
+file. Exercise 7.4 adds symbolic links, FIFOs and world-writable files. This fix decides what
+kind of file a client may name; since 3.0 the server also decides *where*: every path a client
+gives must stay below its data root (`--data-root`, CR-0048, Chapter 17), and the server now
+refuses `/dev/zero` before it opens anything.
 
 ::: box-mistakes
 - **A target that only checks for crashes.** Add the properties you can state: round trips,
