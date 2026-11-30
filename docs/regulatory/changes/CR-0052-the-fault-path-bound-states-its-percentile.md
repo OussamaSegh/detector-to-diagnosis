@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-30, by the software lead |
 | Source | problem report MDQ-PR-120 |
 | Decision | approved, 2026-11-30, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | e85dfab |
 
 ## Description
 

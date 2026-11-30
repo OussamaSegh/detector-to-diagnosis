@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-30, by the software lead (the review of the 3.0.0 release candidate challenged CR-0050) |
 | Source | improvement: the independent review of the release candidate, Parts IX to XII, its challenge to the classification of CR-0050 |
 | Decision | approved, 2026-11-30, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | e85dfab |
 
 ## Description
 
