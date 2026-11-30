@@ -71,6 +71,11 @@ the patch version.
 
 ### Changed
 
+- The review of the release candidate, Parts IV to XII, the appendices, the front matter and the
+  solutions (PR #38, PR #39): the platform identifier, the data root, MDQ-L2, the fault bell and
+  configuration schema 3.0 where the text still named 2.x; the path by skill with Part 0, Part XI
+  and Appendix C; the compiler or tag behind each measurement of 2.x; the review trailer's items
+  1 to 7 in Chapters 16, 21, 34 and 36.
 - The intended use excludes quantitative decisions taken from a number on the image, the
   statement the class B classification rests on; H-18's external controls are stated as
   detectability, including a node that drops out and recovers (CR-0051, after the review of the

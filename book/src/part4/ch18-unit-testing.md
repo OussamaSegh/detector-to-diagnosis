@@ -372,7 +372,8 @@ instruments the code, and Clang 18 adds `-fcoverage-mcdc` for MC/DC (Clang 18 li
 six conditions for MC/DC; Clang 19 raises the limit). MiniDAQ's `coverage` preset uses them, and
 `tools/coverage.py` runs the unit tests, merges the profiles of every process they start (the Python
 tests start the applications), and reports each software item of
-`docs/architecture/software-items.json`:
+`docs/architecture/software-items.json`. At tag `ch18` it reported this (the simulator was then
+a class B item; since release 2.0 it is a library the product does not link, CR-0029):
 
 ```text
 item       class lines              branches           MC/DC conditions   functions

@@ -172,7 +172,7 @@ it, and you check the fix. What you do not do is rewrite the code in the review,
 remarks about names that bury the three blockers. A blocker or major finding is resolved before
 the merge, by a fix or by an answer you accept; the resolution is recorded with the review. In a
 team that is the pull request. In MiniDAQ, a single-author project, the commit message carries
-`Review: change control checklist, items 1 to 6` and the review is the author's own, which
+`Review: change control checklist, items 1 to 6` (items 1 to 7 since Chapter 45) and the review is the author's own, which
 Chapter 16's audit already named as a place where a one-person project cannot conform.
 
 ### Reviewing real-time and safety-relevant code

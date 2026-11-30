@@ -200,8 +200,9 @@ record of behavior. A large file that never changes is read once and trusted; a 
 changes often is cheap to understand again each time; a large file that changes often is where
 misunderstandings, and defects, gather, and where a newcomer should read first.
 
-On MiniDAQ at the end of the book (`measurements/ch34/survey.md`), the class B items with open
-problem reports come first: the acquisition service, the simulator and the sorter. The top hotspot
+On MiniDAQ at tag `ch34` (`measurements/ch34/survey.md`), the class B items with open
+problem reports came first: the acquisition service, the simulator (class B until release 2.0
+took it out of the product, CR-0029) and the sorter. The top hotspot
 is `acquisition_service.cpp`, 500 code lines that 13 commits changed, the file where every chapter
 that added a feature to a run had to touch the state machine. Second is `minidaq_sim.cpp`, a tool,
 not a product item: the simulator's application grew a feature in almost every Part. Neither is a
@@ -333,7 +334,7 @@ Typical first changes are a defect from the problem reports with a known cause, 
 a requirement, or a correction to the build instructions found in the first week.
 
 Take it through every step the project requires, even the ones that seem excessive for its size.
-In MiniDAQ that is the change control checklist (items 1 to 6, named in every commit message): the
+In MiniDAQ that is the change control checklist (items 1 to 7 since Chapter 45, named in every commit message): the
 change request with its impact analysis on the requirements, the items and their classes, the
 risk, the SOUP and the interfaces; the code and its tests with their requirement tags; the
 documents that change with it; the review; the trace matrix and the other document checks; the
