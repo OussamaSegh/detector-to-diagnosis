@@ -525,10 +525,10 @@ test, or a demonstration, warms a detector by writing a number:
 
 ### Testing without hardware, at simulated time
 
-`FakeBoard` is a board as a program: its eleven registers with their access rules, a supply that
-moves towards its setpoint at the programmed rate, the board's own overtemperature trip, and three
-modes of failure besides normal operation (unresponsive, vanished, weak supply). Its time is a
-function its owner gives:
+`FakeBoard` is a board as a program: its eleven registers (those of map 1.0; Chapters 24 and 38
+add four) with their access rules, a supply that moves towards its setpoint at the programmed
+rate, the board's own overtemperature trip, and three modes of failure besides normal operation
+(unresponsive, vanished, weak supply). Its time is a function its owner gives:
 
 ```{.cpp include="minidaq/src/hw/fake_board.cpp" snippet="fake-physics"}
 ```

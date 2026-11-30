@@ -200,8 +200,9 @@ record of behavior. A large file that never changes is read once and trusted; a 
 changes often is cheap to understand again each time; a large file that changes often is where
 misunderstandings, and defects, gather, and where a newcomer should read first.
 
-On MiniDAQ at the end of the book (`measurements/ch34/survey.md`), the class B items with open
-problem reports come first: the acquisition service, the simulator and the sorter. The top hotspot
+On MiniDAQ at tag `ch34` (`measurements/ch34/survey.md`), the class B items with open
+problem reports came first: the acquisition service, the simulator (class B until release 2.0
+took it out of the product, CR-0029) and the sorter. The top hotspot
 is `acquisition_service.cpp`, 500 code lines that 13 commits changed, the file where every chapter
 that added a feature to a run had to touch the state machine. Second is `minidaq_sim.cpp`, a tool,
 not a product item: the simulator's application grew a feature in almost every Part. Neither is a

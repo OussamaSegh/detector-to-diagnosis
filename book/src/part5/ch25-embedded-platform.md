@@ -108,10 +108,12 @@ exact version, the kernel settings, the service's user and the files the image i
 ```{.json include="platform/platform.json" from="\"id\":" to="\"sysctl\""}
 ```
 
-The identifier `minidaq-platform-1` matters as much as the versions. An update bundle names the
-platform it was built and verified for, the updater compares it with `/etc/minidaq/platform-id`, and
-a bundle for another platform is refused. A change to anything in the definition is a platform
-change: a change request, the SOUP review of Chapter 14 for each new version, and a new identifier.
+The identifier `minidaq-platform-2` matters as much as the versions (the second platform: release
+3.0 moved from Ubuntu 24.04 to 26.04, CR-0043, and so gave it a new identifier). An update bundle
+names the platform it was built and verified for, the updater compares it with
+`/etc/minidaq/platform-id`, and a bundle for another platform is refused. A change to anything
+in the definition is a platform change: a change request, the SOUP review of Chapter 14 for each
+new version, and a new identifier.
 
 The definition is only useful if something checks it. `tools/platform_check.py` collects the facts
 of a running system (`/etc/os-release`, `uname`, `/proc/cmdline`, `dpkg-query`, `sysctl`, the

@@ -337,9 +337,10 @@ paths with `-ffile-prefix-map`, which covers `__FILE__` and the debug informatio
 ```
 
 With both maps the two servers are identical again. The order of the two maps matters, and the
-two compilers disagree about why: when both match a file in the build directory, GCC 13 uses the
-last map given and Clang 18 the longest prefix. With the build directory's map second, both
-choose it. You find such details by testing them, not by reading the manuals once.
+two compilers disagree about why: when both match a file in the build directory, GCC uses the
+last map given and Clang the longest prefix (GCC 13 and Clang 18 when this was written, and still
+GCC 15.2 and Clang 21.1 on the platform of release 3.0). With the build directory's map second,
+both choose it. You find such details by testing them, not by reading the manuals once.
 
 The option `MINIDAQ_REPRODUCIBLE` is on in the `hardened` preset, which now also has `-g`, and so
 in the `product` preset that inherits from it and is the build that ships since 2.0 (the hardened

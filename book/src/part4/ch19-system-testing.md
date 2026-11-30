@@ -130,8 +130,10 @@ taken, files left behind, programs that take a while to start and may not stop. 
   does the same, and the status reports its port. No two tests compete for a port, so they run
   in parallel with each other and with the unit tests.
 - **Isolation.** Every test case gets its own temporary directory and its own runtime directory
-  (`MINIDAQ_RUNTIME_DIR`) for the server's start-up token, and starts its own server. No test
-  depends on another's leftovers, or on the order in which they run.
+  (`MINIDAQ_RUNTIME_DIR`) for the server's start-up token, and starts its own server with that
+  directory as its data root (`--data-root`, CR-0048), so the paths a test configures are
+  confined as a site's are. No test depends on another's leftovers, or on the order in which
+  they run.
 - **Waiting.** Every wait polls for a condition with a deadline; none sleeps for a fixed time
   (coding standard rule 5.5, CAPA-0001 of Chapter 16). Under the sanitizer presets the programs
   run several times slower, so one factor, `MINIDAQ_TEST_TIME_FACTOR` (10 there, 1 elsewhere),
@@ -148,8 +150,8 @@ taken, files left behind, programs that take a while to start and may not stop. 
 The harness also has a `Server` context manager that starts `minidaq_server`, reads its port and
 stops it with a signal, returning the exit status and the output; a `Ctl` wrapper that runs
 `minidaq_ctl` and parses its JSON; a small PKI made with `openssl` for the TLS tests; and a
-reader of MDQ-L1 list-mode files. It uses only the Python standard library, so the test tools
-add no SOUP.
+reader of list-mode files, MDQ-L2 and the MDQ-L1 of the files written before release 3.0. It
+uses only the Python standard library, so the test tools add no SOUP.
 
 ::: box-mistakes
 - **A sleep instead of a condition.** `time.sleep(2)` followed by an assertion passes on your

@@ -185,7 +185,8 @@ run with a missing middle file is an error too.
 ### Where the memory goes
 
 `measurements/ch31/analysis.txt` reads a synthetic 1 GiB file (67 million records) five ways, each
-in a fresh process, three times:
+in a fresh process, three times. The file is MDQ-L1, measured before release 3.0; an MDQ-L2 file
+of the same size holds a fifth fewer records, 20 bytes each instead of 16:
 
 | Reader | Time, s (median) | Private memory, MiB | File pages, MiB |
 |---|---:|---:|---:|
@@ -401,7 +402,7 @@ of every prompt, the signed time differences of prompts and delayeds, the counts
 pair counts, and the prompt and delayed counts per 10 ms. Histograms add, so the result does not
 depend on how the run was cut into chunks, and `test_the_histograms_do_not_depend_on_the_chunks`
 checks that for chunk sizes from 1 to the whole file. The pass also counts coincidences out of time
-order, within and across chunks: the sorter of Chapter 13 writes them in order, and a reset or a
+order, within and across chunks: the sorter of Chapter 10 writes them in order, and a reset or a
 file in the wrong place shows here.
 
 Figure [](#fig-ch31-fold) shows the difference on simulated prompts.
@@ -635,8 +636,9 @@ starting values.
 ## Exercises {.unnumbered}
 
 **Exercise 31.1 (E): Coincidences per crystal pair, through a memory map.** *Goal:* count the prompt
-coincidences of each crystal pair of an MDQ-L1 file through `np.memmap` and a structured dtype,
-without decoding records one by one. *Starter:* `exercises/ch31/e1_pair_counts/starter/pairs.py`.
+coincidences of each crystal pair of an MDQ-L1 file (the 16-byte records of the files written
+before release 3.0) through `np.memmap` and a structured dtype, without decoding records one by
+one. *Starter:* `exercises/ch31/e1_pair_counts/starter/pairs.py`.
 *Acceptance:* `tests/test_pairs.py` passes: a pair is one key whichever crystal saw the earlier
 single, delayed coincidences and tags are not counted, and 50,000 coincidences in blocks of 777
 records give the counts of a direct count. Then answer in `NOTES.md` where the file is read, why the
