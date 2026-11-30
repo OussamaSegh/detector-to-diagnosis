@@ -305,7 +305,8 @@ base_src=$out/soak-ab/base-src
     cmake --build --preset release -j"$(nproc)") &&
   echo "base $soak_base = $(git rev-parse "$soak_base^{commit}")" &&
   python3 tools/soak_ab.py "$base_src/build/release/minidaq/apps" build/release/minidaq/apps \
-    "$out/soak-ab" --blocks "$soak_blocks" --block-minutes "$((soak_minutes / soak_blocks))"
+    "$out/soak-ab" --blocks "$soak_blocks" --block-minutes "$((soak_minutes / soak_blocks))" \
+    --base-soak "$base_src/tools/soak.py"
 } > "$out/soak-ab.txt" 2>&1
 cp "$out/soak-ab/head/summary.txt" "$out/soak.txt" 2>/dev/null || echo "the soak did not run" > "$out/soak.txt"
 cp "$out/soak-ab/compare.txt" "$out/soak-compare.txt" 2>/dev/null ||

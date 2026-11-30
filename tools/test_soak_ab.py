@@ -202,6 +202,41 @@ class Blocks(unittest.TestCase):
             self.assertEqual(ran.read_text(), "head-2\nbase-2\n", code.stdout + code.stderr)
             self.assertTrue((out / "compare.txt").is_file())
 
+    def test_each_side_is_soaked_by_the_harness_of_its_own_release(self):
+
+        # REQ: SRS-PERF-022
+        # MDQ-PR-125: the candidate's harness wrote schema 3.0 and --data-root, which the 2.3.0
+        # server refuses; the previous release's programs are soaked by its own tools/soak.py.
+        with tempfile.TemporaryDirectory() as d:
+            work = pathlib.Path(d)
+            out, ran = work / "out", work / "ran.txt"
+            recorded = RECORDED / "mdq-pr-064/soak-100min"
+            split(recorded / "samples.csv", work / "src", "head", 1)
+            fakes = {}
+            for side in ("base", "head"):
+                fakes[side] = work / f"soak-{side}.py"
+                fakes[side].write_text(
+                    "import pathlib, shutil, sys\n"
+                    f"open({str(ran)!r}, 'a').write({side!r} + ' ' + pathlib.Path(sys.argv[2]).name"
+                    " + '\\n')\n"
+                    "d = pathlib.Path(sys.argv[2]); d.mkdir(parents=True, exist_ok=True)\n"
+                    f"src = pathlib.Path({str(work / 'src')!r}) / 'head-1'\n"
+                    "shutil.copy(src / 'samples.csv', d / 'samples.csv')\n"
+                    "shutil.copy(src / 'summary.txt', d / 'summary.txt')\n")
+            code = subprocess.run(
+                [sys.executable, "-c",
+                 "import sys, pathlib; sys.path.insert(0, sys.argv[1]); import soak_ab; "
+                 "soak_ab.SOAK = pathlib.Path(sys.argv[2]); "
+                 "sys.exit(soak_ab.main(sys.argv[3:]))",
+                 str(HERE), str(fakes["head"]), "A", "B", str(out), "--blocks", "2",
+                 "--block-minutes", "1", "--base-soak", str(fakes["base"])],
+                capture_output=True, text=True)
+            lines = ran.read_text().splitlines()
+            self.assertEqual(len(lines), 4, code.stdout + code.stderr)
+            for line in lines:
+                harness, block = line.split()
+                self.assertEqual(harness, block.split("-")[0], line)
+
     def test_a_block_names_no_absolute_path_of_the_machine(self):
 
         # REQ: SRS-PERF-022

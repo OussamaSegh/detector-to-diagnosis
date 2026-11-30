@@ -218,6 +218,11 @@ def main(argv):
     ap.add_argument("--blocks", type=int, default=5)
     ap.add_argument("--block-minutes", type=float, default=20.0)
     ap.add_argument("--rate", type=float, default=1e6)
+    # MDQ-PR-125: the previous release's programs read its own configuration format and options,
+    # which a major release changes (schema 3.0, --data-root): each side is soaked by the
+    # harness of its own source tree, which writes the same load and the same summary.
+    ap.add_argument("--base-soak", type=pathlib.Path, default=None,
+                    help="tools/soak.py of the previous release (default: this tree's)")
     args = ap.parse_args(argv)
     if args.merge != (len(args.dirs) == 1) or (not args.merge and len(args.dirs) != 3):
         ap.print_usage(sys.stderr)
@@ -226,6 +231,7 @@ def main(argv):
     out.mkdir(parents=True, exist_ok=True)
     if not args.merge:
         apps = dict(zip(SIDES, args.dirs[:2]))
+        harness = {"base": args.base_soak or SOAK, "head": SOAK}
         for side, i in order(args.blocks):
             d = out / f"{side}-{i}"
             if (d / "summary.txt").is_file():
@@ -233,7 +239,7 @@ def main(argv):
                 continue
             shutil.rmtree(d, ignore_errors=True)  # a block that stopped runs again in full
             print(f"{d.name}: {args.block_minutes:g} min of {apps[side]}", flush=True)
-            subprocess.run([sys.executable, str(SOAK), str(apps[side]), str(d), "--minutes",
+            subprocess.run([sys.executable, str(harness[side]), str(apps[side]), str(d), "--minutes",
                             str(args.block_minutes), "--rate", str(args.rate)],
                            stdout=subprocess.DEVNULL)
             if not (d / "summary.txt").is_file():

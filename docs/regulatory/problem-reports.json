@@ -2859,6 +2859,34 @@
         "category": "test",
         "escape": "CI's tsan job is not loaded like the stress run; the release checks run only at a release."
       }
+    },
+    {
+      "id": "MDQ-PR-125",
+      "title": "The interleaved soak runs the previous release's programs with the candidate's harness, which a major release's formats break",
+      "found": "2026-11-30, release checks of 3.0.0 on 7cf66b5, part 5: the first block, of book-v2.3.0's programs, stopped at once: 'minidaq_server exited with 2' (the usage, for --data-root); with that option left out, the 2.3.0 server refused the configuration ('major version 3 is not supported (this program reads 2.x)')",
+      "item": "tools",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "tools/soak_ab.py (CR-0038) soaks both releases with the candidate's tools/soak.py and its system-test helpers. 3.0.0 changed what they send: the configuration schema 3.0 with a topology (CR-0045) and the server's --data-root (CR-0048), neither of which the 2.3.0 server knows. The soak of 2.3.0 against 2.2.0 had used one format on both sides, so the dependency was not visible. Parts 1 to 4 of the run had passed; part 5 wrote no block.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A verification tool that failed closed: the soak did not run, and the check failed; no product item or result is affected."
+      },
+      "decision": "Fix the tool and run part 5 again once on the fixed commit, the same product code (SDP section 8: a fault of the tool with its own problem report). Decided 2026-11-30 in the integration thread, under the coordinator's delegation.",
+      "resolution": {
+        "change": "tools/soak_ab.py takes --base-soak, the previous release's own tools/soak.py, which writes that release's formats and the same load and summary; release_checks.sh passes the one of the previous release's source tree it builds.",
+        "verification": "tools.soak_ab: test_each_side_is_soaked_by_the_harness_of_its_own_release; an interleaved soak of one minute per side of book-v2.3.0's programs (with 2.3.0's harness) and 7cf66b5's (with its own) on ubuntu:26.04 passed both verdicts."
+      },
+      "root_cause": {
+        "whys": [
+          "The interleaved soak was designed in 2.3.0 for releases that read the same formats.",
+          "CR-0045 and CR-0048 changed the harness for the candidate without a check that it still drives the previous release."
+        ],
+        "cause": "A comparison harness shared by two releases whose interfaces differ.",
+        "category": "tool",
+        "escape": "The soak against the previous release runs only in the release checks, and 3.0.0 is the first release that changed the configuration's major version since the soak was interleaved."
+      }
     }
   ]
 }
