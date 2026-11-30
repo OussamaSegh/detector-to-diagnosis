@@ -393,7 +393,7 @@ reports the inversion without any thread having to hang. *Time:* 45 minutes.
    order; Chapter 3 answers them.
 3. **`minidaq/include/minidaq/control/listmode_sink.hpp`.** Find the two condition variables.
    Which thread waits on each, for what, and which thread notifies it?
-4. **`minidaq/src/control/acquisition_state.cpp`, `apply`.** Read it with Chapter 6's account of
+4. **`minidaq/src/control/acquisition_state.cpp`, `apply` and `apply_locked`.** Read it with Chapter 6's account of
    the lock-order inversion. Which lock is held when the listener is called, and how does the
    ticket keep the listener calls in order without holding the state lock?
 

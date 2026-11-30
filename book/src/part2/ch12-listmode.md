@@ -214,7 +214,9 @@ At its own limit of 70 M singles per second, the sorter of Chapter 10 produces a
 2.7 M coincidences per second (0.039 coincidences per single in `bm_sorter`). That is
 43 MB/s, the rate the writer must sustain with a margin. Exercise 11.5 assumed 16 bytes per
 coincidence and a writer of 5 M per second. The record size is now confirmed, and the
-writer's measured rate appears later in this chapter.
+writer's measured rate appears later in this chapter. MDQ-L2's 20-byte record (Chapter 41)
+raises every figure of this section by a quarter: 5.2 MB/s and 3.1 GB for the cylinder's
+ten-minute scan, 54 MB/s at the sorter's limit.
 
 ::: box-mistakes
 - **64-bit absolute times in every record.** They cost a quarter of the file. A base time
@@ -467,7 +469,7 @@ as MiniDAQ needs it.
 
 ### What MiniDAQ chose
 
-ADR 0012 records the decision. MiniDAQ writes MDQ-L1, and converters produce everything else:
+ADR 0012 records the decision. MiniDAQ writes its own format (MDQ-L1 then, MDQ-L2 since 3.0), and converters produce everything else:
 the sinograms of `minidaq_listmode sino` today, and HDF5, STIR or PETSIRD files when a consumer
 needs them. It supersedes ADR 0007, which deferred the choice until this chapter could measure
 it. The record lists what the choice costs. The format is MiniDAQ's to maintain. Its CRC

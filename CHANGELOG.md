@@ -71,8 +71,9 @@ the patch version.
 
 ### Changed
 
-- The review of the release candidate, Parts IV to XII, the appendices, the front matter and the
-  solutions (PR #38, PR #39): the platform identifier, the data root, MDQ-L2, the fault bell and
+- The review of the release candidate, Parts 0 to XII (PR #40 for Part 0 to Part III: the MDQ-L2
+  writer, eighteen hazards, the tool versions and the loader's search order), the appendices,
+  the front matter and the solutions (PR #38, PR #39): the platform identifier, the data root, MDQ-L2, the fault bell and
   configuration schema 3.0 where the text still named 2.x; the path by skill with Part 0, Part XI
   and Appendix C; the compiler or tag behind each measurement of 2.x; the review trailer's items
   1 to 7 in Chapters 16, 21, 34 and 36.

@@ -136,6 +136,7 @@ translation unit that includes it defines it again:
 
 ```text
 $ echo 'double gain() { return 0.25; }' >> energy.hpp
+$ g++ -std=c++23 -c main.cpp && g++ -std=c++23 -c energy.cpp   # both include it again
 $ g++ main.o energy.o
 /usr/bin/ld: energy.o: in function `gain()':
 energy.cpp:(.text+0x0): multiple definition of `gain()'; main.o:main.cpp:(.text+0x0): first defined here
@@ -756,9 +757,10 @@ checks for you.
 
 1. **`minidaq/include/minidaq/core/single.hpp`**, the record every stage of the pipeline passes
    on. `Single` has three members and no special member functions at all (rule of zero). Find
-   the two `static_assert`s after it. What would break, and where, if someone added a
-   `std::string` member? (Hint: the list-mode file writes `Single`s to disk as bytes.) Why is the
-   8-byte member declared first?
+   the three `static_assert`s after it. Which of them would fail if someone added a
+   `std::string` member, and what do the others promise the code that copies `Single`s as
+   bytes? (Hint: the message of the first names a cache line.) Why is the 8-byte member
+   declared first?
 2. **`minidaq/include/minidaq/core/quantity.hpp`**, a class template `Quantity<Tag, Rep>` that
    gives a number its unit. Which operators does it define, and which does it deliberately leave
    out? Why is its constructor `explicit`? `Picoseconds` and `KeV` in `units.hpp` are two
