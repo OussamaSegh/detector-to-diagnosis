@@ -397,7 +397,12 @@ Compiling needs the toolkit, not a GPU. The workflow `.github/workflows/cuda.yml
 compiler from NVIDIA's package repository on a runner without a GPU, configures with
 `MINIDAQ_BUILD_CUDA=ON`, builds the projector, its device tests and its Python module, runs the
 tests (the device tests report themselves skipped), and compiles the kernels in
-`exercises/ch47/cuda/`. CUDA code that is never compiled rots: an interface changes on the C++ side,
+`exercises/ch47/cuda/`. That one job runs on Ubuntu 24.04, not on the reference 26.04: the
+toolkit it installs, CUDA 12.8, accepts host compilers up to GCC 14, and 26.04's GCC is 15
+(CR-0043). It builds only the reconstruction targets, which need nothing newer. On your own
+26.04 machine with a GPU, give `nvcc` a host compiler its release notes list
+(`-DCMAKE_CUDA_HOST_COMPILER=...`), or use a toolkit that supports GCC 15. CUDA code that is never
+compiled rots: an interface changes on the C++ side,
 and nobody notices until a reader with a GPU tries it. The compile-only job is the cheapest
 protection, and the CPU path's tests are the rest.
 
