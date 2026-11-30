@@ -2803,6 +2803,34 @@
         "category": "code",
         "escape": "The system tests start wait after the change they wait for or long before it; only a change within milliseconds of the subscribe meets the window, and tsan's slower start of the client made that possible once."
       }
+    },
+    {
+      "id": "MDQ-PR-123",
+      "title": "The release check 'starters fail' finds no failed case under CTest 4 and reports every starter as passing",
+      "found": "2026-11-30, release checks of 3.0.0 on 3e32406 in ubuntu:26.04 (CMake and CTest 4.2.3), part 1: 'FAIL starters fail' with 260 lines 'passes every test', while ctest itself reported 564 failed starter cases",
+      "item": "tools",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "tools/release_checks.sh read the failed starter cases from ctest's list of failed tests with a pattern anchored at the status, '... (Failed)' at the end of the line. CTest 4 writes each test's labels after the status ('12 - ch01/e1/starter/A.B (Failed)   starter exercise'), so no line matched, no starter had a failed case, and the check failed for every starter. The failure was loud, not silent: the check cannot pass a starter that passes. It was not seen before because the release checks last ran at 2.3.0, on Ubuntu 24.04's CTest 3.28; CI does not run this check.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A verification tool that failed closed: it reported a failure where there was none and cannot report a pass where a starter passes. No product item or result is affected."
+      },
+      "decision": "Fix before the release checks of 3.0.0 run again, on a new candidate. Decided 2026-11-30 in the integration thread, under the coordinator's delegation.",
+      "resolution": {
+        "change": "The check moves to tools/starters_fail.sh, which reads the list of failed and skipped tests with or without the labels after the status; release_checks.sh calls it after the Release build of the starters.",
+        "verification": "tools.release_checks: StartersFail runs ctest on a test file whose tests carry labels, under CTest 3.28 (Ubuntu 24.04) and CTest 4.2.3 (ubuntu:26.04): starters that each fail a case pass, a starter that passes every case fails the check, a skipped case is not a failed one, and a build without starters fails."
+      },
+      "root_cause": {
+        "whys": [
+          "The pattern was written against CTest 3's output, and the platform moved to CTest 4 (CR-0043).",
+          "CR-0043's impact analysis covered the tools that read compiler and analyzer output, not the ones that read ctest's; the parsing was inline in the script and had no test."
+        ],
+        "cause": "Text output of a tool parsed by a pattern that no test held against the new version.",
+        "category": "tool",
+        "escape": "The release checks run only at a release, and the starter check had no test of its own."
+      }
     }
   ]
 }

@@ -13,6 +13,7 @@ import tempfile
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().parent / "release_checks.sh"
+STARTERS = pathlib.Path(__file__).resolve().parent / "starters_fail.sh"
 STRESS = pathlib.Path(__file__).resolve().parent / "stress_tests.sh"
 
 
@@ -238,6 +239,54 @@ class StressRun(unittest.TestCase):
         status, text = self.run_stress([("t_ok", "true")])
         self.assertEqual(status, 0, text)
         self.assertIn("100% tests passed", text)
+
+
+@unittest.skipUnless(shutil.which("ctest"), "ctest not installed")
+class StartersFail(unittest.TestCase):
+    """tools/starters_fail.sh, the release check "starters fail" (MDQ-PR-123)."""
+
+    def run_starters(self, tests):
+        with tempfile.TemporaryDirectory() as d:
+            build = pathlib.Path(d)
+            # A command "skip" exits 77, which the test declares as skipped.
+            (build / "CTestTestfile.cmake").write_text("".join(
+                (f'add_test({name} "sh" "-c" "exit 77")\n' if cmd == "skip" else
+                 f'add_test({name} "{cmd}")\n') +
+                f'set_tests_properties({name} PROPERTIES LABELS "starter;exercise"'
+                f' SKIP_RETURN_CODE 77)\n'
+                for name, cmd in tests))
+            out = build / "starters.txt"
+            p = subprocess.run(["sh", str(STARTERS), str(build), str(out)],
+                               capture_output=True, text=True)
+            return p.returncode, out.read_text()
+
+    def test_starters_that_each_fail_a_case_pass(self):
+        # CTest 4 lists each failed test with its labels after the status; the check read none of
+        # them as failed and reported every starter as passing.
+        status, text = self.run_starters([("ch01/e1/starter/A.Fails", "false"),
+                                          ("ch01/e1/starter/A.Passes", "true"),
+                                          ("ch02/e1/starter/B.Fails", "false")])
+        self.assertEqual(status, 0, text)
+        self.assertNotIn("passes every test", text)
+        self.assertIn("ch01/e1/starter/A.Fails (Failed)", text)
+
+    def test_a_starter_that_passes_every_case_fails_the_check(self):
+        status, text = self.run_starters([("ch01/e1/starter/A.Fails", "false"),
+                                          ("ch02/e1/starter/B.Passes", "true")])
+        self.assertNotEqual(status, 0)
+        self.assertIn("passes every test: ch02/e1/starter", text)
+        self.assertNotIn("passes every test: ch01/e1/starter", text)
+
+    def test_a_skipped_case_is_not_a_failed_one(self):
+        status, text = self.run_starters([("ch01/e1/starter/A.Skips", "skip"),
+                                          ("ch01/e1/starter/A.Passes", "true")])
+        self.assertNotEqual(status, 0)
+        self.assertIn("ch01/e1/starter/A.Skips (Skipped)", text)
+        self.assertIn("passes every test: ch01/e1/starter", text)
+
+    def test_no_starter_at_all_fails_the_check(self):
+        status, _ = self.run_starters([])
+        self.assertNotEqual(status, 0)
 
 
 if __name__ == "__main__":

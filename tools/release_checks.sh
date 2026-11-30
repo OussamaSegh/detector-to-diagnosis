@@ -143,22 +143,17 @@ check "product build and its tests" $?
   tools/static_analysis.sh build/clang-release; } > "$out/static-analysis.txt" 2>&1
 check "static analysis" $?
 
-listed='^[[:space:]]*[0-9]+ - .*\(.*\)$'  # a test in ctest's lists of failed and skipped tests
 { stamp "starters: ctest -L starter (every starter fails at least one test, none hangs)"
   # Ninja, as the presets use: Exercise 32.3's tests need its dry run (MDQ-PR-053).
+  # Release build: the speed tests, the only failing tests of some starters, skip without it.
   cmake -S . -B build/starters -G Ninja -DCMAKE_BUILD_TYPE=Release -DMINIDAQ_BUILD_STARTERS=ON \
     -DMINIDAQ_BUILD_EXERCISES=ON >/dev/null &&
-    cmake --build build/starters -j"$(nproc)" >/dev/null &&
-    ctest --test-dir build/starters -L starter --timeout 60 2>&1 |
-      grep -E "tests passed|tests failed|$listed"; } > "$out/starters.txt" 2>&1
-# A test is named <chapter>/<exercise>/starter/<case>; each starter must have a failed case.
-# Release build: the speed tests, the only failing tests of some starters, skip without it.
-ctest --test-dir build/starters -L starter -N | sed -n 's|.*Test *#[0-9]*: \(.*/starter\)/.*|\1|p' |
-  sort -u > "$work/starters"
-grep -vE "\((Skipped|Not Run|Timeout)\)$" "$out/starters.txt" |
-  sed -n 's|^[[:space:]]*[0-9]* - \(.*/starter\)/.* (.*)$|\1|p' | sort -u > "$work/failing"
-comm -23 "$work/starters" "$work/failing" | sed 's/^/passes every test: /' >> "$out/starters.txt"
-[ -s "$work/starters" ] && ! grep -qE "\(Timeout\)$|^passes every test" "$out/starters.txt"
+    cmake --build build/starters -j"$(nproc)" >/dev/null; } > "$out/starters-build.txt" 2>&1 &&
+  tools/starters_fail.sh build/starters "$work/starters.txt"
+status=$?
+{ cat "$out/starters-build.txt"; cat "$work/starters.txt" 2>/dev/null; } > "$out/starters.txt"
+rm -f "$out/starters-build.txt"
+(exit $status)
 check "starters fail" $?
 fi
 [ "$part" = 1 ] && summary
