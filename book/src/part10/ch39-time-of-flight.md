@@ -87,8 +87,9 @@ product's timing resolution is and how it is specified).
 Most of what time of flight needs was built in earlier chapters, because the data had to carry the
 time difference before anybody could use it:
 
-- **The list mode** (MDQ-L1, Chapter 12) stores `dt_ps` for every coincidence: the later single's
-  time less the earlier's, a signed integer of picoseconds. `crystal_a` is the earlier single.
+- **The list mode** (MDQ-L1, Chapter 12, and MDQ-L2 since Chapter 41) stores `dt_ps` for every
+  coincidence: the later single's time less the earlier's, a signed integer of picoseconds.
+  `crystal_a` is the earlier single.
 - **The histogrammer** (`minidaq::sino::Histogrammer`, Chapter 12) bins τ into TOF bins with
   `minidaq_listmode sino --tof-bins K --tof-bin-ps w`, a third dimension of the sinogram.
 - **The simulator** draws the time error of each pair from a Gaussian of `--ctr` FWHM, 300 ps by

@@ -215,7 +215,7 @@ parts a compiler does not check:
 
 | Interface | Called on | Must not | Reports failure by |
 |---|---|---|---|
-| `DetectorPort::read` | the source stage thread | block for long, allocate, throw | `fault()`, polled by the monitor thread |
+| `DetectorPort::read` | the source stage thread | block for long, allocate, throw | `fault()`, read by the monitor thread when the port rings its fault bell or at the next poll (ADR 0047) |
 | `CoincidenceSinkPort::write` | the writer stage thread | throw | `fault()`; `close()` returns an error |
 | `CoincidenceSinkPort::close` | the service, once, after the stages drained | be called twice | an error string: the run ends in a fault |
 | `HardwarePort` queries | control threads | touch the bus | `fault()` and `not_ready()` from the last cycle's copy |
@@ -248,7 +248,7 @@ versions at this edition:
 | Interface | Version | Rule for a reader |
 |---|---|---|
 | Control protocol (NDJSON over TCP) | API 4.0 | Every request names its API; one whose major version differs, or that names none, is refused with `unsupported_api` (ADR 0036); the status fields are part of the API (ADR 0013); a subscriber is sent events in one numbered order, each command's after its events (ADR 0047) |
-| Acquisition configuration | schema 2.1 | Its own major version and any minor up to its own; a newer minor is refused, not half understood; unknown keys are errors |
+| Acquisition configuration | schema 3.0 | Its own major version and any minor up to its own; a newer minor is refused, not half understood; unknown keys are errors; the topology of readout nodes is required, and every path it names must be below the server's data root (CR-0048) |
 | Hardware description | schema 1.1 | As the configuration |
 | Calibration table | format 1.0 | Version, CRC-32, scanner serial, expiry and the limits of a working detector, checked before use |
 | Readout packets | MDQ-R1, words MDQ-P1 revision 1.1 | A sequence number per source; a bad packet is counted by reason, never silently dropped; a time marker is a word no single can be, which an older reader drops as invalid |
@@ -277,8 +277,8 @@ MiniDAQ's server has a fixed set of threads, decided at start:
 
 - **Five pipeline stages** (source, decode, sort, pair, write), joined by batched SPSC channels
   (ADR 0002), each optionally real-time from an `rt_profile_file` (Chapter 4).
-- **The service's monitor**, every 20 ms: port faults, late singles, the end of the run, latency
-  snapshots.
+- **The service's monitor**, woken by a port's fault bell and otherwise every 20 ms: port faults,
+  lost readout nodes, late singles, the end of the run, latency snapshots (ADR 0047).
 - **One list-mode I/O thread per run**, which writes blocks, calls fsync by policy and returns
   buffers to the writer stage (ADR 0012).
 - **The slow control**, which owns the boards' bias and runs its cycle (ADR 0017).

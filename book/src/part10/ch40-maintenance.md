@@ -297,12 +297,13 @@ maintenance plan's support period, measured from its last review, must also have
 ```{.python include="tools/check_soup.py" snippet="support"}
 ```
 
-OpenSSL's plan, decided with CR-0033, says three things. Fixes now come through the distribution's
-backports, so the known-anomaly review reads Ubuntu's security notices for `openssl` first and the
-project's advisories as information. The move to OpenSSL 3.5, the project's current long-term
-support release (supported until 2030-04-08), is made with the next platform definition on the next
-Ubuntu LTS, as a SOUP change with its own change request. And that change request checks every
-OpenSSL call MiniDAQ makes against 3.5. nlohmann/json has no announced end: its project maintains
+OpenSSL's plan, decided with CR-0033, said three things, and MiniDAQ 3.0 carried out the last two
+with CR-0043. Fixes came through the distribution's backports, so the known-anomaly review read
+Ubuntu's security notices for `openssl` first and the project's advisories as information. The
+move to OpenSSL 3.5, the project's current long-term
+support release (supported until 2030-04-08), was to be made with the next platform definition on
+the next Ubuntu LTS, as a SOUP change with its own change request. And that change request was to
+check every OpenSSL call MiniDAQ makes against 3.5, which CR-0043 did for its 72 functions. nlohmann/json has no announced end: its project maintains
 the latest release only, and a fix arrives as a new release that MiniDAQ adopts by a change
 request, as CR-0002 did for 3.12.0 (assumption: confirm with team which support contract the
 product's platform includes; that decides the OpenSSL date).
