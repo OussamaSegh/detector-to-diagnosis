@@ -1,6 +1,6 @@
 # Part X: Time, flight and the years after release {.part}
 
-Part X (three chapters) returns to the scanner with what the first nine parts left for later. Each
+Part X (three chapters) returns to the scanner with what Parts I to IX left for later. Each
 chapter takes something MiniDAQ already does and asks what it rests on, or what it becomes once
 the product is in use.
 

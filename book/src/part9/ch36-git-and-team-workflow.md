@@ -115,7 +115,8 @@ four places:
   tag is only a name.
 - **The review record.** MiniDAQ's procedure asks that every change be reviewed against the change
   control checklist, and every commit message has carried the line
-  `Review: change control checklist, items 1 to 6.` as the record that it was.
+  `Review: change control checklist, items 1 to 6.` as the record that it was (items 1 to 7
+  since the checklist gained an item for agent changes in Chapter 45).
 - **Problem reports** (`docs/regulatory/problem-reports.json`) name the commits that fixed them.
 
 The record has one rule that matters more than all the others: **a published history is not
@@ -312,6 +313,10 @@ a range of commits against it, `tools/check_commits.py` (TL-46):
   but outside the block.
 - **reference:** the trace to a change request or problem report, discussed in the next section.
 - **merge:** a merge has two parents and a subject that says what it merges.
+
+Two rules came later, in the same file and the same policy: **assisted**, an assisted commit
+names its assistant (Chapter 37), and **gate**, an assisted commit's `Gate:` trailer names the
+commit the agent gate judged against (Chapter 45).
 
 The first decision is **where the policy begins.** Run over the whole history with every rule, the
 check reports, per rule, the number of commits that break it: identity 3, subject 91, layout 151,

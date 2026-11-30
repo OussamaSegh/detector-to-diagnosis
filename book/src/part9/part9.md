@@ -1,6 +1,6 @@
 # Part IX: Beyond the acquisition: the hospital, the team and the tools {.part}
 
-Part IX (three chapters) looks outward from MiniDAQ. Eight parts built the data acquisition
+Part IX (three chapters) looks outward from MiniDAQ. Parts I to VIII built the data acquisition
 system and the evidence around it, and ended with an image in a file only MiniDAQ's own tools can
 read, written by a team of one with tools the book took for granted. A scanner's software lives in
 a hospital, is written by a team and, more and more, with an AI assistant at the engineer's side.
