@@ -2831,6 +2831,34 @@
         "category": "tool",
         "escape": "The release checks run only at a release, and the starter check had no test of its own."
       }
+    },
+    {
+      "id": "MDQ-PR-124",
+      "title": "A test of SRS-CTL-026 bounds 6,000 commands at 60 s, which the stress run under ThreadSanitizer exceeds",
+      "found": "2026-11-30, release checks of 3.0.0 on 3d69d29, part 2: the stress run (tsan, 8 busy loops on 4 CPUs, ctest -j 16) failed ControlServer.ASubscriberThatNeverReadsLosesEventsAndSlowsNobody on its first repetition: 'Expected: (now - t0) < (60s), actual: 98898905651ns', then the stress run's 120 s timeout",
+      "item": "protocol",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "The test, added with control API 4.0 (CR-0044), sends 3,000 configure and reset pairs while a subscriber reads nothing, so that the server's socket buffers and the subscriber's queue of 256 events overflow (about 8,700 events are absorbed before the first is lost), and checks that no pair waited for the reader (slowest pair under 1 s) and that all pairs took under 60 s. Unloaded under tsan the test takes 17 s; under the stress run's load the pairs took 99 s, every pair still well under a second, and reading the backlog afterwards passed the stress run's 120 s timeout. The 60 s bound measured the machine's speed, not the requirement. The stress run's log also listed every passed run of SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly, because its filter matched 'Failed' in a test's name.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The requirement held under the load: the slowest pair stayed under its bound, so no client waited for the reader that did not read. The failure was the test's bound on total time, which is not a requirement."
+      },
+      "decision": "Fix in 3.0.0 before the release checks run again on a new candidate. Decided 2026-11-30 in the integration thread, under the coordinator's delegation; no requirement or product code changes.",
+      "resolution": {
+        "change": "The test records the time of all pairs instead of bounding it; it runs with its own timeout of 600 s and the label 'long', which tools/stress_tests.sh leaves out (100 repetitions of a 100 s test would take hours); the tsan preset of every CI run still runs it. The stress run's filter lists failed tests by ctest's '***Failed' and '(Failed)', not by a word in a name.",
+        "verification": "tools.release_checks: StressRun.test_a_long_test_is_left_out and test_a_passing_test_whose_name_says_failed_is_not_listed; the test passes under tsan in ubuntu:26.04 with its labels 'unit' and 'long' and timeout 600; ctest -L long lists it alone."
+      },
+      "root_cause": {
+        "whys": [
+          "A test of a property ('slows nobody') also bounded a throughput that depends on the machine and its load.",
+          "The stress run had not met the test: it was added after the release checks of 2.3.0."
+        ],
+        "cause": "A timing bound in a test that is not a requirement, as in MDQ-PR-105 (CAPA-0001's class).",
+        "category": "test",
+        "escape": "CI's tsan job is not loaded like the stress run; the release checks run only at a release."
+      }
     }
   ]
 }

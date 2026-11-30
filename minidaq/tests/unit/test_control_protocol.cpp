@@ -577,7 +577,11 @@ TEST(ControlServer, ASubscriberThatNeverReadsLosesEventsAndSlowsNobody) {
   }
   RecordProperty("slowest_pair_ms", std::to_string(slowest_ms));
   // clock: measure
-  EXPECT_LT(std::chrono::steady_clock::now() - t0, 60s);
+  const auto all_pairs = std::chrono::steady_clock::now() - t0;
+  RecordProperty("all_pairs_s", std::to_string(std::chrono::duration<double>(all_pairs).count()));
+  // The requirement is that no command waits for the reader, which the slowest pair shows. The
+  // time of all 3,000 pairs is the machine's speed: it was bounded at 60 s, and the stress run
+  // under ThreadSanitizer took 99 s with every pair well under a second (MDQ-PR-124).
   EXPECT_LT(slowest_ms, 1'000.0) << "no command waited for the reader that does not read";
   // Now idle reads: what it has missed is said in one events_lost, and it continues after it.
   bool told = false;

@@ -87,9 +87,17 @@ target_include_directories(minidaq_unit_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR
 # The fault reaction time (SRS-CTL-011, MDQ-PR-006) is a timing requirement: it runs alone, so
 # that the other tests' load is not what it measures.
 set(MINIDAQ_TIMED_TESTS "AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll")
-gtest_discover_tests(minidaq_unit_tests TEST_FILTER "-${MINIDAQ_TIMED_TESTS}" PROPERTIES LABELS "unit")
+# A long test: 6,000 commands while a subscriber does not read, enough to fill the server's
+# socket buffers and its queue (SRS-CTL-026). Under ThreadSanitizer and the stress run's load it
+# takes about 100 s: it gets its own timeout, and the label "long" keeps it out of the stress run,
+# which would repeat it 100 times (MDQ-PR-124). The tsan preset of every CI run still runs it.
+set(MINIDAQ_LONG_TESTS "ControlServer.ASubscriberThatNeverReadsLosesEventsAndSlowsNobody")
+gtest_discover_tests(minidaq_unit_tests TEST_FILTER "-${MINIDAQ_TIMED_TESTS}:${MINIDAQ_LONG_TESTS}"
+                     PROPERTIES LABELS "unit")
 gtest_discover_tests(minidaq_unit_tests TEST_FILTER "${MINIDAQ_TIMED_TESTS}"
                      PROPERTIES LABELS "unit" RUN_SERIAL TRUE)
+gtest_discover_tests(minidaq_unit_tests TEST_FILTER "${MINIDAQ_LONG_TESTS}"
+                     PROPERTIES LABELS "unit\;long" TIMEOUT 600)
 
 # Separate binary: it replaces global operator new to count allocations.
 # Not built under ASan, which needs its own allocator.

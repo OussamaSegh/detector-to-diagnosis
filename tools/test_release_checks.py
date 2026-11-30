@@ -220,11 +220,13 @@ class ReleaseChecks(unittest.TestCase):
 class StressRun(unittest.TestCase):
     """tools/stress_tests.sh, which the release checks run (MDQ-PR-032)."""
 
-    def run_stress(self, tests):
+    def run_stress(self, tests, long=()):
         with tempfile.TemporaryDirectory() as d:
             build = pathlib.Path(d)
             (build / "CTestTestfile.cmake").write_text(
-                "".join(f'add_test({name} "{cmd}")\n' for name, cmd in tests))
+                "".join(f'add_test({name} "{cmd}")\n' for name, cmd in tests) +
+                "".join(f'set_tests_properties({name} PROPERTIES LABELS "unit;long")\n'
+                        for name in long))
             out = build / "stress.txt"
             p = subprocess.run(["sh", str(STRESS), str(build), "2", str(out), "^t_"],
                                capture_output=True, text=True)
@@ -234,6 +236,17 @@ class StressRun(unittest.TestCase):
         status, text = self.run_stress([("t_fail", "false"), ("t_ok", "true")])
         self.assertNotEqual(status, 0)
         self.assertIn("t_fail (Failed)", text)
+
+    def test_a_long_test_is_left_out(self):
+        # MDQ-PR-124: a test of about 100 s under ThreadSanitizer, repeated 100 times.
+        status, text = self.run_stress([("t_long", "false"), ("t_ok", "true")], long=["t_long"])
+        self.assertEqual(status, 0, text)
+        self.assertNotIn("t_long", text)
+
+    def test_a_passing_test_whose_name_says_failed_is_not_listed(self):
+        status, text = self.run_stress([("t_AFailedWriteIsRefused", "true")])
+        self.assertEqual(status, 0, text)
+        self.assertNotIn("t_AFailedWriteIsRefused", text)
 
     def test_passing_tests_pass(self):
         status, text = self.run_stress([("t_ok", "true")])

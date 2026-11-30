@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 # Stress run of the threaded tests (Chapter 16, CAPA-0001): twice as many busy
 # loops as CPUs, ctest with 16 jobs, every test repeated until it fails.
-# A test that depends on timing fails here long before it fails in CI.
+# A test that depends on timing fails here long before it fails in CI. A test labelled "long"
+# is left out: repeated 100 times it would take hours (MDQ-PR-124).
 # Usage: tools/stress_tests.sh BUILD_DIR REPEATS OUT [TEST_REGEX]
 set -eu
 build=$1
@@ -20,12 +21,12 @@ trap 'kill $hogs 2>/dev/null; rm -f "$log"' EXIT
 # grep that filtered ctest's output, so a failure was written to OUT and the run still passed
 # (MDQ-PR-032).
 status=0
-ctest --test-dir "$build" -R "$tests" -j 16 --repeat until-fail:"$n" --timeout 120 --output-on-failure \
+ctest --test-dir "$build" -R "$tests" -LE long -j 16 --repeat until-fail:"$n" --timeout 120 --output-on-failure \
   >"$log" 2>&1 || status=$?
 {
   echo "# $(date -u +%FT%TZ) commit $(git rev-parse --short HEAD) build $build"
-  echo "# $(nproc) CPUs, $((2 * $(nproc))) busy loops, ctest -j 16 --repeat until-fail:$n -R '$tests'"
-  grep -E "tests passed|Failed|Expected|Which is|Value of|Actual" "$log" || true
+  echo "# $(nproc) CPUs, $((2 * $(nproc))) busy loops, ctest -j 16 --repeat until-fail:$n -R '$tests' -LE long"
+  grep -E "tests passed|\*\*\*Failed|\(Failed\)|Expected|Which is|Value of|Actual" "$log" || true
   echo "# ctest exit status $status"
 } >"$out"
 exit "$status"
