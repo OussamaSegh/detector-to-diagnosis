@@ -1,7 +1,7 @@
 # Control API 4.0: the interface between MiniDAQ's server and its clients
 
-Version 2 of this document, for control API 4.0 (MiniDAQ 3.0.0). Owner: software lead.
-Changes: CR-0044 (ADR 0047), CR-0047 (ADR 0050). The code is the reference where this text is silent:
+Version 3 of this document, for control API 4.0 (MiniDAQ 3.0.0). Owner: software lead.
+Changes: CR-0044 (ADR 0047), CR-0047 (ADR 0050); MDQ-PR-122. The code is the reference where this text is silent:
 `minidaq/include/minidaq/control/control_protocol.hpp`, its tests in
 `minidaq/tests/unit/test_control_protocol.cpp` and `test_events.cpp`.
 
@@ -85,7 +85,10 @@ has `event` and `seq` and no `id`:
    last, whatever its kind. A subscriber sees gaps only for kinds it did not subscribe to, or
    after an `events_lost` that says how many were lost and the last one's number.
 2. The snapshot of `subscribe` and the events after its `seq` give every change of state, fault
-   and integrity, with nothing missed between them.
+   and integrity, with nothing missed between them. An event published while the server
+   handles `subscribe` comes before its response (rule 3): a client keeps the event lines it
+   reads before that response and applies those after the `seq` to the snapshot
+   (MDQ-PR-122).
 3. The response of a command is written after every event the command caused, to every
    subscriber: a client that reads the response of `start` has already read the `running`
    event.
@@ -112,3 +115,4 @@ has `event` and `seq` and no `id`:
 |---|---|
 | 1 | First version, for control API 4.0 (CR-0044). |
 | 2 | The readout nodes in the status and the `node` event (CR-0047, ADR 0050). |
+| 3 | Rule 2 says that events after the snapshot can come before the response of `subscribe` (MDQ-PR-122); the protocol is unchanged. |

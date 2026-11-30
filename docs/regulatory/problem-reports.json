@@ -2778,18 +2778,31 @@
     },
     {
       "id": "MDQ-PR-122",
-      "title": "Under ThreadSanitizer, a hot board did not fault the run within 60 s in system.hardware once",
-      "found": "2026-11-30, CI of PR #38 (492776c), job build-test (tsan): test_a_hot_board_stops_the_run_until_it_has_cooled_and_is_acknowledged failed at its first `minidaq_ctl wait fault 60`, state still running; the same tree but book text (ec99930) passed tsan on main and on the integration branch",
-      "item": "hw",
-      "status": "open",
+      "title": "minidaq_ctl wait skips a state event that reaches it before the response of its own subscribe, and waits to its deadline for a state the server is already in",
+      "found": "2026-11-30, CI of PR #38 (492776c, tsan preset): system.hardware, test_a_hot_board_stops_the_run_until_it_has_cooled_and_is_acknowledged, failed once with 'minidaq_ctl wait fault 60 exited 1: timeout: state is running'; the rerun and ec99930 passed",
+      "item": "ctl",
+      "status": "closed",
       "affects": [],
       "capa": "",
-      "description": "The test starts a run, writes 41.5 C to the simulated board's temperature file (alarm limit 40.0 C) and waits up to 60 s for the fault state. The run was still running after 60 s. The slow-control loop reads the temperature and the hardware fault reaches the service through the port's fault bell (CR-0044) with the monitor's poll as the fallback, so a fault not seen in 60 s means that neither path delivered it, or that the slow-control loop did not read the file. Seen once in the tsan preset; not reproduced yet.",
+      "description": "The control server writes the events published while it handles a command before that command's response (API 4.0, rule 3). For subscribe, these are the events published after its snapshot. Connection::call in minidaq_ctl skipped every event line before a response, and wait then started from the snapshot: a change of state published between the snapshot and the response was lost, and wait reported the old state at its deadline. In the failing run the board latched its alarm while the client subscribed, so the snapshot said running and the state event of the fault was the one skipped. minidaq_ctl events lost the same events.",
       "evaluation": {
-        "safety_relevant": true,
-        "rationale": "A board above its alarm limit that does not stop the run is H-10's hazardous situation (gain drift, RC on the bias); until the cause is known, the report is treated as a possible defect of the fault path rather than a slow test."
+        "safety_relevant": false,
+        "rationale": "Treated as safety relevant (H-10) until measured. The server's fault path was not involved: with the window between the snapshot and the response widened to 300 ms in a local build, the server entered the fault state at once each time and only the client missed it ('timeout: state is idle' in test_a_board_that_does_not_answer_keeps_the_server_from_starting_a_run). The run is stopped by the service, not by the client; an operator who waits with minidaq_ctl was told the wrong state, and reading status shows the fault. Fifty runs of system.hardware under tsan on ubuntu:26.04 without the widened window, forty of them with the unit suite as load, and two serial passes of the system suite did not show it: the window is a few milliseconds."
       },
-      "decision": "Investigate before the release checks of 3.0.0: reproduce under tsan on Ubuntu 26.04 with the server's log, and measure where the 60 s went before any timeout is changed (CAPA-0001, MDQ-PR-105's lesson)."
+      "decision": "Fix in 3.0.0. Decided 2026-11-30 by the coordinator under the software lead's standing delegation; no requirement, interface or timeout changes (CAPA-0001: the 60 s were measured as a lost event, not a slow fault path).",
+      "resolution": {
+        "change": "minidaq_ctl: Connection::call keeps the event lines before a response when asked; wait applies the state events whose seq is after the snapshot's, and events prints them after the response, in order. docs/formats/control-api.md says that these events can come before the response of subscribe.",
+        "verification": "ClientAndServer.test_wait_sees_a_state_event_that_came_before_the_subscribe_response and ClientAndServer.test_events_prints_an_event_that_came_before_the_subscribe_response_after_it (a stand-in server that writes the event before the response) fail without the change, with the CI's message, and pass with it; system.hardware passes under tsan with the window widened to 300 ms, which fails without the change."
+      },
+      "root_cause": {
+        "whys": [
+          "The client was written for rule 3 as 'events before a response were caused by the command, and the caller does not need them', which is true for every command but subscribe.",
+          "The API's rule 2 (the snapshot and the events after its seq give every change) was tested in the server's protocol, not in the client that relies on it."
+        ],
+        "cause": "A client that dropped protocol data it was entitled to, in a window of a few milliseconds.",
+        "category": "code",
+        "escape": "The system tests start wait after the change they wait for or long before it; only a change within milliseconds of the subscribe meets the window, and tsan's slower start of the client made that possible once."
+      }
     }
   ]
 }
