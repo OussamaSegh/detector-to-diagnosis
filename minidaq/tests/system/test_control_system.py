@@ -123,6 +123,55 @@ class ClientAndServer(SystemTest):
             self.assertIn(8, commands, "subscribe (CommandId 8) was recorded")
             self.assertNotIn(5, commands, "status (CommandId 5) was never asked for")
 
+    def early_event_server(self):
+        """A stand-in for the server that answers one subscribe as minidaq_server may (MDQ-PR-122):
+        a state event published after the snapshot, then the response, because the response of
+        a command comes after its events (API rule 3). Returns (port, thread)."""
+        listener = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(listener.close)
+
+        def serve():
+            conn, _ = listener.accept()
+            with conn, conn.makefile("rw", newline="\n") as f:
+                request = json.loads(f.readline())
+                assert request["cmd"] == "subscribe", request
+                f.write(json.dumps({"api": "4.0", "event": "state", "seq": 8, "time_utc": "x",
+                                    "state": "fault", "from": "running", "cause": "error",
+                                    "run_id": 1}) + "\n")
+                f.write(json.dumps({"api": "4.0", "id": request["id"], "ok": True,
+                                    "state": "running", "seq": 7, "events": request["events"],
+                                    "snapshot": {"state": "running", "run_id": 1, "run": None,
+                                                 "fault": None, "integrity": None}}) + "\n")
+                f.flush()
+                f.readline()  # until the client closes
+
+        # threads: joined (each test joins it; the socket listens before it starts)
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        return listener.getsockname()[1], thread
+
+    def test_wait_sees_a_state_event_that_came_before_the_subscribe_response(self):
+        # REQ: SRS-CTL-042
+        # MDQ-PR-122: wait skipped this event and waited 60 s for a state the server was already in.
+        port, thread = self.early_event_server()
+        env = dict(os.environ, MINIDAQ_RUNTIME_DIR=str(self.tmp))  # no start-up token there
+        p = subprocess.run([app("minidaq_ctl"), "--port", str(port), "wait", "fault", "5"],
+                           capture_output=True, text=True, timeout=60, env=env)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(p.stdout.strip(), "fault")
+        thread.join(30)
+
+    def test_events_prints_an_event_that_came_before_the_subscribe_response_after_it(self):
+        # REQ: SRS-CTL-040
+        port, thread = self.early_event_server()
+        env = dict(os.environ, MINIDAQ_RUNTIME_DIR=str(self.tmp))
+        p = subprocess.run([app("minidaq_ctl"), "--port", str(port), "events", "0.5"],
+                           capture_output=True, text=True, timeout=60, env=env)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        lines = [json.loads(line) for line in p.stdout.splitlines()]
+        self.assertEqual([("event" in j, j.get("seq")) for j in lines], [(False, 7), (True, 8)])
+        thread.join(30)
+
     def test_a_wrong_token_is_refused_and_the_connection_closed(self):
         # REQ: SRS-CTL-040, SRS-SEC-002
         with Server(self.tmp, "--audit", str(self.tmp / "audit.jsonl")) as server:

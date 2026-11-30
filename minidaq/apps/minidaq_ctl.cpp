@@ -26,6 +26,7 @@
 
 #include <chrono>
 #include <csignal>
+#include <cstdint>
 #include <cstdio>
 #include <exception>
 #include <filesystem>
@@ -37,6 +38,8 @@
 #include <string_view>
 #include <system_error>
 #include <thread>
+#include <utility>
+#include <vector>
 
 #include <nlohmann/json.hpp>
 
@@ -84,8 +87,9 @@ class Connection {
   Connection& operator=(Connection&&) = delete;
   [[nodiscard]] const std::string& error() const { return error_; }
 
-  // Sends one request line and reads one response line.
-  bool call(const json& request, json& response) {
+  // Sends one request line and reads one response line. The events the server writes before the
+  // response (API 4.0, if subscribed) go to `events` when it is given, else they are skipped.
+  bool call(const json& request, json& response, std::vector<json>* events = nullptr) {
     const std::string line = request.dump() + "\n";
     for (std::size_t sent = 0; sent < line.size();) {
       const ssize_t n = send(line.data() + sent, line.size() - sent);
@@ -94,13 +98,17 @@ class Connection {
       }
       sent += static_cast<std::size_t>(n);
     }
-    // Before the response, the events the command caused (API 4.0), if subscribed: skipped here.
-    do {
+    for (;;) {
       if (next(response, std::nullopt) != Next::line) {
         return false;
       }
-    } while (response.contains("event"));
-    return true;
+      if (!response.contains("event")) {
+        return true;
+      }
+      if (events != nullptr) {
+        events->push_back(std::move(response));
+      }
+    }
   }
 
   // [snippet:next]
@@ -305,9 +313,13 @@ int run(int argc, char** argv) {
     const auto deadline = std::chrono::steady_clock::now() +
                           std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                               std::chrono::duration<double>(*seconds));
+    // MDQ-PR-122: an event published after the snapshot can reach the connection before the
+    // response of subscribe itself, which is written after the events of its own command (API
+    // rule 3). Those events are kept, and the ones after the snapshot's seq are applied to it.
+    std::vector<json> early;
     if (!conn.call(
             json{{"api", "4.0"}, {"id", 1}, {"cmd", "subscribe"}, {"events", {"state", "fault"}}},
-            response)) {
+            response, &early)) {
       std::println(stderr, "{}", conn.error());
       return 2;
     }
@@ -317,6 +329,13 @@ int run(int argc, char** argv) {
     }
     // A response or an event from another program may not have this shape: value() does not throw.
     std::string state = response.value(json::json_pointer{"/snapshot/state"}, std::string{});
+    const auto snapshot_seq = response.value("seq", std::uint64_t{0});
+    for (const json& e : early) {
+      if (e.value("event", std::string{}) == "state" &&
+          e.value("seq", std::uint64_t{0}) > snapshot_seq) {
+        state = e.value("state", state);
+      }
+    }
     for (;;) {
       if (state == want) {
         std::println("{}", state);
@@ -357,19 +376,25 @@ int run(int argc, char** argv) {
                  std::chrono::duration_cast<std::chrono::steady_clock::duration>(
                      std::chrono::duration<double>(*seconds));
     }
+    std::vector<json> early;
     if (!conn.call(json{{"api", "4.0"},
                         {"id", 1},
                         {"cmd", "subscribe"},
                         {"events", {"state", "fault", "integrity", "node", "audit"}}},
-                   response)) {
+                   response, &early)) {
       std::println(stderr, "{}", conn.error());
       return 2;
     }
     std::println("{}", response.dump());
-    (void)std::fflush(stdout);  // a line for a script; nothing to do if it fails
     if (!response.value("ok", false)) {
+      (void)std::fflush(stdout);
       return 1;
     }
+    // MDQ-PR-122: the events that came before the response are printed after it, in order.
+    for (const json& e : early) {
+      std::println("{}", e.dump());
+    }
+    (void)std::fflush(stdout);  // lines for a script; nothing to do if it fails
     for (;;) {
       switch (conn.next(response, deadline)) {
         case Connection::Next::line:
