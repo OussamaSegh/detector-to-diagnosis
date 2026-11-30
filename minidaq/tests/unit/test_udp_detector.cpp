@@ -13,9 +13,13 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
 #include <numeric>
+#include <optional>
 #include <span>
+#include <string>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include <nlohmann/json.hpp>
@@ -482,3 +486,89 @@ TEST(MergedNodesDetector, ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost
   EXPECT_EQ(odd, 1'000) << "every single node 1 sent, and nothing invented";
 }
 // [/snippet:udp-node-loss-test]
+
+namespace {
+// A node's port that delivers nothing and reports what the test gives it (the release coverage
+// review of 3.0.0: the merged detector's fault() and counters() had no test).
+class StubNode final : public DetectorPort {
+ public:
+  StubNode(std::optional<std::string> fault, std::vector<DetectorCounter> counters)
+      : fault_{std::move(fault)}, counters_{std::move(counters)} {}
+  std::size_t read(std::span<std::uint64_t> /*out*/) override { return 0; }
+  [[nodiscard]] std::optional<std::string> fault() const override { return fault_; }
+  [[nodiscard]] std::string describe() const override { return "stub"; }
+  [[nodiscard]] std::vector<DetectorCounter> counters() const override { return counters_; }
+
+ private:
+  std::optional<std::string> fault_;
+  std::vector<DetectorCounter> counters_;
+};
+
+NodeMergeOptions two_nodes() {
+  NodeMergeOptions o;
+  o.clock_offsets = {Picoseconds{0}, Picoseconds{0}};
+  o.node_of_block.resize(ScannerGeometry::num_blocks);
+  for (std::uint32_t b = 0; b < ScannerGeometry::num_blocks; ++b) {
+    o.node_of_block[b] = static_cast<std::uint8_t>(b % 2);
+  }
+  return o;
+}
+}  // namespace
+
+TEST(MergedNodesDetector, IsWhatTheAdapterOpensForAUdpTopologyOfSeveralNodes) {
+  // REQ: SRS-RDO-016
+  // The release coverage review of 3.0.0: the adapter's path for several nodes had no test.
+  const auto two = config::parse_config(
+      R"({"schema_version": "3.0", "source": {"type": "udp"}, "topology": {"nodes": [
+           {"name": "left", "blocks": [[0, 35]], "udp": {"port": 0}},
+           {"name": "right", "blocks": [[36, 71]], "udp": {"port": 0}}]}})");
+  ASSERT_TRUE(two) << config::format_errors(two.error());
+  std::string error;
+  const auto d = make_default_detector(*two, error);
+  ASSERT_NE(d, nullptr) << error;
+  EXPECT_NE(d->describe().find("2 readout nodes merged: left, "), std::string::npos)
+      << d->describe();
+  EXPECT_EQ(d->fault(), std::nullopt);
+
+  // A node whose address is not this machine's cannot be opened, and the error names it.
+  const auto unreachable = config::parse_config(
+      R"({"schema_version": "3.0", "source": {"type": "udp"}, "topology": {"nodes": [
+           {"name": "left", "blocks": [[0, 35]], "udp": {"port": 0}},
+           {"name": "right", "blocks": [[36, 71]], "udp": {"address": "192.0.2.1", "port": 0}}]}})");
+  ASSERT_TRUE(unreachable) << config::format_errors(unreachable.error());
+  EXPECT_EQ(make_default_detector(*unreachable, error), nullptr);
+  EXPECT_TRUE(error.starts_with("node right: ")) << error;
+}
+
+TEST(MergedNodesDetector, ReportsTheFaultOfANodeWithItsName) {
+  // REQ: SRS-RDO-016
+  std::vector<std::unique_ptr<DetectorPort>> ports;
+  ports.push_back(std::make_unique<StubNode>(std::nullopt, std::vector<DetectorCounter>{}));
+  ports.push_back(std::make_unique<StubNode>("socket closed", std::vector<DetectorCounter>{}));
+  const MergedNodesDetector merged{std::move(ports), {"even", "odd"}, two_nodes()};
+  EXPECT_EQ(merged.fault(), std::optional<std::string>{"node odd: socket closed"});
+
+  std::vector<std::unique_ptr<DetectorPort>> quiet;
+  quiet.push_back(std::make_unique<StubNode>(std::nullopt, std::vector<DetectorCounter>{}));
+  quiet.push_back(std::make_unique<StubNode>(std::nullopt, std::vector<DetectorCounter>{}));
+  const MergedNodesDetector healthy{std::move(quiet), {"even", "odd"}, two_nodes()};
+  EXPECT_EQ(healthy.fault(), std::nullopt);
+}
+
+TEST(MergedNodesDetector, SumsTheNodesCountersAndCountsTheHostsOnce) {
+  // REQ: SRS-RDO-016
+  std::vector<std::unique_ptr<DetectorPort>> ports;
+  ports.push_back(std::make_unique<StubNode>(
+      std::nullopt,
+      std::vector<DetectorCounter>{{"packets", 10}, {"host_drops", 3}, {"nic_drops", 2}}));
+  ports.push_back(std::make_unique<StubNode>(
+      std::nullopt, std::vector<DetectorCounter>{{"nic_drops", 2}, {"packets", 5}, {"gaps", 1}}));
+  const MergedNodesDetector merged{std::move(ports), {"even", "odd"}, two_nodes()};
+  std::vector<std::pair<std::string, std::uint64_t>> got;
+  for (const auto& c : merged.counters()) {
+    got.emplace_back(c.name, c.value);
+  }
+  const std::vector<std::pair<std::string, std::uint64_t>> want{
+      {"packets", 15}, {"host_drops", 3}, {"nic_drops", 2}, {"gaps", 1}};
+  EXPECT_EQ(got, want) << "in the first node's order, then the new names; host and card once";
+}

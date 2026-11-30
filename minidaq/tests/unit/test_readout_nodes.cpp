@@ -383,6 +383,30 @@ TEST(NodeMerge, ANodeSilentWhileAnotherDeliversIsLostAfterTheTimeoutAndNotBefore
   EXPECT_EQ(m.stats().late, 0U);
 }
 
+TEST(NodeMerge, ALostNodeStaysLostThroughItsMarkersAndItsEnd) {
+  // REQ: SRS-MRG-008
+  // The release coverage review of 3.0.0: a marker or the end of a node already lost, and a
+  // check before anything arrived, had no test.
+  NodeMerge m{NodeMergeOptions{.clock_offsets = {Picoseconds{0}, Picoseconds{0}},
+                               .node_of_block = {},
+                               .loss_timeout = ms(200)}};
+  EXPECT_TRUE(m.check(ms(0)).empty()) << "a check before anything arrived starts the clocks";
+  const std::vector<Single> b{at(2'000, 300)};
+  m.push(1, b, ms(0));
+  for (std::int64_t t = 0; t <= 200; t += 50) {
+    const std::vector<Single> more{at(3'000 + t * 1'000, 0)};
+    m.push(0, more, ms(t));
+  }
+  ASSERT_EQ(m.check(ms(200)), std::vector<std::size_t>{1});
+  m.advance(1, Picoseconds{900'000}, ms(210));
+  EXPECT_EQ(m.node(1).state, NodeState::lost) << "a marker does not bring it back";
+  EXPECT_EQ(m.node(1).last, Picoseconds{2'000}) << "nor move its last delivered time";
+  m.end(1);
+  EXPECT_EQ(m.node(1).state, NodeState::lost) << "a lost node that ends is still lost, not ended";
+  m.end(0);
+  EXPECT_EQ(m.node(0).state, NodeState::ended);
+}
+
 TEST(NodeMerge, NoNodeIsLostWhileEveryNodeIsSilent) {
   // REQ: SRS-MRG-008
   NodeMerge m{NodeMergeOptions{.clock_offsets = {Picoseconds{0}, Picoseconds{0}, Picoseconds{0}},
