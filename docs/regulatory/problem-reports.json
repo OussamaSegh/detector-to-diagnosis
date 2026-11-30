@@ -2732,6 +2732,34 @@
         "category": "process",
         "escape": "The platform's pull request ran pages on its own commit's tree, not on the release tag's."
       }
+    },
+    {
+      "id": "MDQ-PR-120",
+      "title": "SRS-CTL-011 bounds every fault report by 5 ms, but its test verifies the 99th percentile and a 100 ms maximum",
+      "found": "2026-11-30, the review of the 3.0.0 release candidate (Parts IX to XII)",
+      "item": "service",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "CR-0044 wrote SRS-CTL-011 as 'within 5 ms of the port's report when the port signals it', a bound on every report. Its test, AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll, repeats the signalled fault 1,000 times and asserts the 99th percentile under 5 ms and the maximum under 100 ms, and Chapter 43 teaches the percentile. The requirement claimed more than any test verified.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A signalled fault still ends the run in every repeat, within 100 ms, far below the monitor period of 10 s it replaces; the integrity verdict does not depend on the time. Only the requirement's text overstated the verified bound."
+      },
+      "decision": "Fix in 3.0.0 with CR-0052. Decided 2026-11-30 by the coordinator under the software lead's standing delegation.",
+      "resolution": {
+        "change": "SRS-CTL-011 (SRS version 46) states the verified bound: within 5 ms for 99% of reports and within 100 ms for every report when the port signals the fault. The test and the code are unchanged.",
+        "verification": "AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll asserts both bounds; req_lint and the trace matrix pass."
+      },
+      "root_cause": {
+        "whys": [
+          "The requirement was written as a single number before the test chose a percentile, which a timing test under load needs.",
+          "Review compared the test with the code, not the test's assertion with the requirement's wording."
+        ],
+        "cause": "A timing requirement stated without its statistic.",
+        "category": "requirements",
+        "escape": "The change's own review; found by the independent review of the release candidate."
+      }
     }
   ]
 }

@@ -1,6 +1,6 @@
 # MiniDAQ: intended use
 
-Version 4 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 5 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0051, for approval with release 3.0.0. Version 4 was approved by the software lead for release 1.1.0, 2026-11-10.
 
 MiniDAQ is a learning project, not a medical device. This document is written as if MiniDAQ
 were the data acquisition (DAQ) software of a dedicated brain PET scanner, so that the rest of
@@ -58,6 +58,12 @@ rejects and loses, and the counts are stored with the run.
   specified activity range, losses rise and are reported, not hidden.
 - It does not correct the data for dead time, randoms, scatter, attenuation or decay; the
   reconstruction does, using the counters MiniDAQ records.
+- Data that MiniDAQ acquires is for images that a qualified physician reads. Quantitative
+  decisions taken from a number computed on the image, such as an uptake ratio or a Centiloid
+  value compared with a threshold that changes a diagnosis or a treatment, are outside its
+  intended purpose (CR-0051; assumption: confirm with team, the software lead owns this
+  statement). The software safety classification rests on it: such a claim would make the items
+  of the server process class C (architecture description, section 4).
 
 ## Data
 
@@ -85,3 +91,4 @@ RC-05 in the [hazard analysis](risk/hazards.json)).
 | 2 | The integrity verdict that software reading MiniDAQ's data checks first (risk control RC-05, Chapter 15), and this history (Chapter 16). |
 | 3 | Editorial, recorded at the release checks of 0.4.0 (MDQ-PR-030): the text names no manufacturer (the book is generic, commit e50a79e); the content is unchanged. |
 | 4 | Approved by the software lead for release 1.1.0; the content is that of version 3 (MDQ-PR-066). |
+| 5 | Quantitative decisions taken from a number on the image are outside the intended purpose, the statement the classification of 3.0.0 rests on (CR-0051). |

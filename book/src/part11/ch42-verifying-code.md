@@ -401,11 +401,24 @@ why, and it may not name a software risk control. The reasoning for H-18 then ha
    a new cause of the same situation, so the classification must treat it the same way, or
    reclassify both.
 3. **What would force class C.** A use for quantitative decisions, where a band lowered by part
-   of a run changes a treatment without a visible pattern; a reader study showing readers take
+   of a run changes a number, and with it a treatment, without a visible pattern; a reader study showing readers take
    the band for a defect; or a workflow without the daily QC or the trained reader. Each is a fact
    about the clinical use, not about the code. When one becomes true, the classification changes,
    and with it every item in the server's process (nothing segregates them), with the detailed
    design and unit criteria that class C brings.
+
+The independent review of the release candidate pressed exactly there. The intended use named
+the evaluation of cognitive impairment, which is often read quantitatively (an amyloid ratio or a
+Centiloid value against a cut-off), and nothing in it excluded quantitative decisions; and a node
+that drops out for seconds and recovers passes the morning's QC, so nothing outside the software
+bounds how much it loses. Both points were right. The external controls do not make a missed
+diagnosis less harmful; they make a partial scan detectable, by its pattern, to a physician who
+reads the image, and a pattern means nothing to a number computed from it. A second change
+(CR-0051) therefore narrowed the intended use: quantitative decisions taken from a number on the
+image are outside it, the classification says it rests on that statement, and a product that
+claims them starts at class C. Narrowing a claim to keep a class is a legitimate choice only when
+it is written where the users and the regulator read it, in the intended use and the instructions
+for use, not in a risk file's prose.
 
 The answer could have gone the other way, and a notified body may still disagree. What makes it
 defensible is not that it is B, but that the reasons are written down, the check fails when the

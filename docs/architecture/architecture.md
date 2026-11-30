@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 32 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0050, for approval with release 3.0.0. Versions 31 (a draft for CR-0044 to CR-0047) and 30 (a draft for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 33 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0051, for approval with release 3.0.0. Versions 32 (a draft for CR-0050), 31 (a draft for CR-0044 to CR-0047) and 30 (a draft for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -232,14 +232,24 @@ reasons the risk file gives:
   visible pattern lowers the counts of the band by the lost fraction of the run, a few percent,
   which is within the variation a reader allows for. This is the reasoning that already keeps
   H-01, coincidences lost without notice, non-serious; H-18 is a new cause of the same situation.
+- **What the argument rests on** (CR-0051, after the review of the release candidate). The
+  external controls do not make a missed diagnosis less harmful; they make a partial scan
+  detectable before a decision rests on it. A node that drops out and recovers, once or many
+  times, passes the daily quality control, and nothing outside the software bounds the fraction
+  it loses: the argument rests on the band's pattern, not on its size. A pattern is evidence to a
+  physician who reads the image, not to a number computed from it, so the argument holds only
+  because the intended use excludes quantitative decisions taken from a number on the image
+  (an uptake ratio or a Centiloid value against a threshold), which brain PET for cognitive
+  impairment often uses elsewhere.
 - **Why RC-59 to RC-61 are not counted.** They are the software's own controls: the loss
   detection, the integrity verdict and the QC report's check. The classification asks what
   happens when the software fails, so it cannot count the software's detection of its own
   failure. These controls lower the probability of harm in the risk analysis (P3 to P2), not the
   class.
-- **What would make the items class C.** Any one of these would: the scanner used for
-  quantitative decisions (a threshold on uptake that changes a treatment), where a band lowered
-  by part of a run changes the decision without a visible pattern; a reader study showing that
+- **What would make the items class C.** Any one of these would: an intended use that includes
+  quantitative decisions, where a band lowered by part of a run changes a number without a
+  visible pattern (the intended use excludes them since CR-0051, and a product that claims them
+  starts at class C); a reader study showing that
   readers take the band for a defect; or a workflow without the daily quality control or the
   trained reader. Class C would bring the detailed design and unit acceptance criteria of SDP
   section 9 to every item of the server process, since nothing segregates them (section 10).
@@ -470,3 +480,4 @@ Open issues:
 | 30 | The platform is Ubuntu 26.04 (`minidaq-platform-2`) with OpenSSL 3.5 (CR-0043, ADR 0046). |
 | 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047) |
 | 32 | The classification review for release 3.0.0, after the controls outside the software (CR-0050). |
+| 33 | The classification review rests on the intended use's exclusion of quantitative decisions and says that the external controls act on detectability, including for a node that drops out and recovers (CR-0051). |

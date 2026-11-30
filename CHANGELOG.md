@@ -71,6 +71,11 @@ the patch version.
 
 ### Changed
 
+- The intended use excludes quantitative decisions taken from a number on the image, the
+  statement the class B classification rests on; H-18's external controls are stated as
+  detectability, including a node that drops out and recovers (CR-0051, after the review of the
+  release candidate). SRS-CTL-011 states the bound its test verifies, 99% of signalled faults
+  within 5 ms and every one within 100 ms (CR-0052, MDQ-PR-120).
 - The regulatory chapters checked against late 2026 (roadmap 3.0.0, Theme O, PR #37): Chapter
   13's harmonised standards, EUDAMED dates, the MDR reform file, the EU-Switzerland agreement and
   the FDA's revised cybersecurity guidance, with its timeline figure; Chapter 14's section on the

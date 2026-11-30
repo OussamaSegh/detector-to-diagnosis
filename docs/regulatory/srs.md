@@ -1,6 +1,6 @@
 # MiniDAQ software requirements specification
 
-Version 45 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 46 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 39 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 38 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 37 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document states what MiniDAQ's software shall do, one testable requirement per row. It
 follows the content that IEC 62304 expects of software requirements (functional and
@@ -197,7 +197,7 @@ server today (section 4 of the architecture description explains the consequence
 | SRS-CTL-001 | The acquisition service shall reject a command that is illegal in the current state with the error code `illegal_transition`, leave the state unchanged, and record the rejection in the audit trail. | service | T |
 | SRS-CTL-002 | The acquisition state machine shall make every state reachable from idle and lead from every other state to the fault state on the `error` event. | service | T |
 | SRS-CTL-010 | The acquisition service shall run an acquisition from configure through start and stop back to configured, with stage counters that account for every word read. | service | T |
-| SRS-CTL-011 | When a port reports a fault, the acquisition service shall stop the run, enter the fault state within 5 ms of the port's report when the port signals it and within one monitor period otherwise, report the fault in its status, and accept only `reset` until the fault is cleared. | service | T |
+| SRS-CTL-011 | When a port reports a fault, the acquisition service shall stop the run, enter the fault state, when the port signals it, within 5 ms of the port's report for 99% of reports and within 100 ms for every report, and within one monitor period otherwise, report the fault in its status, and accept only `reset` until the fault is cleared. | service | T |
 | SRS-CTL-012 | When the sort stage counts singles that arrived out of time order, the acquisition service shall end the run in the fault state and report the number of late singles. | service | T |
 | SRS-CTL-013 | When the sink cannot make a run durable at its close, the acquisition service shall end the run in the fault state instead of reporting a clean stop. | service | T |
 | SRS-CTL-014 | The detector, sink and hardware ports shall signal a fault they detect on their own threads to the acquisition service without calling into the service or taking its locks. | service | T |
@@ -621,3 +621,4 @@ shipped programs.
 | 43 | List-mode format MDQ-L2, each record names the readout node of each single (CR-0046, roadmap 3.0.0, Theme M, Chapter 41): SRS-LMF-003, SRS-LMF-004, SRS-LMF-008 and SRS-OUT-012 changed; SRS-LMF-009 to SRS-LMF-011 added. |
 | 44 | The loss of a readout node and the integrity verdict across nodes (CR-0047, roadmap 3.0.0, Theme M, Chapter 42; hazard H-18): SRS-CTL-030 and SRS-CTL-035 changed; SRS-MRG-008 to SRS-MRG-010, SRS-CTL-045, SRS-RDO-016 and SRS-ANA-009 added. |
 | 45 | A data root for the paths a client gives (CR-0048, MDQ-PR-118, threat T-58): SRS-SEC-010 added. |
+| 46 | The fault path's time bound states what its test verifies, the 99th percentile and the maximum (CR-0052, MDQ-PR-120): SRS-CTL-011 changed. |
