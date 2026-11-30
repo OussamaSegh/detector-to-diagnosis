@@ -12,11 +12,11 @@ arrives on). This CR therefore changes the list-mode format and names its new ma
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead (roadmap 3.0.0, Theme M) |
 | Source | improvement, roadmap 3.0.0, Theme M and Chapter 42 |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23), with the name MDQ-L2 |
-| Commits | none yet |
+| Commits | 45527ce (MDQ-L2), merged in d246ef9 |
 
 ## Description
 

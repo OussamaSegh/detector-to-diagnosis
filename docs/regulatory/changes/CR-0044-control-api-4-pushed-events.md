@@ -5,11 +5,11 @@ they are merged; the requirements named here are the existing ones.
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead (roadmap 3.0.0, Theme M) |
 | Source | problem report MDQ-PR-006; improvement, roadmap 3.0.0, Theme M and Chapter 43 |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | d34ca42 (control API 4.0), 0caf136 (static analysis), merged in d246ef9 |
 
 ## Description
 

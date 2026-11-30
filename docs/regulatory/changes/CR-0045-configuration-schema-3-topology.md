@@ -5,11 +5,11 @@ they are merged; the requirements named here are the existing ones.
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead (roadmap 3.0.0, Theme M) |
 | Source | improvement, roadmap 3.0.0, Theme M and Chapter 41; follows CR-0037 |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23) |
-| Commits | none yet |
+| Commits | ccd7237 (configuration schema 3.0), merged in d246ef9 |
 
 ## Description
 

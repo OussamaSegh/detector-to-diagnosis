@@ -5,11 +5,11 @@ they are merged; the requirements named here are the existing ones.
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-29, by the software lead (roadmap 3.0.0, Chapter 42) |
 | Source | improvement, roadmap 3.0.0, Chapters 41 and 42; risk "partitioning loses coincidences at the boundaries" (roadmap section 6) |
 | Decision | approved, 2026-11-29, by the coordinator under the software lead's standing delegation (2026-11-23), including the risk analysis of the new hazard H-X |
-| Commits | none yet |
+| Commits | fa0304b (loss of a readout node), 45527ce (the node_lost tag), 0caf136, merged in d246ef9 |
 
 ## Description
 

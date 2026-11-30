@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-11-25, by the software lead |
 | Source | improvement: roadmap 3.0.0, Theme G (docs/ROADMAP-3.0.0-foundations.md, sections 4 and 5) |
 | Decision | approved, 2026-11-25, by the coordinator under the software lead's standing delegation (2026-11-23), with the condition that CUDA, OpenMP and PyTorch stay optional |
-| Commits | none yet |
+| Commits | ce9fd68 (merge of Part XII: 695c52e OpenMP projector, 1172f5a GPU projector and the CUDA job, b12b6b1 SIMT emulator), 1d48d35 (SOUP review) |
 
 ## Description
 
@@ -88,6 +88,16 @@ research tool outside the product.
 `ctest -L unit` on a machine without a GPU (the CPU path, the `gpu` tests skipped); the
 compile-only CUDA job in CI; `ctest -L gpu` on one machine with a GPU, its output kept in the
 chapter's measurement record; the SBOM and SOUP checks.
+
+As run: `ctest -L unit` on every change, with
+`GpuProjectorOnTheCpu.TheSameBitsForEveryThreadCountAndRun` (SRS-REC-013),
+`JosephProjector.EachThreadOwnsAFixedChunkOfLines` (SRS-REC-010) and the boundary tests of
+`recon/tests/test_recon_cuda.py` (the module `recon_cuda` without a device);
+the compile-only job `cuda.yml`; the SBOM and SOUP checks (1d48d35). The `gpu` tests
+(`GpuProjectorOnTheDevice.ForwardIsTheCppProjectors` and the two after it, and the class
+`SameAsCpp` of `test_recon_cuda.py`) have not run on a GPU: no GPU
+was available to the project, as Chapter 48 says. MDQ-PR-121 records it, and the release
+record of 3.0.0 states it as a limitation of the optional path, which is off by default.
 
 ## Decision
 
