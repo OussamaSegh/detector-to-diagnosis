@@ -42,7 +42,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapters 2 and 3: caches and allocation, the five-stage pipeline and its channels, and `std::latch`.
-You need a Linux machine on which you can run as root (or with `CAP_SYS_NICE` and `CAP_IPC_LOCK`),
+Processes, signals and the shell are assumed (Chapters F3 and F4). You need a Linux machine on which you can run as root (or with `CAP_SYS_NICE` and `CAP_IPC_LOCK`),
 with `rt-tests` and `stress-ng` installed; a virtual machine works for everything except bare-metal
 numbers. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone: 3 hours.
 

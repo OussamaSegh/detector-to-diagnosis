@@ -39,7 +39,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 A Linux machine or virtual machine set up as *How to use this book* describes, and Chapter F1's
-compilation model. Reading: about 3 hours, best done at a terminal. Exercises: 3 to 4 hours.
+compilation model. Reading: about 4 hours, best done at a terminal. Exercises: 3 to 4 hours.
 Reading MiniDAQ: 45 minutes.
 
 ## The shell
@@ -73,6 +73,50 @@ The commands you will use every day: `cp`, `mv`, `rm`, `mkdir -p`, `ln -s` (a sy
 `cat`, `less`, `head`, `tail -f` (follow a growing log), `du -sh` and `df -h` (disk use), `file`
 (what kind of file is this?).
 
+### Finding your way without a search engine
+
+Three habits make the terminal less of a memory test.
+
+- **Ask the tool.** `man grep` opens the manual page of a command (`/word` searches in it, `q`
+  leaves), and `grep --help` prints the short form. `man 2 open` is the system call and `man 3
+  printf` the library function: the number is the manual's section, which is what `open(2)` means
+  when a text cites it. `apropos socket` lists the pages that mention a word.
+- **Let the shell type.** The Tab key completes a command, a file name or, with the completion
+  package installed, a `git` branch or a `systemctl` unit. Press it twice to see the choices. A
+  name that does not complete does not exist where you think it does, which is useful to know
+  before pressing Enter.
+- **Use the history.** The up arrow walks back through earlier commands, Ctrl-R searches them as
+  you type, and `!!` stands for the previous command (`sudo !!` repeats it as root).
+  `history | grep cmake` finds the line you used last week.
+
+Four key presses control a running command. Ctrl-C sends it `SIGINT`, which ends most programs.
+Ctrl-D ends the input of a program that is reading the terminal, and logs you out of a shell that
+is waiting for a command. Ctrl-Z suspends the command and returns to the prompt; `fg` continues it
+in the foreground and `bg` in the background. A command ended with `&` starts in the background,
+`jobs` lists what the shell has started, and `kill %1` ends the first of them.
+
+### Reading permissions
+
+Take the line `-rwxr-x--- 1 minidaq daq 5309400 Nov 27 15:02 minidaq_server` apart. After the
+type character come three groups of three: `rwx` for the owner (`minidaq`), `r-x` for the group
+(`daq`), `---` for everyone else. Each group is one octal digit, with read worth 4, write 2 and
+execute 1: `rwx` is 7, `r-x` is 5, `---` is 0, so this file's mode is `0750`. The kernel checks
+them in order and stops at the first that applies: the owner gets the first group even if the
+second would allow more.
+
+For a directory the letters mean something else. `r` lists the names in it, `w` creates, renames
+and deletes entries, and `x` lets a process pass through it to reach what is inside. Two
+consequences surprise everyone once. Deleting a file needs write permission on its *directory*,
+not on the file, so a read-only file in a directory you may write to can be removed. And a file
+that everyone may read is still unreachable if any directory on the path to it lacks `x` for
+you. When "Permission denied" makes no sense, check every directory of the path with
+`namei -l /var/lib/minidaq/runs/0042.mdql`, which prints the permissions of each step.
+
+A new file gets its mode from the program that creates it, less the bits in the process's
+**umask**: with the usual umask of `022`, a file asked for as `0666` is created `0644`. A service
+that writes patient-related data sets a stricter one (`UMask=0027` in its unit file), so that
+nothing it creates is readable by other users.
+
 ### Pipes and redirection
 
 Every process starts with three open files: standard input (descriptor 0), standard output (1)
@@ -94,6 +138,47 @@ counts lines, `xargs` turns lines into arguments, and `find` walks directories:
 ```text
 $ find measurements -name '*.run.json' -newer VERSION | xargs grep -l '"fault"'
 ```
+
+### A pipeline, built one stage at a time
+
+Nobody writes a five-stage pipeline in one go. Build it from the left, look at the output after
+each stage, and add the next. The question: which three boards dropped the most packets in
+tonight's log? The log has lines like these among thousands of others:
+
+```text
+2026-11-27T02:14:07 link board=12 dropped=3 reason=sequence_gap
+2026-11-27T02:14:09 link board=4 dropped=1 reason=sequence_gap
+```
+
+```text
+$ grep ' dropped=' run.log | head -n 2            # 1. only the lines that matter
+2026-11-27T02:14:07 link board=12 dropped=3 reason=sequence_gap
+2026-11-27T02:14:09 link board=4 dropped=1 reason=sequence_gap
+$ grep ' dropped=' run.log | awk '{print $3, $4}' | head -n 2     # 2. only the two fields
+board=12 dropped=3
+board=4 dropped=1
+$ grep ' dropped=' run.log | awk '{print $3, $4}' | tr -d 'a-z=' | head -n 2   # 3. numbers
+12 3
+4 1
+$ grep ' dropped=' run.log | awk '{print $3, $4}' | tr -d 'a-z=' \
+    | awk '{sum[$1] += $2} END {for (b in sum) print sum[b], b}' \
+    | sort -rn | head -n 3                        # 4. add up per board, largest first
+41 12
+9 7
+2 4
+```
+
+`awk` splits each line into fields at spaces (`$1`, `$2`...) and runs its program once per line;
+the last stage keeps a sum per board in an array and prints the array at the end. `sort -rn` sorts
+numerically, largest first. `head` after each trial stage keeps the screen readable and ends the
+pipeline early.
+
+Two cautions belong to this way of working. A pipeline like this answers a question once, at a
+terminal; when the same question comes back every week, or its answer goes into a record, it
+becomes a script or a Python program with tests, as Exercise F3.1's does. And a pipeline counts
+what its first `grep` lets through: if the log's format changes, the answer becomes "no drops"
+without any error. Check the first stage's line count against what you expect before you trust
+the last stage's answer.
 
 ### How the shell reads a line
 
@@ -122,6 +207,55 @@ Programs read it with `getenv`; MiniDAQ's service reads its site settings that w
 `/etc/minidaq/minidaq.env`. `env` prints the environment, and `NAME=value command` sets a
 variable for one command only. `PATH` is the list of directories the shell searches for a command
 name; `which g++` shows which one it found.
+
+### Exit status, conditions and loops
+
+Every command ends with an **exit status**, a number from 0 to 255: 0 means success and anything
+else a failure. `$?` holds the status of the last command, and the shell's control flow is built
+on it. `if` does not test a boolean; it runs a command and looks at its status.
+
+```bash
+if grep -q '"state": "fault"' "$record"; then     # -q: no output, only the status
+  echo "faulted: $record" >&2
+fi
+cmake --build --preset debug && ctest --preset debug   # the second only if the first succeeded
+mkdir "$out" || { echo "cannot create $out" >&2; exit 1; }   # the block only on failure
+```
+
+`[[ ... ]]` is a command too, one that succeeds when its condition holds: `[[ -f "$f" ]]` (a
+regular file exists), `[[ -d "$d" ]]` (a directory), `[[ -z "$x" ]]` (an empty string),
+`[[ "$a" == "$b" ]]` (equal strings), `[[ "$n" -gt 3 ]]` (numbers: `-eq`, `-ne`, `-lt`, `-le`,
+`-gt`, `-ge`). A loop over files uses a glob, never the output of `ls`:
+
+```bash
+shopt -s nullglob                       # no match gives no iterations, not the pattern itself
+for record in "$dir"/*.run.json; do
+  [[ -s "$record" ]] || continue        # skip empty files
+  check_record "$record" || failed=$((failed + 1))
+done
+```
+
+Three expansions guard against the empty variable of this chapter's opening story. `"${STAGE:?}"`
+stops the script with a message when `STAGE` is unset or empty. `"${OUT:-build/out}"` uses a
+default instead. And `"${1:?usage: $0 DIRECTORY}"` does both jobs for an argument: it names what
+is missing.
+
+A script that creates temporary files removes them on every way out with a `trap`, the shell's
+form of a destructor:
+
+```bash
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT              # runs when the script ends, for any reason
+```
+
+Functions keep a script readable: `check_record() { local path="$1"; ...; }` takes its arguments
+as `$1`, `$2`, returns a status with `return`, and should declare its variables `local`, because
+every other variable in a shell script is global.
+
+Know where the shell stops being the right tool. Arithmetic on anything but small integers, data
+with structure (JSON, CSV with quoted fields), more than about fifty lines, or logic that needs a
+test: write it in Python. MiniDAQ's `tools/` directory follows that rule; its shell scripts start
+programs and its Python programs make decisions.
 
 ### A script that is safe
 
@@ -190,6 +324,45 @@ systemd puts them in the **journal**, with a timestamp, the service's name and i
 No log files to rotate, and `journalctl` filters by unit, time or priority. The unit also says
 how to restart a failed service, how long a start or a stop may take, and what the process may do.
 
+A unit file is short enough to read whole. A minimal one for a server (a comment is a line of
+its own; systemd does not accept one after a value):
+
+```ini
+[Unit]
+Description=Example acquisition server
+# Start after the network is up.
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Not root. The environment file holds NAME=value lines, kept out of the unit.
+User=daq
+EnvironmentFile=/etc/example/server.env
+ExecStart=/opt/example/bin/server --port ${PORT}
+# Start again after a crash, not after a clean stop.
+Restart=on-failure
+RestartSec=2s
+# A stop sends SIGTERM, then SIGKILL after 30 s.
+TimeoutStopSec=30s
+
+[Install]
+# "enable" means: start at boot.
+WantedBy=multi-user.target
+```
+
+`systemctl start` runs `ExecStart` as the user `daq` with the environment from the file.
+`systemctl stop` sends `SIGTERM` and waits up to `TimeoutStopSec` before it sends `SIGKILL`, which
+is the time a server has to finish a run cleanly (Chapter F4 writes that shutdown). `enable`
+makes the unit start at boot and `disable` undoes it; neither starts or stops it now. After
+editing a unit file, `systemctl daemon-reload` makes systemd read it again, and forgetting that
+is the usual reason a change "does nothing".
+
+When a service fails to start, the status has three things to read, in this order: the line
+`Active:` (failed, and since when), the line `Process:` with the exit status or the signal, and
+the last lines of the journal below them. An exit status of 203 means that systemd could not
+execute the file in `ExecStart` at all (a wrong path, a missing execute permission), and 217 that
+the `User=` does not exist: neither comes from the program, so its own log is empty.
+
 ### Users, groups and `sudo`
 
 Each process runs as a user and a set of groups, and the permissions of every file it touches
@@ -220,6 +393,53 @@ table. Four tools read them:
 | `objdump -d` | What machine code did the compiler produce? | `objdump -dC --no-show-raw-insn f.o` |
 | `readelf` | What is in the ELF headers and sections? | `readelf -d calibrate` (dynamic section) |
 | `ldd` | Which shared libraries will this program load, from where? | `ldd calibrate` |
+
+### The four steps, by hand
+
+It is worth doing once what the driver does every time. Take a file with one function and one
+call to a function defined elsewhere:
+
+```cpp
+// gain.cpp
+#include "gain.hpp"                    // declares: double gain_for(int channel);
+#define NOMINAL 511.0
+double calibrated(int channel, double raw) { return raw * gain_for(channel) / NOMINAL; }
+```
+
+```text
+$ g++ -std=c++23 -E -P gain.cpp                 # 1. preprocess: includes pasted, macros replaced
+double gain_for(int channel);
+double calibrated(int channel, double raw) { return raw * gain_for(channel) / 511.0; }
+$ g++ -std=c++23 -O2 -S gain.cpp && grep -E 'call|div' gain.s     # 2. compile to assembly
+	call	_Z8gain_fori@PLT
+	divsd	.LC0(%rip), %xmm0
+$ g++ -std=c++23 -O2 -c gain.cpp && nm -C gain.o     # 3. assemble: an object file
+0000000000000000 r .LC0
+0000000000000000 T calibrated(int, double)
+                 U gain_for(int)
+$ g++ gain.o -o calib                                # 4. link: fails, and says why
+/usr/bin/ld: .../Scrt1.o: in function `_start':
+(.text+0x1b): undefined reference to `main'
+/usr/bin/ld: gain.o: in function `calibrated(int, double)':
+gain.cpp:(.text+0xf): undefined reference to `gain_for(int)'
+```
+
+Each step's output explains an error message you will meet. After step 1 the macro is gone: the
+compiler proper never sees the name `NOMINAL`, which is why a macro has no type and no scope and,
+without extra options, cannot be inspected in a debugger. In step 2 the function has a **mangled**
+name, `_Z8gain_fori`, which encodes its parameter types so that overloads get different symbols;
+`nm -C` and `c++filt` turn it back. Step 3's symbol table says what this file *offers* (`T`,
+defined in the text section) and what it *needs* (`U`, undefined); `.LC0` is the constant 511.0,
+in a read-only section. And step 4 is the linker matching every `U` with a `T` from another object
+file or library. "Undefined reference" means that no file on the command line offered the symbol;
+"multiple definition" means that two did. Both are link errors, not compile errors: the compiler
+was satisfied by the declaration and never saw the other files.
+
+One more rule saves an afternoon. The linker reads its arguments from left to right and takes
+from a static library only the object files that resolve a symbol *already* missing. So a
+library must come after the files that use it: `g++ main.o -lcalib` works and `g++ -lcalib
+main.o` reports undefined references to functions that are in the library. CMake orders the line
+for you from the targets' dependencies, which is one reason to state them (Chapter 32).
 
 ### Static and shared libraries
 
@@ -362,6 +582,25 @@ When a program dies of a fatal signal (a segmentation fault, an abort), the kern
 core file and `/proc/sys/kernel/core_pattern` says where it goes. Chapter 21 uses core dumps and
 MiniDAQ's own crash report to find where the server hung.
 
+### Working on a machine that is somewhere else
+
+The acquisition computer of a scanner is in a cabinet, and you reach it over the network.
+`ssh daq@scanner-07` opens a shell there, after checking your key (`ssh-keygen` makes a key
+pair; the public half goes into `~/.ssh/authorized_keys` on the remote machine, and the private
+half never leaves yours). `scp file daq@scanner-07:/tmp/` copies a file, and `rsync -av
+dir/ daq@scanner-07:dir/` copies a directory and sends only what changed.
+
+A command started over `ssh` dies when the connection drops, which on a hospital network it
+will. Start long work inside `tmux`: `tmux new -s soak` opens a session, Ctrl-B then D detaches
+from it, and `tmux attach -t soak` comes back to it the next morning from another connection,
+with the output still there. A service does not need this, since systemd owns it; a four-hour
+measurement started by hand does.
+
+On a medical device every one of these sessions is an access to the system that somebody is
+answerable for. Expect named accounts instead of a shared one, keys instead of passwords, a log
+of who connected, and a rule about what may be copied off the machine. Ask before you copy a
+data file to your laptop "to have a look": it may hold patient data (Chapter 12).
+
 ::: box-askteam
 How are core dumps collected on your scanner's acquisition computer, and who may read them? A
 core dump holds everything that was in the process's memory, which can include patient data and
@@ -451,6 +690,13 @@ Then read Chapter 4's introduction on scheduling, and Chapter 21's section on co
 11. In the strace of the server, why does the main thread block SIGINT and SIGTERM before it
     starts any thread?
 12. Why is a core dump sensitive data on a medical device?
+13. What is the octal mode of `-rw-r-----`, and which permission deletes a file?
+14. What does `if` test in a shell script, and what do `&&` and `||` do with it?
+15. What do `"${STAGE:?}"` and `trap '...' EXIT` each protect against?
+16. What do `T` and `U` mean in the output of `nm`, and which step reports an undefined reference?
+17. Why does a library come after the object files that use it on the link line?
+18. After editing a unit file, what must you run before `systemctl restart`, and what does exit
+    status 203 tell you?
 
 ## Summary {.unnumbered}
 

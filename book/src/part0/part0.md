@@ -35,7 +35,8 @@ summary and further reading), with one change: instead of a MiniDAQ milestone, i
 with the questions a reviewer would ask of it. Part 0 changes nothing in MiniDAQ.
 
 Every chapter has four exercises, and the last of them, marked (A), is an audit: a change
-recorded as a coding assistant proposed it, with its specification and its patch. You review it,
+as a coding assistant would propose it, written for this book and frozen with its specification
+and its patch. You review it,
 write down what is wrong and why, and fix it until its acceptance tests pass. Reading code you
 did not write, and saying precisely what is wrong with it, is the skill the rest of the book
 assumes most.

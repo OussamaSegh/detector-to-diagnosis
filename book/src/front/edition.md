@@ -21,9 +21,9 @@ of this file is printed on the title page and in every output file name.
 | IV. Testing, verification and quality | 18 to 21 | 0.4.0 | complete |
 | V. Hardware, embedded Linux and networking | 22 to 25 | 0.5.0 | complete |
 | VI. Calibration, corrections and reconstruction | 26 to 30 | 0.6.0 | complete |
-| VII. Python and tooling | 31 to 32 | 0.7.0 | complete |
-| VIII. Capstone | 33 to 34 | 0.8.0 | complete |
-| IX. Imaging IT, team workflow and AI-assisted coding | 35 to 37 | 0.9.0 | complete |
+| VII. Scientific Python and the build | 31 to 32 | 0.7.0 | complete |
+| VIII. MiniDAQ 1.0 and the work after it | 33 to 34 | 0.8.0 | complete |
+| IX. Beyond the acquisition: the hospital, the team and the tools | 35 to 37 | 0.9.0 | complete |
 | Appendix A. Software architecture and design | | 0.9.0 | complete |
 | The first edition, complete and packaged | 1 to 37, Appendix A | 1.0.0 | complete |
 | X. Time, flight and the years after release | 38 to 40 | 2.0.0 | complete |

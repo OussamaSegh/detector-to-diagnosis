@@ -22,8 +22,8 @@ Every chapter has the same shape:
    changes in regulated work, and the questions worth asking your own team.
 3. **Exercises**, marked E (easy), M (medium) or H (hard). Each has a goal, a starter, acceptance
    tests and a time estimate. At least one chapter of each Part, and every chapter of Parts 0, XI
-   and XII, also has an audit, marked A: a recorded
-   agent change to review with tests (see "A second path: by skill" below). Every starter fails
+   and XII, also has an audit, marked A: an agent's
+   change to review with tests (see "A second path: by skill" below). Every starter fails
    its acceptance tests until you have done the work; the solutions manual and the repository
    hold a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.
@@ -48,6 +48,18 @@ paths through each chapter help:
   several chapters say which ones to keep when time is short, and the ones marked H and the
   extras can wait.
 
+The Parts are printed in the order MiniDAQ grew, and three of them can be taken out of that
+order:
+
+- **Part 0** is the on-ramp. Each of its chapters ends where a chapter of Part I starts. If you
+  use C++, Linux and threads every day, answer a chapter's Check yourself questions and skip the
+  chapter when you can; start at Chapter 1 and come back when a prerequisite sends you.
+- **Part XI** continues Chapter 37. It needs the sorter and the list mode (Chapters 10 and 12),
+  Parts III and IV, and Chapters 23 and 36; it does not need Part VI, Part VIII or Part X.
+- **Part XII** continues the reconstruction of Part VI. Chapters 46 to 48 need Chapters 3, 5,
+  28, 29 and 32, and Chapter 48 needs Chapter 39 for its section on list mode; Chapter 49 needs
+  Chapters 28, 30 and 31. None of them needs Part XI.
+
 If you read selectively, protect Parts I and II and Chapter 14 (IEC 62304): together they are
 the data acquisition system, its C++ and the regulated life cycle that every other chapter
 builds on. Keep a list of the exercises you skip. A real system you work on later is often the
@@ -69,8 +81,11 @@ step resting on the one before:
    need. You cannot judge a coincidence window or a lock-free queue you do not understand.
 2. **Specify:** Chapters 14, 18 and 41, then 33's acceptance.
 3. **Review and verify:** Chapters 21, 37 and 42, and the audit exercises, marked A, of every
-   Part: in each, you receive a recorded agent change with real defects from MiniDAQ's
-   history, and write the tests that reject it and accept the corrected change.
+   Part: in each, you receive a change as an agent proposed it, with its specification and
+   its session, and write the tests that reject it and accept the corrected change. These
+   sessions were written for the book and are frozen in the repository, so that every reader
+   audits the same change; none is the log of a particular agent. The defects are real: in
+   Parts I to X each one is taken from MiniDAQ's own problem reports.
 4. **Risk and safety:** Chapters 15, 17 and 42.
 5. **Architecture and interfaces:** Chapters 6 and 43, and Appendix A.
 6. **Tools under the quality system:** Chapters 16, 20 and 45.
@@ -87,7 +102,8 @@ Everything the book builds is in the companion repository,
 <https://github.com/OussamaSegh/detector-to-diagnosis>. Each release of the book also comes with
 a zip of the code at the same version on the download page,
 <https://oussamasegh.github.io/detector-to-diagnosis/>. This section takes you from nothing to a
-working MiniDAQ and your first exercise; do it before Chapter 1.
+working MiniDAQ and your first exercise; do it before the first chapter you read, Chapter F1 or
+Chapter 1.
 
 ### What you need {.unnumbered}
 

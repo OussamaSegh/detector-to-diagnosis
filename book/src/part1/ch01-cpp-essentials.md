@@ -40,7 +40,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 You should be comfortable with C++17: classes, templates, `std::unique_ptr`, lambdas and
-the standard containers. You need a Linux machine (Ubuntu 26.04 or WSL2) with GCC 15,
+the standard containers; Chapters F1 and F2 teach them from the start. You need a Linux machine (Ubuntu 26.04 or WSL2) with GCC 15,
 Clang 21, CMake 3.28 or later and Ninja; the repository README lists the one-line install.
 
 Reading time is about 3 hours. The exercises take 5 to 6 hours and the MiniDAQ milestone about 2

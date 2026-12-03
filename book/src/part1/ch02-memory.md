@@ -34,8 +34,8 @@ After this chapter you can:
 
 ## Prerequisites and estimated time {.unnumbered}
 
-Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU cache is. Reading:
-about 3 hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
+Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU cache is, and of how
+the standard containers store their elements (Chapter F7). Reading: about 3 hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
 
 ## The memory hierarchy in numbers
 

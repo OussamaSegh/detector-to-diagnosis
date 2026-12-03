@@ -41,7 +41,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapter F1 (classes, RAII, lambdas) and Chapter F2 (`std::optional`, move semantics). A machine
-with at least two cores. Reading: about 3 hours. Exercises: 4 hours. Reading MiniDAQ: 1 hour.
+with at least two cores. Reading: about 4 hours. Exercises: 4 hours. Reading MiniDAQ: 1 hour.
 
 ## Threads
 
@@ -89,6 +89,63 @@ caller owns and reads only after `join` (as `h` above), or through a `std::futur
 below). `join` is a synchronization point: everything the thread wrote before it ended is
 visible to the thread that joined it.
 
+### What the scheduler does with your threads
+
+A machine with four cores runs four threads at the same instant. When a process has more
+runnable threads than there are free cores, the kernel's scheduler gives each a short turn, a
+few milliseconds, and switches between them. Two words are worth keeping apart. *Parallelism* is
+two threads running at the same instant on two cores. *Concurrency* is two threads whose
+lifetimes overlap, whether they run at the same instant or take turns. Every bug in this chapter
+needs only concurrency: a program that is wrong on four cores is also wrong on one, because the
+scheduler may stop a thread between any two machine instructions and run another.
+
+That is the rule to reason with: **between any two steps of one thread, any number of steps of
+any other thread may happen.** You do not choose the order, it differs from run to run, and a
+test that passed a thousand times has shown a thousand orders out of an astronomical number. So
+concurrent code is not made correct by testing alone. It is made correct by a rule that holds in
+every order ("this counter is only touched under this mutex") and then tested to catch the
+places where the rule was broken.
+
+A first program shows the order changing:
+
+```cpp
+#include <iostream>
+#include <thread>
+
+int main() {
+  std::jthread a{[] { for (int i = 0; i < 3; ++i) std::cout << "a" << i << '\n'; }};
+  std::jthread b{[] { for (int i = 0; i < 3; ++i) std::cout << "b" << i << '\n'; }};
+}   // both threads are joined here, by their destructors
+```
+
+One run prints `a0 a1 a2 b0 b1 b2`, the next `a0 b0 a1 b1 b2 a2`, and now and then a line comes
+out as `a1b1` with the two newlines after it. Each `<<` is safe by itself (the standard says that
+concurrent output to `std::cout` is not a data race), but a line here is two of them, and the
+other thread can print between the two. The lines of one thread stay in order; the two threads'
+lines interleave freely. Compile it with `g++ -std=c++23 -pthread` and run it twenty times.
+
+### The lifetime trap
+
+Most first crashes with threads are not races on a counter. They are a thread that outlives
+what it refers to:
+
+```cpp
+std::jthread start_counting(const std::vector<Single>& batch) {
+  std::size_t above = 0;                       // a local of this function
+  return std::jthread{[&] {                    // captures `above` and `batch` by reference
+    for (const Single& s : batch) above += s.energy_kev > 425.0;
+  }};
+}   // `above` is destroyed here; the thread is still writing to it
+```
+
+The function returns while the thread runs, the stack frame that held `above` is reused by the
+next call, and the thread writes into whatever is there now. Nothing fails at once. The rule
+that prevents it: a thread may refer only to objects that are destroyed *after* the thread is
+joined. In practice, declare the data first and the `std::jthread` last in the same scope, since
+destructors run in reverse order, or make the thread a member that is declared after the members
+it uses. Capture by value what is small, and never write `[&]` in a lambda that is handed to
+a thread without listing, in your head, every name it captures and where that name lives.
+
 ## Data races
 
 ### A counter that loses increments
@@ -100,6 +157,46 @@ with a `yield` so that the loss shows on every run:
 
 ```{.cpp include="exercises/f5/e1_race_counter/starter/counter.hpp" snippet="race"}
 ```
+
+### The lost increment, step by step
+
+Here is one way two threads lose an increment. `value` is 41, and each thread runs `++value`
+once. Time goes down the table.
+
+| Step | Thread 1 | Thread 2 | `value` in memory |
+|---|---|---|---|
+| 1 | loads 41 into a register | | 41 |
+| 2 | | loads 41 into a register | 41 |
+| 3 | adds 1: its register holds 42 | | 41 |
+| 4 | | adds 1: its register holds 42 | 41 |
+| 5 | stores 42 | | 42 |
+| 6 | | stores 42 | 42 |
+
+Two increments ran and the value went up by one. In the order 1, 3, 5, 2, 4, 6 the result is
+43, and that order is by far the more common, which is why the bug hides. The fault is not in
+any single step; it is that steps 1 to 5 of thread 1 were meant as one indivisible action and
+were not. Every fix in this chapter makes them indivisible: a mutex lets only one thread be
+anywhere between its load and its store, and an atomic makes the three steps a single
+instruction.
+
+### A race condition is not always a data race
+
+The two terms are often mixed. A *data race* is the precise thing the standard defines below:
+unsynchronized access to one memory location. A *race condition* is any result that depends on
+the order of events and is wrong in some orders. A program can have the second without the
+first:
+
+```cpp
+if (!queue.full()) {       // locks, reads, unlocks
+  queue.push(batch);       // locks, writes, unlocks: another thread may have filled it between
+}
+```
+
+Each call locks correctly, ThreadSanitizer is silent, and the code is still wrong, because the
+check and the action are two critical sections with a gap between them. The repair is always
+the same: make the check and the action one operation under one lock (`try_push`, which returns
+whether it pushed). Look for this shape, *check, then act*, in every review of concurrent
+code.
 
 ### Why a race is undefined behavior
 
@@ -163,6 +260,45 @@ the class's one private mutex. The callers never see a lock, so they cannot forg
 bounded queue of the next section is one; so is every class in MiniDAQ that more than one thread
 calls.
 
+### A monitor, written out
+
+Here is a small monitor: the status that an acquisition thread updates and a control thread
+reads.
+
+```cpp
+class RunStatus {
+ public:
+  void add(std::uint64_t accepted, std::uint64_t dropped) {
+    std::lock_guard lock{mu_};
+    accepted_ += accepted;
+    dropped_ += dropped;
+  }
+  struct Snapshot { std::uint64_t accepted, dropped; };
+  Snapshot read() const {
+    std::lock_guard lock{mu_};
+    return {accepted_, dropped_};   // a copy, made under the lock
+  }
+ private:
+  mutable std::mutex mu_;           // mutable: read() is const and must still lock
+  std::uint64_t accepted_ = 0;      // guarded by mu_
+  std::uint64_t dropped_ = 0;       // guarded by mu_
+};
+```
+
+Four decisions in it are worth copying. The two counters change under one lock, so a reader
+never sees an `accepted` from one batch with the `dropped` of the batch before. `read` returns a
+copy of both values, not two getters: with `accepted()` and `dropped()` as separate calls, each
+would lock correctly and the pair could still be inconsistent, the check-then-act gap again.
+The mutex is `mutable`. And each member says in a comment which mutex guards it, which is what a
+reviewer checks first; Clang can check the same statement at compile time with its thread
+safety annotations.
+
+What does a lock cost? An uncontended `std::mutex` on Linux is taken and released without a
+system call, in a few tens of nanoseconds. A contended one puts the waiting thread to sleep in
+the kernel and wakes it later, which costs microseconds and, worse for a real-time stage, an
+unbounded wait if the holder is preempted. That is why MiniDAQ uses mutexes freely in its control
+plane, where a call happens a few times a second, and none on the path of an event (Chapter 3).
+
 ::: box-mistakes
 - Locking in the writer and not in the reader: the reader still races.
 - A mutex per member when two members must change together: each is consistent, the pair is not.
@@ -192,6 +328,42 @@ The queue above has two condition variables, because producers and consumers wai
 things. Its bound is the point: a stage that cannot keep up blocks its producer instead of using
 all memory, and the pressure travels back to the source, which is where MiniDAQ decides whether
 to block or to drop and count (Chapter 3).
+
+### What `wait` does, step by step
+
+`cv.wait(lock, pred)` looks like one call and is a small protocol. Follow one consumer and one
+producer through it:
+
+| Step | Consumer | Producer |
+|---|---|---|
+| 1 | locks the mutex | |
+| 2 | evaluates the predicate: the queue is empty | |
+| 3 | `wait`: releases the mutex and sleeps, as one indivisible step | |
+| 4 | | locks the mutex |
+| 5 | | pushes an item: the predicate is now true |
+| 6 | | unlocks, then `notify_one` |
+| 7 | wakes inside `wait` and locks the mutex again | |
+| 8 | evaluates the predicate again: true, so `wait` returns | |
+| 9 | pops the item, still holding the mutex | |
+
+Two rules follow from the table, and breaking either gives a thread that sleeps forever.
+
+**Change the condition under the mutex.** Suppose the producer set a flag without locking.
+The consumer could evaluate the predicate (false) at step 2, the producer could set the flag and
+notify *before* step 3, and the consumer would then go to sleep having missed the only
+notification: a *lost wake-up*. Because step 3 releases the mutex and starts sleeping
+indivisibly, a producer that must hold the mutex to change the condition can only do so before
+step 1 or after step 3, and in both cases the consumer sees it.
+
+**A notification is not remembered.** `notify_one` wakes a thread that is waiting now. If
+nobody waits, nothing happens and nothing is stored. The state lives in your variables (the
+queue, the flag); the condition variable only says "look again". That is why the predicate is
+checked before the first sleep as well as after every wake-up.
+
+`notify_one` wakes one waiting thread, and is right when any one waiter can use what changed (one
+item, one consumer). `notify_all` wakes all of them, and is needed when the change concerns every
+waiter (`close()`), or when waiters wait for different conditions on one condition variable.
+When in doubt, `notify_all` is correct and only slower.
 
 ### Semaphores, latches and barriers
 
@@ -237,6 +409,48 @@ std::scoped_lock both{a.mu, b.mu};  // std::lock's algorithm: waits for one, tri
 holds another: it locks one, *tries* the rest, and if a try fails it releases everything and
 starts again from the one that failed. That removes hold and wait.
 
+### A deadlock, step by step
+
+Two stores, each a monitor with its own mutex, and a function that moves an event from one to
+the other and so needs both locks:
+
+```cpp
+void move_one(Store& from, Store& to) {
+  std::lock_guard a{from.mu};
+  std::lock_guard b{to.mu};
+  to.items.push_back(std::move(from.items.back()));
+  from.items.pop_back();
+}
+```
+
+Thread 1 calls `move_one(east, west)` while thread 2 calls `move_one(west, east)`:
+
+| Step | Thread 1 | Thread 2 |
+|---|---|---|
+| 1 | locks `east.mu` | |
+| 2 | | locks `west.mu` |
+| 3 | waits for `west.mu` | |
+| 4 | | waits for `east.mu` |
+
+Neither can go on, and neither will ever release what the other needs. If thread 1 had reached
+its second lock before step 2, nothing would have happened, which is the usual run. The function
+is wrong in itself: its lock order depends on its arguments. With `std::scoped_lock lock{from.mu,
+to.mu};` in place of the two guards it is right for every pair of calls.
+
+### Looking at a program that hangs
+
+A deadlocked process uses no CPU and prints nothing. Attach a debugger to it and ask where
+every thread is:
+
+```bash
+gdb -p "$(pidof minidaq_server)" -batch -ex "thread apply all bt"
+```
+
+The threads in the deadlock are each inside `pthread_mutex_lock` (shown as `__lll_lock_wait`),
+and the frames above say which function wanted which mutex. Two threads, each waiting in a
+function that already holds the other's mutex, is the picture of the table above. Take this
+listing before you restart a hung system: after the restart the evidence is gone.
+
 ### Found again: Chapter 6's inversion
 
 A deadlock that needs two threads to interleave in one particular way may never happen in the
@@ -265,6 +479,34 @@ end: one thread calls `set_value` or `set_exception`. `std::future<T>` is the re
 `get()` waits for the value and returns it, or throws the exception. `std::packaged_task<R()>`
 wraps a function so that calling it fills its future, and `std::async` runs a function and
 returns its future.
+
+A complete example, with the result and an error both coming back through the future:
+
+```cpp
+std::future<double> mean_energy(std::vector<Single> batch) {     // by value: the task owns it
+  return std::async(std::launch::async, [b = std::move(batch)] {
+    if (b.empty()) throw std::invalid_argument{"empty batch"};
+    double sum = 0.0;
+    for (const Single& s : b) sum += s.energy_kev;
+    return sum / static_cast<double>(b.size());
+  });
+}
+
+auto f = mean_energy(read_batch());
+// ... the caller does other work here ...
+try {
+  double m = f.get();          // waits if the task is still running; valid once only
+  report(m);
+} catch (const std::invalid_argument& e) {
+  log(e.what());               // the exception thrown on the other thread arrives here
+}
+```
+
+An exception that leaves a plain thread's function calls `std::terminate`. A task catches it,
+stores it in the shared state and `get()` throws it again on the thread that asked, where there
+is somebody to handle it. That, more than the return value, is the reason to prefer tasks to
+bare threads for work that can fail. Note that the batch is moved into the task: the task owns
+its input, so no lifetime question arises.
 
 `std::async` is convenient and treacherous. With the default policy the library may run the
 function later, on the thread that calls `get()`, and the future that `std::async` returns waits
@@ -326,6 +568,43 @@ them. Ask whether the `tsan` job is required for every merge, what the team does
 ThreadSanitizer report it believes is wrong (a suppression file needs a reason), and whether
 anyone has ever seen the acquisition hang.
 :::
+
+## Choosing a tool, and testing what you built
+
+The chapter has introduced a dozen tools. Most decisions come down to this table.
+
+| You need | Use | Not |
+|---|---|---|
+| A thread that lives as long as an object | `std::jthread` as the last member | `std::thread` with a hand-written join; `detach` |
+| Several values that change together | one `std::mutex` in a monitor class | one atomic per value |
+| One counter or flag, independent of all else | `std::atomic` | a mutex around an `int` |
+| To wait until something is true | a condition variable with a predicate, the state changed under the mutex | a loop with `sleep_for` |
+| To wait until N things have happened once | `std::latch` | a counter and a condition variable written by hand |
+| Two locks at once | `std::scoped_lock` on both | two guards in an order that depends on arguments |
+| A result or an error from other threads | a future from a pool or from `std::async(std::launch::async, ...)` | a shared variable and a flag |
+| Many short, independent pieces of work | a thread pool | a thread per piece |
+| Work that never ends, with a deadline | a fixed thread per stage (Chapter 3) | a pool |
+
+Testing concurrent code has rules of its own, and MiniDAQ's tests follow them.
+
+- **Never synchronize a test with a sleep.** `sleep_for(100ms)` "to let the worker start"
+  passes on your machine and fails on a loaded CI runner. Wait for the event itself, with a
+  latch, a future or a condition variable. A test that needs a sleep to pass has found a missing
+  notification in the code under test.
+- **Assert on what is true in every order.** "Every item arrives exactly once" and "the total is
+  80,000" hold for any schedule. "Item 3 arrives before item 4" holds only if the code promises
+  it.
+- **Stress, with many more threads than cores, under ThreadSanitizer.** Preemption in the
+  middle of a critical section is rare with one thread per core and common with sixteen threads
+  on four. A stress test is still a sample of the orders; it finds what the rule forgot, and it
+  does not replace the rule.
+- **Widen the window on purpose.** A `std::this_thread::yield()` between the load and the store
+  of Exercise F5.1's starter makes a one-in-a-million loss happen on every run. Hooks like it,
+  compiled into tests only, turn "sometimes" into "always", which is the only kind of failure
+  that can be fixed with confidence.
+- **Give every wait in a test a time limit that fails the test.** A hang in CI is a job that is
+  killed after an hour with no message. `wait_for` with a generous limit and an assertion turns
+  it into a line that names the test.
 
 ## Worked example: a queue that loses its consumer
 
@@ -416,12 +695,18 @@ Then read Chapter 3's introduction and its section on the memory model.
 11. Why does MiniDAQ's acquisition use fixed threads and its reconstruction a pool?
 12. What does `std::execution::par` do with GCC when TBB is not installed?
 13. When is a `std::atomic` enough, and when do you need a mutex?
+14. Give an example of a race condition in which no data race occurs.
+15. Why must the state a condition variable waits for be changed under the mutex?
+16. Why should a test never wait for another thread with a sleep?
 
 ## Summary {.unnumbered}
 
 - A thread shares its process's memory. Use `std::jthread`, pass references explicitly, never
   detach, and read results only after `join` or through a future.
-- A data race is undefined behavior. ThreadSanitizer finds the races that a test exercises.
+- Between any two steps of a thread, any other thread may run. Correctness comes from a rule
+  that holds in every order; tests find where the rule was broken.
+- A data race is undefined behavior. ThreadSanitizer finds the races that a test exercises. A
+  check followed by an action in two critical sections is a race condition without a data race.
 - A mutex makes a critical section; a lock guard releases it on every path. Keep critical
   sections short, call nothing unknown inside them, and hide the lock in a monitor class.
 - Wait with a condition variable and a predicate. Semaphores, latches, barriers and stop tokens

@@ -39,7 +39,7 @@ After this chapter you can:
 
 ## Prerequisites and estimated time {.unnumbered}
 
-Chapters F1 to F3: classes and RAII, `std::expected`, the shell and `strace`. Reading: about 3
+Chapters F1 to F3: classes and RAII, `std::expected`, the shell and `strace`. Reading: about 4
 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
 
 ## Processes
@@ -81,6 +81,47 @@ exit, and `WEXITSTATUS(s)` is the value given to `exit` (0 to 255). `WIFSIGNALED
 a signal ended the child, and `WTERMSIG(s)` is the signal. The shell reports a child killed by
 signal 15 as status 143 (128 + 15), so a script cannot tell `kill -TERM` from `exit 143`; a
 program that reads the status can.
+
+### Pipes: reading what a child prints
+
+A supervisor often wants more than the exit status: it wants what the child printed. A *pipe*
+is a pair of descriptors with a kernel buffer between them: what is written to one end is read
+from the other, in order, and a read on an empty pipe blocks until something is written or every
+write end is closed. The shell's `a | b` is a pipe whose write end is `a`'s standard output and
+whose read end is `b`'s standard input. A program makes the same arrangement by hand:
+
+```cpp
+int fds[2];                                    // fds[0]: read end, fds[1]: write end
+if (::pipe2(fds, O_CLOEXEC) != 0) return std::unexpected{errno};
+const pid_t pid = ::fork();
+if (pid == 0) {                                // the child
+  ::dup2(fds[1], STDOUT_FILENO);               // its standard output is now the pipe
+  ::execvp(argv[0], argv);                     // O_CLOEXEC closes fds[0] and fds[1] here
+  ::_exit(127);
+}
+::close(fds[1]);                               // the parent keeps only the read end
+std::string out;
+char buf[4096];
+for (;;) {
+  const ssize_t n = ::read(fds[0], buf, sizeof buf);
+  if (n < 0 && errno == EINTR) continue;
+  if (n <= 0) break;                           // 0: every write end is closed, the child is done
+  out.append(buf, static_cast<std::size_t>(n));
+}
+::close(fds[0]);
+int status = 0;
+::waitpid(pid, &status, 0);
+```
+
+Read it for three details. `dup2(a, b)` makes descriptor `b` refer to the same open file as
+`a`, closing what `b` was; the copy does not have `O_CLOEXEC`, which is exactly what is wanted
+for the child's standard output. The parent closes its copy of the write end *before* it reads:
+a read returns 0 only when no write end is open anywhere, so a parent that keeps its own would
+wait forever for an end of file it prevents itself. And the parent reads until the end before
+it calls `waitpid`: a pipe's buffer is 64 KiB by default, and a child that prints more than
+that blocks in `write` until someone reads, so waiting first is a deadlock between two
+processes. The same three details come back with every pair of pipes, and they are what
+`popen` and the process libraries of other languages hide.
 
 ### Exit codes are an interface
 
@@ -124,6 +165,48 @@ MiniDAQ wraps each call it uses in a function that returns `Expected<T, int>` or
 owns the descriptor (Chapter F1's `File`, with `close` in the destructor). Nothing above that
 layer sees an `errno`.
 
+### What a descriptor refers to
+
+It helps to know the three levels behind the small integer. The *descriptor* is an index into
+a table that belongs to the process. Each entry points to an *open file description* in the
+kernel, which holds the current offset and the flags given to `open`. That in turn points to the
+file itself, the *inode*. Two things follow that surprise people.
+
+- After `fork`, and after `dup`, two descriptors point to *one* open file description. They share
+  the offset: what the child writes moves the parent's position. That is why a parent and a child
+  can both append to one log without overwriting each other, and why the pipe example above
+  works.
+- Two separate `open` calls on one path give two open file descriptions with two offsets. Two
+  processes that each open a file and write will overwrite each other's bytes unless they open
+  with `O_APPEND`, which makes every write go to the end.
+
+`close` removes the table entry; the open file description goes when its last descriptor does.
+A descriptor's number is reused at once by the next `open`, so a `close` of the wrong number, or
+a second `close` of the same one, can close a file that another thread opened in between. Own
+every descriptor with a class, and the problem cannot be written:
+
+```cpp
+class Fd {
+ public:
+  explicit Fd(int fd = -1) noexcept : fd_{fd} {}
+  Fd(Fd&& other) noexcept : fd_{std::exchange(other.fd_, -1)} {}
+  Fd& operator=(Fd&& other) noexcept {
+    if (this != &other) { reset(); fd_ = std::exchange(other.fd_, -1); }
+    return *this;
+  }
+  ~Fd() { reset(); }
+  int get() const noexcept { return fd_; }
+  explicit operator bool() const noexcept { return fd_ >= 0; }
+ private:
+  void reset() noexcept { if (fd_ >= 0) ::close(fd_); fd_ = -1; }
+  int fd_;
+};
+```
+
+It is move-only (declaring the move operations removes the copies), a moved-from `Fd` holds -1,
+and the destructor closes once. This is Chapter F1's rule of five on the smallest useful example,
+and every descriptor in this chapter's exercises lives in one.
+
 ### Short reads and short writes
 
 `read(fd, buf, n)` returns *up to* `n` bytes: fewer when fewer are waiting on a pipe or a socket,
@@ -140,6 +223,29 @@ while (!data.empty()) {
   data = data.subspan(static_cast<std::size_t>(n));
 }
 ```
+
+Reading has the mirror-image loop, with one more case, the end of the data:
+
+```cpp
+// Fills `buf`, or returns fewer bytes if the file or the peer ends first.
+std::expected<std::size_t, int> read_exactly(int fd, std::span<std::byte> buf) {
+  std::size_t got = 0;
+  while (got < buf.size()) {
+    const ssize_t n = ::read(fd, buf.data() + got, buf.size() - got);
+    if (n < 0 && errno == EINTR) continue;        // interrupted: try again
+    if (n < 0) return std::unexpected{errno};     // a real error
+    if (n == 0) break;                            // end of file, or the peer closed
+    got += static_cast<std::size_t>(n);
+  }
+  return got;
+}
+```
+
+The caller compares the result with what it asked for. A reader of a 4,096-byte block that gets
+4,096 has a block; one that gets 0 has reached a clean end; one that gets 1,300 has found a file
+that was cut in the middle of a block, and must say so and not pass 1,300 bytes on as a block.
+Those three outcomes are three different lines in MiniDAQ's readers, and the third is the one
+the chapter's opening story lacked.
 
 Regular files on a local disk rarely return short writes, which is why the bug survives every
 test on a developer's machine. MiniDAQ's `FileOps` interface says so in its contract ("possibly
@@ -169,6 +275,22 @@ the directory. Only then is the file reported as written. A crash at any step le
 file or a `.part` that the next start recognizes, never a file that looks complete and is not.
 Chapter 12 measures what this costs, and why the sink calls `fsync` every N blocks instead of
 after each one.
+
+The order matters at every step, and the way to check an order is to crash at each point in
+turn and ask what the next start finds:
+
+| The power fails after | On the disk at the next start | What the program had reported |
+|---|---|---|
+| some `write` calls to `name.part` | a `.part` of unknown length, perhaps empty | nothing |
+| `fsync` of `name.part` | a complete `.part` | nothing |
+| `rename` to `name` | `name` or `name.part`: the rename may not have reached the disk | nothing |
+| `fsync` of the directory | `name`, complete | nothing yet |
+| the report "written" | `name`, complete | written |
+
+No row has a report without a complete file under its final name. Change the order, for example
+the report before the directory's `fsync`, and the table gets a row in which the operator was
+told "written" and the next start finds a `.part`. Writing this table is ten minutes of work, and
+it is the review of any code that claims durability.
 
 ::: box-regulated
 "The data is saved" is a claim that a hazard analysis relies on: a run whose data was lost must be
@@ -204,6 +326,42 @@ does one of two things:
 The program then does the work in normal code. Chapter 21's crash handler is the exception that
 proves the rule: when `SIGSEGV` arrives, the process is going to die anyway, and the handler
 writes its report with `write` and fixed buffers only.
+
+### A first handler, and the loop that tests its flag
+
+The smallest correct program that stops on Ctrl-C or `SIGTERM`:
+
+```cpp
+#include <atomic>
+#include <csignal>
+
+std::atomic<bool> stop_requested{false};           // lock-free: safe to set in a handler
+extern "C" void on_stop(int) { stop_requested.store(true); }
+
+int main() {
+  struct sigaction sa{};
+  sa.sa_handler = on_stop;                         // sa_flags stays 0: no SA_RESTART
+  ::sigemptyset(&sa.sa_mask);
+  ::sigaction(SIGINT, &sa, nullptr);
+  ::sigaction(SIGTERM, &sa, nullptr);
+
+  while (!stop_requested.load()) {
+    process_one_block();                           // finishes the block it has started
+  }
+  flush_and_close();                               // normal code: may lock, log and allocate
+}
+```
+
+The handler does one store. Everything a shutdown needs happens after the loop, on the main
+thread, where every function may be called. The design has one weakness, and it is worth seeing
+because it explains the next section. If the loop blocks in a system call, such as a `read` from
+a socket on which nothing arrives, the signal interrupts the call, the call fails with `EINTR`
+(because `SA_RESTART` is not set), and the loop sees the flag. But if the signal arrives just
+*before* the loop enters `read`, after it tested the flag, the handler runs, sets the flag, and
+the `read` then blocks with nobody left to interrupt it. It is the check-then-act gap of
+Chapter F5 between a program and its own handler. A flag is enough when the loop never blocks
+for long. A loop that waits needs the signal as something it can wait *for*, together with its
+other work, which is what a descriptor gives.
 
 ### Masks, `sigwait` and `signalfd`
 
@@ -263,6 +421,45 @@ blocked in `epoll_wait`:
 ```{.cpp include="exercises/f4/e2_epoll_loop/solution/event_loop.hpp" snippet="run"}
 ```
 
+### A loop with `poll`, line by line
+
+Here is a complete loop that waits for a listening socket, one client and a stop request at the
+same time, and blocks on none of them:
+
+```cpp
+std::array<pollfd, 3> fds{{
+    {.fd = stop_fd, .events = POLLIN, .revents = 0},     // a signalfd or an eventfd
+    {.fd = listen_fd, .events = POLLIN, .revents = 0},   // readable: a client is waiting
+    {.fd = client_fd, .events = POLLIN, .revents = 0},   // -1 while there is no client
+}};
+for (;;) {
+  const int ready = ::poll(fds.data(), fds.size(), 1000);   // at most 1,000 ms
+  if (ready < 0 && errno == EINTR) continue;
+  if (ready < 0) return std::unexpected{errno};
+  if (ready == 0) { on_idle(); continue; }                  // the timeout: nothing happened
+  if (fds[0].revents & POLLIN) break;                       // asked to stop
+  if (fds[1].revents & POLLIN) fds[2].fd = accept_client(listen_fd);
+  if (fds[2].revents & (POLLIN | POLLHUP | POLLERR)) {
+    if (!serve(fds[2].fd)) { ::close(fds[2].fd); fds[2].fd = -1; }
+  }
+}
+```
+
+`events` is what you ask about and `revents` is what the kernel answers, filled in again by
+every call. `POLLIN` on a listening socket means that `accept` will not block; on a connection it
+means that `read` will not block, which includes the case that the peer has closed and `read`
+returns 0. `POLLHUP` and `POLLERR` are reported whether asked for or not, and a loop that ignores
+them spins. An entry whose `fd` is negative is skipped, which is the simplest way to have an
+optional member in the set. The return value is the number of entries with something in
+`revents`, 0 after the timeout.
+
+The loop is correct only if nothing inside it blocks. `serve` must read what is there and
+return, not wait for a whole message, or one slow client stops the service for all the others.
+That is what `O_NONBLOCK` is for: on a non-blocking descriptor, a `read` with nothing to read
+fails at once with `EAGAIN` instead of waiting, so a handler can read *until* `EAGAIN` and know
+that it has taken everything without ever being stuck. The rule for an event loop is one
+sentence: the only call that waits is the `poll` at the top.
+
 ### Level and edge triggering
 
 By default `epoll` is *level-triggered*: a descriptor is reported on every wait as long as data
@@ -316,6 +513,47 @@ length, a deadline per connection and TLS to MiniDAQ's control protocol, and Cha
 detector data at full rate. Bind to
 `127.0.0.1` until the protocol has authentication; `0.0.0.0` accepts connections from the whole
 hospital network.
+
+The cutting of messages out of the stream is where most first servers go wrong, so here it is in
+full. The connection keeps a buffer across reads:
+
+```cpp
+// Appends what arrived and calls on_line once for each complete line. Returns false when the
+// peer has closed, on an error, or when a line is longer than the protocol allows.
+bool Connection::on_readable() {
+  char chunk[4096];
+  const ssize_t n = ::read(fd_.get(), chunk, sizeof chunk);
+  if (n < 0) return errno == EINTR || errno == EAGAIN;      // nothing now: not an error
+  if (n == 0) return false;                                 // the client closed
+  pending_.append(chunk, static_cast<std::size_t>(n));
+  for (;;) {
+    const std::size_t end = pending_.find('\n');
+    if (end == std::string::npos) break;                    // an incomplete line: keep it
+    on_line(std::string_view{pending_}.substr(0, end));
+    pending_.erase(0, end + 1);
+  }
+  return pending_.size() <= max_line;                       // a limit: untrusted input
+}
+```
+
+Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. It may arrive as one read with both
+lines, and the loop calls `on_line` twice. It may arrive as `{"cmd":"sta` and then the rest, and
+the first call finds no newline and keeps eleven bytes for the next. A server that treats each
+`read` as one message passes every test on the loopback interface, where small writes usually
+arrive whole, and fails on a real network. The limit at the end matters as much: without it, a
+client that never sends a newline makes the server store whatever it sends.
+
+### Which mechanism for which job
+
+| You want to | Use | Because |
+|---|---|---|
+| read a helper's output, or feed its input | a pipe | ordered bytes, ends when the writer closes |
+| talk to a process that may be on another machine | a TCP socket with framing | the same code works locally and remotely |
+| talk to a process on the same machine only | a Unix domain socket | no network exposure, file permissions apply |
+| pass large data without a copy | shared memory, with a protocol beside it | nothing is copied; nothing is synchronized either |
+| ask a process to stop or reload | a signal, turned into a descriptor | it is what `systemd` and `kill` send |
+| wake a thread's event loop | an `eventfd` | one more descriptor in the set it already waits on |
+| keep data across a restart | a file, with `fsync` and a rename | the only one of these that survives a power cut |
 
 ::: box-askteam
 Ask which signals the team's services handle and how they stop: what `systemctl stop` sends, how
@@ -408,6 +646,12 @@ Then read Chapter 4's section on threads and their priorities, and Chapter 12's 
 12. What is the difference between level- and edge-triggered `epoll`?
 13. Two processes share memory with `mmap`. What do they still need?
 14. Why does a TCP protocol need framing?
+15. A parent reads a child's output through a pipe. Why must it close its own write end, and
+    why must it read to the end before it calls `waitpid`?
+16. After `fork`, the parent and the child write to the same descriptor. Why do they not
+    overwrite each other?
+17. A loop tests a stop flag and then blocks in `read`. When is a signal lost, and what fixes it?
+18. In an event loop, which call may wait, and what does `O_NONBLOCK` do for the others?
 
 ## Summary {.unnumbered}
 
