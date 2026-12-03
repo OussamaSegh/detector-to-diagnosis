@@ -261,6 +261,9 @@ def blocks():
 def chapter_part(md):
     if md.parent.name == "appendix":
         return "A"
+    d = re.fullmatch(r"part(\d+)", md.parent.name)  # book/src/partN: the Part's own directory
+    if d:
+        return str(int(d.group(1)))
     n = re.search(r"ch(\d\d)", md.name)
     if not n:
         return "0"

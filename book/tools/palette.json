@@ -24,6 +24,9 @@
     "8": ["MiniDAQ 1.0", "A16207"],
     "9": ["Hospital, team, tools", "0E7490"],
     "10": ["Time, flight and the years after", "4338CA"],
+    "11": ["The acquisition at scale, with agents", "0369A1"],
+    "12": ["Parallel computing and GPUs", "9A3412"],
+    "13": ["The engineer among people", "BE185D"],
     "A": ["Appendix", "475569"],
     "S": ["Solutions", "6D28D9"]
   },

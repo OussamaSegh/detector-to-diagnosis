@@ -177,8 +177,10 @@ if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
   add_test(NAME book.photos_tool COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_photos.py)
   # Roadmap 3.0.0, Theme K: the paperback's volumes in book.txt, and the tool that reads them.
   add_test(NAME book.volumes COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_volumes.py)
+  # MDQ-PR-126: every Part has its number, its color and its chapters, in the EPUB and the figures.
+  add_test(NAME book.part_design COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_part_design.py)
   set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
-                       book.figure_numbers book.photos_tool book.volumes PROPERTIES LABELS "unit")
+                       book.figure_numbers book.photos_tool book.volumes book.part_design PROPERTIES LABELS "unit")
 endif()
 
 if(Python3_Interpreter_FOUND)
