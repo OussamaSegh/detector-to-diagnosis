@@ -1,6 +1,6 @@
 # Internal audit 2026-11-30: plan and practice before release 3.0.0
 
-Version 1 (MiniDAQ 3.0.0-dev). Status: draft, for acceptance with the approvals of release 3.0.0.
+Version 1 (MiniDAQ 3.0.0-dev). Status: accepted with the approvals of release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC.
 
 | Field | Value |
 |---|---|

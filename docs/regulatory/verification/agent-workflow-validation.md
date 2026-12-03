@@ -1,7 +1,6 @@
 # Validation of the agent workflow
 
-Version 2 (MiniDAQ 3.0.0-dev). Status: draft, written for roadmap 3.0.0 (Chapter 45), for
-approval with the release. No approval is recorded here until it is given in writing.
+Version 2 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for roadmap 3.0.0 (Chapter 45).
 
 This document is the validation record of the way MiniDAQ uses coding agents to change its
 software and records. It follows the structure of the FDA's guidance *Computer Software Assurance

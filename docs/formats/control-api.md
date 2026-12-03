@@ -1,6 +1,7 @@
 # Control API 4.0: the interface between MiniDAQ's server and its clients
 
 Version 3 of this document, for control API 4.0 (MiniDAQ 3.0.0). Owner: software lead.
+Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC.
 Changes: CR-0044 (ADR 0047), CR-0047 (ADR 0050); MDQ-PR-122. The code is the reference where this text is silent:
 `minidaq/include/minidaq/control/control_protocol.hpp`, its tests in
 `minidaq/tests/unit/test_control_protocol.cpp` and `test_events.cpp`.

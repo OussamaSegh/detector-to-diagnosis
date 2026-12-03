@@ -1,6 +1,6 @@
 # MiniDAQ SOUP list
 
-Version 36 (MiniDAQ 3.0.0-dev). Status: to be approved for release 3.0.0. Version 33 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 32 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC.
+Version 36 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC. Version 33 was approved for release 2.3.0, 2026-11-26, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-26 at 07:33 UTC. Version 32 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC.
 
 SOUP is software of unknown provenance: software that MiniDAQ uses but did not
 develop under its own process. This list identifies each item exactly, says why
@@ -101,6 +101,57 @@ the license, the requirements above against the new version's release notes,
 and the known-anomaly review.
 
 ## 4. Known-anomaly reviews
+
+### 2026-11-30: every item, before release 3.0.0
+
+Reviewer: the assistant, for the book's author. Why now: the reviews for MiniDAQ 3.0
+(2026-11-26, 2026-11-28 and 2026-11-29) asked for the trackers and advisories to be read again
+before release 3.0.0, the OpenSSL 3.5.10 fixes, the rest of CUDA 12.8's release notes and
+libgomp among them (MDQ-PR-108: this review is in the release's tree). Since 2026-11-29
+MiniDAQ 3.0.0-dev added no item and used no new feature of one.
+
+- OpenSSL 3.5.5: `apt-cache policy` in `ubuntu:26.04` on 2026-11-30 gives
+  `3.5.5-1ubuntu3.7` as installed and candidate, and its changelog's newest entry is still the
+  QUIC fixes of USN-8861-1. OpenSSL's list of vulnerabilities for 3.5, read on 2026-11-30, has no
+  advisory after 2026-11-24: the twelve Low CVEs fixed in 3.5.10 are the ones the review of
+  2026-11-29 evaluated, none in a feature MiniDAQ uses. Debian's tracker, read the same day,
+  still lists CVE-2026-95692 and CVE-2026-107496 as unfixed in its 3.5 packages ("Fix along with
+  future update"); Ubuntu has published no fix for any of the twelve. No change.
+- OpenSSL 3.5.5, again on 2026-12-03: the CI scan of 67e0753 on 2026-12-03 reported four new
+  findings, from OpenSSL's advisory of 2026-12-01 (`openssl-library.org/news/secadv/20261201.txt`,
+  read in full the same day). Three (CVE-2026-120665 and CVE-2026-123780 in ECH and the
+  ClientHello transcript, CVE-2026-120667 in ASN.1 re-encoding above 4 GiB) affect only 4.0 and
+  4.1; the advisory says 3.5 is not affected. The fourth, CVE-2026-120666 (Low), is in AES-SIV
+  through the EVP cipher interface, which MiniDAQ never calls. `apt-cache policy` in
+  `ubuntu:26.04` on 2026-12-03 still gives `3.5.5-1ubuntu3.7`. Decisions in
+  `security/vulnerability-triage.json`. No change.
+- The platform's other items (`libc6 2.43-2ubuntu2.7`, `libstdc++6` and `libgcc-s1`
+  `16-20260322-1ubuntu1`, tar `1.35+dfsg-4ubuntu0.4`, zlib1g
+  `1:1.3.dfsg+really1.3.1-1ubuntu3.2`): the same versions as on 2026-11-29, installed and
+  candidate. The release checks of 3.0.0 ran on them.
+- nlohmann/json: the release page, read on 2026-11-30, still marks v3.12.0 of 2025-04-11 as the
+  latest release; the security page has no published advisories. No change.
+- pybind11: PyPI, read on 2026-11-30, names 3.1.0 of 2026-08-06 as the latest release, the
+  version pinned; the project's security page has no published advisories. No change.
+- The Python packages of `analysis/requirements.lock`: `tools/lock_audit.py` on 2026-11-30
+  reports 30 packages and none with a known vulnerability.
+- CUDA toolkit 12.8 Update 2 (optional, TL-60 and TL-61): the rest of the release notes, read on
+  2026-11-30 (about the first 80 percent verbatim; the end of cuSPARSE, CUDA Math, NPP, nvJPEG
+  and the notices only from a summary). No known issue of nvcc, cudart or Compute Sanitizer
+  beyond the two of 2026-11-28; Turing is not deprecated. The incorrect-result defects listed are
+  in cuBLAS, cuSOLVER, cuSPARSE and cuFFT, which the GPU projector does not use (it uses cudart
+  and its own kernels). The notes name no supported GCC version; `cuda.yml` compiles with nvcc on
+  Ubuntu 24.04's GCC 13, which the 2026-11-28 review covered. The GPU path has never run on a GPU
+  (MDQ-PR-121, open). Result: no anomaly affects the projector's requirements.
+- OpenMP runtime (optional): on Ubuntu 26.04, `-fopenmp` links `libgomp.so.1` from `libgomp1`
+  `16-20260322-1ubuntu1` (installed and candidate on 2026-11-30). The 2026-11-28 argument holds:
+  the OpenMP path uses `parallel for` with a static schedule and no reduction, and its tests check
+  the same bits as the std::jthread path for every thread count, so a scheduling defect fails a
+  test. GCC's Bugzilla was not read report by report; this is recorded as a limit of the review.
+- GoogleTest and Google Benchmark (test only): kept at their pins; a defect shows as a test or
+  benchmark failure, not in the product.
+
+Decision: keep every item as it is for release 3.0.0.
 
 ### 2026-11-29: OpenSSL 3.5.5 and the platform of Ubuntu 26.04, for MiniDAQ 3.0 (CR-0043)
 

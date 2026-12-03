@@ -1,6 +1,6 @@
 # MiniDAQ: intended use
 
-Version 5 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0051, for approval with release 3.0.0. Version 4 was approved by the software lead for release 1.1.0, 2026-11-10.
+Version 5 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Version 4 was approved by the software lead for release 1.1.0, 2026-11-10.
 
 MiniDAQ is a learning project, not a medical device. This document is written as if MiniDAQ
 were the data acquisition (DAQ) software of a dedicated brain PET scanner, so that the rest of

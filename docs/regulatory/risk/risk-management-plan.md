@@ -1,6 +1,6 @@
 # MiniDAQ risk management plan
 
-Version 4 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0050, for approval with release 3.0.0. Version 3 was approved by the software lead for release 1.1.0, 2026-11-10.
+Version 4 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0050. Version 3 was approved by the software lead for release 1.1.0, 2026-11-10.
 
 This plan describes how risk is managed for MiniDAQ's software, following the structure that
 ISO 14971:2019 expects of a risk management plan, for a teaching project. It is not a document

@@ -1,7 +1,8 @@
 # MiniDAQ code review checklist
 
-Version 5 (MiniDAQ 3.0.0-dev). Status: draft, written for Chapter 51 of the book, for approval with
-release 3.0.0; no approval is recorded here until it is given in writing. Version 4 was approved by
+Version 5 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-12-03, given by the coordinator
+under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-03
+at 14:38 UTC; written for Chapter 51 of the book. Version 4 was approved by
 the software lead for release 1.1.0, 2026-11-10.
 
 The compilers, clang-tidy, cppcheck, the sanitizers and the documentation tests check what a

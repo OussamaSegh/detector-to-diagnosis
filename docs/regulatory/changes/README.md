@@ -1,7 +1,6 @@
 # MiniDAQ change control
 
-Version 4 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0042, for approval with release
-3.0.0; no approval is recorded here until it is given in writing. Version 3 was approved by the
+Version 4 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0042. Version 3 was approved by the
 software lead for release 1.1.0, 2026-11-10.
 
 How a change to MiniDAQ's design is requested, analyzed, decided and recorded, following what

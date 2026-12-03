@@ -1,7 +1,6 @@
 # MiniDAQ: context for coding agents
 
-Version 2 (MiniDAQ 3.0.0-dev). Status: draft, written for CR-0042, for approval with release
-3.0.0; no approval is recorded here until it is given in writing. Version 1 was approved for
+Version 2 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0042. Version 1 was approved for
 release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at
 08:25 UTC. Owner: software lead.
 
