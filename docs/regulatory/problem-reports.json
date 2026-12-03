@@ -2766,7 +2766,7 @@
       "title": "The optional GPU path of the reconstruction tool has never run on a GPU",
       "found": "2026-11-30, the internal audit's check of CR-0040's verification",
       "item": "tools",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "CR-0040 planned `ctest -L gpu` on one machine with a GPU, its output kept with Chapter 48's measurements, and the roadmap's fifth milestone made it an exit criterion. No GPU was available to the project: the CUDA path is compiled in CI (cuda.yml) and its CPU twin and boundary tests run on every change, but GpuProjectorOnTheDevice and the Python SameAsCpp tests skip everywhere. Chapter 48 says no GPU was available for its measurements.",
@@ -2774,7 +2774,21 @@
         "safety_relevant": false,
         "rationale": "The reconstruction tool is not a shipped item of MiniDAQ, and the GPU path is off by default (MINIDAQ_BUILD_CUDA); the tool falls back to the CPU path, which is verified, when no device is present."
       },
-      "decision": "Release 3.0.0 with the limitation stated in its record and in Chapter 48; the report stays open until a run on a GPU is recorded. Decided 2026-11-30 in the integration thread, under the coordinator's delegation."
+      "decision": "Release 3.0.0 with the limitation stated in its record and in Chapter 48; the report stays open until a run on a GPU is recorded. Decided 2026-11-30 in the integration thread, under the coordinator's delegation. Decided again 2026-12-03 by the coordinator under the author's delegation, after the review of the plan and the structure: no GPU will be rented, so the report is closed with the limitation accepted. Part XII's opener and Chapter 48 state that the CUDA code is compiled and tested against its CPU twin but has not run on a device, and the book prints no GPU timing.",
+      "resolution": {
+        "change": "No code changes. Part XII's opener (book/src/part12/part12.md) states that the CUDA code of Chapters 47 and 48 is compiled and tested against its CPU twin and on the SIMT emulator, has not run on a device, and that the book prints no GPU timing; Chapter 48 already says so where it applies. The roadmap's outcome section records the fifth milestone's exit criterion as not met.",
+        "verification": "The limitation is accepted, not removed: the tests labeled gpu still report skipped without a device. What is verified on every change stays as it was: workflow cuda.yml compiles the CUDA path, and the CPU twin and boundary tests of the projector run in ctest -L unit."
+      },
+      "root_cause": {
+        "whys": [
+          "The tests labeled gpu skip on every machine the project has, so nothing ever ran the CUDA path on a device.",
+          "CR-0040 and the roadmap's fifth milestone planned a run on one machine with a GPU without naming the machine or who provides it.",
+          "The plan marked the question of a GPU runner 'verify' and work started before it was answered."
+        ],
+        "cause": "A verification step was planned on hardware the project did not have, with no owner for obtaining it.",
+        "category": "process",
+        "escape": "The approval of CR-0040 checked that the GPU path is optional, not that its planned verification could be carried out; the internal audit of 2026-11-30 found it."
+      }
     },
     {
       "id": "MDQ-PR-122",

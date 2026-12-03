@@ -1,6 +1,7 @@
 # The recorded change: "Write each block of the list-mode file with one call"
 
-This change was written by a coding assistant and is frozen here as it was proposed. Review it as
+This change was written for the book, as a coding assistant would propose it, and is frozen
+here. Review it as
 you would review a colleague's change, then fix it.
 
 ## Specification given to the assistant

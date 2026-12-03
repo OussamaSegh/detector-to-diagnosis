@@ -7,7 +7,7 @@ through which this Part teaches what stays with an engineer when agents write mu
 specifying, verifying, judging interfaces, and building and governing the agent workflow itself.
 Each of the first three chapters adds a part of the multi-PC scanner and trains one of those
 skills on it. In each, the reader writes the specification and the acceptance tests, has an agent
-implement the change or studies a recorded session in which one did, audits the result with the
+implement the change or studies the session frozen in the repository, written for the book, in which one did, audits the result with the
 chapter's methods, and puts it on the record. Everything runs on one machine, with nodes as
 simulated sources, processes on the loopback interface or network namespaces.
 

@@ -31,9 +31,11 @@ on purpose, so that you can find the practice you need.
 
 ## Where each skill is trained {.unnumbered}
 
-Exercises marked A are audits: you receive a recorded agent change to the chapter's code, with
-its specification and its session, and write the tests that reject it and accept the corrected
-change. Each audit holds defects that MiniDAQ really had, taken from its problem reports.
+Exercises marked A are audits: you receive an agent's change to the chapter's code, with its
+specification and its session, and write the tests that reject it and accept the corrected
+change. The sessions were written for the book and are frozen in the repository; none is the log
+of a particular agent. The audits of Parts I to X hold defects that MiniDAQ really had, taken
+from its problem reports; those of Parts 0, XI and XII hold the defects their chapters teach.
 
 | Skill | Chapters that teach it | Exercises that practice it | Records that show it |
 |---|---|---|---|
@@ -51,9 +53,9 @@ where they train a skill on purpose, and each ends with an audit of its own.
 
 ## The audit exercises {.unnumbered}
 
-The audits of every Part, with the skill each one trains most and the problem reports
-its defects come from (the solutions manual names them; the exercise does not, so as not to
-give the answer away):
+The audits of every Part, with the skill each one trains most. For Parts I to X the solutions
+manual names the problem reports the defects come from; the exercise does not, so as not to
+give the answer away:
 
 | Exercise | Part | The change under audit | Skill |
 |---|---|---|---|
@@ -84,7 +86,7 @@ give the answer away):
 | 48.4 | XII | An agent's list-mode backprojection | 8, 2 |
 | 49.4 | XII | An agent's choice of denoiser | 8, 4 |
 
-Each audit works from its recorded session alone, so you need no agent to do it. If you use
+Each audit works from its frozen session alone, so you need no agent to do it. If you use
 one, give it the same specification and judge its change with your tests: the same acceptance
 applies to every change, whoever wrote it.
 

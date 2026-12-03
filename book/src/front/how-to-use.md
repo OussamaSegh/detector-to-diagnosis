@@ -22,8 +22,8 @@ Every chapter has the same shape:
    changes in regulated work, and the questions worth asking your own team.
 3. **Exercises**, marked E (easy), M (medium) or H (hard). Each has a goal, a starter, acceptance
    tests and a time estimate. At least one chapter of each Part, and every chapter of Parts 0, XI
-   and XII, also has an audit, marked A: a recorded
-   agent change to review with tests (see "A second path: by skill" below). Every starter fails
+   and XII, also has an audit, marked A: an agent's
+   change to review with tests (see "A second path: by skill" below). Every starter fails
    its acceptance tests until you have done the work; the solutions manual and the repository
    hold a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.
@@ -81,8 +81,11 @@ step resting on the one before:
    need. You cannot judge a coincidence window or a lock-free queue you do not understand.
 2. **Specify:** Chapters 14, 18 and 41, then 33's acceptance.
 3. **Review and verify:** Chapters 21, 37 and 42, and the audit exercises, marked A, of every
-   Part: in each, you receive a recorded agent change with real defects from MiniDAQ's
-   history, and write the tests that reject it and accept the corrected change.
+   Part: in each, you receive a change as an agent proposed it, with its specification and
+   its session, and write the tests that reject it and accept the corrected change. These
+   sessions were written for the book and are frozen in the repository, so that every reader
+   audits the same change; none is the log of a particular agent. The defects are real: in
+   Parts I to X each one is taken from MiniDAQ's own problem reports.
 4. **Risk and safety:** Chapters 15, 17 and 42.
 5. **Architecture and interfaces:** Chapters 6 and 43, and Appendix A.
 6. **Tools under the quality system:** Chapters 16, 20 and 45.
