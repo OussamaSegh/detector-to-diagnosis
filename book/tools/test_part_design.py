@@ -115,5 +115,32 @@ class FigureParts(unittest.TestCase):
                 self.assertEqual(figures.chapter_part(md), part, md.name)
 
 
+class PrintDesign(unittest.TestCase):
+    """The PDF's side (templates/book-header.tex): its kicker printed "PART  / CHAPTER 41" for
+    Parts XI to XIII, since \\dpartroman stopped at X, and their thumb tabs ran off the page."""
+
+    def setUp(self):
+        self.tex = (BOOK / "templates/book-header.tex").read_text()
+        self.parts = [roman(r) for r in re.findall(r"^# Part ([IVX0]+):", "\n".join(headings()), re.M)]
+
+    def test_every_part_has_its_numeral_in_the_kicker(self):
+        m = re.search(r"\\newcommand\{\\dpartroman\}\[1\]\{\\ifcase#1 (.*?)\\fi\}", self.tex)
+        self.assertIsNotNone(m)
+        numerals = [x.strip() for x in m.group(1).split("\\or")]
+        for n in self.parts:
+            self.assertEqual(numerals[n] if n < len(numerals) else None, "0" if n == 0 else
+                             next(r for r in ["XIII", "XII", "XI", "X", "IX", "VIII", "VII", "VI", "V",
+                                              "IV", "III", "II", "I"] if roman(r) == n), f"Part {n}")
+
+    def test_every_part_and_the_appendix_has_a_thumb_tab_on_the_page(self):
+        steps = int(re.search(r"\\pgfmathsetmacro\{\\dtabstep\}\{\(\\paperheight/72\.27-1\.8\)/(\d+)\}",
+                              self.tex).group(1))
+        appendix = int(re.search(r"\\ifstrequal\{#1\}\{A\}\{\\renewcommand\{\\dtabpos\}\{(\d+)\}\}",
+                                 self.tex).group(1))
+        # Part n has tab n + 1; the appendix comes after the last Part, on the last step.
+        self.assertGreater(appendix, max(self.parts) + 1)
+        self.assertLessEqual(appendix, steps)
+
+
 if __name__ == "__main__":
     unittest.main()

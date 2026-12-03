@@ -358,6 +358,15 @@ build_pdf() {
   if grep -nE '\\\{\.(\\allowbreak\{\})?(cpp|python|cmake|yaml|text|dot)' "$tex" | head -5 | grep . ; then
     echo "unprocessed code-block attributes in $tex (see lines above)"; exit 1
   fi
+  # The index's letter headings: latexmk reads latexmkrc from build/tex and runs makeindex
+  # with the book's style (templates/d2d.ist).
+  # latexmk keeps the rule of an earlier run in its database, so a new rule starts it afresh.
+  local rc
+  rc="$(printf '$makeindex = "makeindex -s %s %%O -o %%D %%S";' "$here/templates/d2d.ist")"
+  if [[ "$(cat "$build/tex/latexmkrc" 2>/dev/null)" != "$rc" ]]; then
+    printf '%s\n' "$rc" > "$build/tex/latexmkrc"
+    rm -f "$build/tex/"*.fdb_latexmk
+  fi
   (cd "$build/tex" && TEXINPUTS="$here/figures/tikz:$build/figures:" latexmk -xelatex -interaction=nonstopmode -halt-on-error -quiet "$job.tex" >"$job.latexmk.log" 2>&1) \
     || { echo "LaTeX failed, see $build/tex/$job.log"; grep -n -A3 "^!" "$build/tex/$job.log" | head -30; exit 1; }
   cp "$build/tex/$job.pdf" "$pdfout"

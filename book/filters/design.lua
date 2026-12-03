@@ -53,6 +53,17 @@ local opener_heads = {
   ["Learning objectives"] = true,
   ["Prerequisites and estimated time"] = true,
 }
+-- The recurring sections every chapter has, left out of the PDF's contents: there they took
+-- six lines a chapter and hid the chapter's own sections; the opener lists them anyway.
+-- "Exercises" and each "MiniDAQ milestone" stay, they are what a reader looks up.
+local unlisted_heads = {
+  ["Learning objectives"] = true,
+  ["Prerequisites and estimated time"] = true,
+  ["Check yourself"] = true,
+  ["Summary"] = true,
+  ["Further reading"] = true,
+  ["Reading MiniDAQ"] = true,
+}
 local part_roman = { "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII" }
 
 local function kicker_of(part, chapter_n)
@@ -218,6 +229,14 @@ function Pandoc(doc)
       end
     elseif b.t == "Header" and b.level == 1 then
       flush()
+      if latex and b.classes:includes("unnumbered") then
+        -- \chapter* sets no running head: without this, the Afterword's pages named the last
+        -- chapter (templates/book-header.tex, running heads).
+        local t = esc(pandoc.utils.stringify(b.content))
+        out:insert(b)
+        out:insert(raw("\\markboth{\\dmarktitle{" .. t .. "}}{\\dmarktitle{" .. t .. "}}"))
+        goto continue
+      end
       local n = b.identifier:match("^ch(%d+)$") or b.identifier:match("^sol%-ch(%d+)$")
       local f = b.identifier:match("^chf(%d)$") or b.identifier:match("^sol%-chf(%d)$")
       if n then part = part_of_chapter(tonumber(n)) end
@@ -232,10 +251,16 @@ function Pandoc(doc)
       out:insert(b)
     elseif b.t == "Header" and b.level == 2 then
       flush()
-      if opener_heads[pandoc.utils.stringify(b.content)] then
+      local t = pandoc.utils.stringify(b.content)
+      if opener_heads[t] then
         b.classes:insert("opener-head")
       end
+      if latex and unlisted_heads[t] then b.classes:insert("unlisted") end
       out:insert(b)
+      -- An unnumbered section (Exercises, Summary) names itself in the running head.
+      if latex and b.classes:includes("unnumbered") and not opener_heads[t] then
+        out:insert(raw("\\markright{" .. esc(t) .. "}"))
+      end
       sec_title, sec_blocks = pandoc.utils.stringify(b.content), pandoc.List()
     elseif b.t == "Header" then
       flush()
@@ -244,6 +269,7 @@ function Pandoc(doc)
       b = tag_part(b, part)
       if sec_title then sec_blocks:insert(b) else out:insert(b) end
     end
+    ::continue::
   end
   flush()
   doc.blocks = out
