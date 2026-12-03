@@ -94,6 +94,12 @@ whose read end is `b`'s standard input. A program makes the same arrangement by 
 int fds[2];                                    // fds[0]: read end, fds[1]: write end
 if (::pipe2(fds, O_CLOEXEC) != 0) return std::unexpected{errno};
 const pid_t pid = ::fork();
+if (pid < 0) {                                 // no child: close both ends, report why
+  const int e = errno;
+  ::close(fds[0]);
+  ::close(fds[1]);
+  return std::unexpected{e};
+}
 if (pid == 0) {                                // the child
   ::dup2(fds[1], STDOUT_FILENO);               // its standard output is now the pipe
   ::execvp(argv[0], argv);                     // O_CLOEXEC closes fds[0] and fds[1] here

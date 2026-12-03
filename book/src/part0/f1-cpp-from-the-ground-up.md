@@ -221,6 +221,17 @@ Every object has a **storage duration** that says when it is created and destroy
 - **Static**: global variables and `static` locals, created once and destroyed when the program
   ends.
 
+The examples of this Part use a plain `Single`, the one of Exercise F1.3, with three members
+of built-in types; MiniDAQ's own `Single` (Chapter 1) has the same members with unit types:
+
+```cpp
+struct Single {
+  std::int64_t time_ps = 0;      // arrival time, picoseconds
+  std::uint32_t crystal = 0;     // which crystal fired
+  float energy_kev = 0.0F;       // deposited energy
+};
+```
+
 ```cpp
 void process_run() {
   Single s{.time_ps = 1000, .crystal = 7, .energy_kev = 511.0F};  // automatic: on the stack

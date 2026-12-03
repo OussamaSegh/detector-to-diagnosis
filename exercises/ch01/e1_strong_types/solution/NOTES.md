@@ -14,4 +14,4 @@
   never needs them; if you do, look at mp-units (a candidate for C++29) rather than
   growing this by hand.
 - Cost: with -O2 the generated code is identical to raw `int64_t` arithmetic. Check it in
-  Compiler Explorer with `-O2 -std=c++20`.
+  Compiler Explorer with `-O2 -std=c++23`.

@@ -464,7 +464,7 @@ minidaq_ctl --port 44685 diagnostics 5
     "events": [
       { "a": 7, "b": 1, "code": "command", "ring": 0, "seq": 1, "t_ns": 24103080525489 } ],
     "recorder": { "dropped": 0, "recorded": 1, "torn": 0 },
-    "server": "minidaq 2.0.0-dev" },
+    "server": "minidaq 3.0.0-dev" },
   "id": 1, "ok": true }                                               (reformatted)
 ```
 

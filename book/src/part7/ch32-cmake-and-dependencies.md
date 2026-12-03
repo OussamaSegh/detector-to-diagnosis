@@ -58,14 +58,13 @@ them along every `target_link_libraries` edge, transitively, as far as they are 
 
 MiniDAQ's control library shows each kind in one call:
 
-```cmake
-target_link_libraries(minidaq_control PUBLIC minidaq::core nlohmann_json::nlohmann_json
-                      PRIVATE OpenSSL::SSL OpenSSL::Crypto minidaq::warnings)
+```{.cmake include="minidaq/CMakeLists.txt" from="target_link_libraries(minidaq_control PUBLIC" to="PRIVATE OpenSSL::SSL OpenSSL::Crypto minidaq::warnings)"}
 ```
 
-The core and the JSON library are public, because `minidaq_control`'s headers include theirs: a
-program that includes `acquisition_config.hpp` must be able to find `nlohmann/json.hpp`, and must
-link the core whose types appear in the control library's functions. OpenSSL is private, because
+The core, the signing library and the JSON library are public, because `minidaq_control`'s headers
+include theirs: a program that includes `acquisition_config.hpp` must be able to find
+`nlohmann/json.hpp`, and must link the core and the signing library whose types appear in the
+control library's functions (`with_default_adapters` takes a `signing::SigningKey`). OpenSSL is private, because
 only `.cpp` files use it: a program that links the control library gets OpenSSL linked (a static
 library's private dependencies must still be linked into the final program), but does not get
 OpenSSL's include directories, and cannot include its headers by accident. The warnings are private,
@@ -76,8 +75,14 @@ The warnings target is itself worth a look, because it is the pattern for every 
 should not leak:
 
 ```cmake
-add_library(minidaq_warnings INTERFACE)
-target_compile_options(minidaq_warnings INTERFACE -Wall -Wextra ... -Werror)
+# cmake/Warnings.cmake, shortened
+add_library(minidaq_warnings_no_error INTERFACE)   # the set as warnings: exercise starters
+target_compile_options(minidaq_warnings_no_error INTERFACE
+  -Wall -Wextra ... -Woverloaded-virtual)
+add_library(minidaq_warnings INTERFACE)            # the same set as errors: MiniDAQ's own code
+target_link_libraries(minidaq_warnings INTERFACE minidaq_warnings_no_error)
+# with MINIDAQ_WARNINGS_AS_ERRORS, the default:
+target_compile_options(minidaq_warnings INTERFACE -Werror)
 ```
 
 An `INTERFACE` library has no sources; it exists to carry usage requirements. Linking it privately
@@ -87,7 +92,8 @@ every target in the directory and below, including the third-party code that Fet
 GoogleTest does not compile without warnings under MiniDAQ's `-Wconversion`, and it does not have
 to: the warnings never reach it.
 
-Figure [](#fig-ch32-targets) draws the call as a graph.
+Figure [](#fig-ch32-targets) draws the call as a graph, leaving out the signing library, which
+follows the core.
 
 ```{.figure #fig-ch32-targets src="book/figures/tikz/ch32/targets.tex" caption="What minidaq_control passes on. Its public dependencies reach every program that links it; its private ones stay with its own sources, except that a static library's private libraries must still be linked." alt="minidaq_control in the middle with solid arrows labelled PUBLIC to minidaq::core and nlohmann_json, and dashed arrows labelled PRIVATE to OpenSSL::SSL and minidaq::warnings. Below, a program that links it gets core's and json's include directories and links, OpenSSL linked but not its headers, and none of the warnings." width="90%"}
 ```

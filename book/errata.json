@@ -107,6 +107,54 @@
       ],
       "fixed_in": "2.1.0",
       "text": "A bias compensated for -256 C is 281 degrees x 34 mV = 9.55 V too low, so 9.6 V, not 9.5 V (measurements/ch22/model.txt). The figure of the gain's description also said 79 percent at 41 C for 79.9."
+    },
+    {
+      "id": "E-011",
+      "where": "Chapter 32, the control library's usage requirements",
+      "found_in": [
+        "1.3.0",
+        "2.0.0",
+        "2.0.1",
+        "2.1.0",
+        "2.2.0",
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The listing of target_link_libraries(minidaq_control ...) left out minidaq::signing, which is PUBLIC since release 1.3.0 because the control library's headers name signing::SigningKey. The listing is now included from minidaq/CMakeLists.txt, and the warnings listing shows the two targets of cmake/Warnings.cmake."
+    },
+    {
+      "id": "E-012",
+      "where": "Chapter 6, where the application chooses its adapters",
+      "found_in": [
+        "1.3.0",
+        "2.0.0",
+        "2.0.1",
+        "2.1.0",
+        "2.2.0",
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The server calls control::with_default_adapters({}, run_key), not with_default_adapters(): since release 1.3.0 the run key, when the server has one, signs each run's record."
+    },
+    {
+      "id": "E-013",
+      "where": "Chapter 20, the gate self-test",
+      "found_in": [
+        "0.7.0",
+        "0.8.0",
+        "0.9.0",
+        "1.0.0",
+        "1.1.0",
+        "1.2.0",
+        "1.3.0",
+        "2.0.0",
+        "2.0.1",
+        "2.1.0",
+        "2.2.0",
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "tools/gate_selftest.py plants seventeen faults, not fifteen: format (a changed line that clang-format would rewrite) and clocks (a test that times itself without saying why) were added after the measured run of fifteen."
     }
   ]
 }

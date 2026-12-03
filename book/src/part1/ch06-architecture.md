@@ -106,9 +106,10 @@ through factories that someone else supplies, so the service's source code conta
 `#include` of any adapter. The application chooses the production adapters in one place:
 
 ```cpp
-control::ServiceOptions opt = control::with_default_adapters();  // minidaq_server.cpp
+control::ServiceOptions opt = control::with_default_adapters({}, run_key);  // minidaq_server.cpp
 ```
 
+(the run key, when the server has one, signs each run's record, Chapters 12 and 25),
 and a test chooses its own. Three details of the port interface are deliberate. `read()` must
 return immediately with 0 when nothing is available, because it runs on the source thread,
 which also has to notice a stop request. `fault()` is polled from a monitor thread, never from

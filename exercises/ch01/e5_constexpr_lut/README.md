@@ -3,7 +3,7 @@
 **Goal.** Write `ex::make_ring_table<N>(radius_mm)`, a `consteval` function that returns a
 `std::array<ex::Point2, N>` with the center of each of N crystals evenly spaced on a
 ring (crystal i at angle (i + 0.5) * 2*pi/N). Use `minidaq::cmath::sincos`, because
-`std::sin` is not `constexpr` in C++20. Then declare
+`std::sin` is not `constexpr` in C++20 or C++23. Then declare
 `inline constexpr auto ring384 = ex::make_ring_table<384>(150.0);` and prove with
 `static_assert` that the table exists at compile time.
 

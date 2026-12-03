@@ -228,12 +228,14 @@ the run record is a minor release, even though its reason is a problem report; a
 a field is a major one. Exercise 40.1 writes the rule, and its tests are mostly about fixes that
 look like patches and are not.
 
-MiniDAQ 2.0.0 is a major release because of two changes, and its release notes will name both:
+MiniDAQ 2.0.0 was a major release because of two changes, and its release notes name both:
 CR-0029, which removes the simulator from the product build, and CR-0030, which renames fields of
 the control API (version 3.0) and the configuration schema (version 2.0). Each has a migration
 path: `docs/migration-2.0.md` lists every renamed field, and `tools/migrate_config.py` (tool TL-49)
 converts a 1.x configuration and says what it changed. A site that moves from 1.3 to 2.0 must
 migrate its configurations, update any client of the control API, and validate the new release.
+MiniDAQ 3.0.0 is major for the same kind of reason: control API 4.0, configuration schema 3.0
+and the list-mode format MDQ-L2 (Chapters 41 to 43), with `docs/migration-3.0.md` as the path.
 That is a reasonable price for new features. It is an unreasonable price for one fix, which is
 why supported release lines exist.
 

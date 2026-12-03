@@ -206,7 +206,7 @@ Figure [](#fig-ch20-selftest) shows the experiment for one fault.
 ```{.figure #fig-ch20-selftest src="book/figures/tikz/ch20/selftest.tex" caption="One fault of the gate self-test. The gate must pass on the unchanged code and fail, for the planted reason, with the fault." alt="From a worktree of the commit, two paths: running the gate as a control, which must pass, and planting an anchored fault and running the gate, which must fail with output matching the reason. Both lead to a verdict box, caught; otherwise the fault was missed or the control is broken." width="85%"}
 ```
 
-The faults are data. Here are four of the fifteen:
+The faults are data. Here are four of the seventeen:
 
 ```python
     Fault("unit", "unit tests",
@@ -227,8 +227,7 @@ The faults are data. Here are four of the fifteen:
           ["python3", "tools/design_file.py", ".", "--check", "--since", "HEAD"],
           r"stp\.md: changed since HEAD but still version"),
     Fault("tsan", "ThreadSanitizer", "two threads increment one int",
-          [], ["sh", "-c", "clang++-18 -g -O1 -fsanitize=thread selftest/p.cpp -o selftest/p"
-                           " && selftest/p"],
+          [], ["sh", "-c", "clang++ -g -O1 -fsanitize=thread selftest/p.cpp -o selftest/p && selftest/p"],
           r"data race", ...),
 ```
 
@@ -258,7 +257,9 @@ test-wait rule of CAPA-0001, the hardening check, the performance gate (the pipe
 | `tsan` | ThreadSanitizer | pass | fail | caught |
 
 All 15 faults were caught for the planted reason, on commit `74a98ed` in 12 minutes
-(`measurements/ch20/gate-selftest.md`).
+(`measurements/ch20/gate-selftest.md`). Two faults came later, with the gates they test: `format`
+(a changed line that clang-format would rewrite) and `clocks` (a test that times itself without
+saying why, CAPA-0001). The `gates` workflow plants all seventeen on every run.
 
 Three details are worth copying.
 
@@ -380,7 +381,8 @@ A check's own output path needs a test too, and a new gate's first run is its fi
 
 CI runs the same check on every push (job `reproducible-build`) and keeps `repro.txt`. Its
 programs, built on a GitHub runner from the same commit, compare with the reference machine's
-like this:
+like this (measured before release 3.0, when both ran Ubuntu 24.04; the hashes of a 26.04 build
+differ, and on 26.04 the job still checks, for every push, that two builds give the same bytes):
 
 | File | Reference machine | GitHub runner |
 |---|---|---|
@@ -796,7 +798,7 @@ identical; MDQ-PR-020 to MDQ-PR-023 are closed; every starter of the chapter fai
   are missing, the test plan states them, and CI prints the output of every failure
   (MDQ-PR-020).
 - A gate is shown to work by planting a fault it must catch, checking that it fails for that
-  reason, and that it passes on correct code; `tools/gate_selftest.py` does it for fifteen faults.
+  reason, and that it passes on correct code; `tools/gate_selftest.py` does it for seventeen faults.
 - A reproducible build gives the same bytes from the same sources and tools. For MiniDAQ the
   shipped programs differed only through paths in the debug information, and two prefix maps
   removed the difference; a GitHub runner then built the same programs, byte for byte.
