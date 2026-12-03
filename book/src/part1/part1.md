@@ -1,10 +1,15 @@
 # Part I: Modern, low-latency C++ for data acquisition {.part}
 
-Part I is the largest part of the book (seven chapters, about 30% of the reading and exercise time)
-because fast, low-latency C++ for a continuous stream of detector data is the core of a DAQ
+Part I asks for more work than any other part of the book (seven chapters, with the longest
+exercises) because fast, low-latency C++ for a continuous stream of detector data is the core of a DAQ
 engineer's work. A brain PET scanner can produce tens of millions of singles per second; your code
 must keep up without dropping events and without unbounded latency, and it must stay maintainable
 and auditable for the life of the product.
+
+Part I is written for an engineer who already uses C++, Linux and threads every day. If one of
+its chapters starts above where you are, Part 0 has the chapter that leads to it: Chapters F1 and
+F2 lead to Chapter 1, Chapter F7 to Chapter 2, Chapter F5 to Chapter 3, Chapters F3 and F4 to
+Chapter 4, and Chapter F6 to Chapter 6.
 
 The chapters build on each other and on MiniDAQ, the running project:
 

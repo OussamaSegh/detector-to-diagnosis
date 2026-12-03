@@ -48,6 +48,18 @@ paths through each chapter help:
   several chapters say which ones to keep when time is short, and the ones marked H and the
   extras can wait.
 
+The Parts are printed in the order MiniDAQ grew, and three of them can be taken out of that
+order:
+
+- **Part 0** is the on-ramp. Each of its chapters ends where a chapter of Part I starts. If you
+  use C++, Linux and threads every day, answer a chapter's Check yourself questions and skip the
+  chapter when you can; start at Chapter 1 and come back when a prerequisite sends you.
+- **Part XI** continues Chapter 37. It needs the sorter and the list mode (Chapters 10 and 12),
+  Parts III and IV, and Chapters 23 and 36; it does not need Part VI, Part VIII or Part X.
+- **Part XII** continues the reconstruction of Part VI. Chapters 46 to 48 need Chapters 3, 5,
+  28, 29 and 32, and Chapter 48 needs Chapter 39 for its section on list mode; Chapter 49 needs
+  Chapters 28, 30 and 31. None of them needs Part XI.
+
 If you read selectively, protect Parts I and II and Chapter 14 (IEC 62304): together they are
 the data acquisition system, its C++ and the regulated life cycle that every other chapter
 builds on. Keep a list of the exercises you skip. A real system you work on later is often the
@@ -87,7 +99,8 @@ Everything the book builds is in the companion repository,
 <https://github.com/OussamaSegh/detector-to-diagnosis>. Each release of the book also comes with
 a zip of the code at the same version on the download page,
 <https://oussamasegh.github.io/detector-to-diagnosis/>. This section takes you from nothing to a
-working MiniDAQ and your first exercise; do it before Chapter 1.
+working MiniDAQ and your first exercise; do it before the first chapter you read, Chapter F1 or
+Chapter 1.
 
 ### What you need {.unnumbered}
 

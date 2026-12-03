@@ -42,7 +42,8 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapters 1 to 5, in particular the pipeline and its counters (Chapter 3) and the latency histograms
-(Chapter 4). You need Graphviz (`dot`) for the diagrams and `nc` (netcat) to talk to the server by
+(Chapter 4). The patterns at the level of the code, such as strategy, observer and type erasure,
+are in Chapter F6. You need Graphviz (`dot`) for the diagrams and `nc` (netcat) to talk to the server by
 hand. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone: 4 hours.
 
 MiniDAQ grows a second library in this chapter. `minidaq_core` keeps the hot path: types,
