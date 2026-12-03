@@ -2,6 +2,7 @@
 # starting at its marker (book/tools/volumes.py); the EPUB and the screen PDF stay single.
 #volume 1: The System and the Process
 src/front/edition.md
+src/front/find-it-fast.md
 src/front/how-to-use.md
 src/part0/part0.md
 src/part0/f1-cpp-from-the-ground-up.md

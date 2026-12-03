@@ -179,8 +179,11 @@ if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
   add_test(NAME book.volumes COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_volumes.py)
   # MDQ-PR-126: every Part has its number, its color and its chapters, in the EPUB and the figures.
   add_test(NAME book.part_design COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_part_design.py)
+  # The book as a companion on the job: linked references, the EPUB's index and nested contents.
+  add_test(NAME book.epub_navigation COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_epub_navigation.py)
   set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
-                       book.figure_numbers book.photos_tool book.volumes book.part_design PROPERTIES LABELS "unit")
+                       book.figure_numbers book.photos_tool book.volumes book.part_design book.epub_navigation
+                       PROPERTIES LABELS "unit")
 endif()
 
 if(Python3_Interpreter_FOUND)

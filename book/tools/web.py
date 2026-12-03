@@ -176,7 +176,11 @@ def rewrite(body, names=None):
 
 
 def nav_entries(nav, names=None):
-    """[(level, href, label html)] of the EPUB's table of contents, in order."""
+    """[(level, href, label html)] of the EPUB's table of contents, in order.
+
+    The level is 1 for a page and 2 for a section of it, however deep the EPUB nests them:
+    book/tools/fix_epub.py puts each chapter under its Part, and the web pages stay side by side.
+    """
     names = names or {}
     out, level = [], 0
     toc = re.search(r'<nav\b[^>]*epub:type="toc"[^>]*>(.*?)</nav>', nav, re.S)
@@ -189,7 +193,7 @@ def nav_entries(nav, names=None):
         elif m.group(2):
             file, _, anchor = re.sub(r"^text/", "", m.group(2)).partition("#")
             href = names.get(file, page_name(file)) + ("#" + anchor if anchor else "")
-            out.append((level, href, m.group(3).strip()))
+            out.append((min(level, 2) if anchor else 1, href, m.group(3).strip()))
     return out
 
 
