@@ -23,7 +23,7 @@ import pathlib
 import re
 import sys
 
-ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"]
+ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII"]
 LIST = r"((?:\d+(?:\.\d+)?)(?:(?:,? and |, | to |-| or |, or )(?:\d+(?:\.\d+)?))*)"
 CHAPTER_REF = re.compile(r"\bChapters? " + LIST)
 EXERCISE_REF = re.compile(r"\bExercises? " + LIST)

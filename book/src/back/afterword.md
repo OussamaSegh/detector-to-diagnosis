@@ -6,15 +6,16 @@ to a system read by several PCs, with its requirements, its risk file, its relea
 more than a hundred problem reports, each with its evaluation and what was done about it. If you
 did the milestones, that file is yours as much as the code is.
 
-**What you can do now.** Appendix B names eight skills and where each was trained. In short:
+**What you can do now.** Appendix B names nine skills and where each was trained. In short:
 you can say what must be true of a change before it exists, as a requirement and a test that a
 wrong change fails. You can judge code you did not write, with tests, mutants and measurements
 instead of an impression. You can decide an interface before anyone builds on it and write the
 decision down. You can say what a failure does to a patient's scan and whether a control
 reduces that risk. You can show that a tool, a gate or an agent workflow can fail before you
 rely on it. You can find what went wrong first, and give a number with its spread. And you know
-the physics well enough to distrust a plausible result. None of this depends on who, or what,
-typed the code.
+the physics well enough to distrust a plausible result. And you can say all of it to the people
+who decide, in their terms, with numbers they can trust, and work with them when you disagree.
+None of this depends on who, or what, typed the code.
 
 **What the book left out.** Each chapter ends with its own list. Four subjects were left out of
 the book as a whole, and they are where to study next.
@@ -36,8 +37,8 @@ the book as a whole, and they are where to study next.
   quality on phantoms (Chapter 30). Whether the image answers a clinical question is shown in
   clinical evaluation, which is another profession's work and the reason for all of yours.
 
-**More audits.** One chapter of each Part from I to X has an audit exercise, and every chapter
-of the other Parts has one. You can make your own for any chapter: take a closed problem report
+**More audits.** One chapter of each Part from I to X and of Part XIII has an audit exercise,
+and every chapter of Parts 0, XI and XII has one. You can make your own for any chapter: take a closed problem report
 from `docs/regulatory/problem-reports.json`, put its defect back into the code as it was, and
 write the tests that reject that change and accept the fix. On a real project, do the same with
 the last defect that reached a release. It is the cheapest training a team has.

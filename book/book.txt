@@ -73,6 +73,9 @@ src/part12/ch46-cpu-parallel.md
 src/part12/ch47-cuda.md
 src/part12/ch48-gpu-reconstruction.md
 src/part12/ch49-deep-learning.md
+src/part13/part13.md
+src/part13/ch50-writing-across-disciplines.md
+src/part13/ch51-working-in-a-team.md
 src/back/afterword.md
 src/appendix/architecture.md
 src/appendix/skills-map.md

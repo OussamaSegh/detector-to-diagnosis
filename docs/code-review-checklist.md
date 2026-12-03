@@ -1,6 +1,8 @@
 # MiniDAQ code review checklist
 
-Version 4 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 5 (MiniDAQ 3.0.0-dev). Status: draft, written for Chapter 51 of the book, for approval with
+release 3.0.0; no approval is recorded here until it is given in writing. Version 4 was approved by
+the software lead for release 1.1.0, 2026-11-10.
 
 The compilers, clang-tidy, cppcheck, the sanitizers and the documentation tests check what a
 machine can check (the [coding standard](coding-standard.md) says which rule each one enforces).
@@ -83,13 +85,23 @@ A finding is one problem, at one place, with:
 
 - its severity: **blocker** (wrong result, data loss, a hazard, or a broken build), **major**
   (a defect that needs a particular input or timing), **minor** (style, naming, a comment), or
-  **question** (the reviewer does not know whether it is a problem);
+  **question** (the reviewer does not know whether it is a problem); a comment on what is done
+  well is labeled **praise** and needs no answer;
 - the place: file and line, or the requirement or document;
-- what the reviewer observed, and why it matters, in one or two sentences;
+- what the reviewer observed, and why it matters, in one or two sentences. A blocker or major
+  finding states its reason: the requirement, the checklist item, the hazard or the problem report
+  it rests on, or the effect it has;
 - a suggestion, if there is one. The author decides how to fix it.
 
+A finding is about the code, not its author, and it does not tell the author they should not have
+needed it ("just", "obviously"). A question asks.
+
 A blocker or major finding is resolved before the change is merged: fixed, or answered with a
-reason the reviewer accepts. The resolution is recorded with the review (in a team, the pull
+reason the reviewer accepts. When the author and the reviewer do not agree, they write both
+positions in the review and the item's owner decides; if the owner is the author or the reviewer,
+the software lead decides. A concern that the change creates a hazard or weakens a risk control is
+not settled this way: the reviewer records it as a problem report for the risk manager, whatever
+the review decides, and the change waits for its evaluation. The resolution is recorded with the review (in a team, the pull
 request; in MiniDAQ, the commit message's review line). A problem found after the merge becomes
 a problem report (development plan, section 7).
 
@@ -101,3 +113,4 @@ a problem report (development plan, section 7).
 | 2 | Items 4.6, 5.3 (a check that cannot run fails) and 5.5, from the release checks of 0.4.0 (MDQ-PR-028 to MDQ-PR-031). |
 | 3 | Item 4.7 and the second sentence of item 5.5, from the release checks of 0.6.0 (MDQ-PR-045, MDQ-PR-046). |
 | 4 | Approved by the software lead for release 1.1.0; the content is that of version 3 (MDQ-PR-066). |
+| 5 | Section 7: praise as a label, the reason of a blocking finding, and how a disagreement on a finding and a safety concern are settled (Chapter 51). |

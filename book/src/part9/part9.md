@@ -16,3 +16,6 @@ a hospital, is written by a team and, more and more, with an AI assistant at the
 - **Chapter 37** is about the tools that now write code with you: AI-assisted coding for
   medical-device software, drawn from how this book and MiniDAQ were built and checked, and what a
   regulated process asks of a change an assistant wrote.
+
+Part XIII returns to the team from the side of its people: writing and speaking across
+disciplines, and working in a small regulated team.

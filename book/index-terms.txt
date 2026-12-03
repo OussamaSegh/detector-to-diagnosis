@@ -701,3 +701,17 @@ seqlock | seqlock
 wait-free | wait-free
 linearizability | linearizability
 property test | property test
+# Part XIII (Chapters 50 and 51): the engineer among people.
+status update | status update
+bottom line first | status update!bottom line first
+design note | design note
+incident report | incident report
+percentage point | uncertainty!percentage point
+not distinguishable | uncertainty!not distinguishable
+planning fallacy | estimation!planning fallacy
+reference class forecasting | estimation!reference class forecasting
+bus factor | bus factor
+disagree and commit | disagreement!disagree and commit
+psychological safety | psychological safety
+one-to-one meeting | one-to-one meeting
+technical lead | technical lead

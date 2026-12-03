@@ -458,7 +458,8 @@ reviewed again before the merge, sometimes rejected or changed, and merged local
 Parts IV to VIII found defects the author's own checks had passed, among them a sorter partition
 that dropped a class of singles from an accounting test (MDQ-PR-059) and an acceptance rule that
 matched a commit by a single character (MDQ-PR-060). Each became a problem report and a commit that
-names it. The record of that is in the repository, not on a web page.
+names it. The record of that is in the repository, not on a web page. How to give and receive the
+review itself, as colleagues, is the subject of Chapter 51.
 
 ## Releases from the history
 
