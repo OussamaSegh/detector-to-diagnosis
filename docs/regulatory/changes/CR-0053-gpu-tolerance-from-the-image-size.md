@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-12-03, by the integration thread |
 | Source | problem report MDQ-PR-131 |
 | Decision | approved, 2026-12-03, by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing at 21:31 UTC |
-| Commits | none yet |
+| Commits | 12bda47 |
 
 ## Description
 
