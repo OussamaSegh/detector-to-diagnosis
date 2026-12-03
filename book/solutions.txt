@@ -56,3 +56,5 @@ solutions/ch46.md
 solutions/ch47.md
 solutions/ch48.md
 solutions/ch49.md
+solutions/ch50.md
+solutions/ch51.md

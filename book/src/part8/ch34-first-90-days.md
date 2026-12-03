@@ -418,14 +418,17 @@ multiples policy, a dead-time model: each was chosen for a reason that lives in 
 notebook or a design review, and each appears in the code as a constant or a configuration value.
 When a value looks arbitrary, ask before changing it, and record the answer next to the value.
 Acceptance criteria (Chapter 33) come from them and from the system requirements, not from the
-software team.
+software team. Chapter 50 says how to write and talk to each of these groups so that they can act
+on what you say.
 
 ## What this leaves out
 
-This chapter is about the codebase, not about the job. How a team is organized, how work is
-planned, how to build the relationships that make the questions above welcome: these matter at
-least as much, depend on the organization, and are the subject of other books (M. Watkins' on the
-first 90 days in any new role is the classic). A real scanner's codebase is also larger than
+This chapter is about the codebase, not about the job. How work is planned, how to write and
+speak for the people around the code, how to review, estimate and disagree, and how to build the
+relationships that make the questions above welcome matter at least as much: Chapters 50 and 51
+take up the parts an engineer can practice. How a team is organized depends on the organization,
+and is the subject of other books (M. Watkins' on the first 90 days in any new role is the
+classic). A real scanner's codebase is also larger than
 MiniDAQ, with more history, more people and more hardware; the method scales, the numbers do not.
 And the survey's view of the history is only as good as the history: a repository whose history
 was rewritten or squashed, or whose commits mix unrelated changes, tells less.

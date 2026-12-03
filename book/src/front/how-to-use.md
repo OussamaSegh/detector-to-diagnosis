@@ -72,8 +72,9 @@ answer, and what to revisit.
 ### A second path: by skill {.unnumbered}
 
 The chapters follow the system, from the detector to the archive. You can also read the book by
-the skills it trains: the eight skills of an engineer whose team uses AI agents, such as
-specifying, reviewing code you did not write and reasoning about risk. Appendix B, the skills
+the skills it trains: the nine skills of an engineer whose team uses AI agents, such as
+specifying, reviewing code you did not write, reasoning about risk and working with the people
+around the code. Appendix B, the skills
 map, links each skill to its chapters, exercises and records. Read by skill in this order, each
 step resting on the one before:
 
@@ -91,6 +92,8 @@ step resting on the one before:
 6. **Tools under the quality system:** Chapters 16, 20 and 45.
 7. **Debug and measure:** Chapters 5, 21 and 23.
 8. **Agent workflows:** Chapters 37, 36, 44 and 45, and Appendix C.
+9. **Communicate and work in a team:** Chapters 50 and 51, then 34 and 21 again with them in
+   mind.
 
 On this path, do the audit exercises even when time is short: they take an hour or less each,
 and they train the judgment the rest of the work depends on. Appendix B ends with a
