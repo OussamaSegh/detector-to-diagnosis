@@ -32,6 +32,9 @@
 \ExplSyntaxOff
 \makeatother
 \setlength{\emergencystretch}{3em}
+% A lone first or last line of a paragraph at a page break is hard to read on a page that is
+% looked up, not read through: TeX avoids them strongly (the default, 150, hardly at all).
+\clubpenalty=4000 \widowpenalty=4000 \displaywidowpenalty=1000
 % The chapter opener only (Atlas): EB Garamond for the title, Inter for the kicker,
 % the opener headings and the "Why it matters" label. The body stays Pagella.
 \newfontfamily\dheadfont{EB Garamond}
@@ -43,8 +46,9 @@
 \newcommand{\dcurpart}{0}
 \newcommand{\dtabpos}{0}
 \newcommand{\dsetpart}[1]{\renewcommand{\dcurpart}{#1}\colorlet{partcolor}{d2dpart#1}%
-  \ifstrequal{#1}{A}{\renewcommand{\dtabpos}{11}}{\ifstrequal{#1}{S}{\renewcommand{\dtabpos}{0}}{\renewcommand{\dtabpos}{#1}}}}
-\newcommand{\dpartroman}[1]{\ifcase#1 \or I\or II\or III\or IV\or V\or VI\or VII\or VIII\or IX\or X\fi}
+  \ifstrequal{#1}{A}{\renewcommand{\dtabpos}{15}}{\ifstrequal{#1}{S}{\renewcommand{\dtabpos}{0}}{\renewcommand{\dtabpos}{\the\numexpr#1+1\relax}}}}
+% Parts 0 to XIII (MDQ-PR-126 gave Parts XI to XIII their colors; their kickers need the numerals).
+\newcommand{\dpartroman}[1]{\ifcase#1 0\or I\or II\or III\or IV\or V\or VI\or VII\or VIII\or IX\or X\or XI\or XII\or XIII\fi}
 % Bleed: on screen the Part band runs to the page edge; in the black ink interior (bw) it
 % stays inside KDP's 0.125 in safety margin, since that interior has no bleed.
 \newlength{\dbleed}
@@ -158,12 +162,12 @@
 % after a colon as the subtitle, and a Part-colored rule. design.lua still calls
 % \dsetemblem; the emblem is no longer drawn.
 \newcommand{\dsetemblem}[1]{}
-\newcommand{\dchapternum}{\ifnum\value{chapter}<10 0\fi\thechapter}
+\newcommand{\dchapternum}{\ifdefstring{\dcurpart}{0}{}{\ifnum\value{chapter}<10 0\fi}\thechapter}
 \newcommand{\dchapterkicker}{%
-  \ifdefstring{\dcurpart}{0}{}{\ifdefstring{\dcurpart}{S}{}{%
+  \ifdefstring{\dcurpart}{S}{}{%
     \noindent{\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{partcolor}{%
       \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}%
-      \ /\ CHAPTER \ifdefstring{\dcurpart}{A}{\thechapter}{\dchapternum}}}\par}}}
+      \ /\ CHAPTER \ifdefstring{\dcurpart}{A}{\thechapter}{\dchapternum}}}\par}}
 \ExplSyntaxOn
 \tl_new:N \dtitlemain
 \tl_new:N \dtitlesub
@@ -231,23 +235,51 @@
 \usepackage{fancyhdr}
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[LE]{\sffamily\footnotesize\textcolor{d2dmuted}{\addfontfeature{LetterSpace=8}DETECTOR TO DIAGNOSIS}}
-\fancyhead[RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\nouppercase{\leftmark}}}
+% A companion is opened in the middle, so the running heads say where the reader is: the
+% chapter on the left page ("Chapter 12 · List mode"), the section on the right ("12.3 ...").
+% The chapter's title stops at its colon, as the opener's main title does. design.lua marks the
+% unnumbered chapters and sections (Exercises, Summary, the Afterword, the appendix's end).
+\makeatletter
+\DeclareRobustCommand{\dmarktitle}[1]{\dsplittitle{#1}\dtitlemain}
+\renewcommand{\chaptermark}[1]{\markboth{\ifnum\c@secnumdepth>\m@ne\@chapapp\ \thechapter\hspace{0.5em}\textperiodcentered\hspace{0.5em}\fi\dmarktitle{#1}}{\dmarktitle{#1}}}
+\renewcommand{\sectionmark}[1]{\markright{\ifnum\c@secnumdepth>\z@\textcolor{partcolor}{\bfseries\thesection}\hspace{0.6em}\fi#1}}
+\makeatother
+\fancyhead[LE]{\sffamily\footnotesize\textcolor{d2dmuted}{\nouppercase{\leftmark}}}
+\fancyhead[RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\nouppercase{\rightmark}}}
 \fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}
 \renewcommand{\headrule}{{\color{partcolor}\hrule height 0.6pt\vspace{-0.6pt}}}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
 % A thumb tab on the outer edge of every page of a Part, one step lower per Part, so a Part
-% can be found by flipping. Only on screen and on the tablet: the KDP interior has no bleed.
+% can be found by flipping: fifteen steps, Part 0 to Part XIII and the appendix, each tab with
+% its numeral. Only on screen and on the tablet: the KDP interior has no bleed.
 \newcommand{\dthumbtab}{%
   \ifnum\dtabpos>0 \ifdefstring{\dprofile}{bw}{}{%
     \begin{tikzpicture}[remember picture,overlay]
-      \pgfmathsetmacro{\dtabstep}{(\paperheight/72.27-1.8)/11}
+      \pgfmathsetmacro{\dtabstep}{(\paperheight/72.27-1.8)/15}
       \pgfmathsetmacro{\dtaby}{0.9+(\dtabpos-1)*\dtabstep}
-      \pgfmathsetmacro{\dtabh}{0.88*\dtabstep}
+      \pgfmathsetmacro{\dtabh}{0.9*\dtabstep}
       \ifodd\value{page}
-        \fill[partcolor] ($(current page.north east)+(-0.14in,-\dtaby in)$) rectangle ++(0.14in,-\dtabh in);
+        \fill[partcolor] ($(current page.north east)+(-0.2in,-\dtaby in)$) rectangle ++(0.2in,-\dtabh in);
+        \node[rotate=-90,text=white,font=\sffamily\bfseries\tiny,inner sep=0pt]
+          at ($(current page.north east)+(-0.095in,-\dtaby in-0.5*\dtabh in)$) {\dtablabel};
       \else
-        \fill[partcolor] ($(current page.north west)+(0,-\dtaby in)$) rectangle ++(0.14in,-\dtabh in);
+        \fill[partcolor] ($(current page.north west)+(0,-\dtaby in)$) rectangle ++(0.2in,-\dtabh in);
+        \node[rotate=90,text=white,font=\sffamily\bfseries\tiny,inner sep=0pt]
+          at ($(current page.north west)+(0.095in,-\dtaby in-0.5*\dtabh in)$) {\dtablabel};
       \fi
     \end{tikzpicture}}\fi}
+\newcommand{\dtablabel}{\ifdefstring{\dcurpart}{A}{APP}{\ifdefstring{\dcurpart}{0}{PART 0}{PART \dpartroman{\dcurpart}}}}
 \makeatletter\AddToHook{shipout/background}{\if@mainmatter\put(0,0){\dthumbtab}\fi}\makeatother
+
+% ---------------------------------------------------------------- contents
+% Room for a section number of five characters (F5.10, 12.10) before its title.
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{2.9em}}
+\renewcommand*\l@subsection{\@dottedtocline{2}{4.4em}{3.6em}}
+\makeatother
+
+% ---------------------------------------------------------------- index
+% A letter heading for each group of the index (templates/d2d.ist, run by latexmk), so a term is
+% found by its first letter, as in a dictionary.
+\newcommand{\dindexletter}[1]{\par\pagebreak[2]\vspace{9pt plus 3pt}%
+  \noindent{\dui\bfseries\small\textcolor{partcolor}{#1}}\par\nopagebreak\vspace{2pt}}

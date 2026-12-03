@@ -1,0 +1,8 @@
+% makeindex style of the book's index (templates/book-header.tex, \dindexletter): a heading
+% for each first letter, symbols and numbers in their own groups.
+headings_flag 1
+heading_prefix "\n\\dindexletter{"
+heading_suffix "}\n"
+symhead_positive "Numbers and symbols"
+numhead_positive "Numbers"
+group_skip "\n"
