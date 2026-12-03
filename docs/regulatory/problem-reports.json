@@ -3054,7 +3054,7 @@
       "title": "SRS-REC-011's tolerance of 1e-5 is not a worst-case bound at 128 pixels: forward_line rounds 256 times, so the worst case is about 1.5e-5",
       "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
       "item": "recon",
-      "status": "open",
+      "status": "closed",
       "affects": [],
       "capa": "",
       "description": "Chapter 48 derived the 1e-5 tolerance from 128 roundings; forward_line makes two additions per step, so a line of a 128-pixel image has 256, and the worst-case relative error in single precision is about 256 x 6e-8 = 1.5e-5. 1e-5 is a worst-case bound up to 64 pixels, the size of the unit tests' geometries. recon/tests/test_recon_cuda.py uses 1e-5 at 128 pixels, where the expected random-walk error is about 1e-6 (measured 1.02e-6 on the emulator), and SRS-REC-011 says 1e-5 for every geometry. Chapter 48 now states this.",
@@ -3062,7 +3062,20 @@
         "safety_relevant": false,
         "rationale": "The GPU projector has never run on a device (MDQ-PR-121) and is not used for a released image; the tolerance is a margin of about 10 above the expected error, and a failure would be a false alarm, not a wrong image passed."
       },
-      "decision": "Open for the integration thread: changing SRS-REC-011 to a size-dependent bound (or 2e-5) needs a change request; 3.0.0 can ship with this report as a known anomaly. Recorded 2026-12-03 in the thread that fixes the scoring reviews' findings."
+      "decision": "Change SRS-REC-011 by CR-0053, approved 2026-12-03 by the coordinator under the software lead's delegation, and close before release 3.0.0. Decided 2026-12-03 in the integration thread.",
+      "resolution": {
+        "change": "CR-0053: SRS-REC-011 (SRS version 47) states the single-precision tolerance as 2n x 2^-24 relative to the largest value for an image n pixels wide, the worst case of a line's 2n roundings; recon/tests/gpu_test_support.hpp and recon/tests/test_recon_cuda.py compute it from each geometry's width; Chapter 48 explains the count and the change.",
+        "verification": "GpuProjectorOnTheCpu.ForwardIsTheCppProjectors and BackIsTheCppProjectorsAndTheAdjoint at 64 and 32 pixels (tolerances 7.6e-6 and 3.8e-6) and recon.cuda_module's SameAsCpp at 128 pixels (1.5e-5) pass on Ubuntu 26.04."
+      },
+      "root_cause": {
+        "whys": [
+          "The tolerance was set from the unit tests' geometries of 64 pixels and written for every geometry.",
+          "The count of roundings per line was not written next to the requirement, so the 128-pixel test was not checked against it."
+        ],
+        "cause": "A numerical tolerance stated as a constant where the analysis gives a bound that grows with the size.",
+        "category": "requirements",
+        "escape": "The measured error at 128 pixels is ten times below 1e-5, so the test passed; only an analysis of the worst case shows the gap."
+      }
     }
   ]
 }

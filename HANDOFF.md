@@ -48,8 +48,8 @@ the first edition. Where they differ from this section, this section is right.
 Added 2026-12-03 (the scoring reviews' findings): three independent reviews scored the 3.0.0
 candidate at 17dea67 (senior C++ 85, regulatory 87, reader 84; reports in the project files,
 `neurolf-book/3.0.0/scores/`). Their clear errors are fixed on one branch: MDQ-PR-127 to
-MDQ-PR-130 (closed), MDQ-PR-131 (open: SRS-REC-011's tolerance needs a CR to become a
-size-dependent bound, or 3.0.0 ships it as a known anomaly), errata E-014 to E-040, the usability
+MDQ-PR-130 (closed), MDQ-PR-131 (closed by CR-0053: SRS-REC-011's single-precision
+tolerance is the worst case 2n × 2^-24 for n pixels, SRS version 47), errata E-014 to E-040, the usability
 section of Chapter 15, the class C counter-case of Chapter 14, the index at 2,319 phrases. Left
 as the reviews' suggestions, not done: shorter book, varied chapter openers, record IDs moved out
 of the running text, model answers for Chapters 18 to 49, depth on read barriers, GRO and

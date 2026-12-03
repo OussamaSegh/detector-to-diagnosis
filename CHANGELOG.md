@@ -138,8 +138,9 @@ the patch version.
   each request passes the version check; the protocol fuzz seeds say 4.0. MDQ-PR-128: the
   agent's command hook and Appendix C's hook template fail closed (exit 2) on input they cannot
   judge. MDQ-PR-129: the TOF guard of `tools/recon/chain.py` refuses a count that is not a
-  count. MDQ-PR-130: `MpmcQueue` asserts a noexcept move assignment. MDQ-PR-131 (open):
-  SRS-REC-011's 1e-5 is not a worst-case bound at 128 pixels. Exercise solutions F1.1, 3.2, 9.2 (a loss
+  count. MDQ-PR-130: `MpmcQueue` asserts a noexcept move assignment. MDQ-PR-131: SRS-REC-011's 1e-5 was
+  not a worst-case bound at 128 pixels; CR-0053 makes the single-precision tolerance 2n × 2^-24
+  for an image n pixels wide (SRS version 47). Exercise solutions F1.1, 3.2, 9.2 (a loss
   counter that underflowed on a stream that starts reordered), F4.1 (`execv` with the path
   resolved before `fork`; `execvp` is not async-signal-safe), F6.3, 44.1 and 47.1, each with
   a test. The text: Chapter 27's model, Chapter 32's `if($<CONFIG:Debug>)`, Chapter 41's

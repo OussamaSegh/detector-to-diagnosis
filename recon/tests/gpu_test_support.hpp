@@ -99,10 +99,13 @@ inline double largest(const std::vector<double>& a) {
   return m;
 }
 
-// The tolerances of SRS-REC-011 and SRS-REC-012 (proposed), relative to the largest value: single
-// precision rounds each of a line's 2 n terms to about 6e-8 relative, so a few times n eps; double
-// to about 1e-16.
-inline double tolerance(recon::Precision p) { return p == recon::Precision::single ? 1e-5 : 1e-12; }
+// The tolerances of SRS-REC-011 and SRS-REC-012 (CR-0053), relative to the largest value, for an
+// image n pixels wide: in single precision the worst case of a line's 2 n roundings, each at most
+// 2^-24 relative, so 2 n 2^-24 (7.6e-6 at 64 pixels, 1.5e-5 at 128); in double 1e-12.
+inline double tolerance(recon::Precision p, std::size_t n) {
+  return p == recon::Precision::single ? 2.0 * static_cast<double>(n) * std::ldexp(1.0, -24)
+                                       : 1e-12;
+}
 
 inline const char* name(recon::Precision p) {
   return p == recon::Precision::single ? "single" : "double";
@@ -118,7 +121,7 @@ inline void forward_is_josephs(recon::Device d, recon::Precision p) {
     std::vector<double> got(g.views * g.bins);
     oracle.forward(x, g.all(), want);
     gpu.forward(x, g.all(), got);
-    EXPECT_LE(largest_difference(got, want), tolerance(p) * largest(want))
+    EXPECT_LE(largest_difference(got, want), tolerance(p, g.n) * largest(want))
         << g.name << ", " << name(p);
     // A subset of views is the rows of its views.
     const std::vector<std::size_t> subset{3, 7, 11, 19};
@@ -142,7 +145,7 @@ inline void back_is_josephs_and_the_adjoint(recon::Device d, recon::Precision p)
     std::vector<double> got(g.n * g.n);
     oracle.back(y, g.all(), want);
     gpu.back(y, g.all(), got);
-    EXPECT_LE(largest_difference(got, want), tolerance(p) * largest(want))
+    EXPECT_LE(largest_difference(got, want), tolerance(p, g.n) * largest(want))
         << g.name << ", " << name(p);
     for (unsigned seed = 3; seed < 6; ++seed) {
       const auto x = random_vector(g.n * g.n, seed);
@@ -153,7 +156,7 @@ inline void back_is_josephs_and_the_adjoint(recon::Device d, recon::Precision p)
       gpu.back(yy, g.all(), aty);
       const double lhs = std::inner_product(ax.begin(), ax.end(), yy.begin(), 0.0);
       const double rhs = std::inner_product(x.begin(), x.end(), aty.begin(), 0.0);
-      EXPECT_NEAR(lhs / rhs, 1.0, tolerance(p)) << g.name << ", " << name(p);
+      EXPECT_NEAR(lhs / rhs, 1.0, tolerance(p, g.n)) << g.name << ", " << name(p);
     }
   }
 }

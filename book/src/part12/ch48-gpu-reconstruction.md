@@ -279,7 +279,7 @@ what they check:
 
 | Requirement | The GPU projector |
 |---|---|
-| SRS-REC-011 | forward projection within 10^−5^ (single), 10^−12^ (double) of `recon_cpp`'s peak |
+| SRS-REC-011 | forward projection within 2n × 2^−24^ (single, n pixels wide), 10^−12^ (double) of `recon_cpp`'s peak |
 | SRS-REC-012 | backprojection within the same, and the adjoint by the dot-product test |
 | SRS-REC-013 | the same bits for every thread count and in every run |
 | SRS-REC-014 | OSEM, 10 iterations of 4 subsets, within 10^−3^ of the image with `recon_cpp` |
@@ -289,16 +289,18 @@ The tolerances come from the arithmetic, not from the first value that passed, a
 has to be counted honestly. `forward_line` adds two terms at each step, so a line across MiniDAQ's
 image of 128 pixels is a single-precision sum of 256 roundings, each at most about 6 × 10^−8^
 relative. In the worst case, every rounding going the same way, the sum is within
-256 × 6 × 10^−8^ ≈ 1.5 × 10^−5^ of the exact sum, which is above the 10^−5^ chosen. So 10^−5^ is
-not a worst-case bound for this image; it covers the worst case only up to 64 pixels, 128
-roundings and about 8 × 10^−6^, the size of the unit tests' geometries. What justifies it at 128
-pixels is the expected error. Roundings of either sign add like a random walk, to about
-√256 × 6 × 10^−8^ ≈ 10^−6^, and the measured differences on the CPU path, for MiniDAQ's sinogram,
-were 1.02 × 10^−6^ for the forward projection and 1.71 × 10^−6^ for the backprojection in single
-precision, and 4.5 × 10^−15^ and 3.8 × 10^−15^ in double (`measurements/part12/ch48/cpu_path.txt`).
-The tolerance is a margin of about ten over that, not a guarantee; a requirement that had to hold
-for every image of 128 pixels would need 2 × 10^−5^, and one for larger images more. The GPU's
-fused multiply-adds round less often, not more, so they do not change the count. OSEM's tolerance
+256 × 6 × 10^−8^ ≈ 1.5 × 10^−5^ of the exact sum. The first draft of the requirement said 10^−5^
+for every geometry, which bounds the worst case only up to 64 pixels, 128 roundings and about
+8 × 10^−6^, the size of the unit tests' geometries; a review found the gap (MDQ-PR-131), and
+CR-0053 made the tolerance what the count gives: 2n × 2^−24^ for an image n pixels wide, which
+each test computes from its geometry. The expected error is much smaller. Roundings of either sign
+add like a random walk, to about √256 × 6 × 10^−8^ ≈ 10^−6^, and the measured differences on the
+CPU path, for MiniDAQ's sinogram, were 1.02 × 10^−6^ for the forward projection and 1.71 × 10^−6^
+for the backprojection in single precision, and 4.5 × 10^−15^ and 3.8 × 10^−15^ in double
+(`measurements/part12/ch48/cpu_path.txt`). A tolerance set from the expected error would have a
+margin of ten and no guarantee; the worst case holds for every image of that size, and a test that
+fails it has found a defect, not bad luck. The GPU's fused multiply-adds round less often, not
+more, so they do not change the count. OSEM's tolerance
 is larger because its iterations multiply the projector's differences.
 
 The third requirement is tested to the bit:
@@ -586,8 +588,8 @@ in the SRS, under CR-0040; every starter of the chapter fails. Tag `ch48`.
 - The kernels are written once and run on the CPU in every build; the C++ projector is their oracle.
 - `recon::GpuProjector` has `JosephProjector`'s interface, chooses the device at run time and
   refuses one it does not have.
-- Proposed requirements SRS-REC-011 to SRS-REC-015 give tolerances from the rounding (10^−5^ single,
-  10^−12^ double) and require the same bits in every run; the CPU path met them with 1.0 × 10^−6^
+- Proposed requirements SRS-REC-011 to SRS-REC-015 give tolerances from the rounding (2n × 2^−24^
+  single, the worst case for n pixels; 10^−12^ double) and require the same bits in every run; the CPU path met them with 1.0 × 10^−6^
   and 1.7 × 10^−6^.
 - On the CPU, the gather was ten times slower than the scatter; no GPU was available, and the book
   reports no GPU times.

@@ -364,7 +364,8 @@ Where the host does not, the same expression gives different bits. Options such 
 accurate versions. And the order of a parallel reduction is the
 kernel's, not the CPU loop's. None is a defect, and each must be decided, not discovered: a
 requirement says how close the GPU's results must be to the CPU's, and the tests check it. Chapter
-48 asks for 10^−5^ of the largest value in single precision and 10^−12^ in double.
+48 derives it from the count of roundings: 2n × 2^−24^ of the largest value in single precision for
+an image n pixels wide (1.5 × 10^−5^ at 128 pixels), and 10^−12^ in double.
 
 Consumer GPUs compute double precision many times more slowly than single, while data-center GPUs
 narrow the gap; the data sheet of the device says which. This is why GPU reconstruction is usually
