@@ -122,8 +122,8 @@ two. Then round the value to the same decimal place. So `412.6 ± 8.2 kcps` is w
 ```{.python include="exercises/ch50/e1_uncertainty/solution/measured.py" snippet="round"}
 ```
 
-**A difference has the uncertainty of both numbers.** Two independent measurements `a ± σa` and
-`b ± σb` differ by `b - a`, with an uncertainty of `sqrt(σa² + σb²)`, not `σa + σb` and not the
+**A difference has the uncertainty of both numbers.** Two independent measurements a ± σ~a~ and
+b ± σ~b~ differ by b − a, with an uncertainty of √(σ~a~² + σ~b~²), not σ~a~ + σ~b~ and not the
 larger of the two. A difference smaller than about twice its uncertainty cannot be told from
 none. Say so: "the new sorter's loss, 0.4 ± 0.4 %, is not distinguishable from the old one's,
 1.21 ± 0.35 %, with two runs each" is a result, and it tells the reader what more runs would buy.
