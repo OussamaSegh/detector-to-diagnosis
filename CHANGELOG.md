@@ -10,6 +10,10 @@ the patch version.
 
 ### Added
 
+- Part XIII, the engineer among people (PR #42): Chapter 50, writing and speaking across
+  disciplines, and Chapter 51, working in a small regulated team, eight Python exercises with
+  their solutions (Exercise 50.4 is an audit), `docs/writing-guide.md`, and code review
+  checklist version 5. An afterword after Chapter 49 (PR #41); Appendix B names a ninth skill.
 - The companion zip (roadmap 3.0.0, The deliverable, CR-0049): `tools/companion_zip.py` makes
   `detector-to-diagnosis-companion-VERSION.zip` from a commit or tag, every tracked file but
   `book/` and `measurements/` (less the files `tools/companion/include.txt` keeps) with a
@@ -71,6 +75,21 @@ the patch version.
 
 ### Changed
 
+- The EPUB and the web edition link every chapter, Part, appendix and exercise reference, carry
+  the book's index, nest the contents by Part, and open with Find it fast, a page of sections by
+  task; EPUBCheck reports no error or warning (PR #44, test `book.epub_navigation`). The Boox PDF
+  also links its references and is named `-boox-10in.pdf`.
+- The printed book (PR #45): running heads name the chapter and the section, the contents leave
+  out the sections every chapter repeats, thumb tabs mark Parts 0 to XIII and the appendix, the
+  index has letter headings, and widows and orphans are penalized more.
+- Listings and exercises polished (PR #43): stale listings in Chapters 6 and 32, the gate
+  self-test's faults in Chapter 20, versions in Chapters 21 and 40, F1's `Single`, F4's failed
+  fork, C++23 in Exercises 1.1 and 1.5; errata E-011 to E-013.
+- The review of the 3.0.0 plan and the book's structure (PR #41): Chapters F3 to F6 deepened
+  (text and printed code, no exercise changed); Part I's prerequisites name Part 0; the reading
+  order of Parts 0, XI and XII; the audit sessions described as written for the book; Part
+  XII's opener states that the GPU code has not run on a device (MDQ-PR-121 closed as an
+  accepted limitation); the roadmap's outcome (section 10).
 - The review of the release candidate, Parts 0 to XII (PR #40 for Part 0 to Part III: the MDQ-L2
   writer, eighteen hazards, the tool versions and the loader's search order), the appendices,
   the front matter and the solutions (PR #38, PR #39): the platform identifier, the data root, MDQ-L2, the fault bell and
@@ -101,6 +120,20 @@ the patch version.
 - The review of 2.3.0: the evidence path check finds a home directory after a doubled slash
   (MDQ-PR-107); `docs.soup` requires the SOUP review before each release from 3.0.0 on
   (MDQ-PR-108). The SOUP list's review for 3.0 (version 34).
+
+### Fixed
+
+- `minidaq_ctl wait` and `events` keep the events that the server writes before a command's
+  response; `wait` missed a fault that came between the snapshot and the subscription
+  (MDQ-PR-122).
+- The release checks: the starter check reads CTest 4's list of failed tests (MDQ-PR-123); the
+  test of a subscriber that never reads keeps its requirement, not a wall-clock bound, and runs
+  with the label `long` outside the stress run (MDQ-PR-124); each side of the interleaved soak
+  runs its own release's harness (MDQ-PR-125).
+- Parts XI to XIII have their own color and EPUB kicker, and the figures of Chapters 38 to 49
+  their Part's color (MDQ-PR-126, test `book.part_design`).
+- The SBOM scan's decisions for OpenSSL's advisory of 2026-12-01: three of the four CVEs affect
+  only OpenSSL 4.0 and 4.1, and the fourth is in AES-SIV, which MiniDAQ does not use.
 
 ## [2.3.0] - 2026-11-26
 

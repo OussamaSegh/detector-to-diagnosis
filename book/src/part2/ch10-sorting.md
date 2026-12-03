@@ -422,8 +422,9 @@ late?
 
 ### A k-way merge with a watermark
 
-Merging k sorted streams is a classic problem (Knuth, volume 3): keep the head of each
-stream in a min-heap, take the smallest, replace it by the next single of the same stream.
+Merging k sorted streams is a classic problem (Knuth, volume 3; Chapter F7 builds the heap and
+the merge from zero): keep the head of each stream in a min-heap, take the smallest, replace it by
+the next single of the same stream.
 Each single costs one heap operation, O(log k).
 
 A streaming merger adds one question: when is it safe to release a single? Only when no

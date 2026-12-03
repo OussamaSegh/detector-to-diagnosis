@@ -2910,14 +2910,14 @@
       "status": "closed",
       "affects": [],
       "capa": "",
-      "description": "book/filters/design.lua mapped the Roman numerals of Part headers only up to X, so a 'Part XI:' header kept the number of the Part before it, and part_of_chapter gave every chapter from 38 on Part X. Chapters 41 to 51 and Part XI's to XIII's openers were printed in Part X's color, with Part X's stages lit on the opener's map, and the EPUB's kicker read 'Part X / Chapter NN'. book/tools/figures.py had the same table up to Part IX and gave the figures of Chapters 38 to 49 Part 0's color. The palette had no color for Parts XI to XIII. Parts XI and XII were added in 3.0.0-dev without a check of the design that tied a chapter to its Part.",
+      "description": "book/filters/design.lua mapped the Roman numerals of Part headers only up to X, so a 'Part XI:' header kept the number of the Part before it, and part_of_chapter gave every chapter from 38 on Part X. Chapters 41 to 51 and Part XI's to XIII's openers were printed in Part X's color, with Part X's stages lit on the opener's map, and the EPUB's kicker read 'Part X / Chapter NN'. book/tools/figures.py had the same table up to Part IX and gave the figures of Chapters 38 to 49 Part 0's color. The palette had no color for Parts XI to XIII. The PDF's chapter kicker had the same limit in LaTeX: book-header.tex's \\dpartroman stopped at X, so Chapters 41 to 51 printed 'PART / CHAPTER 41' with no numeral; found on 2026-12-03 by the print-design thread (PR #45). Parts XI and XII were added in 3.0.0-dev without a check of the design that tied a chapter to its Part.",
       "evaluation": {
         "safety_relevant": false,
         "rationale": "The book's typography only: no text, code, exercise or product item is affected."
       },
       "decision": "Fix before the release checks of 3.0.0 run on the new candidate. Decided 2026-12-03 in the integration thread, under the coordinator's delegation.",
       "resolution": {
-        "change": "design.lua names Parts XI to XIII, their chapters (41 to 45, 46 to 49, 50 and 51) and the stages lit on their openers; palette.json gives them colors; figures.py takes a figure's Part from the directory of its chapter (book/src/partN).",
+        "change": "design.lua names Parts XI to XIII, their chapters (41 to 45, 46 to 49, 50 and 51) and the stages lit on their openers; palette.json gives them colors; figures.py takes a figure's Part from the directory of its chapter (book/src/partN). PR #45 extends \\dpartroman to XIII in book-header.tex, with two more tests in book.part_design.",
         "verification": "book.part_design (book/tools/test_part_design.py) runs design.lua over the first heading of every source file in book.txt's order and checks each Part header's number, each chapter's Part class and kicker against the Part header before it, a palette color for each Part, and figures.py's Part for each chapter. Without the fix it fails for Chapters 38 to 49 and Parts XI to XIII."
       },
       "root_cause": {

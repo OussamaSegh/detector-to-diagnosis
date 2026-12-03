@@ -44,7 +44,9 @@ After this chapter you can:
 
 Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and static analysis), Chapter
 14 (the SOUP list), Chapter 20 (the tool list, reproducible builds and the gate self-test) and
-Chapter 29 (the projector and its Python module). Reading: about 3 hours. Exercises: 3 hours.
+Chapter 29 (the projector and its Python module). What the compiler and the linker do, static and
+shared libraries, symbols and the run path are in Chapter F3, which this chapter builds on.
+Reading: about 3 hours. Exercises: 3 hours.
 Milestone: 5 hours. If time is short, do Exercise 32.1.
 
 ## Targets and what they pass on

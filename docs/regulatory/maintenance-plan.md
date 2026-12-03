@@ -1,6 +1,6 @@
 # MiniDAQ software maintenance plan
 
-Version 4 (MiniDAQ 2.0.1). Status: approved for release 2.0.1, 2026-11-16, given by the author (software lead) in writing on 2026-11-16 at 23:53 UTC.
+Version 5 (MiniDAQ 3.0.0). Status: approved for release 3.0.0, 2026-12-03, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-03 at 15:37 UTC; written for release 3.0.0 (roadmap 3.0.0, section 9). Version 4 was approved for release 2.0.1, 2026-11-16, given by the author (software lead) in writing on 2026-11-16 at 23:53 UTC.
 
 This plan says how MiniDAQ is maintained after a release: where feedback comes from, how it is
 evaluated, which releases are supported and for how long, what a patch release may contain,
@@ -61,6 +61,16 @@ A site on an unsupported release receives fixes only by upgrading. A major relea
 not end the support of the last minor release before it at once: 1.3 is supported until
 2028-11-15.
 
+3.0.0 is the final release of MiniDAQ (the author's decision of 2026-11-24, roadmap 3.0.0,
+section 9): no release is planned after it, so support of MiniDAQ ends with 3.0.0, and the
+support periods above, of 3.0 and of every earlier release, end on the release date of 3.0.0.
+No patch release follows. A problem found later is still recorded (section 2): it gets a problem
+report, the evaluation of section 2 and, where it is relevant to safety, the decision that no
+release follows, which a teaching project with no installed devices can take. Errata in the book
+are recorded in `book/errata.json` and shown on the download page. Release 3.0.0's notes
+announce this end of support; the six months' notice above does not apply, since no release
+remains to announce it.
+
 ## 4. Kinds of release
 
 | Kind | May contain | May not contain |
@@ -109,6 +119,10 @@ retention period of the quality system. The readers of every data format that a 
 retired release wrote are kept in the current release (MDQ-L1, the run record, the calibration
 table), so that data from a retired release can still be read and verified.
 
+With 3.0.0 every release is retired (section 3). The archive of each release, its tag, its
+release record and its evidence in `measurements/` stay in the repository, and the companion zip
+of 3.0.0 keeps the readers of MDQ-L1 and MDQ-L2 with the programs that verify them.
+
 ## Document history
 
 | Version | Change |
@@ -117,3 +131,4 @@ table), so that data from a retired release can still be read and verified.
 | 2 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 1. |
 | 3 | Section 4: a patch release is made from the main branch while it holds only changes a patch may contain; when `release/X.Y` is cut (release 2.0.1, roadmap 2.1.0 theme J). |
 | 4 | Approved for release 2.0.1 by the author (software lead), in writing on 2026-11-16; the content is that of version 3. |
+| 5 | Sections 3 and 7: support of MiniDAQ ends with 3.0.0, the final release (roadmap 3.0.0, section 9); what happens to a problem found later. |

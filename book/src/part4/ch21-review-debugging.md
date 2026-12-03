@@ -51,7 +51,9 @@ After this chapter you can:
 
 Chapter 3 (atomics and memory order), Chapter 4 (the real-time process), Chapter 7 (sanitizers and
 hardening), Chapter 16 (problem reports and CAPA), Chapter 19 (system tests) and Chapter 20 (the
-shipped build, its debug information and build ID). Reading: about 3 hours. Exercises: 4 to 6 hours.
+shipped build, its debug information and build ID). The processes, `/proc`, `strace` and core
+dumps of Chapter F3 and the signals of Chapter F4 are used without explanation here; read them
+first if they are new. Reading: about 3 hours. Exercises: 4 to 6 hours.
 Milestone: 4 hours. If time is short, do Exercises 21.1, 21.2 and 21.5 and leave 21.3 for later.
 
 ## Reviewing a change

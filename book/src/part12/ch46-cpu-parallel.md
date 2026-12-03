@@ -38,7 +38,9 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapter 3 (threads, atomics and the memory model), Chapter 5 (measuring performance), Chapters 28
-and 29 (OSEM and the C++ projector). Reading: about 3 hours. Exercises: 7 hours. Milestone: 2 hours.
+and 29 (OSEM and the C++ projector). Threads, data races and ThreadSanitizer from zero are in
+Chapter F5, and cost models and cache behavior of the containers in Chapter F7. Reading: about 3
+hours. Exercises: 7 hours. Milestone: 2 hours.
 If time is short, do Exercise 46.2 and read the answers of 46.4.
 
 ## How much faster can it get
@@ -379,7 +381,8 @@ view crosses the center of the image. Atomics remove the race; they do not resto
 
 ## False sharing
 
-Two threads that write different variables in the same cache line slow each other down as if they
+Chapter 2 introduced false sharing with two counters on two cores; here it is measured with four
+threads. Two threads that write different variables in the same cache line slow each other down as if they
 shared a variable. The processor keeps caches coherent per line of 64 bytes: a write by one core
 invalidates the line in the others, and the next write on another core must fetch it back. The
 measurement had four threads each increment its own counter 10^8^ times. With the four counters

@@ -47,9 +47,10 @@ alone takes 4 to 6. Milestone: 3 hours.
 
 ### The intuition
 
-A thread is an independent sequence of execution inside your process. All threads share the
-same memory. That is what makes them cheap to communicate between, and it is also what makes
-them dangerous. A DAQ uses a small, fixed number of long-lived threads, one per pipeline
+Chapter F5 introduced threads, `std::jthread`, condition variables and stop tokens from zero. This
+section is a recap of what a DAQ needs from them, and of how MiniDAQ's pipeline uses them. A
+thread is an independent sequence of execution inside your process, and all threads share the
+same memory: cheap to communicate through, and dangerous for the same reason. A DAQ uses a small, fixed number of long-lived threads, one per pipeline
 stage, created at start-up and stopped at the end of an acquisition. It does not create a
 thread per packet or per batch. Thread creation costs tens of microseconds and involves the
 kernel, which is exactly what the hot path must avoid (Chapter 4).

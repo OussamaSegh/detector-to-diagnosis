@@ -80,23 +80,24 @@ the skills it trains: the nine skills of an engineer whose team uses AI agents, 
 specifying, reviewing code you did not write, reasoning about risk and working with the people
 around the code. Appendix B, the skills
 map, links each skill to its chapters, exercises and records. Read by skill in this order, each
-step resting on the one before:
+step resting on the one before; the skill's number is its number in Appendix B, which lists the
+skills in another order:
 
-1. **Domain and foundations:** Chapters 8, 1 to 3 and 10, and the chapters of Part 0 you
+1. **Domain and foundations** (skill 8): Chapters 8, 1 to 3 and 10, and the chapters of Part 0 you
    need. You cannot judge a coincidence window or a lock-free queue you do not understand.
-2. **Specify:** Chapters 14, 18 and 41, then 33's acceptance.
-3. **Review and verify:** Chapters 21, 37 and 42, and the audit exercises, marked A, of every
+2. **Specify** (skill 1): Chapters 14, 18 and 41, then 33's acceptance.
+3. **Review and verify** (skill 2): Chapters 21, 37 and 42, and the audit exercises, marked A, of every
    Part: in each, you receive a change as an agent proposed it, with its specification and
    its session, and write the tests that reject it and accept the corrected change. These
    sessions were written for the book and are frozen in the repository, so that every reader
    audits the same change; none is the log of a particular agent. The defects are real: in
    Parts I to X each one is taken from MiniDAQ's own problem reports.
-4. **Risk and safety:** Chapters 15, 17 and 42.
-5. **Architecture and interfaces:** Chapters 6 and 43, and Appendix A.
-6. **Tools under the quality system:** Chapters 16, 20 and 45.
-7. **Debug and measure:** Chapters 5, 21 and 23.
-8. **Agent workflows:** Chapters 37, 36, 44 and 45, and Appendix C.
-9. **Communicate and work in a team:** Chapters 50 and 51, then 34 and 21 again with them in
+4. **Risk and safety** (skill 4): Chapters 15, 17 and 42.
+5. **Architecture and interfaces** (skill 3): Chapters 6 and 43, and Appendix A.
+6. **Tools under the quality system** (skill 5): Chapters 16, 20 and 45.
+7. **Debug and measure** (skill 6): Chapters 5, 21 and 23.
+8. **Agent workflows** (skill 7): Chapters 37, 36, 44 and 45, and Appendix C.
+9. **Communicate and work in a team** (skill 9): Chapters 50 and 51, then 34 and 21 again with them in
    mind.
 
 On this path, do the audit exercises even when time is short: they take an hour or less each,

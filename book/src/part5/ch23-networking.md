@@ -48,7 +48,8 @@ After this chapter you can:
 
 Chapter 4 (scheduling and latency), Chapter 5 (measuring performance), Chapter 9 (the readout
 link and MDQ-R1), Chapter 15 (the fault tree of H-01) and Chapter 22 (how Linux exposes
-hardware). Reading: about 3 hours. Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is
+hardware). Descriptors, short reads and writes, `poll` and `epoll` are introduced from zero in
+Chapter F4; read it first if you have not written an event loop. Reading: about 3 hours. Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is
 short, do Exercises 23.1 and 23.3.
 
 ## The receive path, from the wire to `read()`
