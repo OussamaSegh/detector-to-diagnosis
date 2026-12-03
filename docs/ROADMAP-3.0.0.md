@@ -1,8 +1,10 @@
 # Roadmap for release 3.0.0, and after
 
-Status: proposed, revised on 2026-11-16 at the author's direction, and on 2026-11-24: **3.0.0 is
-the final version** (the author, 2026-11-24, section 8, answer 6; section 9). The author's
-answers are in section 8; section 7 holds the questions still open, each with a recommendation.
+Status: accepted and carried out; section 10 records what was built against this plan, as of the
+release candidate of 2026-12-03. Proposed on 2026-11-16, revised the same day at the author's
+direction, and on 2026-11-24: **3.0.0 is the final version** (the author, 2026-11-24, section 8,
+answer 6; section 9). The author's answers are in section 8; section 7 holds the questions that
+were open and how each was decided.
 Revised on 2026-11-25 at the author's request (section 8, answer 7): Part 0, the foundations from
 zero, and Part XII, parallel computing and GPUs, planned in
 [`ROADMAP-3.0.0-foundations.md`](ROADMAP-3.0.0-foundations.md) as Themes F and G.
@@ -441,20 +443,21 @@ The rhythm stays as before:
 ## 7. Questions for the author
 
 1. **Format.** Decided: two volumes (section 8, answer 5).
-2. **Part XI.** Five chapters where the multi-PC acquisition is the worked project and the
-   agentic-era skills are the subject (recommended)? The alternatives:
+2. **Part XI.** Decided as recommended by the coordinator under the author's delegation, and
+   built so: five chapters where the multi-PC acquisition is the worked project and the
+   agentic-era skills are the subject. The alternatives were:
    - Part XI on scaling alone, with the skills only in Theme Q.
    - A separate Part on agents.
 3. **Audit exercises.** Decided by the coordinator, 2026-11-24, after answer 6: one per Part,
    ten in 3.0.0; the other thirty are not written, since no 3.1.0 follows.
 4. **GPU reconstruction.** Decided by the author, 2026-11-25 (section 8, answer 7): in, as Part
    XII, with every GPU path optional.
-5. **Breaking changes.** API 4.0, schema 3.0 and MDQ-L2, grouped in one milestone (recommended)?
-6. **Platform.** Ubuntu 26.04 and the full C++23 (recommended, if the runner image is available
-   in time)?
+5. **Breaking changes.** Decided as recommended, and built so (CR-0044 to CR-0046): API 4.0,
+   schema 3.0 and MDQ-L2, grouped in one milestone.
+6. **Platform.** Decided as recommended, and built so (CR-0043): Ubuntu 26.04 and the full C++23.
 
-Until the author answers, the work follows the recommendations, and nothing that cannot be
-undone is done.
+No question is open. Where the author did not answer, the coordinator decided under the
+author's standing delegation of 2026-11-23 ("you approve and decide").
 
 ## 8. Answers (author)
 
@@ -541,3 +544,62 @@ long-term plan that stood here (3.1.0 with thirty more audit exercises, 3.2.0 on
 
 The direction stays the same throughout. The reader should leave able to say what must be true,
 to show that it is, and to put it on the record, whoever or whatever wrote the code.
+
+## 10. Outcome
+
+Written on 2026-12-03, after a review of this plan against the release candidate (`67e0753`) and
+the preview PDF built at `3e32406`. Its findings are in the project files
+(`3.0.0/review-plan-structure/findings.md`); the decisions below were taken the same day by the
+coordinator under the author's delegation.
+
+**Built as planned.** Themes P, L, M, N, O, F, G and K: the sixteen new chapters (F1 to F7, 41
+to 49), each with four exercises of which one is an audit; the ten audits of Parts I to X;
+Appendices B and C; the agent tooling and its checks; control API 4.0, configuration schema 3.0
+and MDQ-L2 with the migration note; Ubuntu 26.04 and the full C++23; two printed volumes, each
+with its index; the companion zip.
+
+**Built smaller than planned.**
+
+| | Planned | Built, in the preview PDF |
+|---|---|---|
+| Part 0 | about 168 pages, 24 a chapter | 77 pages, 9 to 15 a chapter |
+| Part XI | about 110 pages | 58 pages |
+| Part XII | about 110 pages | 57 pages |
+| Appendices B and C | about 40 pages | about 10 pages |
+
+Parts XI and XII and the appendices are accepted at their length. Part 0 was judged too thin for
+a reader starting from zero, which is whom the author asked it for: Chapters F3 to F6 were
+deepened after the review, from 15,600 to 24,600 words, with worked steps and printed code and
+no change to an exercise. The release build gives the final page counts.
+
+**Dropped, with the reason.**
+
+- *Specification first in the milestones* (Theme Q). No milestone of Parts I to X was rewritten.
+  The skill is trained where it is the subject (Chapters 14, 18, 33 and 41) and in the audits;
+  rewriting forty milestones would have changed text that three reviews had already checked.
+- *Less rote* (Theme Q). One exercise, 7.5, got a note. The other chapters reviewed had no
+  exercise that only asks for code an agent writes reliably.
+- *ISBN-ready front matter and store metadata* (section 9). Left out: the author decided on
+  2026-11-09 not to upload the book to a store.
+
+**Different from the plan.**
+
+- *The agent sessions.* The plan promised sessions produced once by an agent and frozen, with
+  the agent and its version named, and one per chapter that keeps the agent's own defects. The
+  sessions in the repository were written for the book. Those of Parts I to X hold defects from
+  MiniDAQ's problem reports; those of Parts 0, XI and XII hold the defects their chapters
+  teach. The front matter, Appendix B and the Part openers now say so, and so does section 6's
+  first risk, whose response ("the text names the agent and version") does not apply.
+- *The GPU.* The fifth milestone's exit criterion, "`gpu` tests pass on one GPU machine,
+  recorded", is not met: no GPU was available, and none is rented. The CUDA path is compiled in
+  CI and tested against its CPU twin and on the SIMT emulator. Part XII's opener and Chapter 48
+  state the limitation, the book prints no GPU timing, and MDQ-PR-121 is closed with the
+  limitation accepted.
+- *Network emulation.* Chapter 42's `tc netem` measurement was not made (the build machine's
+  kernel has no netem module); the chapter says so and the fault injection is in the unit suite.
+- *The ending.* What the book leaves out is named in an afterword after Chapter 49, not in "the
+  final chapter" as section 9 says.
+
+**Still to be shown by the release itself.** Section 9's "nothing open" (MDQ-PR-096 on the
+release soak, the CAPAs, the documents in draft) is judged in the release record of 3.0.0, not
+here.

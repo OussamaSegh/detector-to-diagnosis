@@ -5,6 +5,53 @@ Diagnosis* (formerly titled after a product) and MiniDAQ if the current session 
 anything. It is kept up to date with every chapter and every release. The CHANGELOG and the git
 log record what changed. This file records why, how, and what is left.
 
+## State at 3.0.0: read this first
+
+Written 2026-12-03, at the release candidate of 3.0.0. This section is the summary; the dated
+entries after it are the log, newest first, and sections 1 to 6 further down were written for
+the first edition. Where they differ from this section, this section is right.
+
+- **3.0.0 is the final version** (the author, 2026-11-24). No release follows it. Errata go in
+  `book/errata.json` and show on the download page.
+- **The book** is the Third Edition: Part 0 (Chapters F1 to F7), Parts I to XII (Chapters 1 to
+  49), an afterword, Appendices A to C. `book/book.txt` gives the order and marks the two
+  printed volumes (Volume 1: Part 0 and Parts I to V; Volume 2: the rest). The EPUB, the screen
+  PDF, the web edition and the solutions manual are single. No store upload is planned (the
+  author, 2026-11-09), so there is no ISBN and no store metadata.
+- **MiniDAQ** is C++23 on Ubuntu 26.04 (GCC 15, Clang 21): control API 4.0, configuration schema
+  3.0, list-mode format MDQ-L2 (`docs/migration-3.0.md`). A 24.04 machine cannot build it; build
+  in an `ubuntu:26.04` container or read CI.
+- **Start with `CLAUDE.md`**: the build and test commands, the rules a change follows, the commit
+  policy and the agent gate. `.claude/README.md` is the register of the agent files.
+- **The plan and what became of it**: `docs/ROADMAP-3.0.0.md`, section 10 (built as planned,
+  built smaller, dropped, different). The review behind it is in the project files,
+  `neurolf-book/3.0.0/review-plan-structure/findings.md`.
+- **A release**: the release-checks skill (`.claude/skills/release-checks/`) runs
+  `tools/release_checks.sh` on one clean commit and drafts the record in
+  `docs/regulatory/releases/`; the tag is a line in `.github/tags.txt`; CI's `release-package`
+  job makes the companion zip of the tag (`tools/companion_zip.py`).
+- **Git**: push only your own branch and main, never force. Merge pull requests locally with
+  the no-reply identity; a merge made on GitHub writes the account's e-mail address. The
+  repository is public: no personal data in a commit.
+- **Known limits of 3.0.0, stated in the book**: the CUDA code has not run on a GPU (MDQ-PR-121,
+  closed as accepted; Part XII's opener); no `tc netem` measurement (Chapter 42); the audit
+  sessions were written for the book and are not an agent's logs (front matter, Appendix B).
+- **Open when this was written**: the release checks on the candidate; MDQ-PR-096, which the
+  release soak or a recorded decision closes; whatever the release record of 3.0.0 lists.
+- **Superseded below**: "one volume" (two since 3.0.0), "34 chapters" and "C++20" in sections 1
+  and 3, "Start here (toward 2.0.0)" and "Left to do", which end at release 1.0.0. The rule
+  "never Fable" was the author's of 2026-11-03; the author asked for the plan review of
+  2026-12-03 on that model, so ask before assuming either.
+
+## The log, newest first
+
+Added 2026-12-03 (review of the plan and the structure, PR #41): Part I's prerequisites point
+back to Part 0 and "How to use this book" says which Parts can be read out of order; the audit
+sessions are described as written for the book; Part XII's opener states that the GPU code has
+not run on a device and MDQ-PR-121 is closed with that accepted; an afterword follows Chapter
+49; Chapters F3 to F6 are deepened (15,600 to 24,600 words, no exercise changed); the roadmap
+of 3.0.0 has its status, its decided questions and section 10, the outcome.
+
 Added 2026-11-29, 21:00 UTC (3.0.0 integration): **Part XI is merged** (workstream X, merge
 d246ef9: control API 4.0, schema 3.0, MDQ-L2, the loss of a readout node, H-18, RC-59 to RC-61,
 ADRs 0047 to 0050; tags `ch41` to `ch43`). **CR-0050** (e50e9c8): the risk file names, for every
@@ -332,7 +379,7 @@ problem reports, `Support ends` in the SOUP list (v29, still draft: approve befo
 breaking). An existing
 build directory reconfigures to C++23 by itself (the cache variable is forced to 23).
 
-## Start here (toward 2.0.0)
+## History: the path to 2.0.0 (was "Start here")
 
 The roadmap (`docs/ROADMAP-2.0.0.md`) was renumbered on 2026-11-14: 1.1.0 became the interior,
 so **1.2.0 = Theme D (tooling), Theme A (book quality) and Theme F (web edition)**; 1.3.0 =
@@ -1297,7 +1344,8 @@ applies to.
 
 ## 6. Decisions already made (do not reopen)
 
-- Spelling is American. The book is 8.5 x 11 in, one volume, built with XeLaTeX. Diagrams use Graphviz. CI uses
+- Spelling is American. The book is 8.5 x 11 in, built with XeLaTeX, one volume until 2.3.0 and
+  two printed volumes from 3.0.0. Diagrams use Graphviz. CI uses
   GitHub Actions. Dependencies are pinned by commit with CMake FetchContent, with a
   system-package option.
 - Chapters 21, 32 and 34 are deepened in place. Part IX holds only the three new chapters.
