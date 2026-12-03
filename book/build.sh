@@ -12,9 +12,10 @@
 #        detector-to-diagnosis-vol<N>-v<VERSION>-{interior,cover}.pdf; the EPUB stays single. The interior has no cover, black links and an inside margin sized for
 #        its page count; the cover is the full wrap (back, spine, front, bleed) with the spine
 #        width computed from that page count. EPUBCheck must pass.
-#   boox the PDF for a 10.3 inch 4:3 color E Ink tablet (Onyx Boox Air 5C), page = screen,
-#        narrow margins, colored links and bookmarks (user request, 2026-11-09):
-#        book/build/out/detector-to-diagnosis[-solutions]-v<VERSION>-boox-air-5c.pdf
+#   boox the PDF for a 10.3 inch 4:3 color E Ink tablet (Onyx Boox Note Air6 C and Air 5C,
+#        Kaleido 3, 2480 x 1860), page = screen, narrow margins, colored links and bookmarks
+#        (user request, 2026-11-09; the Air6 C, 2026-12-03, has the same screen):
+#        book/build/out/detector-to-diagnosis[-solutions]-v<VERSION>-boox-10in.pdf
 #   web  the web edition, one HTML page per chapter, made from the EPUB (book/tools/web.py,
 #        roadmap 2.0.0 Theme F): book/build/out/web/read/ (the book) and read/solutions/;
 #        Pages publishes it next to the downloads. book/tools/web.py check must pass.
@@ -241,7 +242,7 @@ build_one() {   # $1 = list file, $2 = output stem, $3 = metadata file, $4 = cov
     local trim_w="$boox_w" trim_h="$boox_h" margin_outer="$boox_side" margin_top="$boox_top" \
           margin_bottom="$boox_bottom" cover_tag="-boox"
     build_cover "$vol"
-    build_pdf "$stem" "$meta" "$vol" boox "$boox_side" "$out/$stem-v$version-boox-air-5c.pdf" "${files[@]}"
+    build_pdf "$stem" "$meta" "$vol" boox "$boox_side" "$out/$stem-v$version-boox-10in.pdf" "${files[@]}"
   fi
   if [[ "$what" == kdp ]]; then
     local count

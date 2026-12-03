@@ -22,8 +22,9 @@ KINDS = [  # (suffix of the file name, label, what it is for)
                       "Books, Kobo; Send to Kindle converts it). The contents are nested by Part; "
                       "every chapter, exercise and index entry is a link."),
     (".pdf", "PDF", "The book's own 8.5 x 11 inch pages, for a tablet, a computer or paper."),
-    ("-boox-air-5c.pdf", "PDF for Boox Air 5C (10.3 inch E Ink)",
-     "Pages the size of a 10.3 inch 4:3 screen (Onyx Boox Air 5C and similar), narrow margins, "
+    ("-boox-10in.pdf", "PDF for 10.3 inch Boox (Note Air6 C, Air 5C)",
+     "Pages the size of a 10.3 inch 4:3 color E Ink screen (Boox Note Air6 C, Air 5C and similar), "
+     "narrow margins, "
      "so a page fills the screen without zoom; links, bookmarks and color kept."),
     ("-cover.jpg", "Front cover (JPEG)",
      "The front cover at 300 dpi, 2550 x 3300 pixels."),

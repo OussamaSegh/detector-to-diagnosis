@@ -10,7 +10,12 @@
 -- C in order), a Part's opener, and an exercise ("**Exercise N.M (E): ...**",
 -- which gets the anchor #ex-N-M; F chapters' exercises are "F3.2", #ex-f3-2). "Section N.M" is
 -- not linked: the text also uses it for the sections of a checklist or a standard. Headings,
--- links, code and image descriptions are left alone. LaTeX output is not changed.
+-- links, code and image descriptions are left alone.
+--
+-- In LaTeX only the Boox PDF (BOOK_PROFILE=boox) is changed: it is read on a 10.3 inch E Ink
+-- tablet, where a tap on "Chapter 21" is the way to get there. Its Parts are not linked (the
+-- Part opener is raw LaTeX, with no label). The 8.5 x 11 in screen PDF and the paperback keep
+-- their references as text.
 
 local stringify = pandoc.utils.stringify
 
@@ -159,8 +164,12 @@ local function strong(el)
 end
 
 function Pandoc(doc)
-  if not (FORMAT:match("epub") or FORMAT:match("html")) then return nil end
+  local boox = FORMAT:match("latex") and os.getenv("BOOK_PROFILE") == "boox"
+  if not (FORMAT:match("epub") or FORMAT:match("html") or boox) then return nil end
   doc = collect(doc)
+  if boox then
+    for k in pairs(parts) do parts[k] = nil end
+  end
   return doc:walk({
     traverse = "topdown",
     Header = skip, Link = skip, Code = skip, CodeBlock = skip, RawBlock = skip, Image = skip, Strong = strong,

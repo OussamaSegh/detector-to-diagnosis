@@ -8,6 +8,7 @@ The filter tests run Pandoc to HTML, which takes the EPUB's path through the fil
 skipped where Pandoc is missing (the CI build jobs do not install it; the pages and kdp workflows
 build the EPUB with it). The contents tests need only Python.
 """
+import os
 import pathlib
 import re
 import shutil
@@ -86,6 +87,26 @@ class Links(unittest.TestCase):
     def test_code_and_headings_are_left_alone(self):
         self.assertIn("<code>Chapter 1</code>", self.html)
         self.assertNotIn("<h1 id=\"ch01\"><a", self.html)
+
+
+@unittest.skipUnless(shutil.which("pandoc"), "Pandoc is not installed")
+class LinksInLatex(unittest.TestCase):
+    def latex(self, profile):
+        with tempfile.TemporaryDirectory() as d:
+            src = pathlib.Path(d) / "doc.md"
+            src.write_text(DOC)
+            env = dict(os.environ, BOOK_PROFILE=profile)
+            return subprocess.run(["pandoc", str(src), "-t", "latex", "--lua-filter",
+                                   str(BOOK / "filters/links.lua")],
+                                  check=True, capture_output=True, text=True, env=env).stdout
+
+    def test_only_the_boox_pdf_links_its_references(self):
+        boox = self.latex("boox")
+        self.assertIn("\\hyperlink{ch01}{Chapter 1}", boox)
+        self.assertIn("\\hyperlink{ex-1-1}{Exercise 1.1}", boox)
+        self.assertNotIn("\\hyperlink{part-i-first}", boox)  # Part openers have no label in LaTeX
+        for profile in ("screen", "bw"):
+            self.assertNotIn("\\hyperlink{ch01}", self.latex(profile))
 
 
 @unittest.skipUnless(shutil.which("pandoc"), "Pandoc is not installed")
