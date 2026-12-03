@@ -130,8 +130,11 @@ Three properties make a hook a guardrail rather than a suggestion:
 - **It reads the command as the shell does.** Substrings miss `git push -f`, `git -C ../x push`
   and `rm -fr`, and they refuse a commit message that mentions `--force`. Exercise 44.1 writes the
   word-level version.
-- **It fails closed.** In Claude Code only exit status 2 blocks; a hook that crashes reports an
-  error and the call runs. So a hook catches its own failures and refuses what it cannot read.
+- **It fails closed.** In Claude Code a hook blocks a call with exit status 2, or with a JSON
+  `"permissionDecision": "deny"` on standard output; any other status, such as the 1 of a hook
+  that crashes, reports an error and the call runs. So a hook catches its own failures and
+  refuses what it cannot read or judge: `agent_command.py` refuses input that is not a Bash
+  event with a command string, rather than fail on it.
 
 A hook is a guard against mistakes, not a sandbox. A command built at run time (`eval`, a
 script, a variable that holds a path) is not seen by it. The permissions, the session's

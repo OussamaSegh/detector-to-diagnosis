@@ -41,9 +41,16 @@ After this chapter you can:
 
 ## Prerequisites and estimated time {.unnumbered}
 
-The whole book, and in particular Chapter 14 (software items and safety classes), Chapter 16 (the
-quality system's records), Chapter 18 (testing, mutation testing), Chapter 21 (review and
-debugging) and Chapter 33 (the chain end to end). Reading: about 3 hours. Exercises: 6 hours.
+None. This chapter can be read in your first week, before the rest of the book. It leans on a
+few sections, which you can open when a step calls for them: Chapter 14,
+["Software safety classification"](#software-safety-classification) (software items and safety
+classes); Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis)
+and ["Working in a QMS, day to day"](#working-in-a-qms-day-to-day) (the quality system's
+records); Chapter 18, ["Mutation testing"](#mutation-testing) (tests strong enough to pin
+behavior); Chapter 21, ["Reviewing a change"](#reviewing-a-change) and
+["Finding the change"](#finding-the-change) (review and debugging); and Chapter 33,
+["Every count, between every pair of stages"](#every-count-between-every-pair-of-stages) (the
+chain end to end). Reading: about 3 hours. Exercises: 6 hours.
 Milestone: 3 hours. If time is short, do Exercise 34.3.
 
 ## What you are taking over

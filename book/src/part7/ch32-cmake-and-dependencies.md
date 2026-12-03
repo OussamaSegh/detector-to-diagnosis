@@ -124,7 +124,11 @@ give a value for the target as it is built and for the target as it is installed
 sections need.
 
 Generator expressions are also how a build goes wrong quietly. They are not evaluated in `if()`, so
-`if($<CONFIG:Debug>)` tests a non-empty string and is always true. `message()` prints them
+`if($<CONFIG:Debug>)` sees the text itself, which is neither a true constant nor the name of a
+variable, and is false in every configuration, Debug included. Put the expression in a variable
+and `if(var)` is true in every configuration instead, since the variable holds a string that is
+not a false constant. Either way the condition never depends on the configuration. `message()`
+prints them
 unevaluated. And a misspelled one is often not an error but an empty string. Use `file(GENERATE
 OUTPUT ... CONTENT "$<...>")` to see what an expression evaluates to, per configuration.
 
@@ -258,10 +262,10 @@ the user's project reads `reconTargets.cmake`, that target must already exist, s
 its own public dependencies first. `@PACKAGE_INIT@` and `check_required_components` come from
 `configure_package_config_file`, which makes the file relocatable and reports a requested component
 that the package does not have. The version file decides which requests the package satisfies.
-MiniDAQ is before 1.0, where a minor version may change an interface, so it uses `SameMinorVersion`:
-0.7.0 satisfies `find_package(recon 0.7)` and refuses 0.6 and 0.8. After 1.0, `SameMajorVersion`
-would say what semantic versioning promises; `AnyNewerVersion` promises more than most libraries
-keep.
+MiniDAQ chose `SameMinorVersion` before 1.0, when a minor version could change an interface, and
+has kept it: 3.0.0 satisfies `find_package(recon 3.0)` and refuses 2.3 and 3.1. `SameMajorVersion`
+would say what semantic versioning promises, and is the rule to move to once the projector's
+interface is a promise; `AnyNewerVersion` promises more than most libraries keep.
 
 **Components.** Every `install()` names the component `recon_dev`, so `cmake --install build
 --component recon_dev` installs this package alone, and the wheel of the next section installs a
@@ -284,7 +288,7 @@ what a relocatable package must survive.
 
 Figure [](#fig-ch32-package) puts the installed files next to what each one does.
 
-```{.figure #fig-ch32-package src="book/figures/tikz/ch32/package.tex" caption="An installed CMake package and what find_package does with it: the version file decides, the configuration file finds the package's public dependencies, and the export set creates the imported target." alt="Left, the installed tree: include/recon/projector.hpp, lib/librecon_projector.a, and lib/cmake/recon with reconConfig.cmake, reconConfigVersion.cmake and reconTargets.cmake. Right, a chain: find_package(recon 0.7), version SameMinorVersion, find_dependency(Threads), imported recon::projector, each linked by a dotted line to the file that provides it. A note says the cmake.consumer test builds someone else's project against the installation." width="85%"}
+```{.figure #fig-ch32-package src="book/figures/tikz/ch32/package.tex" caption="An installed CMake package and what find_package does with it: the version file decides, the configuration file finds the package's public dependencies, and the export set creates the imported target." alt="Left, the installed tree: include/recon/joseph.hpp, lib/librecon_projector.a, and lib/cmake/recon with reconConfig.cmake, reconConfigVersion.cmake and reconTargets.cmake. Right, a chain: find_package(recon 3.0), version SameMinorVersion, find_dependency(Threads), imported recon::projector, each linked by a dotted line to the file that provides it. A note says the cmake.consumer test builds someone else's project against the installation." width="85%"}
 ```
 
 ## Dependencies: pinned, found, reviewed
@@ -344,7 +348,9 @@ Figure [](#fig-ch32-deps) sorts them by who owns their updates.
 - **A package that is never used from outside in a test.** Its mistakes show only in someone else's
   project. Install it into an empty prefix and build a consumer against it.
 - **A sanitizer in the compile flags only.** Its runtime is a library: link with it too.
-- **A generator expression in `if()`.** It is a string there, and a non-empty string is true.
+- **A generator expression in `if()`.** It is unevaluated text there, so the test does not depend
+  on the configuration: `if($<CONFIG:Debug>)` is false even in Debug. Keep the condition inside
+  the generator expression, `$<$<CONFIG:Debug>:...>`.
 :::
 
 ## A wheel from the same project
@@ -664,7 +670,7 @@ SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
    static library still pass on?
 2. Why is MiniDAQ's warnings target an `INTERFACE` library linked privately, and what would
    `add_compile_options` at the top level have done to GoogleTest?
-3. Why is `if($<CONFIG:Debug>)` always true?
+3. Why is `if($<CONFIG:Debug>)` false even in a Debug build?
 4. What does a workflow preset add to configure, build and test presets, and what keeps every
    configuration's workflow in place?
 5. Why move the compilers into toolchain files when the native build is unchanged? What did the move
@@ -673,7 +679,7 @@ SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
    the warnings target? What does each prevent?
 7. What does `find_dependency(Threads)` do in `reconConfig.cmake`, and why must it come before the
    targets file?
-8. Why `SameMinorVersion` before 1.0?
+8. Why `SameMinorVersion` before 1.0, and what would `SameMajorVersion` promise after it?
 9. Why does the test of the package install into an empty prefix and build a separate project?
 10. What makes a pin, and why is a tag not one? Which dependency is found instead of fetched, and
     why?

@@ -101,9 +101,14 @@ places:
   and handle vulnerability reports.
 
 The standard also asks for a security risk management process that feeds the safety risk management
-of ISO 14971. The technical report AAMI TIR57 describes how; in MiniDAQ the link is direct: the
-threat model's mitigations are risk controls of H-08, and the threats that rely on the site appear
-as information for safety (RC-25).
+of ISO 14971. The standard for that process is ANSI/AAMI SW96:2023, *Security risk management for
+device manufacturers*, which the FDA recognized in full in 2023 (recognition number 13-131); the
+older technical report AAMI TIR57:2016 explains the same link, and AAMI TIR97:2019 continues it
+after release. In MiniDAQ the link is direct: the threat model's mitigations are risk controls of
+H-08, and the threats that rely on the site appear as information for safety (RC-25). For the
+medical electrical equipment around the software, the technical report IEC TR 60601-4-5:2021
+specifies technical security capabilities, graded in security levels, that let a hospital place
+the device in the zones of its network.
 
 Figure [](#fig-ch17-lifecycle) shows where the activities attach.
 
@@ -134,6 +139,15 @@ functioning as intended" (section 18.8). The guidance MDCG 2019-16 explains how 
 these requirements, and it expects the same artifacts as the FDA in different words: a security risk
 assessment, security requirements, verification, information for the user, and post-market
 surveillance of vulnerabilities.
+
+Two newer EU laws come up in every such team, and neither replaces the MDR. The Cyber Resilience
+Act (Regulation (EU) 2024/2847), whose main obligations apply from 11 December 2027 and its
+reporting duties from 11 September 2026, does not apply to products covered by the MDR or the
+IVDR (Article 2(2)); a software tool the same company sells outside the device can still fall under
+it. The NIS2 Directive (Directive (EU) 2022/2555) is about organizations, not products: medium-sized
+and large manufacturers of medical devices are among the entities it covers, so the company's own
+networks and incident reporting can be in scope under national law even though the device is not
+(assumption: confirm with team how your company has assessed both).
 
 For your daily work the regulatory detail matters less than the convergence. Every authority asks
 for a threat model, security requirements traced to tests, an SBOM, a vulnerability process and
@@ -405,8 +419,12 @@ off. So the only decision is to refuse older versions:
 ```
 
 Session tickets and resumption are turned off: control connections are rare and long-lived, and
-resumption adds state and a class of bugs (the package review in the SOUP list found one,
-CVE-2024-2511, that concerns exactly this setting). The client is where most TLS mistakes are made,
+resumption adds state and a class of bugs. The package review in the SOUP list found one,
+CVE-2024-2511, and it is a lesson in how settings interact: turning tickets off makes a TLS 1.3
+server keep its sessions in a server-side cache instead, and in the affected versions that cache
+could grow without bound. MiniDAQ is in the affected configuration, since it sets
+`SSL_OP_NO_TICKET`; it also turns the session cache off, which should avoid the growth, and it
+requires a package in which the bug is fixed. The client is where most TLS mistakes are made,
 because a client that does not verify the server's certificate gets encryption to whoever answers.
 MiniDAQ's client loads the CA certificates it trusts, sets the host name or IP address it expects,
 sends the name in the handshake (SNI) only when it is a host name, never an IP address, which SNI
@@ -575,7 +593,9 @@ CAPA (Chapter 16), and CAPA-0003 asks what let the second one through: nothing t
 request's fields. A fuzzer finds such an input by chance and in time; a test can try them all on
 every change. Requirement SRS-CTL-034 says that the protocol answers every JSON object whatever its
 fields' types, and its test sends each field with every JSON type, for every command and every kind
-of client, 1,760 requests:
+of client, 2,904 requests. It also checks that each request passes the version check unless its
+`api` is the field under test, so that no request can stop at `unsupported_api` before it reaches
+the field it was written for:
 
 ```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" snippet="type_confusion"}
 ```
@@ -640,7 +660,12 @@ performs it for your scanner).
 
 Chapter 7 generated a CycloneDX SBOM from the dependencies pinned in `cmake/Dependencies.cmake`. The
 NTIA's minimum elements (2021) name what each entry needs: supplier, component name, version, other
-unique identifiers, the dependency relationship, the author of the SBOM data and a timestamp. The
+unique identifiers, the dependency relationship, the author of the SBOM data and a timestamp.
+CISA, with the NSA and partner agencies, updated them: a draft for public comment in August 2025
+became the final *2026 Minimum Elements for a Software Bill of Materials* in July 2026, which adds
+among others a hash and a license for each component, the name and version of the tool that
+generated the SBOM, and the context of its generation (before or after the build, for example).
+Check which edition your markets' guidance cites at the time you submit. The
 FDA's guidance asks in addition for each component's level of support and end-of-support date, and
 for the known vulnerabilities with their assessment, which the SBOM itself does not have to carry
 but the submission does.
@@ -687,7 +712,11 @@ A finding without a decision fails, an exploitable high or critical finding with
 past it fails, and a high or critical finding may not stay in triage. A decision that no finding
 matches any more (the component was updated) is reported as stale. The tool also writes the
 decisions as a CycloneDX VEX document, which is the form in which a manufacturer can tell a hospital
-which reported vulnerabilities affect the device.
+which reported vulnerabilities affect the device. MiniDAQ writes both its SBOM and its VEX in
+CycloneDX 1.5, the version its vendored schema validates; at the time of writing the specification
+was at version 1.7 (October 2025), and version 1.6 was also published as the Ecma standard
+ECMA-424. Moving to a newer version is a change to a data format that hospitals read, with a change
+request like any other.
 
 Figure [](#fig-ch17-vuln) shows the whole job, including the control described next.
 
@@ -707,7 +736,8 @@ The first review of OpenSSL as SOUP was done this way, by hand, from the package
 security updates between `0ubuntu3.1` and `0ubuntu3.16`, grouped by the feature they affect. Most
 concern features MiniDAQ never uses (DTLS, CMS, PKCS#12, CMP, OCSP). A handful concern exactly what
 it does use: X.509 name checks in the client (CVE-2024-6119), ASN.1 parsing of certificates, TLS 1.3
-session handling with `SSL_OP_NO_TICKET` (CVE-2024-2511), which MiniDAQ sets. All are fixed in the
+session handling with `SSL_OP_NO_TICKET` (CVE-2024-2511), which MiniDAQ sets, together with a
+disabled session cache, as the section on TLS describes. All are fixed in the
 installed package, and the review's decision is a requirement on the platform: MiniDAQ 0.3 needs
 that package version or later. The record is in the SOUP list (`docs/regulatory/soup-list.md`), and
 it marks with *verify* what could not be checked against the OpenSSL project's own advisories from
@@ -946,9 +976,19 @@ decision. Tag `ch17`.
   devices* (July 2020; still the current revision at the time of writing).
 - MITRE and MDIC, *Playbook for Threat Modeling Medical Devices* (2021).
 - Adam Shostack, *Threat Modeling: Designing for Security*, Wiley, 2014.
-- AAMI TIR57:2016, *Principles for medical device security: Risk management*.
-- NTIA, *The Minimum Elements for a Software Bill of Materials (SBOM)*, July 2021.
+- ANSI/AAMI SW96:2023, *Standard for medical device security: Security risk management for device
+  manufacturers* (FDA recognition number 13-131, October 2023).
+- AAMI TIR57:2016, *Principles for medical device security: Risk management*, and AAMI
+  TIR97:2019, *Principles for medical device security: Postmarket risk management for device
+  manufacturers*.
+- IEC TR 60601-4-5:2021, *Medical electrical equipment: Part 4-5: Guidance and interpretation:
+  Safety-related technical security specifications*.
+- Regulation (EU) 2024/2847 (the Cyber Resilience Act), Article 2(2), and Directive (EU)
+  2022/2555 (NIS2), Annexes I and II, on EUR-Lex.
+- NTIA, *The Minimum Elements for a Software Bill of Materials (SBOM)*, July 2021, and CISA and
+  partners, *2026 Minimum Elements for a Software Bill of Materials (SBOM)*, July 2026.
 - ISO/IEC 29147:2018, *Vulnerability disclosure*, and ISO/IEC 30111:2019, *Vulnerability handling
   processes*.
 - OWASP CycloneDX, *Vulnerability Exploitability Exchange (VEX)*, in the CycloneDX 1.5
-  specification.
+  specification, which MiniDAQ writes; the current version at the time of writing was 1.7
+  (October 2025), and 1.6 is also ECMA-424.

@@ -7,10 +7,11 @@
 # Software architecture and design {#app-architecture}
 
 Chapter 6 gave MiniDAQ its shape: four layers, ports owned by the application, a table-driven
-state machine, a validated configuration and a control API. Thirty-one chapters later the shape
+state machine, a validated configuration and a control API. Forty-five chapters later the shape
 has held, and a great deal has been built inside it: a readout link, a coincidence sorter, a
 list-mode writer, front-end boards and their slow control, a platform with a watchdog and signed
-updates, a calibration, and an offline chain from corrections to DICOM. This appendix looks at the
+updates, a calibration, an offline chain from corrections to DICOM, a merge of several readout
+nodes and a GPU projector. This appendix looks at the
 whole architecture at once, the way a reviewer, an auditor or a new member of the team would. It
 goes deeper than Chapter 6 in four directions:
 
@@ -28,7 +29,7 @@ The appendix is a reference to read after the chapters, or alongside a chapter w
 whole picture around one part. It quotes the repository's own records: the architecture
 description `docs/architecture/architecture.md`, the item list
 `docs/architecture/software-items.json`, the layer rules `docs/architecture/layers.json`, the
-SOUP list and the 32 decision records in `docs/adr/`. When a number or a rule appears here, it
+SOUP list and the 50 decision records in `docs/adr/`. When a number or a rule appears here, it
 comes from one of those files, and the checks that keep those files true are in the last
 sections.
 
@@ -506,6 +507,7 @@ failure; it is a new ADR that supersedes the old one, as ADR 0012 superseded ADR
 | Updates (0020) | Signed bundles, A/B slots | Package manager | Two slots of disk | A platform with its own signed image updates |
 | Corrections (0022) | Offline from list mode | In the server | No image during the scan | A workflow that needs one |
 | Projector (0024) | C++ with pybind11 | numpy, Numba | Two languages in one tool | A reconstruction moved entirely to C++ or a GPU |
+| GPU projector (0045) | Optional, kernels shared with a CPU path, `JosephProjector` as oracle | A CUDA-only projector | A gather per pixel; the device path runs only where a GPU is | A scatter with atomics fast enough to give up the same bits |
 | DICOM (0030) | Own encoder, checked by toolkits | A toolkit as SOUP | Code to maintain | A product, which would likely choose the toolkit |
 
 ## Keeping the architecture true

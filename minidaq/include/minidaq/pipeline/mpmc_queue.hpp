@@ -25,7 +25,10 @@ namespace minidaq {
 
 template <typename T>
 class MpmcQueue {
-  static_assert(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_default_constructible_v<T>);
+  // try_push move-assigns into a cell, try_pop move-constructs out of it, and the cells are
+  // default-constructed: all three must not throw in a noexcept push or pop.
+  static_assert(std::is_nothrow_move_constructible_v<T> && std::is_nothrow_move_assignable_v<T> &&
+                std::is_nothrow_default_constructible_v<T>);
 
  public:
   explicit MpmcQueue(std::size_t capacity)

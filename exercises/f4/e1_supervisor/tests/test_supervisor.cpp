@@ -50,6 +50,15 @@ TEST(Supervisor, TellsAMissingProgramFromAnExitStatusOf127) {
   EXPECT_TRUE(no_children_left());
 }
 
+TEST(Supervisor, RunsAProgramByItsPathOrFromPath) {
+  // A name with a '/' is run as it is; a bare name is searched in PATH before fork, so that the
+  // child calls only execv, which is async-signal-safe (execvp is not).
+  EXPECT_EQ(run_child({"/bin/sh", "-c", "exit 4"}), (Outcome{Kind::exited, 4}));
+  EXPECT_EQ(run_child({"/minidaq-no-such-dir/prog"}), (Outcome{Kind::exec_failed, ENOENT}));
+  EXPECT_EQ(run_child({}), (Outcome{Kind::exec_failed, EINVAL}));
+  EXPECT_TRUE(no_children_left());
+}
+
 TEST(Supervisor, RestartsAFailingChildUntilItSucceeds) {
   // The child fails twice, then succeeds: it counts its runs in a scratch file.
   const auto counter =

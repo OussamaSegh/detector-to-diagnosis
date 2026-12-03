@@ -709,7 +709,8 @@ lost, reordered and duplicated packets from a board's 16-bit sequence numbers wi
 any packets, checked against MiniDAQ's fault injector at 0.1% loss and 0.2% reordering.
 *Starter:* `exercises/ch09/e2_link_monitor/` (an unsigned gap, no memory of what was seen).
 *Acceptance:* `tests/test_link_monitor.cpp` passes: hand-made cases including the wrap from
-65,535 to 0, and exact agreement with the injected losses, delays and duplicates over 200,000
+65,535 to 0 and a stream that starts reordered, and exact agreement with the injected losses,
+delays and duplicates over 200,000
 packets. *Time:* 1.5 hours.
 
 **Exercise 9.3 (H): Two boards, 20 ppm apart.** *Goal:* correct two drifting board clocks

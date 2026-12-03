@@ -254,9 +254,13 @@ ip link set veth-west-ns netns west
 ip netns exec west ip addr add 10.42.0.2/24 dev veth-west-ns
 ip netns exec west ip link set veth-west-ns up
 ip addr add 10.42.0.1/24 dev veth-west && ip link set veth-west up
-tc qdisc add dev veth-west root netem loss 5% delay 2ms 1ms   # a bad link
-tc qdisc change dev veth-west root netem loss 100%            # the node is gone
+ip netns exec west tc qdisc add dev veth-west-ns root netem loss 5% delay 2ms 1ms  # a bad link
+ip netns exec west tc qdisc change dev veth-west-ns root netem loss 100%           # the node is gone
 ```
+
+A qdisc shapes what leaves an interface, so the rules go on the node's side of the pair,
+`veth-west-ns` inside the namespace, where the node's datagrams leave. On the host's `veth-west`
+they would shape only what the host sends to the node, and the node's data would keep arriving.
 
 With a node's sender in the namespace and MiniDAQ reading on the host, the questions are measurable:
 how long from `loss 100%` to the fault, whether 5% loss with jitter ever causes a false loss at a
@@ -299,6 +303,14 @@ Chapter 41 described. For the loss detection they are the boundary of the timeou
 (199 ms not lost, 201 ms lost), the idle run that resumes, the ended node that is never lost, the
 loss declared once, and the oracle test of the complete-until time. Each corresponds to one clause
 of SRS-MRG-008 or SRS-MRG-009, and each is in the trace matrix with its requirement.
+
+They leave one gap that this chapter's own rule finds. SRS-MRG-008 says "for the topology's loss
+timeout" without saying on which side of the boundary exactly 200 ms falls, and the same holds for
+another node that delivered exactly at the timeout. The code declares a node lost at 200 ms
+(`>=`), and the unit suite's `NodeMerge` test pins that, but it is the code's reading, not the
+requirement's, and the boundary tests above, at 199 and 201 ms, do not choose between them. A
+requirement that names a timeout should say which side its boundary is on, and an acceptance test
+should sit on it.
 
 The review then has a fixed order, which Exercise 42.4's review follows:
 

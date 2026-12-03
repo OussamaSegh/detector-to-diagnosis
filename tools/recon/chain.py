@@ -20,6 +20,16 @@ class TimeBaseError(ValueError):
     """A run whose time base cannot be trusted for time of flight."""
 
 
+def count(part, name):
+    """part[name], a count, 0 when absent. A value that is not a whole number of 0 or more
+    (null, a string) says nothing about the clocks and is refused, not read as 0."""
+    value = part.get(name, 0)
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+        raise TimeBaseError(f"the run record's {name} is {value!r}, not a count: the time base "
+                            "cannot be judged; reconstruct it without time of flight")
+    return value
+
+
 def check_time_base_for_tof(record):
     """Raises TimeBaseError unless the run record says its time base held: a time of flight puts
     each event c tau / 2 along its line, so a block clock 400 ps off moves its events by 60 mm,
@@ -35,12 +45,12 @@ def check_time_base_for_tof(record):
     if timing is None:
         raise TimeBaseError("the run record has no time base verdict (a server before 2.0, or the "
                             "monitor was off): reconstruct it without time of flight")
-    if timing.get("alarm_intervals", 0) > 0:
-        blocks = [i for i, b in enumerate(timing.get("blocks", [])) if b.get("alarm_intervals", 0)]
+    if count(timing, "alarm_intervals") > 0:
+        blocks = [i for i, b in enumerate(timing.get("blocks", [])) if count(b, "alarm_intervals")]
         raise TimeBaseError(f"the time base was at alarm in {timing['alarm_intervals']} intervals "
                             f"(blocks {blocks}): reconstruct it without time of flight")
     lost = [i for i, b in enumerate(run.get("hardware", {}).get("boards", []))
-            if b.get("clock_lock_losses", 0)]
+            if count(b, "clock_lock_losses")]
     if lost:
         raise TimeBaseError(f"the clock of boards {lost} lost its lock during the run: "
                             "reconstruct it without time of flight")

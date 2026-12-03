@@ -64,7 +64,7 @@ without scattering. Some are scattered: one photon or both changed direction in 
 line the scanner records is not the line the annihilation was on. Some are random: two photons of
 different annihilations arrived within the coincidence window. On average,
 
-$$P = n \, (A \, L \, T + S) + R$$
+$$P = n \, L \, (A \, T + S) + R$$
 
 where T is what you want, the true coincidences that a perfect scanner would record from the
 activity along the line, and
@@ -75,7 +75,8 @@ activity along the line, and
 - A is the attenuation: the probability that both photons leave the body, exp(-mu d) for a
   chord of length d through a uniform medium, and in general the exponential of minus mu
   integrated along the line;
-- L is the live fraction: the share of the coincidences that the electronics were not busy for;
+- L is the live fraction: the share of the coincidences that the electronics were not busy for,
+  the same for a true and a scattered coincidence, since dead time does not know which it lost;
 - S is the scatter, before the normalization (assumption: confirm with team whether your scanner's
   scatter model includes the normalization or not; a model that works in normalized units divides
   the data by n before it subtracts S, as MiniDAQ's tool does);
@@ -94,7 +95,7 @@ needs the same numbers.
 
 Figure [](#fig-ch27-chain) lays the chain out with what each step needs.
 
-```{.figure #fig-ch27-chain src="book/figures/tikz/ch27/chain.tex" caption="From counts to activity. Solving the measurement model for the trues gives the order of the corrections, and each correction needs something the acquisition must record." alt="The formula P equals n times (A L T plus S) plus R, solved for T. Below, a chain of boxes: prompts, minus randoms, divided by normalization and live fraction, minus scatter, divided by attenuation, times the decay factor, giving trues at the reference time. Under each step what it needs: singles per crystal or delayeds; a normalization scan and singles per block; the tails outside the object; the outline or a CT or MR image; frame times and the tracer." width="100%"}
+```{.figure #fig-ch27-chain src="book/figures/tikz/ch27/chain.tex" caption="From counts to activity. Solving the measurement model for the trues gives the order of the corrections, and each correction needs something the acquisition must record." alt="The formula P equals n times L times (A T plus S) plus R, solved for T. Below, a chain of boxes: prompts, minus randoms, divided by normalization and live fraction, minus scatter, divided by attenuation, times the decay factor, giving trues at the reference time. Under each step what it needs: singles per crystal or delayeds; a normalization scan and singles per block; the tails outside the object; the outline or a CT or MR image; frame times and the tracer." width="100%"}
 ```
 
 ### What each correction needs
@@ -517,8 +518,8 @@ is the validation of the image chain, with phantoms and with the methods of Chap
 - **Forgetting the 2 in 2 tau.** The other single may come first.
 - **A normalization from another energy window.** Efficiencies depend on the window, the
   coincidence window and the calibration. Refuse the mismatch in the tool, not in a checklist.
-- **Subtracting raw delayeds per bin.** Unbiased, and it doubles the noise of the randoms. Smooth
-  them or use the singles.
+- **Subtracting raw delayeds per bin.** Unbiased, and it doubles the variance of the randoms
+  (their noise grows by √2). Smooth them or use the singles.
 - **A Gaussian for short tails.** Tail fitting needs the shape inside the object; the tails alone
   cannot give it.
 - **Least squares on normalized counts.** A bin of low sensitivity holds zeros and rare huge values.
@@ -638,7 +639,7 @@ fails. Tag `ch27`.
 
 ## Summary {.unnumbered}
 
-- Prompts are `n (A L T + S) + R`. The corrections, in order: subtract the randoms, divide by the
+- Prompts are `n L (A T + S) + R`. The corrections, in order: subtract the randoms, divide by the
   normalization and the live fraction, subtract the scatter, divide by the attenuation, multiply by
   the decay factor.
 - MiniDAQ records what the acquisition alone knows: each crystal's singles in the energy window,

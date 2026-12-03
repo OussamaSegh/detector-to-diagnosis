@@ -153,8 +153,9 @@ grows fast, from under 1.4 mm to 5 mm at 100 mm: that is the parallax error. Min
 interacts, so the line is assigned to crystals further along than the ones it entered. The further
 the point is from the axis, the more oblique its photons and the more the line's position spreads
 radially. The point at 100 mm also comes out about 1 mm too far out (at 100.9 to 101.2 mm): the
-lines are placed at 156 mm, the mean depth of interaction for photons that arrive square on
-(Chapter 28), and oblique photons interact at a smaller radius on average. A scanner that measures
+lines are placed at 156 mm, the radius that put a point source 47 mm from the axis in its right
+place (Chapter 28), and the more oblique photons from a point at 100 mm interact at a smaller
+radius on average. A scanner that measures
 the depth of interaction reduces both; MiniDAQ does not.
 
 What to expect at the center can be estimated from the parts (Moses, 2011): half the crystal

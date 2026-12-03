@@ -5,7 +5,7 @@
   \node[box,minimum width=2.6cm] (suite) {\texttt{perf\_suite.sh}\\[-1pt]\scriptsize pinned, 10 repetitions};
   \node[dim,below=0.5cm of suite,minimum width=2.6cm] (base) {baseline\\[-1pt]\scriptsize same runner};
   \node[q,right=1.1cm of suite] (q1) {more than 5\%\\slower (medians)?};
-  \node[q,right=of q1] (q2) {significant?\\[-1pt]\scriptsize exact Mann-Whitney, $p < 0.05$};
+  \node[q,right=of q1] (q2) {significant?\\[-1pt]\scriptsize exact Mann-Whitney, $p < 0.01$};
   \node[hot=d2dcat3,right=of q2,minimum width=2.0cm] (fail) {REGRESSION};
   \node[hot=d2dcat2,below=1.0cm of q2,minimum width=2.0cm] (ok) {ok};
   \draw[flow] (suite) -- (q1); \draw[flow] (base.east) -| ([xshift=-0.5cm]q1.west) -- (q1.west);

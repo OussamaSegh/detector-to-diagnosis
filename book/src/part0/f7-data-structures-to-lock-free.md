@@ -332,7 +332,8 @@ every event slot, so that a snapshot taken during a crash never shows half an ev
 ### When a lock is faster
 
 Lock-free is not a synonym for fast. An uncontended `std::mutex` costs two atomic operations,
-about the same as one CAS; a lock-free structure under heavy contention retries, and every retry
+one to lock and one to unlock, so about two CAS, the same order as a lock-free operation that
+needs one or two; a lock-free structure under heavy contention retries, and every retry
 moves a cache line between cores. A mutex around a `std::deque` is easier to get right, and often
 as fast, for anything up to tens of thousands of operations a second. Go lock-free where a thread
 must never wait for another (a real-time producer, a signal handler, a crash handler), and

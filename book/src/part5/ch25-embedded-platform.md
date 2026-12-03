@@ -547,8 +547,8 @@ Figure [](#fig-ch25-images) puts the two kinds of update side by side.
   records.
 - **Regulators expect updatability.** In the United States, section 524B of the Federal Food, Drug,
   and Cosmetic Act requires manufacturers of cyber devices to provide postmarket updates and
-  patches, and the FDA's premarket cybersecurity guidance (final in 2023, revised in 2025) expects
-  the submission to describe how software is updated and how the updates are authenticated. The EU's
+  patches, and the FDA's premarket cybersecurity guidance (final in September 2023, revised in
+  June 2025 and again in February 2026, Chapter 17) expects the submission to describe how software is updated and how the updates are authenticated. The EU's
   MDR, in Annex I section 17, requires software to be developed and manufactured according to the
   state of the art, taking into account information security among other principles. A device
   without an authenticated update path is hard to defend in either market; cite the guidance text
@@ -782,8 +782,8 @@ made; every starter of the chapter fails. Tag `ch25`.
 - T. Preston-Werner, *Semantic Versioning 2.0.0* (semver.org): the version precedence rules of
   Exercise 25.2.
 - FDA, *Cybersecurity in Medical Devices: Quality Management System Considerations and Content of
-  Premarket Submissions*, final guidance, 2023 (revised 2025 and February 2026), and section 524B of
-  the Federal Food, Drug, and Cosmetic Act: what a submission must say about updates and patches.
+  Premarket Submissions*, final guidance, September 2023 (revised June 2025 and February 2026),
+  and section 524B of the Federal Food, Drug, and Cosmetic Act: what a submission must say about updates and patches.
 - IEC 62304:2006+A1:2015, clause 6 (software maintenance process) and clause 8 (configuration
   management, including SOUP identification); IEC 81001-5-1:2021 for security activities across the
   product life cycle, including the delivery of updates.

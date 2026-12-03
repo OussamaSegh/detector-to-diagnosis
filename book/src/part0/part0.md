@@ -10,8 +10,9 @@ from first principles: the language, the Linux system under it, threads, the cla
 the data structures that a data acquisition system is built from. Part I starts where these
 chapters end, at the level of an engineer who already uses all of this every day.
 
-The seven chapters carry letters instead of numbers, F1 to F7, so that the forty chapters after
-them keep their numbers, and with them every exercise, directory and record that names one.
+The seven chapters carry letters instead of numbers, F1 to F7, so that the numbered chapters after
+them, Chapters 1 to 51, keep their numbers, and with them every exercise, directory and record
+that names one.
 
 - **Chapter F1** is C++ from the ground up: how a program is compiled and linked, values,
   references and pointers, classes and RAII, templates, the standard library, and errors.

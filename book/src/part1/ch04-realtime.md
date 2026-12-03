@@ -326,9 +326,10 @@ disabled for the region):
 | 4 KiB | 8,192 | 11 to 19 ms | 1.3 to 3.1 ms | 1.2 to 2.0 µs (median 1.5) |
 | 2 MiB (transparent huge pages) | 16 | about 2 ms | about 1.2 ms | 52 to 83 µs typical, one of 5 ms |
 
-A minor fault costs about 1.5 µs here, most of it zeroing the page. That is a hundred times
-the cost of decoding a batch of singles per page touched, and it arrives in bursts: a new
-buffer of 4,096 singles (64 KiB) faults 16 times in a row on first use. Huge pages cut the
+A minor fault costs about 1.5 µs here, most of it zeroing the page. That is of the same order as
+decoding all the singles the page holds, 256 of 16 bytes, so a first touch can double the cost of
+the work on that page, and it arrives in bursts: a new buffer of 4,096 singles (64 KiB) faults 16
+times in a row on first use. Huge pages cut the
 number of faults by 512, but each one zeroes 2 MiB, so a single huge-page fault on the hot path
 is a 50 µs stall. The lesson is not "use huge pages" or "do not". It is: **take every fault at
 start-up**. Figure [](#fig-ch04-faults) shows the difference on a timeline.

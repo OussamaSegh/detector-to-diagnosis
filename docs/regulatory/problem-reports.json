@@ -2929,6 +2929,140 @@
         "category": "tool",
         "escape": "The colors are checked by eye in the release PDFs; Parts XI and XII came late in 3.0.0-dev, and the near Part X color (indigo) did not stand out."
       }
+    },
+    {
+      "id": "MDQ-PR-127",
+      "title": "ControlProtocol.EveryFieldOfEveryTypeIsAnswered sent API 3.0 to a 4.0 server, so every request stopped at unsupported_api and the field checks were never reached",
+      "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
+      "item": "tests",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "The test that is CAPA-0003's evidence and the trace of SRS-CTL-034 built every request with the literal \"api\": \"3.0\". Control API 4.0 (CR-0044) refuses any other major version before it reads cmd or token, so in 3.0.0-dev every generated request was answered unsupported_api and the test passed without exercising a single field of another type. The fuzz seeds of fuzz/corpus/protocol said 3.0 too, and the seed configure used configuration schema 2.0. At 2.3.0 the API was 3.1, so the test was not vacuous in a release. The book's count of the test's requests (1,760 in Chapters 17 and 18 and in CAPA-0003) was also wrong: the test asserted 9x6x11x4 = 2,376 (errata E-014).",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "No product code changed and no defect was hidden: with the version fixed, all 2,904 requests pass the version check and every one gets a JSON answer with a boolean ok. The loss was evidence for a security requirement, found before any release carried it."
+      },
+      "decision": "Fix before the 3.0.0 tag. Decided 2026-12-03 in the thread that fixes the scoring reviews' findings, under the coordinator's delegation.",
+      "resolution": {
+        "change": "The test takes the server's api_version, adds the API 4.0 commands subscribe and unsubscribe (11 commands, 2,904 requests), and asserts that a request stops at unsupported_api if and only if api is the field under test with a wrong value, counting the requests that pass the version check. The four protocol seeds say 4.0 and the configure seed uses schema 3.0 with a topology. Chapters 17 and 18 and CAPA-0003 give the new count.",
+        "verification": "ctest -R ControlProtocol passes on Ubuntu 26.04 (GCC 15); the count past the version check equals 11x5x11x4 + 11x4. fuzz_protocol -runs=0 over the corpus runs clean, with coverage 1,303 against 909 for the old seeds."
+      },
+      "root_cause": {
+        "whys": [
+          "The test wrote the API version as a literal instead of the constant the server compares against.",
+          "CR-0044 raised the major version and its impact analysis listed the tests that failed; a test that kept passing was not looked at, because it passed by refusing everything."
+        ],
+        "cause": "A negative test whose inputs all failed at an earlier gate than the one it was written for, with no assertion that its inputs reached that gate.",
+        "category": "test",
+        "escape": "The test only asserted that each answer was well formed, which an unsupported_api answer is; the pattern is CAPA-0004's check that never runs, and the reviews of CR-0044 did not read passing tests."
+      }
+    },
+    {
+      "id": "MDQ-PR-128",
+      "title": "The agent's command hook and the hook template of Appendix C failed open: malformed input was allowed or crashed with exit 1, which does not block the call",
+      "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
+      "item": "tools",
+      "status": "closed",
+      "affects": [
+        "2.2.0",
+        "2.3.0"
+      ],
+      "capa": "",
+      "description": "tools/hooks/agent_command.py returned 0 for input that is not JSON and crashed with exit 1 on an event or tool_input that is not an object or a command that is not a string. Claude Code blocks a call only on exit 2 or a JSON permissionDecision deny; any other exit lets it run. tools/agent_templates/hooks/protect_paths.py (Appendix C, new in 3.0.0) and the solution of Exercise 44.1 had the same crash. tools/test_agent_hooks.py asserted that bad input was allowed.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The hook guards the development environment, not the product; a call it should have refused still needs a commit that the gate, CI and a person review. No such call is known to have happened."
+      },
+      "decision": "Fix before the 3.0.0 tag. Decided 2026-12-03 in the thread that fixes the scoring reviews' findings, under the coordinator's delegation.",
+      "resolution": {
+        "change": "Both hooks and the exercise solution exit 2 with a reason on stderr for any input they cannot judge. The tests expect exit 2 for five malformed inputs. Appendix C and Chapter 44 say that exit 2 or a JSON deny blocks and that a crash lets the call run.",
+        "verification": "pytest tools/test_agent_hooks.py tools/test_agent_templates.py and the tests of exercises/ch44/e1_hook_guard pass; the old protect_paths.py exits 1 on {\"tool_input\":[1]}, the new one exits 2."
+      },
+      "root_cause": {
+        "whys": [
+          "The hooks were written for the inputs Claude Code sends and treated anything else as not their business.",
+          "Their tests checked the refusals of good inputs and asserted that bad input passed, as if a guard could fail safe by allowing."
+        ],
+        "cause": "A guard written to fail open, with a test that pinned the failure.",
+        "category": "tool",
+        "escape": "The gate's self-test plants faults in the product's checks, not in the hooks' handling of malformed events."
+      }
+    },
+    {
+      "id": "MDQ-PR-129",
+      "title": "chain.check_time_base_for_tof let a null clock_lock_losses or alarm_intervals pass the time-of-flight guard",
+      "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
+      "item": "tools",
+      "status": "closed",
+      "affects": [
+        "2.3.0"
+      ],
+      "capa": "",
+      "description": "The guard read the counts of a run record with a default of 0 for a missing key, and a value that was present but null, a string, a bool or negative was taken as no loss of lock, so TOF reconstruction could run on a run whose time base was never stated to be good. Releases before 2.3.0 were not checked: their history is not in the repository after the rewrite.",
+      "evaluation": {
+        "safety_relevant": true,
+        "rationale": "The guard is a risk control against a TOF image made with a bad time base. A run record is written by MiniDAQ, which writes integers there, so the input needs a corrupted or hand-edited record; the guard still must refuse it. No released record with such a value is known."
+      },
+      "decision": "Fix before the 3.0.0 tag. Decided 2026-12-03 in the thread that fixes the scoring reviews' findings, under the coordinator's delegation.",
+      "resolution": {
+        "change": "A count() helper in the guard refuses a value that is not a non-negative integer; a missing key is still 0. Chapter 39 says so.",
+        "verification": "New test test_a_count_that_is_not_a_count_is_refused (REQ: SRS-REC-008) in tools/test_recon.py passes; the trace matrix is regenerated."
+      },
+      "root_cause": {
+        "whys": [
+          "The guard used dict.get with a default and compared the result, which a null or a string satisfies.",
+          "The tests fed the guard well-typed records only."
+        ],
+        "cause": "Untrusted input read without a type check, the pattern of coding standard rule 3.5 in a Python tool.",
+        "category": "code",
+        "escape": "Rule 3.5 is enforced in review for C++; the Python tools' readers of run records had no such check."
+      }
+    },
+    {
+      "id": "MDQ-PR-130",
+      "title": "MpmcQueue's static_assert required a noexcept move constructor while the queue move-assigns its items",
+      "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
+      "item": "pipeline",
+      "status": "closed",
+      "affects": [
+        "2.3.0"
+      ],
+      "capa": "",
+      "description": "mpmc_queue.hpp asserted std::is_nothrow_move_constructible_v<T> but moves items into and out of the cells with move assignment, so a type with a throwing move assignment compiled and could throw while a cell's sequence number is half updated. Every type MiniDAQ queues has noexcept moves, so no build was affected. Releases before 2.3.0 were not checked: their history is not in the repository after the rewrite.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A compile-time check that was too weak; no type in MiniDAQ has a throwing move assignment, so no released binary behaves differently."
+      },
+      "decision": "Fix before the 3.0.0 tag. Decided 2026-12-03 in the thread that fixes the scoring reviews' findings, under the coordinator's delegation.",
+      "resolution": {
+        "change": "The static_assert also requires std::is_nothrow_move_assignable_v<T>.",
+        "verification": "New test MpmcQueue.MoveOnlyItemsAreMovedInAndOutOnce (REQ: SRS-PIPE-003) passes; ctest -L unit passes on Ubuntu 26.04."
+      },
+      "root_cause": {
+        "whys": [
+          "The assert was written for the push path's construction and not updated when the cells were changed to assign.",
+          "No test queued a type whose move assignment could throw, and a static_assert that is too weak never fails."
+        ],
+        "cause": "A static check that names the wrong special member.",
+        "category": "code",
+        "escape": "A static_assert that is too weak never fails, so no test or review sees it."
+      }
+    },
+    {
+      "id": "MDQ-PR-131",
+      "title": "SRS-REC-011's tolerance of 1e-5 is not a worst-case bound at 128 pixels: forward_line rounds 256 times, so the worst case is about 1.5e-5",
+      "found": "2026-12-03, by the senior C++ scoring review of the 3.0.0 candidate (main 17dea67)",
+      "item": "recon",
+      "status": "open",
+      "affects": [],
+      "capa": "",
+      "description": "Chapter 48 derived the 1e-5 tolerance from 128 roundings; forward_line makes two additions per step, so a line of a 128-pixel image has 256, and the worst-case relative error in single precision is about 256 x 6e-8 = 1.5e-5. 1e-5 is a worst-case bound up to 64 pixels, the size of the unit tests' geometries. recon/tests/test_recon_cuda.py uses 1e-5 at 128 pixels, where the expected random-walk error is about 1e-6 (measured 1.02e-6 on the emulator), and SRS-REC-011 says 1e-5 for every geometry. Chapter 48 now states this.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The GPU projector has never run on a device (MDQ-PR-121) and is not used for a released image; the tolerance is a margin of about 10 above the expected error, and a failure would be a false alarm, not a wrong image passed."
+      },
+      "decision": "Open for the integration thread: changing SRS-REC-011 to a size-dependent bound (or 2e-5) needs a change request; 3.0.0 can ship with this report as a known anomaly. Recorded 2026-12-03 in the thread that fixes the scoring reviews' findings."
     }
   ]
 }

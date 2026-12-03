@@ -22,8 +22,15 @@ class EnergyMonitor {
   // Race 1 fix: counters are atomics. Relaxed is enough: each increment is
   // indivisible, and nobody infers anything about other memory from a count.
   void record(float energy_kev) noexcept {
-    const auto bin = static_cast<std::size_t>(energy_kev < 0.0F ? 0.0F : energy_kev);
-    bins_[bin < num_bins ? bin : num_bins - 1].fetch_add(1, std::memory_order_relaxed);
+    // Clamped as a float, before the cast: converting NaN, an infinity or a float beyond
+    // size_t's range to size_t is undefined behavior. NaN fails both tests and lands in bin 0.
+    std::size_t bin = 0;
+    if (energy_kev >= static_cast<float>(num_bins)) {
+      bin = num_bins - 1;
+    } else if (energy_kev > 0.0F) {
+      bin = static_cast<std::size_t>(energy_kev);
+    }
+    bins_[bin].fetch_add(1, std::memory_order_relaxed);
     total_.fetch_add(1, std::memory_order_relaxed);
   }
 

@@ -179,7 +179,10 @@ research goes into them.
 Exercise 49.2 trains one on small phantoms: a uniform disc of activity 1 with one to three hot discs
 of activity 2 to 4, 24 × 24 pixels, and their low-count versions, with Poisson counts at 10 per unit
 of activity per pixel. Real low-count images are reconstructions, whose noise is correlated between
-neighboring pixels; independent noise keeps the exercise fast and changes nothing in its lessons.
+neighboring pixels. Independent noise keeps the exercise fast, and the difference is itself a
+distribution shift: a denoiser trained on independent noise has not seen what a reconstruction
+gives it, so it would have to be trained or at least validated on reconstructed images before
+its output meant anything.
 The network is *residual*: it predicts the noise, and its output is its input minus the prediction.
 A network that starts near zero then starts near the identity, and learns a correction rather than a
 whole image, which trains faster and more stably.
@@ -386,14 +389,27 @@ A learned component of a medical device is device software, and IEC 62304 applie
 other. What it adds is the data: the training, validation and test sets are part of the design, with
 their sources, their selection, their split by patient, and the reasons the test set represents the
 intended patients and scanners. The Good Machine Learning Practice guiding principles published by
-the FDA, Health Canada and the MHRA in 2021 name these points, among them that training and test
-sets are independent and that performance is evaluated in clinically relevant conditions. A network
-whose parameters are fixed at release is a *locked* algorithm, verified like other software; one
-that changes after release needs a plan for its changes, which the FDA's guidance on predetermined
-change control plans describes. The EU's AI Act treats AI systems that are safety components of
-medical devices as high-risk, in addition to the medical device regulation. And the training
-framework, its version and its random seeds are part of the configuration of the released network,
-as the compiler is of a binary.
+the FDA, Health Canada and the MHRA in October 2021, and adopted by the IMDRF as its ten principles
+in January 2025 (N88), name these points, among them that training and test sets are independent
+and that performance is evaluated in clinically relevant conditions. A network whose parameters are
+fixed at release is a *locked* algorithm, verified like other software; one that changes after
+release needs a plan for its changes. In the United States that is a predetermined change control
+plan, described in the FDA's final guidance of December 2024 for AI-enabled device software
+functions; the FDA's draft guidance of January 2025 on the same functions says what a marketing
+submission should contain about the model, its data and its performance over its life cycle, and
+was still a draft at the time of writing.
+
+In the EU, the AI Act (Regulation (EU) 2024/1689) entered into force on 1 August 2024. Under its
+Article 6(1), an AI system is high-risk when it is itself a product, or a safety component of a
+product, covered by the legislation listed in its Annex I, which includes the MDR, and that product
+needs a third-party conformity assessment under that legislation. A learned reconstruction in a
+scanner that a notified body assesses meets both conditions; the same network in a research tool
+outside the device meets neither. The obligations for such systems were to apply from 2 August
+2027; the Digital Omnibus on AI (Regulation (EU) 2026/1744, in force since 27 July 2026) moved
+that date to 2 August 2028, and it changes nothing in the MDR's own requirements. Check the
+current dates before you plan on them; they have moved once already. And the training framework,
+its version and its random seeds are part of the configuration of the released network, as the
+compiler is of a binary.
 :::
 
 ## Why it stays outside MiniDAQ's product
@@ -549,5 +565,13 @@ every number the chapter quotes. Tag `ch49`.
 - S. Kaufman, S. Rosset, C. Perlich and O. Stitelman, "Leakage in data mining: formulation,
   detection, and avoidance", *ACM Transactions on Knowledge Discovery from Data* 6(4), 2012.
 - U.S. FDA, Health Canada and the MHRA, *Good Machine Learning Practice for Medical Device
-  Development: Guiding Principles*, 2021.
+  Development: Guiding Principles*, October 2021; IMDRF/AIML WG/N88 FINAL:2025, *Good machine
+  learning practice for medical device development: Guiding principles*, January 2025.
+- U.S. FDA, *Marketing Submission Recommendations for a Predetermined Change Control Plan for
+  Artificial Intelligence-Enabled Device Software Functions*, final guidance, December 2024 (the
+  FDA's page carries a version of August 2025).
+- U.S. FDA, *Artificial Intelligence-Enabled Device Software Functions: Lifecycle Management and
+  Marketing Submission Recommendations*, draft guidance, January 2025.
+- Regulation (EU) 2024/1689 (the AI Act), Article 6(1) and Annex I; Regulation (EU) 2026/1744 (the
+  Digital Omnibus on AI), which moved the dates of the high-risk obligations.
 - CR-0040 and `measurements/part12/ch49/` in the repository.

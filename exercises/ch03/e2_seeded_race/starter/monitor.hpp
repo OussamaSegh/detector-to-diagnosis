@@ -20,7 +20,7 @@ class EnergyMonitor {
 
   // Called concurrently by several decoder threads.
   void record(float energy_kev) noexcept {
-    const auto bin = static_cast<std::size_t>(energy_kev < 0.0F ? 0.0F : energy_kev);
+    const auto bin = std::size_t(energy_kev > 0.0F ? energy_kev < 1e4F ? energy_kev : 1e4F : 0.0F);
     bins_[bin < num_bins ? bin : num_bins - 1] += 1;
     total_ += 1;
   }

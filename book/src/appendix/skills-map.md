@@ -31,6 +31,7 @@ on purpose, so that you can find the practice you need.
 9. **Communicate and work in a team.** Write and speak so that physicists, clinicians, quality
    and regulatory specialists and leads can act on it; estimate, review, decide and disagree in a
    way that leaves a record and keeps the team.
+
 ## Where each skill is trained {.unnumbered}
 
 Exercises marked A are audits: you receive an agent's change to the chapter's code, with its

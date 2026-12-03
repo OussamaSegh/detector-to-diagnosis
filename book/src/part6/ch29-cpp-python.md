@@ -95,7 +95,8 @@ keeps nothing but the lines:
 ```{.cpp include="recon/src/joseph.cpp" snippet="walk"}
 ```
 
-`walk` is a template that calls `visit(pixel, weight)` for every pixel of a line: forward
+`walk` is a template that calls `visit(pixel, weight, t)` for every pixel of a line, `t` being
+the step's position along the line (Chapter 39's time of flight uses it): forward
 gathers with it, back scatters with it, and because both call the same function with the same
 arguments, back is the adjoint of forward by construction. It decides whether to step along
 columns or rows once per view, from the mean direction of the view's lines, exactly as the numpy
@@ -257,7 +258,7 @@ refused with the shapes in the message; a Fortran-ordered, a transposed, a strid
 array give bit for bit what a C-ordered float64 one gives; the inputs are left unchanged and the
 outputs are new arrays, unless the caller gives one.
 
-## Is it faster?
+## Projector speed: C++ against numpy
 
 | Projector | Forward | Back |
 |---|---:|---:|
@@ -286,7 +287,7 @@ Figure [](#fig-ch29-speed) puts both versions side by side.
 ```{.figure #fig-ch29-speed src="book/figures/plots/ch29/speed.py" caption="One projection of MiniDAQ's 2D sinogram, numpy against the C++ projector on 1, 2 and 4 threads. The first C++ version (grey) was slower than numpy on one thread; computing the position as f_0 + k df made it faster." alt="Two panels of horizontal bars, forward and back projection, in milliseconds. Current: numpy 57 and 49, C++ one thread 34 and 36, two threads 21 and 27, four threads 14 and 15. First C++ version in grey: one thread 66 and 66, two threads 34 and 39, four threads 21 and 24." width="100%" inputs="measurements/ch29/projector.txt measurements/ch29/first-version.txt"}
 ```
 
-## The crossing, measured
+## Call overhead between Python and C++, measured
 
 The table above times a whole projection. A reconstruction also pays for each crossing of the
 boundary: the call itself, a conversion of an input pybind11 cannot pass as it is, and the

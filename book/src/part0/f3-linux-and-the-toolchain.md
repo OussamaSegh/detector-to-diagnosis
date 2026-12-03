@@ -268,8 +268,11 @@ with them:
 ```
 
 `set -e` stops at the first command that fails, `set -u` makes an unset variable an error, and
-`set -o pipefail` makes a pipeline fail when any of its commands fails. Beyond those: check the
-arguments and say how to use the script, send messages to standard error and results to
+`set -o pipefail` makes a pipeline fail when any of its commands fails. `set -e` has exemptions
+worth knowing: a command that fails in the condition of `if` or `while`, in a list before `&&` or
+`||`, or after `!` does not stop the script, and neither does a failure inside a function called
+from such a place. It is a safety net, not a substitute for checking the commands that matter.
+Beyond those: check the arguments and say how to use the script, send messages to standard error and results to
 standard output, return a non-zero exit status on any failure (the caller decides from it), and
 never parse `ls`. `find -print0` with `read -d ''` handles every possible file name, including
 ones with spaces or newlines. Run `shellcheck` on every script you write; it finds most of these

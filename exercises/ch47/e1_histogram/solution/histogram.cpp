@@ -18,7 +18,9 @@ simt::Report histogram(simt::Global<const std::uint16_t> energies, simt::Global<
     t.sync();
     // A grid-stride loop: any grid covers any number of energies.
     for (std::size_t i = t.global_idx(); i < energies.size(); i += t.grid_size()) {
-      local.atomic_add(energies.load(i) >> kShift, 1);
+      // An energy above 12 bits would index past the shared histogram: the last bin counts it.
+      const std::size_t b = energies.load(i) >> kShift;
+      local.atomic_add(b < kBins ? b : kBins - 1, 1);
     }
     t.sync();
     // One global atomic per bin per block, and none for an empty bin.

@@ -16,6 +16,20 @@ Three habits make the book useful on the job:
 - **Keep Part 0 for the basics that feel shaky.** Chapters F1 to F7 refresh C++, Linux,
   concurrency, design patterns and data structures, each ending where a chapter of Part I
   starts.
+- **Let Parts XI and XII wait when time is short.** They go beyond what a typical data
+  acquisition or C++ role asks for in its first year: a team's own agent tooling (Chapters 44
+  and 45, and Appendix C with them), GPU programming (Chapters 47 and 48) and deep learning
+  (Chapter 49). Chapters 41 to 43 and 46 are the parts of them that apply to most teams, and
+  the situations below name them where they help.
+
+## A term you know by name {.unnumbered}
+
+- **Start with** the index at the end of the book. It lists the terms of the work, from
+  `SO_RCVBUF`, `fsync` and CMake presets to sinograms, DICOM UIDs and CAPA, with
+  subentries under the larger topics. In the EPUB each entry links to the first place that
+  each chapter uses the term; in the PDF it gives the pages.
+- **Then** the table of contents, which lists every section under its chapter, for a topic
+  rather than a single term.
 
 ## Your first weeks on a codebase {.unnumbered}
 
@@ -92,7 +106,8 @@ Three habits make the book useful on the job:
 - **Start with** Chapter 28.
 - **Then** Chapter 29 for C++ behind a Python binding, Chapter 31 for the analysis package,
   Chapter 27 for the corrections, and Chapter 30 for image quality measurements.
-- **On a GPU or with a neural network:** Chapters 47 to 49. The book's GPU code is tested
+- **On a GPU or with a neural network:** Chapters 47 to 49, beyond a typical data acquisition
+  role, so they can wait until the work needs them. The book's GPU code is tested
   without a GPU; Chapter 47,
   ["Testing a kernel without a GPU"](#testing-a-kernel-without-a-gpu), says what that tests and
   what it does not.
@@ -163,7 +178,8 @@ Three habits make the book useful on the job:
 
 - **Start with** Chapter 37 and your employer's policy for these tools.
 - **Then** Chapter 45 for the workflow under a quality system, Chapter 44 for your own agent
-  tooling, and Appendix C for the patterns and templates.
+  tooling, and Appendix C for the patterns and templates. These three go beyond a typical data
+  acquisition role and can wait until your team builds its own agent tooling.
 
 ## The first 90 days, at a glance {.unnumbered}
 

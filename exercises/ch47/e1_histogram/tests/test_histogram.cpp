@@ -66,6 +66,16 @@ TEST(Histogram, AddsToGlobalMemoryOncePerBinPerBlock) {
   EXPECT_GE(r.report.shared_atomics, e.size()) << "the counting is done in shared memory";
 }
 
+TEST(Histogram, AnEnergyAboveTwelveBitsIsCountedInTheLastBin) {
+  // 65535 >> 6 is 1023: without a bound the kernel writes past its 64 shared counters.
+  const std::vector<std::uint16_t> e{0, 4095, 4096, 65535, 100};
+  const auto r = run(e, 2, 32);
+  EXPECT_TRUE(r.report.ok()) << "no access outside the shared histogram";
+  EXPECT_EQ(r.bins[0], 1U);
+  EXPECT_EQ(r.bins[1], 1U);
+  EXPECT_EQ(r.bins[ex::kBins - 1], 3U);
+}
+
 TEST(Histogram, AnEmptyInputAddsNothing) {
   const std::vector<std::uint16_t> e;
   const auto r = run(e, 4, 64);

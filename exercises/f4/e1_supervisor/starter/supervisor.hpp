@@ -2,7 +2,7 @@
 //
 // TODO: this version runs the command through std::system. It cannot tell a child killed by a
 // signal from one that exited, nor a program that does not exist from one that exited with 127.
-// Rewrite run_child with fork, execvp and waitpid (see README.md).
+// Rewrite run_child with fork, execv and waitpid (see README.md).
 #pragma once
 
 #include <cstdlib>

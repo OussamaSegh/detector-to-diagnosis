@@ -143,8 +143,9 @@ energy.cpp:(.text+0x0): multiple definition of `gain()'; main.o:main.cpp:(.text+
 ```
 
 The fix is `inline double gain()`, which tells the linker that the identical copies are one
-definition. Templates, `constexpr` functions and functions defined inside a class body are
-implicitly inline; that is why header-only libraries work. A subtler ODR violation, two
+definition. `constexpr` functions and functions defined inside a class body are implicitly
+inline, and templates are exempt from the one-definition rule in the same way by a rule of their
+own; that is why header-only libraries work. A subtler ODR violation, two
 *different* definitions of the same inline function or class in two translation units, is not
 diagnosed at all: the linker keeps one copy and the program uses it everywhere. Chapter 32 meets
 it again with two versions of one library.
@@ -388,7 +389,9 @@ The destructor closes. The copy operations are **deleted**, because two `File` o
 the same `FILE*` would close it twice. The **move** operations transfer the handle and leave the
 source empty, so that a `File` can be returned from a function or stored in a vector. And the only
 way to get a `File` is `File::open`, which returns an open file or nothing: there is never a
-`File` in a half-built state.
+`File` in a half-built state. One failure the destructor cannot report: `fclose` writes what is
+still buffered, and that last write can fail on a full disk. So `close()` returns whether it
+worked, and a caller that must know its data reached the file calls it and checks.
 
 ### Copy and move, shown with a counting type
 
@@ -585,7 +588,9 @@ name says what it does. Exercise F1.3 answers seven questions about a batch of s
 ```
 
 Note the comparison `time_then_crystal`. Sorting by time alone leaves singles with equal times in
-an unspecified order, so two runs on the same data could produce different output. A total order
+an unspecified order. The same input sorted by the same library gives the same order every time,
+but the same singles arriving in another order, or a build with another standard library, can
+produce different output. A total order
 makes the result reproducible, which is what makes a regression test possible (Chapter 3).
 
 ## Errors
@@ -613,7 +618,8 @@ void write_run(const std::string& path, std::span<const Single> singles) {
   for (const auto& s : singles) {
     if (!f->write(format(s))) throw std::runtime_error{"write failed: " + path};
   }
-}  // on every path, f's destructor closes the file
+  if (!f->close()) throw std::runtime_error{"write failed: " + path};  // the final flush
+}  // on every other path, f's destructor closes the file
 ```
 
 A function that cannot throw says so with `noexcept`: destructors and move operations should,

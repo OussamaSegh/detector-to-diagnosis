@@ -268,8 +268,11 @@ MiniDAQ has never made a patch release. Under the maintenance plan, would MDQ-PR
 promises patches for problems relevant to safety; for others, the fix ships with the next release
 that the line's sites take. So the answer to the service engineer is: no 1.3.1 for this one, a
 documented workaround (store the key unencrypted, protected by the permissions of its file, which is
-what the server now says), and the fix in 2.0.0. A different evaluation would give a different
-answer, and that is the point of recording the evaluation first.
+what the server now says), and the fix in 2.0.0. The workaround changes the threat model, so it
+goes to the site with its condition: a key protected only by file permissions is as safe as the
+accounts that can read the file, so the site confirms that only the service's user and the
+administrators can, and the security risk assessment (Chapter 17) records the change. A different
+evaluation would give a different answer, and that is the point of recording the evaluation first.
 
 ## SOUP over the years
 
@@ -369,8 +372,9 @@ working. A signal on a control chart is a reason to look for the cause, and here
 known and good.
 
 The other tables of `measurements/ch40/trends.txt` say more about the process than about the code.
-Of the 73 reports, 24 were found by the release checks, 18 by CI, 10 by reviews and audits, 9 by
-tests, 9 during development (in a chapter's design or its code, by none of these) and 3 by
+Their classes are `tools/pr_trends.py`'s, not the keyword rules of Chapter 37's table of 60
+reports, so the two tables do not match class for class. Of the 73 reports, 24 were found by the
+release checks, 18 by CI, 10 by reviews and audits, 9 by tests, 9 during development (in a chapter's design or its code, by none of these) and 3 by
 measurements. The release checks, run a dozen times, found a
 third of everything: the long, slow checks that run before a release, the soak, the regression
 gate, the stress run under ThreadSanitizer, the coverage review, find what the checks of every

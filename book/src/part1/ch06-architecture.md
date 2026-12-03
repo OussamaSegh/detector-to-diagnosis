@@ -456,7 +456,8 @@ the connection is closed, since there is no safe way to find the start of the ne
 `handle_request` turns one line into one response and never throws: a malformed request gets a
 `bad_request` response. The server is one thread with `poll()` over the listening socket, up to
 8 clients and an `eventfd` that wakes it for shutdown. It binds to 127.0.0.1 unless told
-otherwise, because the protocol has no authentication yet. The control plane is a few requests
+otherwise, because the protocol as this chapter designs it has no authentication; Chapter 17 adds
+it, and today's server asks for it, as the session above shows. The control plane is a few requests
 per second; a thread per client, or an asynchronous framework, would add complexity and no
 benefit.
 
@@ -766,10 +767,12 @@ recorded, and its layering is checked by a test. **Start:** tag `ch05`. **End:**
 6. Add `docs/architecture/` (`architecture.md`, `components.dot`, `states.dot`,
    `acquisition-states.json`, `acquisition-config.schema.json`, `layers.json`), `docs/adr/`
    (0001 to 0007 and an index), and `tools/check_layers.py` as the test `architecture.layers`.
-7. Add the `gcc-cxx23` preset to `CMakePresets.json`, `ci/run_all.sh` and the CI matrix.
+7. Add the `release` preset to `ci/run_all.sh` and the CI matrix. (This step once added a
+   `gcc-cxx23` preset; it was retired when C++23 became the baseline, as the section on decision
+   records explains, and `release` took its place.)
 
 **Definition of done.** `ci/run_all.sh` is green on all five presets (debug, clang-release,
-gcc-cxx23, asan-ubsan, tsan), and the control tests pass ten times in a row under `tsan`
+release, asan-ubsan, tsan), and the control tests pass ten times in a row under `tsan`
 (`ctest --preset tsan -R "AcquisitionState|AcquisitionService|ControlServer" --repeat
 until-fail:10`). By hand: start `minidaq_server --audit audit.jsonl`, run `minidaq_ctl
 configure minidaq/configs/short-run.json`, `minidaq_ctl start` and `minidaq_ctl wait configured

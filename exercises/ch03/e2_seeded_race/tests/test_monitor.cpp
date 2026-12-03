@@ -3,6 +3,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <random>
 #include <thread>
@@ -30,6 +31,25 @@ TEST(EnergyMonitor, TwoWritersCountEverything) {
   }
   EXPECT_EQ(m.total(), 2U * per_thread) << "lost updates on total";
   EXPECT_EQ(sum, 2U * per_thread) << "lost updates in the bins";
+}
+
+TEST(EnergyMonitor, EnergiesOutsideTheHistogramGoToTheEndBins) {
+  // A float outside size_t's range, or NaN, must be clamped before the cast to an index: the
+  // cast itself is undefined behavior (UBSan's float-cast-overflow reports it).
+  ex::EnergyMonitor m;
+  const float inf = std::numeric_limits<float>::infinity();
+  for (const float e : {-5.0F, -inf, 0.0F}) {
+    m.record(e);
+  }
+  for (const float e : {1023.5F, 2000.0F, 1e30F, inf}) {
+    m.record(e);
+  }
+  m.record(std::numeric_limits<float>::quiet_NaN());
+  EXPECT_EQ(m.total(), 8U);
+  EXPECT_GE(m.bin(0), 3U);
+  EXPECT_GE(m.bin(ex::EnergyMonitor::num_bins - 1), 4U);
+  EXPECT_EQ(m.bin(0) + m.bin(ex::EnergyMonitor::num_bins - 1), 8U)
+      << "NaN is counted, in an end bin";
 }
 
 TEST(EnergyMonitor, WindowIsNeverSeenHalfWritten) {

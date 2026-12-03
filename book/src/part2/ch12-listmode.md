@@ -106,7 +106,8 @@ Every width is a decision with an argument:
   major version of the format.
 - **Time difference.** A signed 32-bit difference covers ±2.1 ms. The coincidence window is
   a few nanoseconds, and a delayed pair's difference includes the 100 ns delay. Sixteen
-  bits (±32.8 ns) would almost do for this scanner, and would not survive a longer delay.
+  bits (±32.8 ns) would hold a prompt pair's difference, but not a delayed pair's, which is
+  more than 100 ns.
 - **Energy.** A unit of 1/32 keV is far finer than the detector's energy resolution, 12% FWHM
   at 511 keV in MiniDAQ's simulator (Chapter 8), so quantization costs nothing measurable. Sixteen
   bits reach 2047.97 keV. The writer clamps anything outside and counts each clamp.
@@ -140,7 +141,9 @@ file from a truncated one without trusting its name. Figure [](#fig-ch12-file) s
 ```{.figure #fig-ch12-file src="book/figures/tikz/ch12/file.tex" caption="An MDQ-L1 file: a header, numbered blocks, and an empty closing block whose presence says the file is complete." alt="A row of boxes: the file header with magic, version, JSON metadata and CRC; block 0; block 1; dots; block n; and a closing block, empty, with flags. A zoom under block 1 shows its 32-byte header: the magic MDQB, the sequence number, the record count, flags, the base time and the CRCs. Notes say the reader checks the version before the sizes, and that a closing block means the file is complete rather than truncated." width="100%"}
 ```
 
-The constants are in one place in the code:
+The constants are in one place in the code. The listing is today's code, which writes MDQ-L2
+(`version_major` 2 and `record_bytes` 20, introduced below) and still reads MDQ-L1 (`l1_major` 1
+and `l1_record_bytes` 16); this chapter's format is the L1 one.
 
 ```{.cpp include="minidaq/include/minidaq/format/list_mode.hpp" snippet="constants"}
 ```
@@ -151,7 +154,8 @@ kind, raises the minor version, and every 1.x reader reads every 1.y file. Any o
 change raises the major version, and a reader must refuse a major version it does not know.
 Release 3.0 made such a change: with several readout PCs, each record names the node of each of
 its singles, the record grows to 20 bytes, and the format becomes MDQ-L2, major version 2
-(Chapter 41). A reader of 2.x refuses those files by their version, as it must; MiniDAQ's reader
+(Chapter 41). The reader of MiniDAQ 2.x, which knows only major version 1, refuses those files by
+their version, as it must; MiniDAQ's reader
 reads both, and takes the record size from the major version. This chapter teaches the format as
 it was designed, MDQ-L1, whose files every later release still reads.
 The order in which a reader checks the header follows from that promise:
@@ -349,7 +353,7 @@ at every radius; this is a scale. The histogrammer places lines between the crys
 faces, at R = 150 mm. The simulator, however, records each photon at the depth in the crystal
 where it interacted, 5.9 mm deep on average, which makes the effective radius about 156 mm.
 Real scanners have the same effect, and their geometry files give an effective radius that
-includes the mean depth of interaction (assumption: confirm with team what radius the
+includes the mean depth of interaction (assumption: confirm with team what radius
 your scanner's reconstruction uses). MiniDAQ keeps the front-face radius and records it in the
 sinogram's header. That makes the bias visible rather than hidden, and Exercise 12.2 asks you
 to quantify it.

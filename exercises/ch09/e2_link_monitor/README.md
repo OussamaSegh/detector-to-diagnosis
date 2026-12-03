@@ -13,7 +13,8 @@ packets or duplicates, and it computes the gap as an unsigned number.
 
 **Acceptance** (`tests/test_link_monitor.cpp`):
 - Clean link: nothing counted. A gap of two: two lost.
-- A packet that arrives late fills its gap: it counts as reordered, not lost.
+- A packet that arrives late fills its gap: it counts as reordered, not lost. A stream can
+  start reordered (1, then 0): the late 0 is reordered, and no count goes below zero.
 - Duplicates are counted, whether the copy follows at once or comes much later.
 - The wrap from 65535 to 0 is neither loss nor reordering, and a gap across it is counted
   correctly.

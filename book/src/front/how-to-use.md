@@ -64,6 +64,14 @@ order:
   28, 29 and 32, and Chapter 48 needs Chapter 39 for its section on list mode; Chapter 49 needs
   Chapters 28, 30 and 31. None of them needs Part XI.
 
+Parts XI and XII, and Appendix C with them, go beyond what a typical data acquisition or C++
+role asks for in its first year: a team's own agent tooling under a quality system (Chapters 44
+and 45, Appendix C), GPU programming (Chapters 47 and 48) and deep learning (Chapter 49). If
+your time is short, they can wait until the work calls for them. The parts of them that apply
+to most teams are Chapters 41 to 43 (requirements that are hard to misread, verifying code you
+did not write, deciding an interface before it is built) and Chapter 46 (OpenMP with
+reproducible results).
+
 If you read selectively, protect Parts I and II and Chapter 14 (IEC 62304): together they are
 the data acquisition system, its C++ and the regulated life cycle that every other chapter
 builds on. Keep a list of the exercises you skip. A real system you work on later is often the
@@ -71,7 +79,10 @@ best reason to come back to one.
 
 Answer the Check yourself questions from memory a day or two after you read a chapter, and keep
 a short learning log: the numbers you measured on your own machine, the questions you could not
-answer, and what to revisit.
+answer, and what to revisit. The solutions manual, a separate book, has model answers to the
+Check yourself questions of Part 0, of Chapters 1 to 17 and of Chapters 50 and 51; compare yours
+with them after you have answered. For the other chapters, each question asks for a point the
+chapter makes, and the chapter's summary gathers those points.
 
 ### A second path: by skill {.unnumbered}
 

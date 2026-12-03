@@ -147,14 +147,15 @@ TEST(ControlProtocol, EveryFieldOfEveryTypeIsAnswered) {
   // field the protocol reads gets every JSON type, for every command and every kind of client.
   AcquisitionService svc{with_default_adapters()};
   const TokenStore tokens = TokenStore::single("op", Role::operator_, new_token());
-  const std::vector<std::string> commands{"hello", "auth", "status", "configure", "start",
-                                          "stop",  "reset", "launch", "diagnostics"};
+  const std::vector<std::string> commands{"hello",       "auth",        "status", "configure",
+                                          "start",       "stop",        "reset",  "subscribe",
+                                          "unsubscribe", "diagnostics", "launch"};
   const std::vector<std::string> fields{"api", "id", "cmd", "token", "config", "events"};
   const std::vector<json> values{5,
                                  -1,
                                  1.5,
                                  "x",
-                                 "3.0",
+                                 std::string{api_version},
                                  nullptr,
                                  true,
                                  json::array(),
@@ -163,11 +164,12 @@ TEST(ControlProtocol, EveryFieldOfEveryTypeIsAnswered) {
                                  json{{"a", 1}}};
   const std::vector<Identity> clients{{}, {"op", Role::operator_}, {"obs", Role::observer}};
   int requests = 0;
+  int past_api = 0;  // with "api": "3.0" every request once stopped at the version check
   for (const auto& cmd : commands) {
     for (const auto& field : fields) {
       for (const auto& value : values) {
         for (std::size_t k = 0; k <= clients.size(); ++k) {
-          json req{{"api", "3.0"}, {"id", 1}, {"cmd", cmd}};
+          json req{{"api", api_version}, {"id", 1}, {"cmd", cmd}};
           req[field] = value;
           const bool no_auth = k == clients.size();  // the last: a server started with --no-auth
           Session s{"test", no_auth ? Identity{"local", Role::operator_} : clients[k]};
@@ -178,12 +180,21 @@ TEST(ControlProtocol, EveryFieldOfEveryTypeIsAnswered) {
           const auto r = json::parse(out, nullptr, false);
           ASSERT_TRUE(r.is_object() && r.contains("ok") && r["ok"].is_boolean())
               << req.dump() << " -> " << out;
+          // Only a wrong "api" stops at the version check; every other request reaches the
+          // command and the field under test.
+          const bool refused_api = !r["ok"].get<bool>() && r.contains("error") &&
+                                   r["error"].value("code", "") == "unsupported_api";
+          const bool api_ok = field != "api" || value == json(std::string{api_version});
+          EXPECT_EQ(refused_api, !api_ok) << req.dump() << " -> " << out;
+          past_api += refused_api ? 0 : 1;
           ++requests;
         }
       }
     }
   }
-  EXPECT_EQ(requests, 9 * 6 * 11 * 4);
+  EXPECT_EQ(requests, 11 * 6 * 11 * 4);
+  EXPECT_EQ(past_api, 11 * 5 * 11 * 4 + 11 * 4)
+      << "all but the ten wrong \"api\" values pass the version check";
   EXPECT_EQ(call(svc, R"({"cmd":"hello"})")["ok"], true) << "and the protocol still answers";
 }
 // [/snippet:type_confusion]

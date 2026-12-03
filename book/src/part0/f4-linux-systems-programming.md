@@ -57,8 +57,10 @@ supervisor that starts a decoder it does not trust would start a process instead
 
 Unix makes a new process in two steps. `fork()` copies the calling process: afterwards there are
 two, which differ only in what `fork` returned, 0 in the child and the child's pid in the parent.
-`execvp(file, argv)` then replaces the child's program with another one; it returns only if it
-failed. The parent calls `waitpid` to learn how the child ended.
+`execv(path, argv)` then replaces the child's program with another one; it returns only if it
+failed. The parent calls `waitpid` to learn how the child ended. `execvp(file, argv)` also searches
+`PATH` for `file`, but that search is the one step the child must not do, so the listing searches
+`PATH` itself, in the parent.
 
 ```{.cpp include="exercises/f4/e1_supervisor/solution/supervisor.hpp" snippet="run"}
 ```
@@ -68,8 +70,10 @@ Three things in that listing are rules, not style.
 - **The child does almost nothing between `fork` and `exec`.** After `fork` the child has a copy
   of the parent's memory, including any lock that another thread of the parent held at that
   moment. That lock is never released in the child. Allocating memory may need it, so the child
-  calls only *async-signal-safe* functions (`execvp`, `write`, `_exit`, the list is in
-  `signal-safety(7)`) and everything else is prepared before `fork`.
+  calls only *async-signal-safe* functions (`execv`, `write`, `_exit`, the list is in
+  `signal-safety(7)`) and everything else is prepared before `fork`, the path of the program
+  included. `execvp` is not on that list: it searches `PATH` and may allocate while it does.
+  `posix_spawnp` is the alternative that searches `PATH` and starts the child safely.
 - **`_exit`, not `exit`.** `exit` flushes the `stdio` buffers and runs `atexit` handlers, which
   are copies of the parent's; the same buffered output would be written twice.
 - **Every child is waited for.** A child that has ended keeps an entry in the process table, a
@@ -102,7 +106,7 @@ if (pid < 0) {                                 // no child: close both ends, rep
 }
 if (pid == 0) {                                // the child
   ::dup2(fds[1], STDOUT_FILENO);               // its standard output is now the pipe
-  ::execvp(argv[0], argv);                     // O_CLOEXEC closes fds[0] and fds[1] here
+  ::execv(path, argv);                         // O_CLOEXEC closes fds[0] and fds[1] here
   ::_exit(127);
 }
 ::close(fds[1]);                               // the parent keeps only the read end
@@ -139,7 +143,7 @@ Chapter 21 writes a crash report from the signal handler before the process dies
 
 ::: box-mistakes
 - `system("prog " + arg)`: the argument goes through the shell, is split at spaces and globbed,
-  and a `;` in it runs a second command. Use `fork` and `execvp`, or `posix_spawn`, with an
+  and a `;` in it runs a second command. Use `fork` and `execv`, or `posix_spawnp`, with an
   argument array.
 - Reading `WEXITSTATUS` without checking `WIFEXITED` first: a killed child "exits with 0".
 - `fork` in a program with threads, then calling `printf`, `malloc` or a logger in the child.
@@ -300,7 +304,8 @@ it is the review of any code that claims durability.
 
 ::: box-regulated
 "The data is saved" is a claim that a hazard analysis relies on: a run whose data was lost must be
-repeated, and the patient receives a second dose of tracer. IEC 62304 asks that such a claim be
+repeated, and a repeat often means a second injection of tracer and a second dose, when the first
+has decayed or the patient has left the scanner. IEC 62304 asks that such a claim be
 verified. MiniDAQ's requirement SRS-OUT-003 names the order of the calls, and SRS-CTL-013 says
 that a run the sink cannot make durable ends in the fault state. The unit tests fill a fake disk
 at a chosen block and check that the run is never reported as a clean stop.
@@ -444,12 +449,20 @@ for (;;) {
   if (ready < 0) return std::unexpected{errno};
   if (ready == 0) { on_idle(); continue; }                  // the timeout: nothing happened
   if (fds[0].revents & POLLIN) break;                       // asked to stop
-  if (fds[1].revents & POLLIN) fds[2].fd = accept_client(listen_fd);
   if (fds[2].revents & (POLLIN | POLLHUP | POLLERR)) {
     if (!serve(fds[2].fd)) { ::close(fds[2].fd); fds[2].fd = -1; }
   }
+  if (fds[1].revents & POLLIN) {
+    const int fd = accept_client(listen_fd);
+    if (fds[2].fd < 0) fds[2].fd = fd;                      // polled from the next call on
+    else ::close(fd);                                       // one client at a time
+  }
 }
 ```
+
+The order matters. The client is served first, while its `revents` still belong to it; a client
+accepted in this pass is polled only from the next call. Accepting first would overwrite a
+connected client's descriptor, which leaks it, and then read stale `revents` for the new one.
 
 `events` is what you ask about and `revents` is what the kernel answers, filled in again by
 every call. `POLLIN` on a listening socket means that `accept` will not block; on a connection it
@@ -595,7 +608,7 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 ## Exercises {.unnumbered}
 
 **Exercise F4.1 (E): A child process supervisor.** *Goal:* replace `std::system` with `fork`,
-`execvp` and `waitpid`, report how a child ended (exit status, signal, or could not start), and
+`execv` and `waitpid`, report how a child ended (exit status, signal, or could not start), and
 restart a failing child a limited number of times. *Starter:* `exercises/f4/e1_supervisor/`.
 *Acceptance:* `tests/test_supervisor.cpp`, including an argument with a space, a child killed by
 `SIGKILL`, a missing program and no zombies. *Time:* 45 minutes.

@@ -7,7 +7,7 @@ import math
 import d2d
 
 cases = [("30 cm ring,\n2.45 mm crystals", 2.45, 300), ("80 cm ring,\nsame crystals", 2.45, 800)]
-r = 0.2  # positron range of fluorine-18, as in the chapter (an assumption)
+r = 0.54  # effective positron range of fluorine-18 (mm FWHM), as Moses 2011 uses it
 fig, ax = d2d.figure(height=1.9, width=0.95)
 for i, (name, d, D) in enumerate(cases):
     terms = [("crystal size d/2", d / 2), ("non-collinearity 0.0022 D", 0.0022 * D), ("positron range", r)]

@@ -13,7 +13,7 @@ the source empty. Move assignment closes the file the target held before.
 - The file is closed, and its content is on disk, when the `File` goes out of scope, also when an
   exception leaves the scope.
 - A moved-from `File` is empty; move assignment closes the old file, and self-move is harmless.
-- `close()` may be called twice.
+- `close()` may be called twice, and it returns false when the final flush failed (`/dev/full`).
 
 **Hint.** Write the destructor first, then delete the copy operations, then write the moves with
 `std::exchange`. `File::open_count()` is how the tests see a leak.

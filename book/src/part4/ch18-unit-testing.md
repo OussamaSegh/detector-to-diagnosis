@@ -116,7 +116,7 @@ A failure is reported as `ReadoutPacketHeaders/MalformedHeader.IsRejected/flags_
 exactly which row broke. The table also makes gaps visible: the older test
 `RejectsEveryMalformedField` checked one undefined flag bit, and the table checks all seven. The
 control protocol's `EveryFieldOfEveryTypeIsAnswered` from Chapter 17 is a table of another shape,
-1,760 requests generated from five fields, eleven values and four kinds of client.
+2,904 requests generated from eleven commands, six fields, eleven values and four kinds of client.
 
 ::: box-mistakes
 **Tests that do not test.**
@@ -364,8 +364,8 @@ if (!(e >= cfg_.energy_low_kev && e <= cfg_.energy_high_kev)) {
 - **MC/DC (modified condition/decision coverage)**: each condition was shown to affect the decision
   on its own, with the other conditions held fixed. For `a && b` that takes three tests: (true,
   true), (false, true) and (true, false). It is required for the most critical software in aviation
-  (DO-178C, level A) and recommended for the highest safety level in automotive (ISO 26262-6, ASIL
-  D).
+  (DO-178C, level A) and highly recommended for the highest safety level in automotive (ISO 26262-6,
+  ASIL D).
 
 Clang measures all of these from the source: `-fprofile-instr-generate -fcoverage-mapping`
 instruments the code, and Clang 18 adds `-fcoverage-mcdc` for MC/DC (Clang 18 limits a decision to

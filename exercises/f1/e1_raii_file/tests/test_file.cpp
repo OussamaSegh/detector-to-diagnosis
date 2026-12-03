@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <concepts>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -122,6 +123,26 @@ TEST(File, ExplicitCloseIsIdempotent) {
   EXPECT_FALSE(f->is_open());
   EXPECT_FALSE(f->write("after close"));
   EXPECT_EQ(File::open_count(), before);
+}
+
+TEST(File, CloseReportsAFailedFinalFlush) {
+  // /dev/full accepts the buffered write, and the flush inside fclose fails with ENOSPC. A File
+  // that ignored fclose's result would lose the data without a word.
+  auto f = File::open("/dev/full", "w");
+  ASSERT_TRUE(f.has_value());
+  EXPECT_TRUE(f->write("511 keV\n"));
+  // Generic, so that a starter whose close() returns void still compiles and fails here.
+  const auto check = [](auto& file) {
+    if constexpr (std::same_as<decltype(file.close()), bool>) {
+      EXPECT_FALSE(file.close());
+      EXPECT_FALSE(file.is_open());
+      EXPECT_TRUE(file.close()) << "closing a closed File succeeds";
+    } else {
+      file.close();
+      FAIL() << "close() returns void: a failed final flush cannot be reported";
+    }
+  };
+  check(*f);
 }
 
 TEST(File, ReadsBackWhatWasWritten) {

@@ -9,8 +9,9 @@ The settings run it before every Edit or Write:
 
 It reads the hook's JSON on stdin and refuses, with exit status 2 and the rule on stderr, an edit
 of a file under one of PROTECTED: the checks that judge the agent's work, and the records only a
-person writes. Everything else is allowed (status 0). Input it cannot read is refused: only
-status 2 blocks a call, so a hook that crashes would let the call run (fail closed).
+person writes. Everything else is allowed (status 0). Input it cannot read is refused, and so is
+input it fails on: only status 2 (or a JSON "permissionDecision": "deny" on stdout) blocks a call,
+and a hook that crashes exits 1, which lets the call run. So it fails closed.
 """
 import json
 import pathlib
@@ -25,7 +26,8 @@ PROTECTED = {
 
 def decide(event, root):
     """(allowed, reason) for a hook event, a dict."""
-    path = event.get("tool_input", {}).get("file_path")
+    tool_input = event.get("tool_input")
+    path = tool_input.get("file_path") if isinstance(tool_input, dict) else None
     if not isinstance(path, str) or not path:
         return False, "no file_path in the hook's input"
     p = pathlib.Path(path)
@@ -46,10 +48,10 @@ def main(stdin=sys.stdin, root=None):
         event = json.load(stdin)
         if not isinstance(event, dict):
             raise ValueError("not an object")
-    except ValueError as e:
-        print(f"protect_paths: unreadable hook input ({e}); refused", file=sys.stderr)
+        ok, reason = decide(event, root)
+    except Exception as e:  # noqa: BLE001 -- any failure refuses: a crash (status 1) would allow
+        print(f"protect_paths: cannot judge the hook's input ({e!r}); refused", file=sys.stderr)
         return 2
-    ok, reason = decide(event, root)
     if ok:
         return 0
     print(f"protect_paths: refused: {reason}", file=sys.stderr)

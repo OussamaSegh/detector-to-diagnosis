@@ -206,8 +206,9 @@ Figure [](#fig-ch37-steps) puts the method in one line.
 
 ## What found the mistakes
 
-Every commit of MiniDAQ that is not a merge, 256 of them, names the assistant in a
-`Co-Authored-By:` trailer (`measurements/ch37/`). That makes the project's 60 problem reports a
+When this chapter was measured, at commit 10e93f5, every commit of MiniDAQ that was not a merge,
+256 of them, named the assistant in a `Co-Authored-By:` trailer (`measurements/ch37/`; Chapter 45
+counts a later and longer history). That makes the project's 60 problem reports a
 record of what an assistant's work gets wrong, and of what finds it. By the field "found" of each
 report:
 
@@ -221,9 +222,10 @@ report:
 | The independent review of a Part | 2 |
 | An internal audit | 1 |
 
-The classes come from keyword rules on a text field, not from reading each report, so read the
-table as a shape, not a statistic. The shape is clear enough: almost everything was found by
-running something. The release checks (Chapter 20), which run every test in every build with
+The classes come from keyword rules on a text field (`measurements/ch37/provenance.py`), not from
+reading each report, so read the table as a shape, not a statistic. Chapter 40 classifies a later
+and larger set of reports with another tool's rules, and its classes and counts differ from these.
+The shape is clear enough: almost everything was found by running something. The release checks (Chapter 20), which run every test in every build with
 sanitizers, stress, fuzzing and the performance gate, found a third; CI found another quarter.
 Ten of the 60 were evaluated as safety relevant. Their root causes, where recorded, were split
 between code (8), tests (12), tools (10) and process (11): an assistant's mistakes are not only in

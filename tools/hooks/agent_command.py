@@ -17,6 +17,10 @@ rule on stderr, a command that
    `:main`), or forces a push (`--force`, `-f` alone or with other short options, a refspec
    with `+`) (SDP section 5: a published history is not rewritten without a change request).
 
+Input it cannot read or judge is refused with exit status 2 (fail closed): in Claude Code only
+status 2 (or a JSON "permissionDecision": "deny") blocks a call, and a hook that crashes exits
+1, which lets the call run.
+
 Every other command is allowed (exit status 0, nothing printed). The hook refuses only what the
 project's rules already forbid, and names the rule, so that a session does not learn to work
 around it. It is a guard against mistakes, not a sandbox: a command built at run time (`eval`, a
@@ -145,11 +149,19 @@ def main(argv):
                         else os.environ.get("CLAUDE_PROJECT_DIR", ".")).resolve()
     try:
         event = json.load(sys.stdin)
-    except ValueError:
-        return 0  # not a hook event: nothing to judge
-    if event.get("tool_name") != "Bash":
-        return 0
-    errors = refusals(event.get("tool_input", {}).get("command", ""), root)
+        if not isinstance(event, dict):
+            raise ValueError("not an object")
+        if event.get("tool_name") != "Bash":
+            return 0
+        tool_input = event.get("tool_input")
+        command = tool_input.get("command") if isinstance(tool_input, dict) else None
+        if not isinstance(command, str):
+            raise ValueError("a Bash event without a command")
+        errors = refusals(command, root)
+    except Exception as e:  # noqa: BLE001 -- fail closed: a crash (status 1) would allow the call
+        print(f"refused by tools/hooks/agent_command.py: cannot judge the hook's input ({e!r})",
+              file=sys.stderr)
+        return 2
     for e in errors:
         print(f"refused by tools/hooks/agent_command.py: {e}", file=sys.stderr)
     return 2 if errors else 0

@@ -500,10 +500,11 @@ the build IDs show that the debug information belongs to another program.
 
 ### What the standards ask
 
-IEC 62304 asks the development plan to name the tools, methods and standards of development (clause
-5.1.4) and to put the supporting items that can affect the software under configuration management
-(clause 5.1.10). ISO 13485:2016 asks for documented procedures to validate software used in the
-quality management system, proportionate to the risk of its use (clause 4.1.6), and for the
+For class B and C, IEC 62304 asks the development plan to name the supporting items that can affect
+the software, tools among them, and to put them under configuration management (clause 5.1.10);
+that is the basis for MiniDAQ, whose items are class B. For class C it also asks the plan to name
+the standards, methods and tools of development (clause 5.1.4). ISO 13485:2016 asks for
+documented procedures to validate software used in the quality management system, proportionate to the risk of its use (clause 4.1.6), and for the
 validation of software used for monitoring and measurement (clause 7.6). Neither prescribes how.
 ISO/TR 80002-2 gives guidance for the validation of such software, and the FDA's guidance on
 computer software assurance for production and quality system software argues for effort

@@ -79,8 +79,10 @@ inline std::string describe(const Request& r) {
           return "stop";
         else if constexpr (std::is_same_v<T, GetStatus>)
           return "status";
-        else
+        else if constexpr (std::is_same_v<T, SetThreshold>)
           return "threshold " + std::to_string(q.channel);
+        else  // a fifth request type is a compile error here, not "described" as another one
+          static_assert(false, "describe: a request type without a description");
       },
       r);
 }

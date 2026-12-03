@@ -2,10 +2,13 @@
 #pragma once
 
 #include <cerrno>
+#include <cstdlib>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include <fcntl.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -21,10 +24,33 @@ struct Outcome {
 };
 
 // [snippet:run]
+// The file execvp would run for `name`: `name` itself if it holds a '/', otherwise the first
+// executable regular file of that name in a directory of PATH. Empty if there is none.
+inline std::string find_program(const std::string& name) {
+  if (name.find('/') != std::string::npos) return name;
+  const char* env = std::getenv("PATH");
+  std::string_view dirs = env != nullptr && *env != '\0' ? env : "/usr/local/bin:/usr/bin:/bin";
+  for (;;) {
+    const std::size_t colon = dirs.find(':');
+    const std::string_view dir = dirs.substr(0, colon);
+    const std::string candidate = (dir.empty() ? std::string{"."} : std::string{dir}) + "/" + name;
+    struct ::stat st = {};
+    if (::stat(candidate.c_str(), &st) == 0 && S_ISREG(st.st_mode) &&
+        ::access(candidate.c_str(), X_OK) == 0)
+      return candidate;
+    if (colon == std::string_view::npos) return {};
+    dirs.remove_prefix(colon + 1);
+  }
+}
+
 // Runs argv[0] (searched in PATH) with the arguments argv[1...] and waits for it.
 inline Outcome run_child(const std::vector<std::string>& argv) {
-  // Everything the child needs is built before fork: after fork, the child may only call
-  // async-signal-safe functions (execvp, write, _exit), and allocating memory is not one.
+  if (argv.empty()) return {Outcome::Kind::exec_failed, EINVAL};
+  // Everything the child needs is prepared before fork: after fork, the child may only call
+  // async-signal-safe functions (execv, write, _exit). Allocating memory is not one, and
+  // neither is execvp, whose search of PATH may allocate: the parent searches PATH instead.
+  const std::string program = find_program(argv[0]);
+  if (program.empty()) return {Outcome::Kind::exec_failed, ENOENT};
   std::vector<char*> args;
   args.reserve(argv.size() + 1);
   for (const auto& a : argv) args.push_back(const_cast<char*>(a.c_str()));
@@ -44,7 +70,7 @@ inline Outcome run_child(const std::vector<std::string>& argv) {
   }
   if (pid == 0) {  // the child
     ::close(report[0]);
-    ::execvp(args[0], args.data());
+    ::execv(program.c_str(), args.data());
     const int e = errno;  // exec returns only when it failed
     (void)!::write(report[1], &e, sizeof e);
     ::_exit(127);

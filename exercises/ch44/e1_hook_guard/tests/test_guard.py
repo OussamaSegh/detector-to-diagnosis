@@ -49,6 +49,11 @@ class Guard(unittest.TestCase):
         self.assertEqual(main("{not json"), 2)
         self.assertEqual(main(json.dumps({"tool_name": "Bash", "tool_input": {}})), 2)
         self.assertEqual(main(json.dumps(bash('echo "unclosed'))), 2)
+        # A crash exits 1, which does not block: every shape of input must reach a decision.
+        for event in [[], "Bash", {"tool_name": "Bash", "tool_input": "git push -f"},
+                      {"tool_name": "Bash", "tool_input": ["git push -f"]},
+                      {"tool_name": "Bash", "tool_input": {"command": ["git", "push", "-f"]}}]:
+            self.assertEqual(main(json.dumps(event)), 2, event)
 
     def test_main_returns_the_decision(self):
         self.assertEqual(main(json.dumps(bash("git status"))), 0)

@@ -243,7 +243,7 @@ MiniDAQ's model scanner has 24 blocks around the ring, each 16 crystals wide, 38
 per ring, and the sectors are the blocks. A minimum difference of 1 rejects pairs within
 one block; 2 also rejects pairs in neighboring blocks. The distance between sectors s~a~
 and s~b~ is min(|s~a~ − s~b~|, 24 − |s~a~ − s~b~|), so blocks 0 and 23 are neighbors. The
-configuration accepts at most 12, half the ring. (assumption: confirm with team how the
+configuration accepts at most 12, half the ring. (assumption: confirm with team how
 your scanner's sectors are defined; a brain scanner may group modules differently, and the
 axial direction can have its own rule.) Figure [](#fig-ch10-geometry) shows both gates on the model scanner.
 

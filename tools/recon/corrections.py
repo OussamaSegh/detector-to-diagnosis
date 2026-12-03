@@ -4,10 +4,11 @@
 For a sinogram bin, the prompts P are trues T plus scatter S plus randoms R, each detected with the
 bin's efficiency and the live time, and the trues attenuated by the object:
 
-    P = n * (A * L * T' + S') + R,     T' the trues an ideal scanner would see,
+    P = n * L * (A * T' + S') + R,     T' the trues an ideal scanner would see,
 
 with n the bin's normalization (crystal efficiencies and geometry), A the attenuation factor
-exp(-mu * path), L the live fraction (dead time), S' the scatter as an ideal scanner would see it.
+exp(-mu * path), L the live fraction (dead time loses scatter as well as trues), S' the scatter
+as an ideal scanner would see it.
 The corrected bin is then
 
     T' = ((P - R) / (n * L) - S') / A,

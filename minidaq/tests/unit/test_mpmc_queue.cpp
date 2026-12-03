@@ -3,7 +3,9 @@
 
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <thread>
+#include <type_traits>
 #include <vector>
 
 #include "minidaq/pipeline/mpmc_queue.hpp"
@@ -19,6 +21,25 @@ TEST(MpmcQueue, SingleThreadFifo) {
   EXPECT_FALSE(q.try_push(4));
   for (int i = 0; i < 4; ++i) {
     EXPECT_EQ(q.try_pop(), i);
+  }
+  EXPECT_FALSE(q.try_pop().has_value());
+}
+
+TEST(MpmcQueue, MoveOnlyItemsAreMovedInAndOutOnce) {
+  // REQ: SRS-PIPE-003
+  // A push move-assigns into its cell and a pop move-constructs out of it; the queue requires
+  // both to be noexcept (static_assert in mpmc_queue.hpp), as a unique_ptr's are.
+  static_assert(std::is_nothrow_move_assignable_v<std::unique_ptr<int>>);
+  MpmcQueue<std::unique_ptr<int>> q{2};
+  for (int round = 0; round < 3; ++round) {  // each cell is assigned again after a pop
+    ASSERT_TRUE(q.try_push(std::make_unique<int>(2 * round)));
+    ASSERT_TRUE(q.try_push(std::make_unique<int>(2 * round + 1)));
+    EXPECT_FALSE(q.try_push(std::make_unique<int>(-1)));
+    for (int i = 0; i < 2; ++i) {
+      auto p = q.try_pop();
+      ASSERT_TRUE(p.has_value() && *p != nullptr);
+      EXPECT_EQ(**p, 2 * round + i);
+    }
   }
   EXPECT_FALSE(q.try_pop().has_value());
 }

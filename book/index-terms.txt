@@ -76,7 +76,7 @@ coordinated omission | coordinated omission
 tail latency | latency!tail
 
 # Concurrency
-`std::jthread` | jthread
+`std::jthread` | jthread@\texttt{std::jthread}
 stop token | stop token
 condition variable | condition variable
 thread pool | thread pool
@@ -658,9 +658,9 @@ leakage | data leakage
 hallucination | hallucination (deep learning)
 spurious wake-up | condition variable!spurious wake-up
 lock order | deadlock!lock order
-scoped_lock | std::scoped_lock
-jthread | std::jthread
-packaged_task | std::packaged_task
+scoped_lock | scoped_lock@\texttt{std::scoped\_lock}
+jthread | jthread@\texttt{std::jthread}
+packaged_task | packaged_task@\texttt{std::packaged\_task}
 parallel algorithms | parallel algorithms
 design pattern | design pattern
 SOLID | SOLID
@@ -690,7 +690,7 @@ small-buffer vector | small-buffer vector
 intrusive list | intrusive list
 circular buffer | circular buffer
 free list | free list
-pmr | std::pmr
+pmr | pmr@\texttt{std::pmr}
 compare-and-swap | compare-and-swap
 Treiber stack | Treiber stack
 ABA | ABA problem
@@ -715,3 +715,1682 @@ disagree and commit | disagreement!disagree and commit
 psychological safety | psychological safety
 one-to-one meeting | one-to-one meeting
 technical lead | technical lead
+
+# Terms added for lookup on the job (3.0.x). The text writes many terms only as inline code, and
+# a backticked phrase matches inline code exactly, so a term often has a plain and a code form.
+# Single words were kept only where their first use in a chapter is in the indexed sense.
+
+# Inline-code forms of terms above
+`noexcept` | noexcept
+`constexpr` | constexpr
+`consteval` | consteval
+`constinit` | constinit
+`enum class` | enum class
+`alignas(64)` | alignas
+`perf stat` | perf
+`perf record` | perf
+`perf` | perf
+`SCHED_RR` | SCHED\_RR
+`SCHED_OTHER` | SCHED\_OTHER
+`SCHED_DEADLINE` | SCHED\_DEADLINE
+`nohz_full` | nohz\_full
+`rcu_nocbs` | rcu\_nocbs
+`CLOCK_MONOTONIC_RAW` | CLOCK\_MONOTONIC!RAW
+`CLOCK_REALTIME` | CLOCK\_REALTIME
+`CLOCK_BOOTTIME` | CLOCK\_BOOTTIME
+`clock_gettime` | clock\_gettime
+`clock_nanosleep` | clock\_nanosleep
+`fork` | fork
+`fork()` | fork
+`exec` | exec
+`execvp` | exec
+`waitpid` | waitpid
+`posix_spawn` | posix\_spawn
+`EINTR` | EINTR
+`EAGAIN` | EAGAIN
+`EPIPE` | EPIPE
+`EMFILE` | EMFILE
+`ENOSPC` | ENOSPC
+`errno` | errno
+`O_CLOEXEC` | O_CLOEXEC
+`O_NONBLOCK` | O\_NONBLOCK
+`O_APPEND` | O\_APPEND
+`signalfd` | signalfd
+`SIGPIPE` | SIGPIPE
+`SIGTERM` | SIGTERM
+`SIGINT` | SIGINT
+`SIGKILL` | SIGKILL
+`SIGCHLD` | SIGCHLD
+`SIGSEGV` | SIGSEGV
+`SIGABRT` | SIGABRT
+`sigaction()` | sigaction
+`SA_RESTART` | sigaction!SA\_RESTART
+`pthread_sigmask` | signal mask
+`sigwait` | sigwait
+`MSG_NOSIGNAL` | SIGPIPE!MSG\_NOSIGNAL
+`timerfd` | timerfd
+`timerfd_create` | timerfd
+`eventfd` | eventfd
+`epoll` | epoll
+`epoll_wait` | epoll!epoll\_wait
+`epoll_ctl` | epoll!epoll\_ctl
+`EPOLLET` | epoll!edge-triggered
+`poll` | poll
+`poll()` | poll
+`POLLIN` | poll
+`fcntl` | fcntl
+`dup` | dup
+`pipe` | pipe
+`socket` | socket
+`accept` | accept
+`recv` | recv
+`recvmsg` | recvmsg
+`sendto` | sendto
+`getsockopt` | getsockopt
+`SO_REUSEPORT` | SO\_REUSEPORT
+`SO_RCVBUFFORCE` | SO\_RCVBUF!SO\_RCVBUFFORCE
+`SO_BUSY_POLL` | busy polling
+busy polling | busy polling
+`net.core.rmem_max` | rmem\_max
+`netdev_budget` | netdev\_budget
+`RcvbufErrors` | RcvbufErrors
+`InCsumErrors` | InCsumErrors
+`nstat` | nstat
+`tcpdump` | tcpdump
+`TCP_NODELAY` | TCP\_NODELAY
+`shm_open` | shared memory!shm\_open
+`memfd_create` | memfd\_create
+`MAP_SHARED` | mmap!MAP\_SHARED
+`madvise` | madvise
+`mbind` | NUMA!mbind
+`numactl` | NUMA!numactl
+`taskset` | taskset
+`irqbalance` | irqbalance
+`sysctl` | sysctl
+`ldd` | ldd
+`readelf` | readelf
+`objdump` | objdump
+`c++filt` | name mangling!c++filt
+`ldconfig` | ldconfig
+`LD_LIBRARY_PATH` | LD\_LIBRARY\_PATH
+`LD_PRELOAD` | LD\_PRELOAD
+`RPATH` | RPATH
+`RUNPATH` | RUNPATH
+`ltrace` | ltrace
+`strace` | strace
+`gdb` | gdb
+`lsof` | lsof
+`htop` | htop
+`journalctl` | systemd!journalctl
+`systemctl` | systemd!systemctl
+`systemd-coredump` | core dump!systemd-coredump
+`shellcheck` | shellcheck
+`trap` | shell!trap
+`xargs` | xargs
+`grep` | grep
+`awk` | awk
+`sed` | sed
+`tmux` | tmux
+`ssh` | ssh
+`udev` | udev
+`sysusers` | systemd!sysusers
+`WatchdogSec` | systemd!WatchdogSec
+`sd_notify()` | systemd!sd\_notify
+`TimeoutStopSec` | systemd!TimeoutStopSec
+`ExecStart` | systemd!ExecStart
+`RestrictRealtime` | systemd!RestrictRealtime
+`CAP_SYS_NICE` | capabilities!CAP\_SYS\_NICE
+`CAP_IPC_LOCK` | capabilities!CAP\_IPC\_LOCK
+`CAP_NET_ADMIN` | capabilities!CAP\_NET\_ADMIN
+`RLIMIT_RTPRIO` | RLIMIT\_RTPRIO
+`RLIMIT_MEMLOCK` | RLIMIT\_MEMLOCK
+`MCL_FUTURE` | mlockall
+`PREEMPT_DYNAMIC` | PREEMPT\_RT!PREEMPT\_DYNAMIC
+`sched_rt_runtime_us` | real-time throttling
+`stress-ng` | stress-ng
+`rt-tests` | cyclictest
+`khugepaged` | huge pages!khugepaged
+`hugepages` | huge pages
+`ptp4l` | Precision Time Protocol (PTP)!ptp4l
+`phc2sys` | Precision Time Protocol (PTP)!phc2sys
+`linuxptp` | Precision Time Protocol (PTP)!linuxptp
+`rdtsc` | time-stamp counter (TSC)!rdtsc
+`constant_tsc` | time-stamp counter (TSC)!constant\_tsc
+`std::chrono::steady_clock` | steady_clock@\texttt{std::chrono::steady\_clock}
+`steady_clock` | steady_clock@\texttt{std::chrono::steady\_clock}
+`std::chrono::system_clock` | system_clock@\texttt{std::chrono::system\_clock}
+`system_clock` | system_clock@\texttt{std::chrono::system\_clock}
+`sleep_until` | sleep_until@\texttt{std::this\_thread::sleep\_until}
+`sleep_for` | sleep_for@\texttt{std::this\_thread::sleep\_for}
+`TIMER_ABSTIME` | clock\_nanosleep!TIMER\_ABSTIME
+`PR_SET_TIMERSLACK` | timer slack
+`kernel.perf_event_paranoid` | perf!perf\_event\_paranoid
+`intel_pstate` | CPU frequency scaling
+frequency scaling | CPU frequency scaling
+`CMakePresets.json` | CMake!presets
+`compute-sanitizer` | compute-sanitizer
+IEC/TR 80002-1:2009 | IEC/TR 80002-1
+`std::scoped_lock` | scoped_lock@\texttt{std::scoped\_lock}
+`std::packaged_task<R()>` | packaged_task@\texttt{std::packaged\_task}
+`std::pmr` | pmr@\texttt{std::pmr}
+`std::pmr::monotonic_buffer_resource` | pmr@\texttt{std::pmr}!monotonic_buffer_resource@\texttt{monotonic\_buffer\_resource}
+`monotonic_buffer_resource` | pmr@\texttt{std::pmr}!monotonic_buffer_resource@\texttt{monotonic\_buffer\_resource}
+`std::pmr::unsynchronized_pool_resource` | pmr@\texttt{std::pmr}!unsynchronized_pool_resource@\texttt{unsynchronized\_pool\_resource}
+`synchronized_pool_resource` | pmr@\texttt{std::pmr}!synchronized_pool_resource@\texttt{synchronized\_pool\_resource}
+`std::pmr::memory_resource` | pmr@\texttt{std::pmr}!memory_resource@\texttt{memory\_resource}
+`std::pmr::null_memory_resource()` | pmr@\texttt{std::pmr}!null_memory_resource@\texttt{null\_memory\_resource}
+singles rate | singles!rate
+posted | posted writes
+coordinated vulnerability disclosure | coordinated vulnerability disclosure
+
+# C++ standard library
+`std::vector` | vector@\texttt{std::vector}
+`std::vector<T>` | vector@\texttt{std::vector}
+`std::deque` | deque@\texttt{std::deque}
+`std::list` | list@\texttt{std::list}
+`std::map` | map@\texttt{std::map}
+`std::set` | set@\texttt{std::set}
+`std::unordered_map` | unordered_map@\texttt{std::unordered\_map}
+`std::flat_map` | flat_map@\texttt{std::flat\_map}
+`std::inplace_vector` | inplace_vector@\texttt{std::inplace\_vector}
+`std::bitset` | bitset@\texttt{std::bitset}
+`std::priority_queue` | priority_queue@\texttt{std::priority\_queue}
+`std::queue` | queue@\texttt{std::queue}
+`std::push_heap` | heap@\texttt{std::push\_heap}
+`std::string` | string@\texttt{std::string}
+`std::optional` | optional@\texttt{std::optional}
+`std::optional<T>` | optional@\texttt{std::optional}
+`std::variant` | variant@\texttt{std::variant}
+`std::visit` | variant@\texttt{std::variant}!visit@\texttt{std::visit}
+`std::holds_alternative` | variant@\texttt{std::variant}!holds_alternative@\texttt{std::holds\_alternative}
+`std::function` | function@\texttt{std::function}
+`std::move_only_function` | move_only_function@\texttt{std::move\_only\_function}
+`std::mdspan` | mdspan@\texttt{std::mdspan}
+`std::span<T>` | span@\texttt{std::span}
+`std::print` | print@\texttt{std::print}
+`std::println` | print@\texttt{std::print}
+`std::format` | format@\texttt{std::format}
+`std::generator` | generator@\texttt{std::generator}
+`std::generator<T>` | generator@\texttt{std::generator}
+`std::ranges::to` | ranges@\texttt{std::ranges}!to@\texttt{std::ranges::to}
+`std::ranges` | ranges@\texttt{std::ranges}
+`std::views::filter` | ranges@\texttt{std::ranges}!views
+`std::ranges::fold_left` | ranges@\texttt{std::ranges}!fold_left@\texttt{fold\_left}
+`std::unreachable()` | unreachable@\texttt{std::unreachable}
+`std::unreachable` | unreachable@\texttt{std::unreachable}
+`std::to_underlying` | to_underlying@\texttt{std::to\_underlying}
+`std::byteswap` | byteswap@\texttt{std::byteswap}
+`std::endian::native` | endian@\texttt{std::endian}
+`std::bit_ceil` | bit_ceil@\texttt{std::bit\_ceil}
+`std::popcount` | popcount@\texttt{std::popcount}
+`std::from_chars` | from_chars@\texttt{std::from\_chars}
+`std::atoi` | atoi@\texttt{std::atoi}
+`std::memcpy` | memcpy@\texttt{memcpy}
+`memcpy` | memcpy@\texttt{memcpy}
+`std::move` | move@\texttt{std::move}
+`std::weak_ptr<T>` | weak_ptr@\texttt{std::weak\_ptr}
+`std::unique_ptr<T>` | unique_ptr@\texttt{std::unique\_ptr}
+`std::shared_ptr<T>` | shared_ptr@\texttt{std::shared\_ptr}
+`std::thread` | thread@\texttt{std::thread}
+`std::stop_token` | stop token
+`std::mutex` | mutex
+`std::lock_guard` | lock_guard@\texttt{std::lock\_guard}
+`std::unique_lock` | unique_lock@\texttt{std::unique\_lock}
+`std::shared_mutex` | shared_mutex@\texttt{std::shared\_mutex}
+`std::condition_variable` | condition variable
+`std::condition_variable_any` | condition variable!condition_variable_any@\texttt{condition\_variable\_any}
+`notify_one` | condition variable!notify\_one
+`std::counting_semaphore<N>` | counting_semaphore@\texttt{std::counting\_semaphore}
+`std::atomic` | atomic@\texttt{std::atomic}
+`std::atomic<T>` | atomic@\texttt{std::atomic}
+`std::atomic<bool>` | atomic@\texttt{std::atomic}
+`std::memory_order_relaxed` | memory orders!relaxed
+`memory_order_release` | memory orders!release
+`memory_order_acquire` | memory orders!acquire
+`seq_cst` | memory orders!sequentially consistent
+`acq_rel` | memory orders!acquire-release
+`compare_exchange_weak` | compare-and-swap
+`fetch_add` | atomics!fetch\_add
+`std::future` | future@\texttt{std::future}
+`std::future<T>` | future@\texttt{std::future}
+`std::promise<T>` | promise@\texttt{std::promise}
+`std::async` | async@\texttt{std::async}
+`std::execution::par` | parallel algorithms!execution policies
+`par_unseq` | parallel algorithms!execution policies
+`std::reduce` | reduce@\texttt{std::reduce}
+`std::sort` | sort@\texttt{std::sort}
+`std::stable_sort` | stable_sort@\texttt{std::stable\_sort}
+`std::terminate` | terminate@\texttt{std::terminate}
+`std::system_error` | system_error@\texttt{std::system\_error}
+`std::invalid_argument` | invalid_argument@\texttt{std::invalid\_argument}
+`std::hash` | hash@\texttt{std::hash}
+`std::ifstream` | ifstream@\texttt{std::ifstream}
+`std::regex_match` | regex_match@\texttt{std::regex\_match}
+`std::experimental::simd` | simd@\texttt{std::simd}
+`std::simd` | simd@\texttt{std::simd}
+`std::hypot` | hypot@\texttt{std::hypot}
+`std::hazard_pointer` | hazard pointer
+`std::rcu_domain` | RCU
+RCU | RCU
+read-copy-update | RCU
+`std::int64_t` | fixed-width integers
+`std::uint32_t` | fixed-width integers
+`std::size_t` | size_t@\texttt{std::size\_t}
+`static_assert` | static_assert@\texttt{static\_assert}
+`static_cast` | casts!static\_cast
+`reinterpret_cast` | casts!reinterpret\_cast
+`explicit` | explicit@\texttt{explicit}
+`override` | override@\texttt{override}
+`final` | final@\texttt{final}
+`mutable` | mutable@\texttt{mutable}
+`requires` | concepts!requires
+`std::integral` | concepts!std::integral
+`std::invocable` | concepts!std::invocable
+`co_yield` | coroutines!co\_yield
+`co_await` | coroutines!co\_await
+coroutine | coroutines
+`and_then` | expected@\texttt{std::expected}!and_then@\texttt{and\_then}
+`transform_error` | expected@\texttt{std::expected}!transform_error@\texttt{transform\_error}
+`contract_assert` | contracts
+precondition | preconditions
+postcondition | postconditions
+invariant | invariant
+`emplace_back` | vector@\texttt{std::vector}!emplace_back@\texttt{emplace\_back}
+`push_back` | vector@\texttt{std::vector}!push_back@\texttt{push\_back}
+`reserve` | vector@\texttt{std::vector}!reserve@\texttt{reserve}
+`shrink_to_fit` | vector@\texttt{std::vector}!shrink_to_fit@\texttt{shrink\_to\_fit}
+`malloc` | malloc
+`new` | new and delete
+`delete` | new and delete
+`printf` | printf
+`snprintf` | printf
+`__cpp_lib_mdspan` | feature-test macros
+feature-test macro | feature-test macros
+`_GLIBCXX_ASSERTIONS` | \_GLIBCXX\_ASSERTIONS
+`sizeof` | sizeof@\texttt{sizeof}
+`union` | union@\texttt{union}
+std::mdspan | mdspan@\texttt{std::mdspan}
+
+# C++ language and idioms
+RAII | RAII
+resource acquisition is initialization | RAII
+Rule of 5 | Rule of 5
+rule of zero | Rule of 0
+rule of five | Rule of 5
+rule of three | Rule of 3
+special member function | special member functions
+copy constructor | special member functions!copy constructor
+move constructor | special member functions!move constructor
+copy assignment | special member functions!copy assignment
+move assignment | special member functions!move assignment
+destructor | destructor
+virtual destructor | destructor!virtual
+moved-from | move semantics!moved-from state
+rvalue reference | rvalue reference
+lvalue | value categories
+rvalue | value categories
+copy elision | copy elision
+dangling reference | dangling reference
+dangling pointer | dangling pointer
+dangling view | dangling reference!view
+use-after-free | use-after-free
+double free | double free
+buffer overflow | buffer overflow
+out-of-bounds | out-of-bounds access
+undefined behavior | undefined behavior
+implementation-defined | implementation-defined behavior
+integer overflow | undefined behavior!signed overflow
+unsigned wraparound | unsigned arithmetic
+unsigned arithmetic | unsigned arithmetic
+narrowing conversion | narrowing conversion
+narrowing | narrowing conversion
+implicit conversion | implicit conversion
+translation unit | translation unit
+one definition rule | one definition rule (ODR)
+ODR | one definition rule (ODR)
+header-only | header-only library
+header file | header files
+forward declaration | forward declaration
+name mangling | name mangling
+linker | linker
+undefined reference | linker!undefined reference
+static library | static library
+object file | object file
+storage duration | storage duration
+static storage | storage duration
+stack frame | stack frame
+heap allocation | heap allocation
+allocator | allocators
+alignment | alignment
+padding | padding
+struct layout | struct layout
+little-endian | byte order
+big-endian | byte order
+two's complement | two's complement
+class template | templates!class template
+lambda | lambda expressions
+closure | lambda expressions!closure
+function object | function objects
+virtual function | virtual functions
+static polymorphism | static polymorphism
+inheritance | inheritance
+three-way comparison | three-way comparison
+designated initializer | designated initializers
+structured binding | structured bindings
+iterator | iterators
+sentinel | iterators!sentinel
+standard library | standard library
+contiguous memory | contiguous memory
+exception safety | exceptions!safety guarantees
+basic guarantee | exceptions!basic guarantee
+error code | error codes
+error handling | error handling
+assertion | assertions
+assert | assertions
+compile time | compile time
+compile-time | compile time
+C++20 | C++20
+C++17 | C++17
+C++26 | C++26
+C++11 | C++11
+non-owning | ownership!non-owning
+aliasing | aliasing
+restrict | aliasing!restrict
+type punning | type punning
+units library | units!strong types
+user-defined literal | user-defined literals
+deducing this | deducing this
+explicit object parameter | deducing this
+multidimensional subscript | multidimensional subscript operator
+object's lifetime | lifetime (object)
+standard container | containers (C++)
+lifetime of the device | device lifetime
+container base image | containers (software)
+# Linux, processes and system programming
+system call | system calls
+child process | processes!child
+unit file | systemd!unit file
+service unit | systemd!unit file
+restart policy | systemd!restart policy
+clean shutdown | graceful shutdown
+exit status | exit status
+exit code | exit status
+environment variable | environment variables
+working directory | working directory
+file permission | file permissions
+umask | umask
+setuid | setuid
+capabilities | capabilities
+running as root | root user
+user and group | users and groups
+non-blocking | non-blocking I/O
+event loop | event loop
+self-pipe | self-pipe trick
+short read | short read
+directory fsync | fsync!of the directory
+torn write | torn writes
+power cut | power loss
+power loss | power loss
+file system | file system
+filesystem | file system
+inode | inode
+`/proc` | procfs
+`/sys` | sysfs
+address space | virtual memory!address space
+page table | page table
+TLB | translation lookaside buffer (TLB)
+translation lookaside buffer | translation lookaside buffer (TLB)
+minor fault | page fault!minor
+prefault | page fault!prefaulting
+memory locking | mlockall
+locked memory | mlockall
+out of memory | OOM killer
+NUMA | NUMA
+memory bandwidth | memory bandwidth
+simultaneous multithreading | simultaneous multithreading (SMT)
+SMT | simultaneous multithreading (SMT)
+affinity | CPU affinity
+pinning | CPU affinity!pinning threads
+interrupt affinity | IRQ affinity
+interrupt | interrupts
+scheduler | scheduler
+scheduling policy | scheduler!policies
+real-time priority | real-time priority
+nice value | nice value
+context switch | context switch
+preemption | preemption
+preemptible | preemption
+real-time kernel | PREEMPT\_RT
+latency budget | latency!budget
+percentile | percentiles
+p99 | percentiles
+p99.9 | percentiles
+HdrHistogram | HdrHistogram
+latency histogram | latency!histogram
+end-to-end latency | latency!end-to-end
+wake-up latency | latency!wake-up
+timer interrupt | interrupts!timer
+kernel command line | kernel command line
+boot parameter | kernel command line
+kernel module | kernel module
+device driver | device driver
+udev rule | udev
+DMA | direct memory access (DMA)
+IOMMU | IOMMU
+memory barrier | memory barrier
+fence | memory barrier
+uncached | uncached memory
+control group | cgroups
+package manager | package manager
+dpkg | dpkg
+Ubuntu | Ubuntu
+Ubuntu 26.04 | Ubuntu
+kernel version | Linux kernel!version
+Linux kernel | Linux kernel
+LTS | long-term support (LTS)
+long-term support | long-term support (LTS)
+glibc | glibc
+C library | C library
+libstdc++ | libstdc++
+libc++ | libc++
+dynamic loader | dynamic linker
+shared object | shared library
+ABI | ABI
+ELF | ELF
+position-independent | position-independent code
+PIE | position-independent executable (PIE)
+non-executable stack | non-executable stack
+stack canary | stack protector
+CET | control-flow integrity
+shell script | shell scripts
+bash | bash
+shell | shell
+quoting | shell!quoting
+`set -euo pipefail` | shell!pipefail
+SSH | ssh
+ssh key | ssh!keys
+virtual machine | virtual machine
+VM | virtual machine
+Apple silicon | Apple silicon
+aarch64 | arm64
+x86-64 | x86-64
+x86 | x86-64
+sysroot | cross-compilation!sysroot
+embedded Linux | embedded Linux
+Yocto | Yocto
+Buildroot | Buildroot
+bootloader | bootloader
+firmware update | firmware update
+software update | software update
+A/B | software update!two slots
+hardware watchdog | watchdog!hardware
+
+# Networking
+network stack | network stack
+NIC | network interface card (NIC)
+network card | network interface card (NIC)
+Ethernet | Ethernet
+10 GbE | Ethernet!10 Gb/s
+optical link | optical link
+network switch | network switch
+IP address | IP address
+IPv4 | IPv4
+IPv6 | IPv6
+datagram | datagram
+UDP datagram | datagram
+packet loss | packet loss
+lost packet | packet loss
+reordering | packet reordering
+out of order | out-of-order data
+reordered | packet reordering
+checksum | checksum
+receive buffer | socket buffer!receive buffer
+`ss` | ss
+netem | netem
+`sch_netem` | netem
+congestion control | TCP!congestion control
+congestion | congestion
+flow control | flow control
+Nagle | TCP!Nagle's algorithm
+Nagle's algorithm | TCP!Nagle's algorithm
+TCP connection | TCP!connection
+loopback | loopback
+localhost | loopback
+VLAN | VLAN
+link budget | link budget
+bandwidth | bandwidth
+throughput | throughput
+round trip | round-trip time
+wire format | wire format
+protocol buffers | Protocol Buffers
+protobuf | Protocol Buffers
+gRPC | gRPC
+JSON | JSON
+JSON lines | JSON Lines
+JSON Lines | JSON Lines
+newline-delimited | JSON Lines
+TOML | TOML
+CSV | CSV
+HTTP | HTTP
+WebSocket | WebSocket
+mutual TLS | TLS!mutual
+certificate | certificates
+X.509 | certificates!X.509
+private key | keys!private
+public key | keys!public
+signing key | keys!signing
+bearer token | tokens!bearer
+denial of service | denial of service
+spoofing | spoofing
+OpenSSL | OpenSSL
+Ed25519 | Ed25519
+SHA-256 | SHA-256
+digital signature | digital signatures
+secret | secrets
+batching | batching
+RPS | receive packet steering (RPS)
+receive packet steering | receive packet steering (RPS)
+RFS | receive flow steering
+`time_squeeze` | softirq!time\_squeeze
+`NoPorts` | UDP!NoPorts counter
+`/proc/net/snmp` | UDP!counters
+`/proc/net/softnet_stat` | softirq!softnet\_stat
+`rename` | atomic rename
+# Memory and performance
+CPU cache | CPU cache
+L1 cache | CPU cache!L1
+L2 cache | CPU cache!L2
+locality | locality
+working set | working set
+memory-bound | memory-bound code
+compute-bound | compute-bound code
+hardware prefetcher | prefetching
+stride | stride
+random access | random access
+sequential access | sequential access
+allocation-free | memory allocation!allocation-free hot path
+hot path | hot path
+hot loop | hot path
+per-event loop | hot path
+object pool | memory pool
+bump allocator | arena allocator
+monotonic buffer | arena allocator
+fragmentation | memory fragmentation
+64-byte | cache line!size
+instructions per cycle | instructions per cycle (IPC)
+IPC | instructions per cycle (IPC)
+branch misprediction | branch prediction!misprediction
+mispredict | branch prediction!misprediction
+branch miss | branch prediction!misprediction
+conditional move | branchless code!conditional move
+`cmov` | branchless code!conditional move
+loop unrolling | loop unrolling
+unrolling | loop unrolling
+vectorize | vectorization
+intrinsics | SIMD!intrinsics
+SSE | SSE
+compiler flags | compiler flags
+`-O2` | optimization level
+`-O3` | optimization level
+`-march=native` | compiler flags!-march=native
+`-ffast-math` | fast-math
+fast-math | fast-math
+floating point | floating point
+floating-point | floating point
+IEEE 754 | floating point!IEEE 754
+rounding | rounding
+NaN | NaN
+infinity | floating point!infinity
+float | float and double
+double precision | float and double
+single precision | float and double
+fused multiply-add | fused multiply-add (FMA)
+micro-benchmark | microbenchmark
+warm-up | benchmarks!warm-up
+`benchmark::DoNotOptimize` | Google Benchmark!DoNotOptimize
+`DoNotOptimize` | Google Benchmark!DoNotOptimize
+`benchmark::ClobberMemory()` | Google Benchmark!ClobberMemory
+confidence interval | confidence interval
+bootstrap | bootstrap
+standard deviation | standard deviation
+variance | variance
+outlier | outliers
+speedup | speedup
+profiler | profiling
+profiling | profiling
+sampling profiler | profiling!sampling
+hotspot | hotspot
+inclusive time | profiling!inclusive and exclusive time
+self time | profiling!inclusive and exclusive time
+hardware counters | performance counters
+performance counter | performance counters
+PMU | performance counters
+perf | perf
+`perf report` | perf
+Valgrind | Valgrind
+Intel VTune | VTune
+top-down analysis | top-down analysis
+top-down | top-down analysis
+throughput test | throughput
+queue depth | queue depth
+utilization | utilization
+saturation | saturation
+headroom | headroom
+load generator | load generator
+`wrk2` | wrk2
+strong scaling | scalability!strong
+weak scaling | scalability!weak
+load balancing | load balance
+work stealing | work stealing
+performance regression | performance regression gate
+
+# Concurrency
+multithreading | threads
+thread safety | thread safety
+thread-safe | thread safety
+race condition | race condition
+critical section | critical section
+contention | contention
+spinlock | spinlock
+semaphore | semaphore
+task queue | thread pool!task queue
+bounded queue | bounded queue
+unbounded queue | bounded queue!unbounded
+blocking queue | bounded queue!blocking
+pipeline stage | pipeline!stage
+fan-out | fan-out
+detach | thread@\texttt{std::thread}!detach
+cancellation | cancellation
+cooperative cancellation | cancellation!cooperative
+atomic operation | atomics
+atomic variable | atomics
+release semantics | memory orders!release
+obstruction-free | lock-free!obstruction-free
+progress guarantee | lock-free!progress guarantees
+memory reclamation | memory reclamation
+reclamation | memory reclamation
+garbage collector | garbage collection
+reference counting | reference counting
+Lamport | Lamport
+happens before | happens-before
+TSan report | ThreadSanitizer (TSan)!report
+race detector | ThreadSanitizer (TSan)
+deterministic | determinism
+determinism | determinism
+nondeterministic | determinism
+random seed | random seed
+seeded | random seed
+thread-local | thread-local storage
+`thread_local` | thread-local storage
+TBB | Threading Building Blocks (TBB)
+Threading Building Blocks | Threading Building Blocks (TBB)
+actor | actor model
+message passing | message passing
+observer pattern | observer pattern
+callback | callbacks
+callbacks | callbacks
+acquisition pipeline | pipeline
+# Build, CMake and toolchain
+build system | build system
+configure preset | CMake!presets
+build preset | CMake!presets
+test preset | CMake!presets
+imported target | CMake!imported targets
+`target_link_libraries` | CMake!target\_link\_libraries
+`add_compile_options` | CMake!add\_compile\_options
+`include_directories` | CMake!include\_directories
+`add_definitions` | CMake!add\_definitions
+`add_test` | CMake!add\_test
+`PUBLIC` | CMake!PUBLIC, PRIVATE, INTERFACE
+`PRIVATE` | CMake!PUBLIC, PRIVATE, INTERFACE
+`INTERFACE` | CMake!PUBLIC, PRIVATE, INTERFACE
+`BUILD_INTERFACE` | CMake!BUILD\_INTERFACE
+`INSTALL_INTERFACE` | CMake!INSTALL\_INTERFACE
+`install()` | CMake!install
+`find_dependency` | CMake!find\_dependency
+`configure_package_config_file` | CMake!package config file
+`CMakePackageConfigHelpers` | CMake!package config file
+`SameMajorVersion` | CMake!version compatibility
+`FetchContent` | CMake!FetchContent
+`FETCHCONTENT_UPDATES_DISCONNECTED` | CMake!FetchContent
+`CMAKE_CXX_COMPILER` | CMake!CMAKE\_CXX\_COMPILER
+`CMAKE_SYSROOT` | cross-compilation!sysroot
+`CMAKE_CUDA_ARCHITECTURES` | CMake!CMAKE\_CUDA\_ARCHITECTURES
+`SOVERSION` | shared library!soname
+`SYSTEM` | CMake!SYSTEM include directories
+build type | CMake!build types
+build directory | build directory
+`ctest` | CTest
+CTest | CTest
+vcpkg | vcpkg
+Conan | Conan
+third-party | third-party code
+vendored | vendoring
+pinned version | version pinning
+semantic versioning | semantic versioning
+version number | version number
+GCC | GCC
+Clang | Clang
+MSVC | MSVC
+compiler warning | compiler warnings
+`-Wall` | compiler warnings!-Wall
+`-Werror` | compiler warnings!-Werror
+`-Wconversion` | compiler warnings!-Wconversion
+`-fsanitize=address` | AddressSanitizer (ASan)
+frame pointer | frame pointer
+debug symbols | debug information
+debug information | debug information
+debug build | build types!debug
+release build | build types!release
+optimized build | build types!release
+`-g` | debug information
+`-O0` | optimization level
+toolchain | toolchain
+compiler version | toolchain!compiler version
+`include-what-you-use` | include-what-you-use
+precompiled header | precompiled headers
+unity build | unity build
+build time | build time
+pip | pip
+`pip` | pip
+wheel | Python!wheel
+Python wheel | Python!wheel
+`manylinux` | Python!manylinux
+`auditwheel` | Python!auditwheel
+`pyproject.toml` | Python!pyproject.toml
+virtual environment | Python!virtual environment
+`ctypes` | Python!ctypes
+setuptools | Python!setuptools
+
+# Static analysis and sanitizers
+ASan | AddressSanitizer (ASan)
+UBSan | UndefinedBehaviorSanitizer (UBSan)
+MSan | MemorySanitizer (MSan)
+MemorySanitizer | MemorySanitizer (MSan)
+leak | leaks
+sanitizer build | sanitizers!build
+`asan-ubsan` | sanitizers!preset
+false positive | false positives
+`NOLINT` | static analysis!NOLINT
+suppression file | static analysis!suppressions
+lint | linters
+linter | linters
+ruff | ruff
+mypy | mypy
+type checker | mypy
+CERT | SEI CERT coding standards
+SEI CERT | SEI CERT coding standards
+AUTOSAR | AUTOSAR C++14
+MISRA C++:2023 | MISRA C++
+`cert-err34-c` | clang-tidy!cert checks
+`bugprone-exception-escape` | clang-tidy!bugprone checks
+`concurrency-mt-unsafe` | clang-tidy!concurrency-mt-unsafe
+`.clang-tidy` | clang-tidy!configuration
+`.clang-format` | clang-format
+`clang-tidy` | clang-tidy
+`clang-format` | clang-format
+`cppcheck` | cppcheck
+compiler explorer | Compiler Explorer
+Compiler Explorer | Compiler Explorer
+godbolt | Compiler Explorer
+
+# Testing
+test case | test cases
+test suite | test suite
+test fixture | fixtures
+fixture | fixtures
+parameterized test | parameterized tests
+matcher | GoogleTest!matchers
+GoogleMock | GoogleMock
+gMock | GoogleMock
+death test | GoogleTest!death tests
+pytest | pytest
+unittest | unittest (Python)
+`unittest` | unittest (Python)
+Hypothesis | Hypothesis
+fake | test doubles!fake
+stub | test doubles!stub
+spy | test doubles!spy
+dependency injection | dependency injection
+seam | seam
+end-to-end test | end-to-end tests
+end to end | end-to-end tests
+regression test | regression tests
+acceptance test | acceptance tests
+system test plan | system tests!test plan
+reference implementation | reference implementation
+oracle | test oracle
+test oracle | test oracle
+reference model | test oracle!reference model
+ground truth | ground truth
+golden file | golden data
+snapshot test | approval tests
+round-trip | round-trip test
+metamorphic | metamorphic testing
+boundary value | boundary values
+edge case | edge cases
+corner case | edge cases
+off-by-one | off-by-one error
+flaky test | flaky tests
+flaky | flaky tests
+timeout | timeouts
+fixed sleep | flaky tests!sleep-based waits
+negative control | negative control
+mutation score | mutation testing!mutation score
+surviving mutant | mutation testing!surviving mutant
+equivalent mutant | mutation testing!equivalent mutant
+mull | Mull
+Mull | Mull
+line coverage | coverage!line
+function coverage | coverage!function
+code coverage | coverage
+coverage report | coverage!report
+coverage-guided | fuzzing!coverage-guided
+fuzzer | fuzzing
+fuzz | fuzzing
+corpus | fuzzing!corpus
+crash input | fuzzing!crash input
+shrinking | property-based tests!shrinking
+test data | test data
+synthetic data | test data!synthetic
+simulated data | test data!simulated
+replay test | replay
+record and replay | replay
+test environment | test environment
+tolerance | tolerance
+statistical test | statistical tests
+significance level | statistical tests!significance level
+p-value | statistical tests!p-value
+pull test | pull test
+pass criterion | pass/fail criteria
+characterization | characterization tests
+`tsan` | ThreadSanitizer (TSan)!preset
+
+# CI and release
+CI | continuous integration (CI)
+CI pipeline | continuous integration (CI)!pipeline
+CI job | continuous integration (CI)!job
+runner | continuous integration (CI)!runner
+self-hosted runner | continuous integration (CI)!self-hosted runner
+required check | gates!required check
+green build | continuous integration (CI)!green build
+nightly | continuous integration (CI)!nightly
+`MANIFEST.sha256` | release!checksums
+release candidate | release!candidate
+release notes | release!notes
+hotfix | hotfix
+patch release | release!patch
+supported release | release!supported releases
+deprecated | deprecation
+migration | migration
+backward compatibility | compatibility!backward
+forward compatibility | compatibility!forward
+breaking change | compatibility!breaking change
+compatibility | compatibility
+bit for bit | reproducible builds!bit-identical
+bit-for-bit | reproducible builds!bit-identical
+build environment | build environment
+`tools/release_checks.sh` | release!checks
+
+# Git and workflow
+feature branch | git!feature branch
+main branch | git!main branch
+merge commit | git!merge commit
+three-way merge | git!three-way merge
+cherry-pick | git!cherry-pick
+revert | git!revert
+`git revert` | git!revert
+`git bisect` | git!bisect
+`git bisect run` | git!bisect
+`git log` | git!log
+`git blame` | git!blame
+`git log --first-parent` | git!first-parent history
+first-parent | git!first-parent history
+worktree | git!worktree
+`git verify-commit` | git!signed commits
+GPG | GPG
+`Signed-off-by:` | git!Signed-off-by
+`Co-Authored-By:` | git!Co-Authored-By
+`git interpret-trailers` | git!trailers
+pre-commit | git!hooks
+pre-commit hook | git!hooks
+`core.hooksPath` | git!hooks
+published history | git!rewriting history
+submodule | git!submodules
+LFS | git!LFS
+Git LFS | git!LFS
+GitHub | GitHub
+Gerrit | Gerrit
+merge request | pull request
+review comment | code review!comments
+# PET physics and detectors
+positron emission tomography | positron emission tomography (PET)
+PET/CT | PET/CT
+CT | computed tomography (CT)
+computed tomography | computed tomography (CT)
+SPECT | SPECT
+511 keV | 511 keV
+back-to-back | annihilation!back-to-back photons
+radionuclide | radionuclides
+isotope | radionuclides
+radiopharmaceutical | radiopharmaceutical
+carbon-11 | carbon-11
+oxygen-15 | oxygen-15
+gallium-68 | gallium-68
+lutetium | LYSO!lutetium background
+lutetium-176 | LYSO!lutetium background
+decay constant | radioactive decay!decay constant
+MBq | becquerel
+Bq | becquerel
+dose | dose
+injected dose | dose!injected
+cyclotron | cyclotron
+uptake | uptake
+glucose metabolism | FDG!glucose metabolism
+Klein-Nishina | Klein-Nishina formula
+scatter angle | Compton scattering!angle
+Compton | Compton scattering
+Compton edge | Compton scattering!Compton edge
+Rayleigh scattering | Rayleigh scattering
+linear attenuation coefficient | attenuation!coefficient
+mass attenuation | attenuation!coefficient
+stopping power | stopping power
+crystal size | crystals
+block detector | block detector
+detector block | block detector
+detector module | detector module
+detector ring | detector ring
+ring diameter | detector ring!diameter
+axial field of view | field of view!axial
+transaxial | field of view!transaxial
+axial | axial direction
+scanner geometry | scanner geometry
+crystal ID | crystals!ID
+light sharing | light sharing
+flood map | flood map
+crystal map | flood map
+crystal identification | crystals!identification
+photodetector | photodetectors
+avalanche photodiode | avalanche photodiode (APD)
+breakdown voltage | silicon photomultiplier (SiPM)!breakdown voltage
+overvoltage | silicon photomultiplier (SiPM)!overvoltage
+bias voltage | bias voltage
+gain drift | gain!drift
+dark count | silicon photomultiplier (SiPM)!dark count rate
+dark count rate | silicon photomultiplier (SiPM)!dark count rate
+photon detection efficiency | silicon photomultiplier (SiPM)!photon detection efficiency
+saturation of the SiPM | silicon photomultiplier (SiPM)!saturation
+pulse shape | pulse!shape
+amplitude | amplitude
+comparator | comparator
+discriminator | discriminator
+leading-edge | leading-edge discrimination
+CFD | constant fraction discriminator
+ADC | analog-to-digital converter (ADC)
+digitizer | digitizer
+waveform | waveform
+quantization | quantization
+bin width | bin width
+linearity | linearity
+nonlinearity | linearity
+differential nonlinearity | time-to-digital converter (TDC)!differential nonlinearity
+delay line | time-to-digital converter (TDC)!delay line
+tapped delay line | time-to-digital converter (TDC)!delay line
+picoseconds | picoseconds
+energy spectrum | energy spectrum
+spectrum | energy spectrum
+energy threshold | energy window!threshold
+lower energy threshold | energy window!threshold
+timing resolution | timing resolution
+time resolution | timing resolution
+CTR | coincidence time resolution (CTR)
+time difference | time difference
+timestamp | time stamp
+timestamps | time stamp
+time marker | time marker
+clock frequency | clock!frequency
+clock drift | clock!drift
+skew | skew
+time offset | timing calibration
+clock tick | clock!tick
+PLL | phase-locked loop (PLL)
+phase-locked loop | phase-locked loop (PLL)
+lock loss | phase-locked loop (PLL)!loss of lock
+loss of lock | phase-locked loop (PLL)!loss of lock
+oscillator | oscillator
+reference clock | clock!reference
+crystal oscillator | oscillator
+synchronization | synchronization
+clock synchronization | synchronization
+sync pulse | synchronization!sync pulse
+UTC | UTC
+wall clock | wall clock
+wall-clock | wall clock
+monotonic clock | CLOCK\_MONOTONIC
+event rate | event rate
+single event | singles
+delayed coincidence | randoms!delayed window
+inter-crystal scatter | scatter!inter-crystal
+true rate | trues
+time window | coincidence window
+window width | coincidence window!width
+opener | coincidence window!opener
+multiple coincidence | multiples
+take all goods | multiples!take all goods
+take the winner of goods | multiples!take the winner of goods
+geometry cut | coincidence sorter!geometry cut
+time order | time order
+time-ordered | time order
+merger | stream merger
+stream merger | stream merger
+time slice | coincidence sorter!time slices
+late single | coincidence sorter!late singles
+count rate performance | count rate
+count-rate | count rate
+peak NECR | noise-equivalent count rate (NECR)!peak
+detection efficiency | detection efficiency
+solid angle | solid angle
+live time | dead time!live time
+dead-time model | dead time!models
+pile up | pile-up
+activity concentration | activity!concentration
+NEMA phantom | phantoms!NEMA
+image quality phantom | phantoms!NEMA image quality
+cylinder phantom | phantoms!cylinder
+line source | line source
+point source | point source
+Hoffman | phantoms!Hoffman brain
+uniformity | uniformity
+Monte Carlo | Monte Carlo simulation
+GATE simulation | GATE
+truth counter | ground truth
+dementia | brain PET!dementia
+Alzheimer's | brain PET!Alzheimer's disease
+tau | tau
+oncology | oncology
+cardiac | cardiac PET
+motion | motion
+respiratory | motion!respiratory
+gating | gating
+kinetic modeling | kinetic modeling
+whole-body | whole-body scan
+# Data formats, corrections and reconstruction
+binary format | file formats!binary
+file format | file formats
+data format | file formats
+format version | file formats!versioning
+file header | file formats!header
+magic number | file formats!magic number
+packed | packing
+schema | schema
+schema version | schema!version
+metadata | metadata
+manifest | manifest
+digest | SHA-256
+data integrity | data integrity
+corruption | data integrity!corruption
+silent data loss | data integrity!silent loss
+truncated file | data integrity!truncated file
+truncation | data integrity!truncation
+memory-mapped | memory map
+`np.memmap` | NumPy!memmap
+`numpy.memmap` | NumPy!memmap
+dtype | NumPy!dtype
+vectorized | NumPy!vectorized code
+`bincount` | NumPy!bincount
+Matplotlib | Matplotlib
+matplotlib | Matplotlib
+Jupyter | Jupyter
+h5py | HDF5!h5py
+dataset | datasets
+chunking | chunking
+compression | compression
+gzip | compression
+binning | histograms!binning
+energy histogram | histograms!energy
+sinogram bin | sinogram!bin
+projection | projection
+radial | sinogram!radial coordinate
+oblique | sinogram!oblique
+ring difference | sinogram!ring difference
+rebinning | rebinning
+Fourier rebinning | rebinning!Fourier (FORE)
+TOF bin | time of flight (TOF)!bins
+TOF kernel | time of flight (TOF)!kernel
+TOF sinogram | time of flight (TOF)!sinogram
+time-of-flight resolution | time of flight (TOF)!resolution
+pixel | pixel
+pixel spacing | DICOM!pixel spacing
+forward projection | projector!forward
+forward projector | projector!forward
+backprojection | backprojection
+back projection | backprojection
+backprojector | backprojection
+Siddon | projector!Siddon's method
+Siddon's method | projector!Siddon's method
+distance-driven | projector!distance-driven
+line integral | line integral
+Radon transform | Radon transform
+ramp filter | filtered backprojection (FBP)!ramp filter
+iterative reconstruction | image reconstruction!iterative
+expectation maximization | MLEM
+ordered subsets | OSEM
+sensitivity image | sensitivity image
+multiplicative update | MLEM!multiplicative update
+non-negative | MLEM!nonnegativity
+convergence | convergence
+converge | convergence
+log-likelihood | log-likelihood
+likelihood | likelihood
+Poisson noise | Poisson statistics!noise
+Poisson distribution | Poisson statistics
+counting statistics | Poisson statistics
+statistical noise | Poisson statistics!noise
+early stopping | early stopping
+post-filter | post-filter
+Gaussian filter | post-filter
+smoothing | smoothing
+resolution modeling | point spread function (PSF)!resolution modeling
+artefact | artifacts (image)
+streak | artifacts (image)!streaks
+recovery coefficient | contrast recovery!recovery coefficient
+signal-to-noise ratio | signal-to-noise ratio (SNR)
+noise level | noise
+coefficient of variation | coefficient of variation
+image quality | image quality
+lesion | lesion
+hot sphere | phantoms!spheres
+sphere | phantoms!spheres
+cold sphere | phantoms!spheres
+profile through | profile (image)
+fitting | curve fitting
+`curve_fit` | curve fitting!curve\_fit
+uncertainty | uncertainty
+error bar | uncertainty!error bars
+standard error | uncertainty!standard error
+error propagation | uncertainty!propagation
+residuals | residuals
+covariance | covariance
+correlation | correlation
+weighted least squares | least squares!weighted
+Gaussian | Gaussian distribution
+sigma | standard deviation
+σ | standard deviation
+2.355 | full width at half maximum (FWHM)!and sigma
+centroid | centroid
+correction factor | corrections!factor
+normalization factor | normalization!factor
+component-based normalization | normalization!component-based
+geometric factor | normalization!geometric factor
+attenuation map | attenuation!map
+single scatter simulation | scatter!single scatter simulation
+tail fitting | scatter!tail fitting
+scatter estimate | scatter!estimate
+randoms estimate | randoms!estimate
+variance reduction | randoms!variance reduction
+decay factor | decay correction!factor
+frame duration | decay correction!frame duration
+dose calibrator | dose calibrator
+quantification | quantitative imaging
+Bq/mL | activity!concentration
+kcps | count rate!kcps
+calibration procedure | calibration!procedure
+calibration run | calibration!run
+crystal lookup table | calibration!crystal lookup table
+calibration file | calibration!table
+recalibration | calibration!recalibration
+daily QC | quality control (QC)!daily
+daily check | quality control (QC)!daily
+acceptance testing | acceptance testing
+analysis package | analysis package
+bindings | Python!bindings
+`py::gil_scoped_release` | pybind11!gil\_scoped\_release
+buffer protocol | Python!buffer protocol
+contiguous | contiguous memory
+row-major | NumPy!memory order
+Fortran order | NumPy!memory order
+transposed | transposed array
+transpose | transposed array
+strides | NumPy!strides
+reference count | reference counting
+
+# DICOM and hospital IT
+data element | DICOM!data element
+VR | DICOM!value representation
+value representation | DICOM!value representation
+UID | DICOM!UID
+UIDs | DICOM!UID
+Study Instance UID | DICOM!Study Instance UID
+Series Instance UID | DICOM!Series Instance UID
+SOP Instance UID | DICOM!SOP instance
+Frame of Reference | DICOM!Frame of Reference
+Information Object Definition | DICOM!information object definition (IOD)
+IOD | DICOM!information object definition (IOD)
+Image Orientation | DICOM!image orientation
+Image Orientation (Patient) | DICOM!image orientation
+Image Position (Patient) | DICOM!image position
+Pixel Spacing | DICOM!pixel spacing
+Rescale Slope | DICOM!rescale slope
+BQML | DICOM!Units attribute
+`BQML` | DICOM!Units attribute
+Corrected Image | DICOM!Corrected Image
+`DICM` | DICOM!preamble
+preamble | DICOM!preamble
+Decay Correction | DICOM!Decay Correction attribute
+Radiopharmaceutical Information Sequence | DICOM!Radiopharmaceutical Information Sequence
+explicit VR little endian | DICOM!transfer syntax
+Explicit VR Little Endian | DICOM!transfer syntax
+implicit VR | DICOM!transfer syntax
+DIMSE | DICOM!DIMSE
+C-ECHO | DICOM!C-ECHO
+AE title | DICOM!AE title
+Application Entity | DICOM!AE title
+storage commitment | DICOM!storage commitment
+conformance statement | DICOM!conformance statement
+worklist | DICOM!worklist
+modality worklist | DICOM!worklist
+de-identification | de-identification
+patient ID | patient identity
+patient identity | patient identity
+patient data | patient data
+personal data | personal data
+GDPR | GDPR
+radiology information system | radiology information system (RIS)
+hospital network | hospital network
+viewer | DICOM!viewer
+dciodvfy | dciodvfy
+pynetdicom | pynetdicom
+retry | retries
+retries | retries
+idempotent | idempotence
+exactly once | delivery guarantees!exactly once
+# Regulation, standards and quality
+regulation | regulation
+regulatory affairs | regulatory affairs
+regulatory strategy | regulatory affairs!strategy
+regulator | regulators
+competent authority | competent authority
+manufacturer | manufacturer
+person responsible for regulatory compliance | person responsible for regulatory compliance (PRRC)
+classification | classification (device)
+class IIa | classification (device)!class IIa
+class IIb | classification (device)!class IIb
+class I | classification (device)!class I
+class III | classification (device)!class III
+IIa | classification (device)!class IIa
+IIb | classification (device)!class IIb
+conformity assessment | conformity assessment
+declaration of conformity | declaration of conformity
+EU declaration of conformity | declaration of conformity
+general safety and performance requirements | general safety and performance requirements (GSPR)
+GSPR | general safety and performance requirements (GSPR)
+clinical evaluation | clinical evaluation
+clinical evidence | clinical evaluation!clinical evidence
+performance evaluation | clinical evaluation
+state of the art | state of the art
+instructions for use | instructions for use (IFU)
+labeling | labelling
+PSUR | periodic safety update report (PSUR)
+periodic safety update report | periodic safety update report (PSUR)
+post-market surveillance plan | post-market surveillance!plan
+post-market clinical follow-up | post-market clinical follow-up (PMCF)
+trend reporting | vigilance!trend reporting
+field safety notice | vigilance!field safety notice
+complaint | complaints
+complaint handling | complaints
+feedback | feedback (post-market)
+incident | incidents
+adverse event | adverse event
+medical device reporting | FDA!medical device reporting
+premarket | FDA!premarket submission
+premarket submission | FDA!premarket submission
+PMA | FDA!PMA
+predicate device | FDA!predicate device
+clearance | FDA!clearance
+FDA guidance | FDA!guidance
+documentation level | FDA!documentation level
+Enhanced Documentation | FDA!documentation level
+level of concern | FDA!level of concern
+recognized consensus standard | FDA!recognized consensus standards
+consensus standard | FDA!recognized consensus standards
+21 CFR Part 11 | 21 CFR Part 11
+electronic records | 21 CFR Part 11!electronic records
+software as a medical device | software as a medical device (SaMD)
+SiMD | software in a medical device
+medical device software | medical device software (MDSW)
+MDCG 2019-11 | MDCG guidance!2019-11
+MDCG 2019-16 | MDCG guidance!2019-16
+qualification | qualification (software)
+intended purpose | intended use
+indications for use | indications for use
+intended user | users!intended
+use environment | use environment
+user interface | user interface
+AAMI TIR57 | AAMI TIR57
+TIR57 | AAMI TIR57
+ISO 9001 | ISO 9001
+ISO/TR 24971 | ISO/TR 24971
+24971 | ISO/TR 24971
+AI Act | EU AI Act
+EU | European Union
+FDA's | FDA
+Food and Drug Administration | FDA
+Health Canada | Health Canada
+MHRA | MHRA
+software life cycle | software life cycle
+software life cycle process | software life cycle
+software development planning | software development plan (SDP)
+architectural design | IEC 62304!architectural design
+detailed design | IEC 62304!detailed design
+software unit | software unit
+unit implementation | IEC 62304!unit implementation
+software integration | IEC 62304!integration testing
+integration testing | IEC 62304!integration testing
+software maintenance | software maintenance
+maintenance plan | software maintenance!plan
+software maintenance plan | software maintenance!plan
+software risk management | risk management!software
+software configuration management | configuration management
+configuration item | configuration management!configuration item
+change history | change control!history
+software problem resolution | problem resolution
+anomaly | anomalies
+anomalies | anomalies
+software system | software system
+software of unknown provenance | SOUP
+off-the-shelf | off-the-shelf software (OTS)
+SOUP list | SOUP!list
+SOUP item | SOUP!item
+SOUP requirement | SOUP!requirements
+published anomaly list | SOUP!published anomaly list
+software requirement | requirements!software
+system requirement | requirements!system
+performance requirement | requirements!performance
+user need | user needs
+user needs | user needs
+requirement ID | requirements!ID
+testable | requirements!testable
+verifiable | requirements!verifiable
+shall | requirements!shall
+verification and validation | verification
+design verification | verification!design
+design validation | validation!design
+verification plan | verification!plan
+verification report | verification!report
+objective evidence | evidence!objective
+traceability matrix | traceability!trace matrix
+risk analysis | risk analysis
+risk evaluation | risk evaluation
+risk estimation | risk analysis!estimation
+acceptability | risk acceptability
+risk matrix | risk matrix
+risk management plan | risk management!plan
+risk management report | risk management!report
+risk control measure | risk control
+inherent safety | risk control!inherent safety by design
+protective measure | risk control!protective measures
+information for safety | risk control!information for safety
+overall residual risk | residual risk!overall
+harm | harm
+severity | severity
+sequence of events | hazards!sequence of events
+foreseeable misuse | foreseeable misuse
+reasonably foreseeable misuse | foreseeable misuse
+hazard analysis | hazard analysis
+software failure | software failure
+failure mode | FMEA!failure mode
+single fault | single fault condition
+single fault condition | single fault condition
+safety-related | safety-related
+essential performance | essential performance
+basic safety | basic safety
+security risk | security risk
+security risk management | security risk
+exploitability | exploitability
+CVSS | CVSS
+VEX | VEX
+security update | patches!security
+vulnerability management | vulnerabilities!management
+vulnerability scan | vulnerabilities!scan
+security testing | security testing
+secure coding | secure coding
+defense in depth | defense in depth
+encryption | encryption
+in transit | encryption!in transit
+access control | access control
+password | passwords
+credentials | credentials
+audit log | audit log
+security architecture | security architecture
+security requirement | security requirements
+security requirements | security requirements
+SPDX | SPDX
+package URL | package URL (purl)
+quality manual | quality manual
+quality policy | quality policy
+management review | management review
+management responsibility | management responsibility
+SOP | standard operating procedure (SOP)
+control of records | records!control
+retention | records!retention
+retention period | records!retention
+controlled document | document control!controlled document
+competence | competence and training
+training record | competence and training!training record
+supplier | suppliers
+purchasing | suppliers!purchasing
+infrastructure | infrastructure
+work environment | work environment
+monitoring and measurement | monitoring and measurement
+data analysis | data analysis (QMS)
+nonconforming product | nonconformity!nonconforming product
+audit finding | audit!finding
+auditor | audit!auditor
+unannounced audit | audit!unannounced
+surveillance audit | audit!surveillance
+design change | design change
+design inputs | design input
+design outputs | design output
+design reviews | design review
+design history | design and development file
+DHF | design and development file
+device master record | device master record
+medical device file | medical device file
+CAPA record | CAPA!record
+CAPA process | CAPA
+bug report | problem reports
+ticket | tickets
+change control board | change control!change control board
+significant change | significant change
+release note | release!notes
+known residual anomalies | known anomalies
+tool validation | tool validation
+validated tool | tool validation
+ISO 13485:2016 | ISO 13485
+clause 4.1.6 | ISO 13485!clause 4.1.6
+clause 7.3 | ISO 13485!clause 7.3 (design and development)
+clause 8.5.2 | ISO 13485!clause 8.5.2 (corrective action)
+IEC 62304:2006 | IEC 62304
+amendment | IEC 62304!Amendment 1
+second edition | IEC 62304!second edition
+ISO 14971:2019 | ISO 14971
+IEC 81001-5-1:2021 | IEC 81001-5-1
+regulated team | regulated software
+inspection | inspection (FDA)
+FDA inspection | inspection (FDA)
+# GPU, OpenMP and parallel
+GPU | GPU
+GPUs | GPU
+CUDA | CUDA
+CUDA kernel | CUDA!kernel
+kernel launch | CUDA!kernel launch
+thread block | CUDA!thread block
+`blockIdx.x` | CUDA!blockIdx and threadIdx
+`threadIdx.x` | CUDA!blockIdx and threadIdx
+`blockDim.x` | CUDA!blockIdx and threadIdx
+`__global__` | CUDA!\_\_global\_\_
+`__shared__` | CUDA!\_\_shared\_\_
+`__syncthreads()` | CUDA!\_\_syncthreads
+`atomicAdd` | CUDA!atomicAdd
+`cudaMalloc` | CUDA!cudaMalloc
+`cudaMallocManaged` | CUDA!unified memory
+`cudaMallocHost` | pinned memory
+`cudaDeviceSynchronize()` | CUDA!cudaDeviceSynchronize
+`cudaGetLastError()` | CUDA!error checking
+`__shfl_down_sync` | CUDA!warp shuffle
+shuffle | CUDA!warp shuffle
+SIMT | SIMT
+global memory | CUDA!global memory
+device memory | CUDA!device memory
+host memory | CUDA!host memory
+unified memory | CUDA!unified memory
+`nvcc` | CUDA!nvcc
+compute capability | CUDA!compute capability
+emulator | CUDA!CPU emulator
+HIP | HIP
+SYCL | SYCL
+OpenCL | OpenCL
+Thrust | Thrust
+cuBLAS | cuBLAS
+parallel reduction | reduction!parallel
+tree reduction | reduction!tree
+data parallelism | data parallelism
+data-parallel | data parallelism
+task parallelism | task parallelism
+pragma | OpenMP!pragma
+`schedule(static)` | OpenMP!schedule
+schedule clause | OpenMP!schedule
+dynamic schedule | OpenMP!schedule
+`guided` | OpenMP!schedule
+`OMP_PROC_BIND` | OpenMP!OMP\_PROC\_BIND
+`OMP_PLACES` | OpenMP!OMP\_PLACES
+`OMP_SCHEDULE` | OpenMP!schedule
+reduction clause | OpenMP!reduction clause
+`private` | OpenMP!private
+`OpenMP::OpenMP_CXX` | OpenMP!CMake target
+reproducible bits | reproducibility!bitwise
+same bits | reproducibility!bitwise
+fixed-point | fixed-point accumulation
+MPI | MPI
+distributed system | distributed systems
+# Deep learning
+deep learning | deep learning
+machine learning | machine learning
+neural network | neural network
+convolutional | convolutional neural network (CNN)
+convolution | convolution
+CNN | convolutional neural network (CNN)
+U-Net | U-Net
+training set | deep learning!training set
+validation set | deep learning!validation set
+test set | deep learning!test set
+held-out | deep learning!held-out data
+overfitting | overfitting
+generalization | generalization
+gradient | gradient
+gradient descent | gradient descent
+learning rate | learning rate
+batch size | batch size
+mini-batch | batch size
+inference | inference
+PyTorch | PyTorch
+denoising | denoising
+predetermined change control plan | predetermined change control plan (PCCP)
+good machine learning practice | good machine learning practice
+unrolled | unrolled reconstruction
+# Agents and AI tools
+agents | agents (AI)
+coding agent | agents (AI)!coding agent
+large language model | large language model (LLM)
+language model | large language model (LLM)
+context window | context window
+tool call | agents (AI)!tool call
+tool use | agents (AI)!tool use
+MCP | Model Context Protocol
+MCP server | Model Context Protocol!server
+skills | skills (agent)
+`PreToolUse` | hook (agent)!PreToolUse
+`PostToolUse` | hook (agent)!PostToolUse
+`CLAUDE.md` | agent instructions file
+CLAUDE.md | agent instructions file
+`AGENTS.md` | agent instructions file
+agent file | agent files
+agent files | agent files
+assistant | AI-assisted coding!assistant
+generated code | AI-assisted coding!generated code
+weakened test | weakened tests
+evals | evals (agent)
+sandbox | sandboxing
+untrusted input | untrusted input
+untrusted | untrusted input
+# Architecture, design and the engineer among people
+software architecture | software architecture
+hexagonal architecture | ports and adapters
+adapter | ports and adapters!adapter
+adapters | ports and adapters!adapter
+coupling | coupling
+abstraction | abstraction
+single responsibility | SOLID!single responsibility
+Liskov | SOLID!Liskov substitution
+interface segregation | SOLID!interface segregation
+dependency graph | dependency graph
+versioning | versioning
+interface contract | contract (interface)
+configuration file | configuration!file
+strategy pattern | strategy pattern
+factory | factory
+decorator | decorator pattern
+visitor | visitor
+event bus | event bus
+plugin | plugins
+plug-in | plugins
+registry | registry
+global variable | global state
+refactoring | refactoring
+refactor | refactoring
+change coupling | coupling!change coupling
+legacy | legacy code
+onboarding | onboarding
+first 90 days | onboarding!first 90 days
+mentoring | mentoring
+pair programming | pair programming
+stand-up | stand-up
+daily stand-up | stand-up
+postmortem | postmortem
+blameless | postmortem!blameless
+estimation | estimation
+roadmap | roadmap
+clinician | clinicians
+clinicians | clinicians
+technologist | technologists
+radiologist | radiologists
+firmware engineer | firmware engineers
+firmware team | firmware engineers
+quality engineer | quality and regulatory specialists
+regulatory specialist | quality and regulatory specialists
+quality and regulatory | quality and regulatory specialists
+software lead | software lead
+product manager | product manager
+team lead | technical lead
+senior engineer | senior engineer
+receiving feedback | feedback!receiving
+disagreement | disagreement
+escalate | escalation
+meeting | meetings
+meetings | meetings
+meeting notes | meeting minutes
+README | README
+design document | design document
+RFC | RFC
+technical writing | technical writing
+plain language | plain language
+audience | audience
+glossary | glossary
+defined term | defined terms
+defined words | defined terms
+significant digits | significant figures
+rounding rule | rounding!rule
+numbers with their uncertainty | uncertainty!reporting
+status report | status update
+time-box | time-boxing
+interruptions | interruptions

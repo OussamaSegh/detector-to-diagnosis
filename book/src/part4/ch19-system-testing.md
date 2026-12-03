@@ -5,9 +5,9 @@ A unit test shows that one piece of code meets its specification. A scanner fail
 between the pieces: two units that each do what their header says and together do something
 neither specification allows, a client and a server that each pass their tests and disagree on
 an exit status, a program that runs for ten minutes in CI and leaks for eight hours at a site.
-IEC 62304 asks for integration testing and software system testing of class B and C software,
-with test procedures, pass criteria and records, and a DAQ engineer writes many of those
-system tests and collects their data. This chapter builds the levels above the unit tests:
+IEC 62304 asks for integration testing of class B and C software and, since its Amendment 1, for
+software system testing of every class, with test procedures, pass criteria and records, and a
+DAQ engineer writes many of those system tests and collects their data. This chapter builds the levels above the unit tests:
 system tests that run MiniDAQ's shipped programs as an operator runs them, a comparison with
 golden data that is exact where the output must be reproducible and statistical where it is
 random, a readout board played by a program that damages its stream on purpose, a soak test, and
@@ -571,11 +571,11 @@ becomes a replay test that runs on every commit. Figure [](#fig-ch19-hil) puts t
 
 ### The system test plan
 
-IEC 62304 asks for software integration testing and software system testing (clauses 5.6 and
-5.7) with tests that cover the requirements, documented procedures and pass criteria, and records
-of the results; for class B and C the results are evaluated and the anomalies go into problem
-resolution. MiniDAQ's development plan (version 6) adds the system tests to every change's
-`ctest` and adds two checks to each release: the system test report and the soak.
+IEC 62304 asks for software integration testing (clause 5.6, class B and C) and software system
+testing (clause 5.7, every class since Amendment 1), with tests that cover the requirements,
+documented procedures and pass criteria, and records of the results; the results are evaluated
+and the anomalies go into problem resolution. MiniDAQ's development plan (version 6) adds the
+system tests to every change's `ctest` and adds two checks to each release: the system test report and the soak.
 
 What is tested above the unit level is written in a document of its own, the **system test plan**
 (`docs/regulatory/verification/stp.md`, a controlled document listed in the design file under

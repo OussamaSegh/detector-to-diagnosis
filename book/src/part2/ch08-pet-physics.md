@@ -486,13 +486,14 @@ empirical form):
 
 R ≈ 1.25 · √((2.45/2)² + (0.0022 · 300)² + r²) mm
 
-With the positron range r taken as 0.2 mm (an assumption; the distribution is not
-Gaussian), R ≈ 1.25 · √(1.50 + 0.44 + 0.04) = 1.76 mm at the center, before the
+With the positron range r taken as 0.54 mm, the effective FWHM blurring that Moses 2011 uses for
+fluorine-18 (the distribution itself is not Gaussian: a sharp central cusp with broad tails),
+R ≈ 1.25 · √(1.50 + 0.44 + 0.29) = 1.87 mm at the center, before the
 detector's own position decoding errors. The crystal term dominates; non-collinearity is
 the second term, and it is a reason to build brain scanners small. At the edge of the
 field of view, parallax adds to this unless the detector measures DOI. Figure [](#fig-ch08-resolution) shows the terms side by side, and what the same crystals would give in a whole-body ring.
 
-```{.figure #fig-ch08-resolution src="book/figures/plots/ch08/resolution.py" caption="The spatial resolution budget at the center, in quadrature: the crystal term dominates in a 30 cm ring; in an 80 cm ring non-collinearity becomes the largest term. Generated from the formula of the worked example." alt="Horizontal stacked bar chart of squared contributions in square millimeters for two rings. The 30 cm ring with 2.45 mm crystals: crystal size 1.50, non-collinearity 0.44, positron range 0.04, total 1.98, giving R about 1.76 mm. The 80 cm ring with the same crystals: crystal 1.50, non-collinearity 3.10, positron range 0.04, total 4.64, giving R about 2.69 mm." width="95%"}
+```{.figure #fig-ch08-resolution src="book/figures/plots/ch08/resolution.py" caption="The spatial resolution budget at the center, in quadrature: the crystal term dominates in a 30 cm ring; in an 80 cm ring non-collinearity becomes the largest term. Generated from the formula of the worked example." alt="Horizontal stacked bar chart of squared contributions in square millimeters for two rings. The 30 cm ring with 2.45 mm crystals: crystal size 1.50, non-collinearity 0.44, positron range 0.29, total 2.23, giving R about 1.87 mm. The 80 cm ring with the same crystals: crystal 1.50, non-collinearity 3.10, positron range 0.29, total 4.89, giving R about 2.76 mm." width="95%"}
 ```
 
 The simulator models non-collinearity (as two perpendicular Gaussian deviations of 0.5°
@@ -674,9 +675,10 @@ The physics in this chapter becomes regulated content in three places.
 window width that loses no true coincidence for photons that can cross the full ring
 diameter, then add the timing resolution and compute how many trues a window keeps.
 *Starter:* `exercises/ch08/e1_time_window/` (Python). *Acceptance:*
-`tests/test_time_window.py` passes: 1000.7 ps for 300 mm, a 2,766 ps window for 300 ps CTR
-at 3σ, the probability of keeping a true at the window's edge; a comment on what could
-justify the 4 ns MiniDAQ uses, and what the extra width costs. *Time:* 30 minutes.
+`tests/test_time_window.py` passes: 1000.7 ps for 300 mm, a window 2,766 ps wide (±1,383 ps)
+for 300 ps CTR at 3σ, the probability of keeping a true at the window's edge; a comment on what
+could justify MiniDAQ's 4 ns, which is a half-width (a pair is kept when its times differ by up to
+4 ns, 8 ns wide), and what the extra width costs. *Time:* 30 minutes.
 
 **Exercise 8.2 (E): An energy window for 10% resolution.** *Goal:* given 10% energy
 resolution at 511 keV, choose an energy window and justify both edges: the photopeak

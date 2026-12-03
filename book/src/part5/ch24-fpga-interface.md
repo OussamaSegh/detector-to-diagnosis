@@ -64,8 +64,12 @@ for an FPGA is not a program; it is a description of a circuit. Its building blo
   depending on the family), by storing its truth table.
 - **Flip-flops**: each holds one bit and takes a new value only at a rising clock edge. Every
   piece of state in firmware is a flip-flop or a memory.
-- **Block RAM**: small memories of tens of kilobits each, used for FIFOs and buffers. A FIFO of
-  4,096 64-bit words, the one on MiniDAQ's board, is 256 kbit of them.
+- **Block RAM**: small memories of tens of kilobits each, used for FIFOs and buffers. Its read is
+  synchronous: the word appears one clock edge after the address. A FIFO of 4,096 64-bit words,
+  the one on MiniDAQ's board, is 256 kbit, a size for block RAM; but the module below reads its
+  memory without a clock (`out_data = mem[rd_ptr]`), and a synthesis tool builds such a read from
+  LUTs (*distributed* or LUT RAM). To land in block RAM it would need a registered read, one more
+  cycle of latency.
 - **DSP blocks** for multiplications, **clock managers** that make the clocks, and **I/O**
   including serial transceivers for links of many gigabits per second.
 

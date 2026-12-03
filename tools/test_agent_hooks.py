@@ -120,12 +120,17 @@ class Command(Repo):
             self.assertRefused(c, rule, branch="claude/work")
         self.assertAllowed("git push -u origin claude/work", branch="claude/work")
 
-    def test_other_tools_and_bad_input_are_allowed(self):
+    def test_other_tools_are_allowed_and_bad_input_is_refused(self):
         r = run(COMMAND, {"tool_name": "Read", "tool_input": {"file_path": "/etc/x"}}, self.repo)
         self.assertEqual(r.returncode, 0)
-        r = subprocess.run([sys.executable, "-B", str(COMMAND), "--root", str(self.repo)],
-                           input="not json", capture_output=True, text=True)
-        self.assertEqual(r.returncode, 0)
+        # Fail closed: only status 2 blocks, and a crash exits 1, which lets the call run.
+        for bad in ["not json", "[]", '{"tool_name": "Bash"}',
+                    '{"tool_name": "Bash", "tool_input": "git push --force"}',
+                    '{"tool_name": "Bash", "tool_input": {"command": ["git", "push", "-f"]}}']:
+            r = subprocess.run([sys.executable, "-B", str(COMMAND), "--root", str(self.repo)],
+                               input=bad, capture_output=True, text=True)
+            self.assertEqual(r.returncode, 2, bad)
+            self.assertIn("refused", r.stderr)
 
 
 @unittest.skipUnless(shutil.which("clang-format"),

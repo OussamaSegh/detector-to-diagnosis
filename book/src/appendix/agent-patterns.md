@@ -67,8 +67,9 @@ agent decides.
 **Least privilege.** It reads its input and decides; it changes nothing.
 
 **Test.** Every refused form, by the command's words, not its substrings; the allowed look-alikes;
-unreadable input refused (Exercise 44.1). In Claude Code only exit status 2 blocks a call, so a
-hook that crashes lets the call run: it must fail closed.
+unreadable input refused (Exercise 44.1). In Claude Code a call is blocked by exit status 2 or by
+a JSON `"permissionDecision": "deny"` on standard output; any other status, such as the 1 of a
+crash, lets the call run. So the hook must fail closed: it catches its own failures and refuses.
 
 **Control.** Listed in the settings and the policy; a change to it is a change to a check the
 gate runs, reported for a person.
@@ -228,11 +229,12 @@ a CTest test.
 
 ### A guard hook
 
-```{.python include="tools/agent_templates/hooks/protect_paths.py" lines="19-60"}
+```{.python include="tools/agent_templates/hooks/protect_paths.py" lines="20-58"}
 ```
 
 Its check: each protected path refused with its rule; a path outside the repository refused;
-look-alike paths allowed; empty, malformed and incomplete input refused with status 2.
+look-alike paths allowed; empty, malformed and incomplete input refused with status 2, and so is
+input the hook would fail on (a `tool_input` that is not an object, a path with a NUL byte).
 
 ### A tool server
 

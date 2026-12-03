@@ -104,6 +104,16 @@ class Templates(unittest.TestCase):
                 self.assertEqual(run(edit(p))[0], 0, p)
             for bad in ["", "not json", "[]", json.dumps({"tool_input": {}})]:
                 self.assertEqual(run(bad)[0], 2, bad)
+            # Input it fails on is refused too: a crash exits 1, and status 1 lets the call run.
+            for bad in [{"tool_input": ".claude/settings.json"}, {"tool_input": [1]},
+                        {"tool_input": {"file_path": 5}}, edit("a\x00b")]:
+                code, err = run(bad)
+                self.assertEqual(code, 2, bad)
+                self.assertIn("refused", err)
+            p = subprocess.run([sys.executable, "-B", str(T / "hooks/protect_paths.py")],
+                               input=json.dumps(edit("a\x00b")), capture_output=True, text=True,
+                               cwd=d, timeout=30)
+            self.assertEqual(p.returncode, 2, p.stderr)
 
     def test_the_server_speaks_the_protocol_and_reads_only_its_index(self):
 

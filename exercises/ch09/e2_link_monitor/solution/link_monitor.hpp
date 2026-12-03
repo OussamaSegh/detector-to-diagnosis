@@ -32,6 +32,10 @@ class LinkMonitor {
  private:
   LinkCounts counts_;
   std::uint16_t highest_ = 0;
+  // The oldest sequence number seen while the stream is young (highest_ - first_ < window): a
+  // packet older than it was never counted lost, so it cannot take a loss back.
+  std::uint16_t first_ = 0;
+  bool near_start_ = true;
   bool started_ = false;
   std::bitset<window> seen_;  // seen_[s % window]: s arrived (for s within window of highest_)
 };

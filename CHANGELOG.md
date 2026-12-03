@@ -10,6 +10,14 @@ the patch version.
 
 ### Added
 
+- From the scoring reviews (2026-12-03): Chapter 15's use-related hazards (IEC 62366-1), a
+  worked counter-case in Chapter 14 where H-01 is serious and the data path class C, Chapter
+  13's device standards around the software (IEC 60601-1 clause 14, 60601-1-2, 82304-1) and the
+  clinical evaluation, Chapter 17's ANSI/AAMI SW96:2023, IEC TR 60601-4-5, the Cyber Resilience
+  Act, NIS2 and CISA's 2026 SBOM elements, Chapter 49's dated AI Act, omnibus and FDA guidance;
+  the index grows from 674 to 2,319 phrases; Chapter 34 needs no prerequisite; "Find it fast"
+  and "How to use" say which Parts can wait and where the model answers are; Part 0's missing
+  model answers.
 - Part XIII, the engineer among people (PR #42): Chapter 50, writing and speaking across
   disciplines, and Chapter 51, working in a small regulated team, eight Python exercises with
   their solutions (Exercise 50.4 is an audit), `docs/writing-guide.md`, and code review
@@ -123,6 +131,21 @@ the patch version.
 
 ### Fixed
 
+- The findings of the three scoring reviews of the 3.0.0 candidate (senior C++, regulatory and
+  physics, reader; 2026-12-03). MDQ-PR-127: `EveryFieldOfEveryTypeIsAnswered`, CAPA-0003's
+  evidence, sent API 3.0 to the 4.0 server, so every request stopped at `unsupported_api`; it
+  now sends the server's version, covers the eleven commands (2,904 requests) and asserts that
+  each request passes the version check; the protocol fuzz seeds say 4.0. MDQ-PR-128: the
+  agent's command hook and Appendix C's hook template fail closed (exit 2) on input they cannot
+  judge. MDQ-PR-129: the TOF guard of `tools/recon/chain.py` refuses a count that is not a
+  count. MDQ-PR-130: `MpmcQueue` asserts a noexcept move assignment. MDQ-PR-131 (open):
+  SRS-REC-011's 1e-5 is not a worst-case bound at 128 pixels. Exercise solutions F1.1, 3.2, 9.2 (a loss
+  counter that underflowed on a stream that starts reordered), F4.1 (`execv` with the path
+  resolved before `fork`; `execvp` is not async-signal-safe), F6.3, 44.1 and 47.1, each with
+  a test. The text: Chapter 27's model, Chapter 32's `if($<CONFIG:Debug>)`, Chapter 41's
+  slicing rule (only boundaries at gaps is correct), Chapter 42's netem on the node's side,
+  Chapter 48's rounding count, FMA contraction on aarch64, stale counts across the book, and
+  errata E-014 to E-040 for the errors that 2.3.0 carried.
 - `minidaq_ctl wait` and `events` keep the events that the server writes before a command's
   response; `wait` missed a fault that came between the snapshot and the subscription
   (MDQ-PR-122).

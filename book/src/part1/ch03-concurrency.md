@@ -407,11 +407,12 @@ sequence:
 ```{.cpp include="minidaq/include/minidaq/pipeline/mpmc_queue.hpp" snippet="push"}
 ```
 
-It is lock-free in the everyday sense, but it is not wait-free. A producer that is preempted
-between winning the CAS and publishing the slot blocks the consumer of that slot until it runs
-again. On a real-time-configured machine with pinned threads that is rare. On an overloaded
-one it is a latency spike, and Chapter 4's histograms will show it. An MPSC queue
-(multi-producer single-consumer) is this queue used with one consumer. A dedicated MPSC design can save the consumer's CAS, but
+It has no lock, and it is often called lock-free, but strictly it is not even that, let alone
+wait-free. A producer that is preempted between winning the CAS and publishing the slot blocks
+the consumer of that slot until it runs again, and a structure in which one stalled thread can
+stop another is blocking in the formal sense. On a real-time-configured machine with pinned
+threads such a stall is rare. On an overloaded one it is a latency spike, and Chapter 4's
+histograms will show it. An MPSC queue (multi-producer single-consumer) is this queue used with one consumer. A dedicated MPSC design can save the consumer's CAS, but
 the measured cost above (29 M/s against 52 M/s for SPSC, both single-item) tells you to keep
 multi-producer queues off the hottest path whenever you can restructure as several SPSC
 queues.

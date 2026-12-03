@@ -56,6 +56,20 @@ TEST(LinkMonitor, ReorderingIsNotLoss) {
   EXPECT_EQ(c.reordered, 1U);
 }
 
+TEST(LinkMonitor, AStreamThatStartsReordered) {
+  // The first packet is not always the oldest: a late 0 behind 1 took back a loss that was
+  // never counted, and the unsigned counter wrapped to 2^64 - 1.
+  const auto c = run({1, 0, 2, 3});
+  EXPECT_EQ(c.lost, 0U);
+  EXPECT_EQ(c.reordered, 1U);
+  const auto d = run({2, 0, 1, 3});
+  EXPECT_EQ(d.lost, 0U) << "1 was missing once 0 arrived, and 1 came";
+  EXPECT_EQ(d.reordered, 2U);
+  const auto e = run({3, 0, 4});
+  EXPECT_EQ(e.lost, 2U) << "1 and 2 never arrived";
+  EXPECT_EQ(e.reordered, 1U);
+}
+
 TEST(LinkMonitor, Duplicates) {
   const auto c = run({10, 11, 11, 12, 11});
   EXPECT_EQ(c.duplicates, 2U);

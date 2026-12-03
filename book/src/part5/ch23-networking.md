@@ -239,8 +239,11 @@ drops in every run.
 Three results matter.
 
 *Every datagram is accounted for.* In all 18 runs, the datagrams delivered plus the socket's drops
-equal the datagrams sent, exactly. On the loopback interface there is no card and no wire, so the
-socket buffer is the only place a datagram can be lost, and the kernel's count is complete.
+equal the datagrams sent, exactly. On the loopback interface there is no card and no wire. A
+datagram can still be lost before the socket, in the per-CPU backlog queue that loopback delivery passes
+through (its length is `net.core.netdev_max_backlog`, its drops are in `/proc/net/softnet_stat`),
+but the exact sum says that it lost none here: the socket buffer was the only place datagrams were
+lost, and the kernel's count is complete.
 
 *The sequence gaps undercount, by the tail.* In the 64 KiB run, the gaps showed 2,216 lost
 packets and the socket dropped 4,287: the other 2,071 were the end of the burst, after the last

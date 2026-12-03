@@ -757,7 +757,7 @@ binary, and every build can produce a validated SBOM that agrees with a SOUP lis
    `static-analysis`, `fuzz-smoke` and `sbom`, and add `.github/workflows/codeql.yml`.
 
 **Definition of done.** `ci/run_all.sh` is green on all six presets (debug, clang-release,
-gcc-cxx23, hardened, asan-ubsan, tsan), `ctest --preset fuzz -L fuzz` passes, and
+release, hardened, asan-ubsan, tsan), `ctest --preset fuzz -L fuzz` passes, and
 `tools/static_analysis.sh` reports nothing. `build.hardening` passes on the `hardened` preset.
 `tools/make_sbom.py --validate` passes and two runs with the same `SOURCE_DATE_EPOCH` give
 identical files. A one-hour `fuzz_decoder` campaign and a one-hour `fuzz_protocol` campaign

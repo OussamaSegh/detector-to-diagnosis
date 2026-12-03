@@ -727,7 +727,8 @@ erosion at the merge request that causes it.
 The gate has two parts. `tools/perf_suite.sh` runs a short, stable set of benchmarks (decode,
 the energy filters, the sort, the histogram and the pipeline) pinned, with 10 repetitions, and
 writes one JSON file. `tools/perf_gate.py` compares it with a committed baseline and fails if
-any benchmark is more than 5% slower *and* the difference is significant:
+any benchmark is more than 5% slower *and* the difference is significant at the 1% level
+(`--alpha 0.01`):
 
 ```{.python include="tools/perf_gate.py" snippet="compare"}
 ```
@@ -756,7 +757,7 @@ report with a corrective action, in the form Chapter 16 describes (MDQ-PR-014, C
 since then `tools/release_checks.sh` runs the gate before every release. For any check that
 depends on infrastructure, look for its last run, not for its configuration. Figure [](#fig-ch05-gate) shows the gate's two conditions.
 
-```{.figure #fig-ch05-gate src="book/figures/tikz/ch05/gate.tex" caption="The performance regression gate. A benchmark fails only when its median is more than 5% slower than the baseline and the difference is significant." alt="A flow: perf_suite.sh, pinned with 10 repetitions, and the baseline from the same runner feed a first question, more than 5 percent slower in medians? No leads to ok. Yes leads to a second question, significant by an exact Mann-Whitney test with p below 0.05? Yes leads to REGRESSION; no, it is noise, leads to ok. A note says a threshold alone fails at random and a test alone flags 0.5 percent that do not matter." width="95%"}
+```{.figure #fig-ch05-gate src="book/figures/tikz/ch05/gate.tex" caption="The performance regression gate. A benchmark fails only when its median is more than 5% slower than the baseline and the difference is significant." alt="A flow: perf_suite.sh, pinned with 10 repetitions, and the baseline from the same runner feed a first question, more than 5 percent slower in medians? No leads to ok. Yes leads to a second question, significant by an exact Mann-Whitney test with p below 0.01? Yes leads to REGRESSION; no, it is noise, leads to ok. A note says a threshold alone fails at random and a test alone flags 0.5 percent that do not matter." width="95%"}
 ```
 
 On the book's VM, a second run of the suite against the baseline gave speed ratios from 0.952

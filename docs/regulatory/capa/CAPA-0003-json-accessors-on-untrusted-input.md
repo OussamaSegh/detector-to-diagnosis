@@ -69,7 +69,10 @@ that is one JSON object, whatever the type of each field. Its test
 `ControlProtocol.EveryFieldOfEveryTypeIsAnswered` (`minidaq/tests/unit/test_control_protocol.cpp`)
 sends each field the protocol reads (`api`, `id`, `cmd`, `token`, `config`) with eleven values of
 every JSON type, for every command and for an anonymous client, an operator, an observer and a
-server without authentication: 1,760 requests, deterministic, on every change.
+server without authentication, deterministic, on every change. (This record first said 1,760
+requests; the test made 2,376. Since MDQ-PR-127, 2026-12-03, it sends the requests at the
+server's API version, covers the eleven commands of API 4.0 and checks that each request passes
+the version check: 2,904 requests.)
 
 ## Preventive action
 

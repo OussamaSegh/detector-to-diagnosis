@@ -84,8 +84,8 @@ requirements.
   Decide first whether it must be.
 - **An "equivalent" backprojector.** The pixel-driven backprojector (each pixel's center projected
   onto each view, interpolated between the two nearest bins) is smooth, fast and a gather, and it is
-  not the transpose of Joseph's forward projection. OSEM with an unmatched pair converges to the
-  solution of a different problem.
+  not the transpose of Joseph's forward projection. OSEM with an unmatched pair is not guaranteed
+  to converge, and where it settles it solves a different problem.
 - **Too few threads.** One thread per view gives 192 threads for MiniDAQ's sinogram: the starter of
   Exercise 48.1.
 - **Measuring the kernel without the copies.** See Chapter 47.
@@ -134,8 +134,10 @@ On the GPU, a kernel calls the same functions, one thread per line or per pixel:
 ```
 
 The two paths share every line of arithmetic. What differs is the compiler: `nvcc` contracts
-multiplications and additions into fused multiply-adds and the host's compiler at `-O2` does not, so
-the two paths agree to rounding, not to the bit (Chapter 47). The CPU path is not a simulation of
+multiplications and additions into fused multiply-adds. The host's compiler does not on MiniDAQ's
+x86-64 baseline, which has no such instruction, and does on aarch64, where GCC and Clang fuse by
+default and in other places than `nvcc`. Either way the two paths agree to rounding, not to the
+bit (Chapter 47). The CPU path is not a simulation of
 the GPU's results; it is a test of the kernels' logic, and its own results are compared with the C++
 projector's, the independent implementation that has been MiniDAQ's reference since Chapter 29.
 
@@ -172,8 +174,9 @@ of a given index are a short run that a binary search finds. The window is widen
 Why the exact adjoint, and not merely a good backprojector? OSEM's update multiplies the image by
 *A*^T^(*m* / *Ax*) / *A*^T^**1**, and its fixed point is the maximum-likelihood image only because
 the backprojection is the transpose of the projection it divides by. With a backprojector *B* that
-is not *A*'s transpose, the iterations still converge, often to an image that looks plausible, but
-to the solution of *B*(*m* / *Ax*) = *B***1**, a different equation. The difference is small for a
+is not *A*'s transpose, the iterations lose that guarantee: they may not converge at all, and where
+they settle, often on an image that looks plausible, it is a solution of
+*B*(*m* / *Ax*) = *B***1**, a different equation. The difference is small for a
 good *B* and grows with the number of iterations; it shows first at edges and in small hot regions,
 where the two operators differ most, and it is invisible to a test that only compares images by eye.
 
@@ -282,14 +285,21 @@ what they check:
 | SRS-REC-014 | OSEM, 10 iterations of 4 subsets, within 10^−3^ of the image with `recon_cpp` |
 | SRS-REC-015 | refuses what it cannot hold and a device it does not have, and says which |
 
-The tolerances come from the arithmetic, not from the first value that passed. A single-precision
-sum of 128 steps, each rounded to about 6 × 10^−8^ relative, is within 128 × 6 × 10^−8^ ≈ 8 × 10^−6^
-of the exact sum in the worst case, and much closer in practice, since the roundings do not all go
-one way; 10^−5^ covers the worst case and the fused multiply-adds of the GPU. The measured
-differences on the CPU path, for MiniDAQ's sinogram, were 1.02 × 10^−6^ for the forward projection
-and 1.71 × 10^−6^ for the backprojection in single precision, and 4.5 × 10^−15^ and 3.8 × 10^−15^ in
-double (`measurements/part12/ch48/cpu_path.txt`). OSEM's tolerance is larger because its iterations
-multiply the projector's differences.
+The tolerances come from the arithmetic, not from the first value that passed, and the arithmetic
+has to be counted honestly. `forward_line` adds two terms at each step, so a line across MiniDAQ's
+image of 128 pixels is a single-precision sum of 256 roundings, each at most about 6 × 10^−8^
+relative. In the worst case, every rounding going the same way, the sum is within
+256 × 6 × 10^−8^ ≈ 1.5 × 10^−5^ of the exact sum, which is above the 10^−5^ chosen. So 10^−5^ is
+not a worst-case bound for this image; it covers the worst case only up to 64 pixels, 128
+roundings and about 8 × 10^−6^, the size of the unit tests' geometries. What justifies it at 128
+pixels is the expected error. Roundings of either sign add like a random walk, to about
+√256 × 6 × 10^−8^ ≈ 10^−6^, and the measured differences on the CPU path, for MiniDAQ's sinogram,
+were 1.02 × 10^−6^ for the forward projection and 1.71 × 10^−6^ for the backprojection in single
+precision, and 4.5 × 10^−15^ and 3.8 × 10^−15^ in double (`measurements/part12/ch48/cpu_path.txt`).
+The tolerance is a margin of about ten over that, not a guarantee; a requirement that had to hold
+for every image of 128 pixels would need 2 × 10^−5^, and one for larger images more. The GPU's
+fused multiply-adds round less often, not more, so they do not change the count. OSEM's tolerance
+is larger because its iterations multiply the projector's differences.
 
 The third requirement is tested to the bit:
 
@@ -556,7 +566,7 @@ in the SRS, under CR-0040; every starter of the chapter fails. Tag `ch48`.
    formula?
 4. What are the families of a view, and why does MiniDAQ's sinogram need them?
 5. State the dot-product test, and what it showed for the pixel-driven backprojector.
-6. What does OSEM converge to with an unmatched backprojector?
+6. What does OSEM lose with an unmatched backprojector, and where can it settle?
 7. Why does the projector refuse `Device::cuda` without a device instead of running on the CPU?
 8. Derive the tolerance of SRS-REC-011 in single precision.
 9. Why was the gather ten times slower than the scatter on the CPU, and why is it still the right

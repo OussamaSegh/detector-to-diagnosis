@@ -114,7 +114,9 @@ std::vector<int> spectrum(const std::vector<Single>& singles, float lo, float hi
 unspeakable (a lambda, an iterator), and spell the type where it documents something (a unit, a
 width). The range-based `for` loops over any container without an iterator in sight. A lambda
 names a piece of logic (`bin_of`) where it is used. Brace initialization (`Single s{1, 2, 3.0F}`)
-works for every type and refuses narrowing conversions, such as a `double` into an `int`.
+works for almost every type and refuses narrowing conversions, such as a `double` into an `int`.
+Its trap is a class with a `std::initializer_list` constructor, which braces prefer:
+`std::vector<int> v{10, 0}` holds two elements, 10 and 0, while `v(10, 0)` holds ten zeros.
 
 ### `constexpr`, `static_assert` and `enum class`
 
@@ -209,9 +211,10 @@ Nothing is computed when the pipeline is built; each element flows through `tran
 
 Views have two traps. A view refers to its source, so a view that outlives its source dangles,
 like a `string_view`. And some views keep state in the view object: a `filter_view` caches the
-position of its first element the first time you call `begin()`, so iterating a filter view that
-is `const`, or changing the elements it filtered on and then iterating it again, does not do what
-a reader expects. Build views where you use them, use them once, and do not store them.
+position of its first element the first time you call `begin()`. So a filter view that is
+`const` cannot be iterated at all (it has no `const` `begin()`, and the loop does not compile),
+and changing the elements it filtered on and then iterating it again does not do what a reader
+expects. Build views where you use them, use them once, and do not store them.
 
 ### `std::span`
 
@@ -223,9 +226,11 @@ interface that reads or writes elements without owning them:
 std::size_t decode(std::span<const std::byte> in, std::span<Single> out);
 ```
 
-The call site passes a vector, an array or a `subspan`, and the function cannot run past either
-end without the compiler-generated bounds being in plain sight. MiniDAQ's interfaces use spans
-everywhere data crosses a boundary without changing owner.
+The call site passes a vector, an array or a `subspan`, and the length travels with the pointer,
+so a range-based `for` over the span stays inside it. The span does not check an index:
+`operator[]` past the end is undefined behavior, as with a raw pointer (C++26 adds a checked
+`at()`), so an index computed from data is still checked against `size()`. MiniDAQ's interfaces
+use spans everywhere data crosses a boundary without changing owner.
 
 ### `std::format`, and comparison with `<=>`
 

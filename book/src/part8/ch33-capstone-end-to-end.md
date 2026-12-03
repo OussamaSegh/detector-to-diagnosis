@@ -685,9 +685,9 @@ the chapter fails. Tag `ch33`.
   over five seeds.
 - `system.e2e` runs a short chain on every change (about 35 s); the release checks run the full
   one with the image in part 3.
-- `acceptance.json` writes nine product-level criteria with their requirements, targets and
+- `acceptance.json` writes ten product-level criteria with their requirements, targets and
   evidence; `tools/acceptance.py` gives PASS, FAIL, MISSING or STALE, and accepts only when all
-  pass. Against 0.7.0's evidence: six pass, two missing, one stale.
+  pass. Against 0.7.0's evidence, when there were nine: six pass, two missing, one stale.
 - The requirements are frozen against a baseline of digests from SRS version 21; `docs.baseline`
   fails for every difference that no approved or implemented change request names, and the
   baseline is retaken only in a release review.

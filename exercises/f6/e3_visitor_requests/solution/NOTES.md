@@ -13,9 +13,11 @@ error at every `visit`. The `holds_alternative` chain compiles happily and answe
 one overload set. Since C++20 it needs no deduction guide.
 
 **`if constexpr` as the other style.** `describe` uses one generic lambda and `if constexpr` on the
-type. It is shorter for small cases, but its last `else` takes every type not named before it.
-Here a new type fails to compile only by luck, because that branch reads `q.channel`. Prefer the
-overload set where a missed case matters.
+type. It is shorter for small cases, but a last plain `else` takes every type not named before
+it, and a new type would fail to compile only by luck (if that branch read a member the new
+type lacks). So the chain names every type and ends with `else static_assert(false, ...)`,
+which a discarded branch accepts since a 2023 defect report. Prefer the overload set where a
+missed case matters.
 
 **When not to.** A variant is for a closed set the code owns. A set that plug-ins extend wants an
 interface (Exercise F6.1).

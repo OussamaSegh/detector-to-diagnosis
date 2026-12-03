@@ -20,7 +20,9 @@ class File {
     return File{f};
   }
 
-  ~File() { close(); }
+  // A destructor cannot report a failure: a caller that must know the data reached the file
+  // calls close() and checks it (the final flush happens in fclose, and can fail).
+  ~File() { (void)close(); }
 
   File(const File&) = delete;  // two owners would close the same FILE* twice
   File& operator=(const File&) = delete;
@@ -34,12 +36,14 @@ class File {
     return *this;
   }
 
-  void close() noexcept {
-    if (f_ != nullptr) {
-      std::fclose(f_);
-      f_ = nullptr;
-      open_files().fetch_sub(1, std::memory_order_relaxed);
-    }
+  // False when the final flush or the close failed (a full disk, an I/O error): the data
+  // written may not be in the file. Closing a closed File succeeds.
+  bool close() noexcept {
+    if (f_ == nullptr) return true;
+    const bool ok = std::fclose(f_) == 0;
+    f_ = nullptr;  // even after a failure: the FILE* is gone either way
+    open_files().fetch_sub(1, std::memory_order_relaxed);
+    return ok;
   }
   // [/snippet:file]
 

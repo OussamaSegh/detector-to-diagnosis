@@ -406,8 +406,8 @@ on the object, not on the rate. At low activity, where randoms are few, the two 
 comparable: 11% and 6.5% at 30 MBq.
 
 The answer depends on the detector. A better time resolution allows a narrower window. A
-better energy resolution sharpens the photopeak and moves the best threshold up. The
-your scanner's own resolutions move both optima (assumption: confirm with team). The method
+better energy resolution sharpens the photopeak and moves the best threshold up.
+Your scanner's own resolutions move both optima (assumption: confirm with team). The method
 carries over even where the numbers do not. Sweep each window, plot the NECR, and choose the
 window from the curve, at the activity the protocol uses.
 

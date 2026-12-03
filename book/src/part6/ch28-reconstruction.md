@@ -458,7 +458,7 @@ Figure [](#fig-ch28-crc) puts iterations and filters on one trade-off.
 ```{.figure #fig-ch28-crc src="book/figures/plots/ch28/crc.py" caption="OSEM on the phantom, iteration by iteration. Left, the likelihood and the noise both keep rising. Right, each rod's contrast against the noise: the contrast stops growing long before the noise does, and a post-filter (hollow markers) moves an image to the left at some cost in contrast." alt="Left: log-likelihood over iteration 1 rising steeply to about 4,000 by iteration 4 and slowly to 5,400 at 32, and background noise rising almost linearly from 7% to 81%. Right: contrast recovery against background noise for the 12, 8 and 5 mm rods; the large rods plateau near 1.23 from about 15% noise, the small rod peaks near 0.96 and falls slightly; hollow markers for filtered images sit at 7 to 23% noise with lower contrast." width="100%" inputs="measurements/ch28/reconstruct.txt"}
 ```
 
-## What the tool is, and what it is not
+## Limits of this reconstruction: 2D, no TOF, no resolution model
 
 The reconstruction in `tools/recon` is 2D, of an object uniform along the axis, without time of
 flight, without a model of the detector's resolution, and in numpy. Each of those is a real

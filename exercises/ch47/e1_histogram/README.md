@@ -19,6 +19,7 @@ correct, and on a GPU every one of those additions contends for 64 addresses.
   divergent barrier.
 - 50,000 energies on 8 x 128 threads make at most 512 global atomics.
 - An empty input adds nothing.
+- An energy above 12 bits is counted in the last bin, without an access out of bounds.
 
 **Then, by hand** (`NOTES.md`): why are the two barriers needed, and what would racecheck report
 without each? What does the grid size trade, with a histogram per block?

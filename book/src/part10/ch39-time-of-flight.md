@@ -446,6 +446,9 @@ Three cases refuse, each with a message that says what to do instead:
   that relocked on the same phase is harmless, and the guard refuses it anyway: the record cannot
   tell the two apart.
 
+A count that is not a count (`null`, a string, a negative number) is refused too, by `count`: an
+unknown number of lock losses is not zero, and reading it as zero would be the first case again.
+
 A simulation passes: its record says so, and its clocks are what the simulator was told. The
 guard is SRS-REC-008, and with the sign convention it is RC-55, a new protective measure for
 hazard H-13, "a reconstruction whose model differs from the measurement", whose sequence now names

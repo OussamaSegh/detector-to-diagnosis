@@ -80,7 +80,8 @@ def decide(event):
         return 2, "the hook's input is not an event"
     if event.get("tool_name") != "Bash":
         return 0, ""
-    command = (event.get("tool_input") or {}).get("command")
+    tool_input = event.get("tool_input")  # a list or a string here would crash .get: exit 1
+    command = tool_input.get("command") if isinstance(tool_input, dict) else None
     if not isinstance(command, str) or not command.strip():
         return 2, "a Bash event without a command"
     try:

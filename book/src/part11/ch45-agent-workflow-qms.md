@@ -155,9 +155,10 @@ forgotten.
 
 A check that has never failed has no evidence that it can. Chapter 20 validated tools by giving
 them inputs with known answers; the gate's equivalent is its *known-bad library*,
-`tools/agent_gate/known-bad/`: twelve small changes, each of which breaks one rule, and one good
-change. Its test, `tools/test_agent_gate.py`, applies each change to a copy of the repository and
-requires the failure it holds. That shows that each change is caught. It does not show which
+`tools/agent_gate/known-bad/`: small changes, each of which breaks one rule, and one good change.
+It held twelve when the matrix below was taken; the incident at the end of this chapter adds the
+thirteenth. Its test, `tools/test_agent_gate.py`, applies each change to a copy of the repository
+and requires the failure it holds. That shows that each change is caught. It does not show which
 checks have ever caught anything, or which change only one check catches.
 
 `measurements/ch45/gate_matrix.py` records every fast check's verdict on every change of the
@@ -172,10 +173,11 @@ Three things in it are worth more than the verdict column:
   byte twice: well formatted, tagged, with a test changed. Only the unit tests find it, which is
   why the library marks it `unit` and why the gate's full level exists. A fast PASS says nothing
   about behavior.
-- **Thin checks.** Nine of the eleven fast checks reject exactly one change of the library. Each
-  has one example of the failure it exists to find; a regression in how it recognizes a second
-  form would go unseen. `trace` and `documents` catch two each, because the untestable requirement
-  of `05` breaks three rules at once.
+- **Thin checks.** Nine of the eleven fast checks in the matrix reject exactly one change of the
+  library; the matrix was taken before `weakened` became the twelfth. Each has one example of the
+  failure it exists to find; a regression in how it recognizes a second form would go unseen.
+  `trace` and `documents` catch two each, because the untestable requirement of `05` breaks three
+  rules at once.
 - **No false alarm.** The good change passes every check. A library without one would show that
   the checks can fail, not that they can pass.
 
@@ -196,8 +198,9 @@ Here is MiniDAQ's own history, measured (`measurements/ch45/measure.sh`):
 ```{.text include="measurements/ch45/provenance.txt" lines="3-7"}
 ```
 
-Of 561 commits, 524 name an assistant, because this repository was written with one from its
-first commit (Chapter 37 says so). 63 of them changed product code, and 11 of those did so without
+Of 561 commits, 27 are merges, and 524 of the other 534 name an assistant, because this
+repository was written with one from its first commit (Chapter 37 counted 256 of 256 at an earlier
+commit). 63 of them changed product code, and 11 of those did so without
 changing a test in the same commit; each is listed by commit and item, which is where a reviewer of
 the assisted work starts. The gate's trailer is newer and optional (SRS-AI-010), and 14 commits
 carry one. Five record a `FAIL`, and every one of the five failed `gate`: they changed one of the

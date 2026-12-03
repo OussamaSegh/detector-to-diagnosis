@@ -21,7 +21,9 @@ __global__ void histogram(const std::uint16_t* energies, std::size_t n, unsigned
   const std::size_t stride = static_cast<std::size_t>(gridDim.x) * blockDim.x;
   for (std::size_t i = (static_cast<std::size_t>(blockIdx.x) * blockDim.x) + threadIdx.x; i < n;
        i += stride) {
-    atomicAdd(&local[energies[i] >> kShift], 1U);
+    // An energy above 12 bits would index past the shared histogram: the last bin counts it.
+    const unsigned b = energies[i] >> kShift;
+    atomicAdd(&local[b < kBins ? b : kBins - 1], 1U);
   }
   __syncthreads();
   for (unsigned b = threadIdx.x; b < kBins; b += blockDim.x) {

@@ -155,6 +155,249 @@
       ],
       "fixed_in": "3.0.0",
       "text": "tools/gate_selftest.py plants seventeen faults, not fifteen: format (a changed line that clang-format would rewrite) and clocks (a test that times itself without saying why) were added after the measured run of fifteen."
+    },
+    {
+      "id": "E-014",
+      "where": "Chapters 17 and 18, the test of every field of every type",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The test ControlProtocol.EveryFieldOfEveryTypeIsAnswered made 2,376 requests (nine commands, six fields, eleven values, four kinds of client), not 1,760. In 3.0.0 it covers eleven commands: 2,904 requests (MDQ-PR-127)."
+    },
+    {
+      "id": "E-015",
+      "where": "Chapter 27, the model of a sinogram bin",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "Dead time loses scattered coincidences as well as trues, so the model reads P = n L (A T + S) + R. With that model the solved form T = ((P - R)/(n L) - S)/A, the order of the corrections and the figure are right; the model as printed, P = n(A L T + S) + R, did not match them."
+    },
+    {
+      "id": "E-016",
+      "where": "Chapter 27, Monte Carlo noise",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "Doubling the counts' share of an estimate doubles its variance; the noise, a standard deviation, grows by the square root of 2."
+    },
+    {
+      "id": "E-017",
+      "where": "Chapter 32, a generator expression in if()",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "if($<CONFIG:Debug>) is false in every configuration, not always true: if() sees the unexpanded string, which is not a true constant. Put in a variable, if(var) is true in every configuration. Either way the condition never depends on the configuration, so the advice stands: use a generator expression inside a target command, not in if()."
+    },
+    {
+      "id": "E-018",
+      "where": "Chapter 32, the package of the projector library",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "SameMinorVersion was chosen before 1.0 and kept; version 3.0.0 satisfies find_package(recon 3.0). The figure names the header joseph.hpp, not projector.hpp."
+    },
+    {
+      "id": "E-019",
+      "where": "Solutions, Exercise 9.2",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The reference link monitor decremented its loss count when a late packet arrived, so a stream that starts reordered (1, then 0) underflowed the counter to 2^64 - 1. A late packet older than the first one seen is counted as reordered and does not take back a loss; the acceptance tests now start a stream reordered."
+    },
+    {
+      "id": "E-020",
+      "where": "Solutions, Exercise 3.2",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The reference monitor cast a float energy to size_t before clamping it, which is undefined for NaN and out-of-range values; clamp as a float first, then cast."
+    },
+    {
+      "id": "E-021",
+      "where": "Chapter 3, Vyukov's queue",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The bounded MPMC queue is blocking in the formal sense (a stalled producer can hold up consumers), not only \"not wait-free\"."
+    },
+    {
+      "id": "E-022",
+      "where": "Chapter 4, the cost of a page fault",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "A minor page fault costs about as much as decoding the page's 256 singles, not a hundred times as much."
+    },
+    {
+      "id": "E-023",
+      "where": "Chapter 5, the figure of the performance gate",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "perf_gate.py tests at alpha = 0.01; the figure said p < 0.05."
+    },
+    {
+      "id": "E-024",
+      "where": "Chapters 6 and 7, the milestones",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The milestones named the gcc-cxx23 preset, which was retired (ADR 0035); use the release preset."
+    },
+    {
+      "id": "E-025",
+      "where": "Chapter 6, authentication",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The control port has no authentication in this chapter; Chapter 17 adds it, which is the session shown earlier in the chapter."
+    },
+    {
+      "id": "E-026",
+      "where": "Chapter 8, window widths and the positron range",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The 2,766 ps window is a full width (plus or minus 1,383 ps) while MiniDAQ's 4 ns is a half-width. The positron range of fluorine-18 in Moses's formula is about 0.54 mm (FWHM), not 0.2 mm, so the resolution at the centre of the ring is about 1.87 mm, not 1.76 mm."
+    },
+    {
+      "id": "E-027",
+      "where": "Chapter 12, the width of the time field",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "Sixteen bits already fail for a delayed pair, because of the delay of 100 ns."
+    },
+    {
+      "id": "E-028",
+      "where": "Chapter 13, the standards table and Annex IX",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "IEC 62366-1 was listed as covered in Chapters 14 and 15, which did not cover it; Chapter 15 now does. A substantial change to the quality management system of a class IIa manufacturer is notified under MDR Annex IX section 2.4; section 4.10 applies to the technical documentation of class III and implantable class IIb devices."
+    },
+    {
+      "id": "E-029",
+      "where": "Chapters 14 and 15, probability in the safety classification",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The probability of a software failure plays no part in the safety class, but since Amendment 1 of IEC 62304 the probability of harm does, through the question whether the risk is acceptable after controls outside the software."
+    },
+    {
+      "id": "E-030",
+      "where": "Chapter 17, CVE-2024-2511",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The bug affects a server that sets SSL_OP_NO_TICKET, which MiniDAQ does; the memory grows in the server's session cache, which MiniDAQ also turns off. The two places in the chapter gave different accounts."
+    },
+    {
+      "id": "E-031",
+      "where": "Chapters 18 to 20, clause and table references",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "ISO 26262 rates MC/DC highly recommended for ASIL D. Since Amendment 1 of IEC 62304, system testing (5.7) covers every class and integration testing (5.6) classes B and C. The basis for class B in Chapter 20 is clause 5.1.10; 5.1.4 is class C only."
+    },
+    {
+      "id": "E-032",
+      "where": "Chapter 25, the FDA cybersecurity guidance",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The guidance was final in September 2023 and revised in June 2025 and again in February 2026."
+    },
+    {
+      "id": "E-033",
+      "where": "Chapter 33, the acceptance criteria",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "There are ten product-level criteria, not nine."
+    },
+    {
+      "id": "E-034",
+      "where": "Chapter 23 and 24, loopback and the FIFO",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "Loopback can also drop in the backlog (netdev_max_backlog); the exact sum shows it dropped none here. A FIFO with an asynchronous read maps to LUT RAM, not block RAM."
+    },
+    {
+      "id": "E-035",
+      "where": "Chapters 29, 30 and 35",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "Chapter 29's visit takes three arguments, visit(pixel, weight, t). Chapter 30's 156 mm is the radius fitted from Chapter 28's point source. Chapter 35: what an archive does with a duplicate SOP Instance UID is a site setting."
+    },
+    {
+      "id": "E-036",
+      "where": "Chapters 37 and 40, the found-by tables",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The two tables come from different tools and dates, so they do not match class for class."
+    },
+    {
+      "id": "E-037",
+      "where": "Chapter 40, an unencrypted signing key",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The workaround of storing the signing key unencrypted changes the threat model: the key is then as safe as the accounts that can read the file, so the site confirms that only the service's user and the administrators can, and the security risk assessment records the change."
+    },
+    {
+      "id": "E-038",
+      "where": "Appendix A, counts",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The repository holds fifty decision records, not 32, and the appendix is written forty-five chapters after the first, not thirty-one."
+    },
+    {
+      "id": "E-039",
+      "where": "Solutions manual, How to use this manual",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "The manual has model answers to the Check yourself questions of Part 0, Chapters 1 to 17, 50 and 51, not to every question. Solutions to Chapter 1 (a shift of an int by 32 or more is undefined; 1 << 31 is defined since C++20) and Chapter 4 (Q11: 50,000 samples, below the chapter's rule of 100,000 for p99.9) are corrected."
+    },
+    {
+      "id": "E-040",
+      "where": "Chapters 10 to 12 and 16, typos",
+      "found_in": [
+        "2.3.0"
+      ],
+      "fixed_in": "3.0.0",
+      "text": "\"the your scanner's\" in Chapters 10, 11 and 12 reads \"your scanner's\"; a stray \")\" in Chapter 16 is removed."
     }
   ]
 }

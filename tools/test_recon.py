@@ -541,6 +541,17 @@ class TofGuard(unittest.TestCase):
         with self.assertRaisesRegex(chain.TimeBaseError, "no time base verdict"):
             chain.check_time_base_for_tof({"run": {"corrections": {}}})
 
+    def test_a_count_that_is_not_a_count_is_refused(self):
+        # REQ: SRS-REC-008
+        # A null lock-loss count once read as 0 and passed: unknown is not "held".
+        for bad in [None, "0", -1, True, 0.5]:
+            r = self.run_record(hardware={"boards": [{"clock_lock_losses": 0}, {"clock_lock_losses": bad}]})
+            with self.assertRaisesRegex(chain.TimeBaseError, "clock_lock_losses"):
+                chain.check_time_base_for_tof(r)
+            r = self.run_record(timing={"alarm_intervals": bad, "blocks": []})
+            with self.assertRaisesRegex(chain.TimeBaseError, "alarm_intervals"):
+                chain.check_time_base_for_tof(r)
+
     def test_binning_a_run_with_tof_checks_its_record_first(self):
         # REQ: SRS-REC-008
         r = self.run_record(timing={"alarm_intervals": 1, "blocks": [{"alarm_intervals": 1}]})

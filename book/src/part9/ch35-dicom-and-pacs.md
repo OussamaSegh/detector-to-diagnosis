@@ -220,7 +220,7 @@ feet first relative to the gantry, all as SNOMED CT codes that the tests compare
 code dictionary. The codes matter less to a viewer than the geometry of the next section, but an
 archive that checks them refuses a series whose codes it does not know.
 
-## Values a reader gets back
+## Pixel values: 16-bit storage and the rescale slope
 
 The PET Image IOD stores pixels as 16-bit integers, bits allocated and stored both 16, and maps
 them to values with a rescale slope and an intercept that, for PET, is always zero. The export
@@ -323,8 +323,9 @@ The series UID is derived from the study UID and a SHA-256 digest of the image a
 metadata; each instance UID from the series UID and the slice; the frame of reference from the
 study and the acquisition. The same image with the same metadata gives the same UIDs on any
 machine; any change, one pixel or the reconstruction's description, gives different ones. That is
-what the day in the life lacked. A series sent again after a failure is the same series, and the
-archive replaces each instance it already has instead of adding a second series; a new
+what the day in the life lacked. A series sent again after a failure is the same series. What an
+archive does with an instance it already has is a site setting (keep the first, replace it, or
+refuse the second), but under none of them does it add a second series; a new
 reconstruction of the same scan is a new series and never replaces the old one.
 
 Figure [](#fig-ch35-hierarchy) shows the four levels and where each identifier comes from.
@@ -422,7 +423,8 @@ The measurement aborts the association after 20 of 47 instances. The outbox keep
 reports the error. The console then exports the same image again, as the technologist in the day
 in the life did, and sends. The second export puts all 47 instances back in `pending/`, and the
 outbox sends all 47; the archive ends with 47 instances, not 67, because the second export carried
-the same UIDs and the archive replaced the 20 it already had. The journal holds 68 lines: 20
+the same UIDs and the measurement's archive replaced the 20 it already had (one set to keep the
+first copy would also end with 47). The journal holds 68 lines: 20
 stores, the abort, and 47 stores (section 6). Sending again what was already stored costs time,
 not correctness; an outbox that skipped instances already in `sent/` would save the time.
 

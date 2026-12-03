@@ -355,9 +355,13 @@ once, the image stays on the device for every iteration, and only the result com
 A GPU computes IEEE 754 single and double precision, like a CPU. Three things make its results
 differ from the CPU's in the last bits. The compiler contracts a multiplication and an addition into
 one *fused multiply-add*, which rounds once instead of twice; `nvcc` does it by default
-(`-fmad=true`), the host's compiler at `-O2` usually does not, so the same expression gives
-different bits. Options such as `--use_fast_math` replace division, square roots and transcendental
-functions with faster, less accurate versions. And the order of a parallel reduction is the
+(`-fmad=true`). Whether the host's compiler does depends on the target. GCC contracts by default
+(`-ffp-contract=fast`, in C++ even with `-std=c++23`) and Clang within an expression
+(`-ffp-contract=on`), but only where the target has the instruction: MiniDAQ's x86-64 baseline
+(`-march=x86-64`) has none, while every aarch64 processor has one, so there both compilers fuse.
+Where the host does not, the same expression gives different bits. Options such as
+`--use_fast_math` replace division, square roots and transcendental functions with faster, less
+accurate versions. And the order of a parallel reduction is the
 kernel's, not the CPU loop's. None is a defect, and each must be decided, not discovered: a
 requirement says how close the GPU's results must be to the CPU's, and the tests check it. Chapter
 48 asks for 10^−5^ of the largest value in single precision and 10^−12^ in double.

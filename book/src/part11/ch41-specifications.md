@@ -37,8 +37,8 @@ After this chapter you can:
    statement that a test can check.
 4. Use a trusted single-stream implementation as the oracle of a property test over every division
    of the work.
-5. State an overlap at a partition's boundary as a requirement, derived from the window it must
-   hold.
+5. State where a partition's boundary may lie as a requirement, derived from the window that must
+   not cross it.
 6. Make an interface refuse what it cannot be sure of: a configuration without a topology, a
    record without its nodes.
 7. Give a specification and its acceptance tests to an agent so that its result is judged by the
@@ -260,7 +260,7 @@ The single-node oracle has a limit that should be stated where it is used: it ju
 logic, not its timing. A merge that is correct and too slow, or correct and holds memory without
 bound when a node falls silent, passes it. Those are measured (Chapter 42 measures the silent node).
 
-## The overlap as a requirement
+## The boundary as a requirement
 
 The division by time is not in MiniDAQ's acquisition, but it is the division a reconstruction tool
 or a faster search would use, and it shows the other half of the skill: a requirement that states
@@ -275,19 +275,27 @@ coincidences form. With the delayed window for randoms, a window also opens a se
 is 104 ns with MiniDAQ's defaults, the same quantity whose neglect was MDQ-PR-007, a sorter that
 held its last 104 ns of singles.
 
-There are two ways to state a correct division, and both are requirements, not implementation
-details:
+There are two obvious ways to state the division. Only one of them is correct, and whichever is
+chosen is a requirement, not an implementation detail:
 
 - **Overlap.** Each slice reads a margin of the next slice's singles, at least the window plus the
-  delay, and reports only the coincidences whose opening single lies in its own slice. Its
-  requirement names the margin and the rule of ownership.
+  delay, and reports only the coincidences whose opening single lies in its own slice. This looks
+  safe and is not. The margin repairs the end of a slice but not its start. The next slice begins
+  its search fresh at its first single, and when the previous slice's last window was still open
+  at the boundary, that single belonged to the previous window. The fresh search opens a window at
+  it, the opener lies in the new slice's range, so the rule of ownership keeps the window, and
+  every later window of the slice can shift until the next gap. Reading a margin backwards does not
+  help either: which single opens a window at the boundary depends on every window before it, back
+  to the last gap longer than the window, so no fixed margin is enough on a dense run. A
+  simulation of random runs shows it quickly: wherever a window straddles a boundary, the overlap
+  rule's coincidences differ from the whole run's.
 - **Boundaries at gaps.** A slice begins at the first single after the nominal boundary that
   follows a gap longer than the window (and the delay, if there is a delayed window). No window
   can cross such a gap, so the slices' searches are independent. Its requirement names the gap.
 
-Exercise 41.3 takes the second, because it can be checked with no knowledge of the search's
-internals: the slices' coincidences together must equal the whole run's search, which is the same
-oracle as the merge's. A test that cuts at the nominal boundaries passes on most runs, since most
+Exercise 41.3 takes the second, because it is correct, and because it can be checked with no
+knowledge of the search's internals: the slices' coincidences together must equal the whole run's
+search, which is the same oracle as the merge's. A test that cuts at the nominal boundaries passes on most runs, since most
 boundaries fall in a gap; it fails only when a window straddles one, which at a high rate is often
 enough to matter and rare enough to escape a test of a few cases. The acceptance test therefore
 places windows across nominal boundaries on purpose.
@@ -502,8 +510,8 @@ new requirements; the gate passes. Tag `ch41`.
 5. Why does the oracle test compare coincidences rather than singles, and with the undivided run
    rather than a sorted copy of the output?
 6. What does the single-node oracle not judge?
-7. How far past a window's opener does the search depend on the singles, and why is that the
-   margin of a time slice?
+7. How far past a window's opener does the search depend on the singles, and why does a margin of
+   that length still not make a time slice's start correct?
 8. Why is an MDQ-L1 file's node `0xFF` and not 0?
 9. Why is the topology required instead of defaulting to one node?
 10. In what order are a requirement, the acceptance tests and an agent's implementation written,
@@ -522,7 +530,9 @@ new requirements; the gate passes. Tag `ch41`.
   unit and clock, its silent and late cases, its ties, its counter and its oracle.
 - The single-node sorter is the oracle of every division: a property test over random divisions,
   offsets and chunks compares the coincidences with the undivided run's.
-- A partition is specified by its boundary; the overlap is the window plus the delay.
+- A partition is specified by its boundary: a slice begins after a gap longer than the window plus
+  the delay. An overlap margin fixes a slice's end but not its start, so it is not a correct
+  division.
 - MDQ-L2 names each single's node, so that a partial run can be used in part and a file checked on
   its own.
 - The person writes the requirement and the acceptance tests first; the agent's tests are its

@@ -210,9 +210,13 @@ listed in the EU's NANDO database, which audits the manufacturer and the device.
 For a class IIa device, the usual route is Annex IX: the notified body audits the quality
 management system (in practice against ISO 13485) and assesses the technical documentation of
 representative devices (Article 52(6); verify the route your notified body applies). It then
-issues certificates, carries out surveillance audits, including unannounced ones, and must
-approve changes that could affect the device's safety and performance before they are
-implemented (Annex IX, section 4.10). The manufacturer then draws up the EU declaration
+issues certificates, carries out surveillance audits, including unannounced ones, and must be
+told of any plan for a substantial change to the quality management system or to the range of
+devices it covers, which it assesses and approves before the change is implemented (Annex IX,
+section 2.4). For a class III device, and for the class IIb implantable devices that Article
+52(4) names, whose technical documentation gets a certificate of its own,
+section 4.10 adds the approval of each change that could affect the safety and performance of the
+approved device. The manufacturer then draws up the EU declaration
 of conformity and affixes the CE marking with the notified body's number.
 
 For software engineers, the notified body is concrete in three ways. Its auditors read your
@@ -374,7 +378,7 @@ lists its devices and names a US agent (21 CFR 807).
 
 ### The documents and their roles
 
-Seven standards and one technical report do most of the work for a PET scanner's software.
+Nine standards and one technical report do most of the work for a PET scanner's software.
 
 | Document | What it covers | In this book |
 |---|---|---|
@@ -382,8 +386,10 @@ Seven standards and one technical report do most of the work for a PET scanner's
 | ISO 14971:2019 | Risk management for medical devices: hazards, risk estimation and evaluation, risk controls, residual risk, production and post-production information | Chapter 15 |
 | ISO/TR 24971:2020 | Guidance on applying ISO 14971 | Chapter 15 |
 | IEC 62304:2006+A1:2015 | The life cycle of medical device software: development, maintenance, risk management, configuration management, problem resolution | Chapter 14 |
-| IEC 62366-1:2015+A1:2020 | Usability engineering: use-related hazards and their evaluation | Chapters 14 and 15 |
-| IEC 60601-1:2005+A1:2012+A2:2020 | Basic safety and essential performance of medical electrical equipment, including programmable systems | Chapters 19 and 25 |
+| IEC 62366-1:2015+A1:2020 | Usability engineering: use-related hazards and their evaluation | Chapter 15 |
+| IEC 60601-1:2005+A1:2012+A2:2020 | Basic safety and essential performance of medical electrical equipment, including programmable systems | Chapters 13, 19 and 25 |
+| IEC 60601-1-2:2014+A1:2020 | Electromagnetic disturbances: the immunity and emission tests of medical electrical equipment | Chapter 13 |
+| IEC 82304-1:2016 | Product safety and security of health software that runs on general computing platforms | Chapter 13 |
 | IEC 81001-5-1:2021 | Security activities in the health software life cycle | Chapter 17 |
 | IEC 62443-4-1:2018 | Secure product development for industrial automation, the model for IEC 81001-5-1 | Chapter 17 |
 
@@ -409,6 +415,50 @@ and feeds them to ISO 14971. IEC 81001-5-1 adds security activities to the life 
 62304 defines, and borrows its process from IEC 62443-4-1. ISO 14971 sits in the middle: almost
 everything depends on it, and it depends on nothing but the organization (verify each arrow
 against clause 2, "Normative references", of the editions you work to).
+
+### The device around the software, and the clinical evaluation
+
+The software evidence that this book builds does not reach a notified body or the FDA on its own.
+It ends up in documents about the whole scanner, written to standards that a software engineer
+rarely reads but should know by name.
+
+- **IEC 60601-1, clause 14.** A PET scanner is medical electrical equipment, and its computers and
+  software make it a *programmable electrical medical system* (PEMS). Clause 14 asks for a
+  documented development life cycle of the PEMS, risk management of its programmable parts,
+  requirements, an architecture, and verification and validation at the level of the system. Since
+  the standard's first amendment (2012), it also makes clauses 4.3, 5, 7, 8 and 9 of IEC 62304
+  normative for the software in it. Your IEC 62304 file is therefore part of the evidence for the
+  scanner's IEC 60601-1 report, and the test laboratory reads it as such.
+- **IEC 60601-1-2.** The collateral standard on electromagnetic disturbances (2014, amended in
+  2020) sets the immunity and emission tests that the scanner passes while it keeps its essential
+  performance. If that performance is stated in counts, such as no coincidence lost without
+  notice, then the DAQ's counters and its integrity verdict are how the test laboratory sees it
+  (assumption: confirm with team which essential performance your scanner declares).
+- **IEC 82304-1.** Software that runs on a general computing platform without hardware of its own,
+  such as the standalone reconstruction or quantification software of the previous section, is a
+  health software product. IEC 82304-1:2016 sets its product-level requirements (product
+  requirements, product validation, identification and accompanying documents, and duties after
+  release) and relies on IEC 62304 for the life cycle of the software in it. MiniDAQ, which is
+  part of a scanner, falls under IEC 60601-1 instead.
+
+All of it, and the risk file, feeds the *clinical evaluation*. Under the MDR (Article 61 and
+Annex XIV, Part A) every device has one: a planned and continuous process that collects and
+appraises clinical data to show that the device meets its general safety and performance
+requirements and delivers the clinical benefit its manufacturer claims, and that is updated with
+post-market data. The MDCG's guidance on medical device software, MDCG 2020-1 (March 2020),
+divides the evidence into three parts: a valid clinical association between the software's output
+and the clinical condition, the technical performance (the software produces its intended output
+reliably and accurately from its input), and the clinical performance (the output supports the
+intended purpose and brings the benefit). It names verification and validation, at unit,
+integration and system level, as evidence of technical performance. For software that drives or
+influences a device, as MiniDAQ drives the scanner, the guidance leaves the clinical evidence to
+that device: the scanner's clinical evaluation carries it, and MiniDAQ's test records, its
+measured count-rate performance and its integrity verdict are part of the scanner's technical
+performance. Two consequences reach your desk. A clinical claim belongs in the clinical evaluation
+before it appears in the labeling, and the intended use, the labeling and the software safety
+classification must all describe the same claim (Chapter 14 shows what changes when they do not).
+And a performance number from your test report may be quoted in the clinical evaluation report, so
+it must trace to the version and the conditions under which it was measured.
 
 ### Harmonised, recognized and in force
 
@@ -755,6 +805,11 @@ class the scanner is in and why, and which documents of the regulatory file exis
 - MDCG 2019-11, "Guidance on qualification and classification of software in Regulation (EU)
   2017/745 and Regulation (EU) 2017/746", and MDCG 2021-24, "Guidance on classification of medical
   devices" (cite the current revision of each).
+- MDCG 2020-1, "Guidance on Clinical Evaluation (MDR) / Performance Evaluation (IVDR) of Medical
+  Device Software", March 2020; with Article 61 and Annex XIV of the MDR.
+- IEC 60601-1:2005+A1:2012+A2:2020, clause 14 (programmable electrical medical systems); IEC
+  60601-1-2:2014+A1:2020 (electromagnetic disturbances); IEC 82304-1:2016 (health software
+  products).
 - MDCG 2023-3, "Questions and answers on vigilance terms and concepts as outlined in the
   Regulation (EU) 2017/745" (cite the current revision).
 - European Commission, proposal of 16 December 2025 for a regulation amending Regulations (EU)
