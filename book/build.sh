@@ -74,6 +74,7 @@ common=(
   --lua-filter "$here/filters/figures.lua"
   --lua-filter "$here/filters/boxes.lua"
   --lua-filter "$here/filters/index-terms.lua"
+  --lua-filter "$here/filters/links.lua"
   --metadata "version=$version" --metadata "date=$date_str" --metadata "author=$author"
   --metadata "rights=Copyright © ${date_str:0:4} $author. All rights reserved. Code: MIT License."
   --lua-filter "$here/filters/vars.lua"

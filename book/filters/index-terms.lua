@@ -2,9 +2,13 @@
 --
 -- For each chapter and the appendix (a level-1 heading), the first place in running text where a term of the
 -- list appears gets \index{KEY} in front of it. Headings, code blocks, figures and captions are
--- left alone, so no \index lands in a moving argument. Only the LaTeX output is changed, and
--- only when the metadata field index-terms names the list (the book sets it; the solutions
--- manual does not).
+-- left alone, so no \index lands in a moving argument. The filter works only when the metadata
+-- field index-terms names the list (the book sets it; the solutions manual does not).
+--
+-- In LaTeX, makeindex prints the index (\printindex). In the EPUB, and so in the web edition
+-- made from it, the same places get an anchor, and the filter appends an Index chapter whose
+-- entries link to them by chapter, so that a reader on an e-reader or a phone can look a term
+-- up and jump to it. The [text]{.idx} spans of boxes.lua become anchors there too.
 
 local stringify = pandoc.utils.stringify
 
@@ -44,6 +48,23 @@ end
 local terms, by_first, by_code = nil, {}, {}
 local seen = {}
 local active = false
+-- EPUB mode: the label of the chapter being walked ("12", "F3", "App. A"), the anchors made so
+-- far, and for each key the chapters where it has one: entries[key] = { {label, id}, ... }.
+local epub = false
+local label = nil
+local appendices = 0
+local count = 0
+local entries = {}
+
+local function anchor(key)
+  count = count + 1
+  local id = "idx-" .. count
+  entries[key] = entries[key] or {}
+  local list = entries[key]
+  local last = list[#list]
+  if not (last and last.label == label) then table.insert(list, { label = label, id = id }) end
+  return pandoc.Span({}, pandoc.Attr(id))
+end
 
 -- makeindex: a key may hold ! (levels) and @ (sort key) on purpose; quote the other specials
 -- and escape LaTeX outside an explicit @ form.
@@ -117,7 +138,11 @@ local function mark(list)
       end
     end
     for _, k in ipairs(adds) do
-      out:insert(pandoc.RawInline("latex", "\\index{" .. index_key(k) .. "}"))
+      if epub then
+        out:insert(anchor(k))
+      else
+        out:insert(pandoc.RawInline("latex", "\\index{" .. index_key(k) .. "}"))
+      end
     end
     out:insert(el)
   end
@@ -132,8 +157,24 @@ local walker = {
     if el.level == 1 then
       seen = {}
       active = el.identifier:match("^ch%d") ~= nil or el.identifier:match("^app%-") ~= nil
+      local n = el.identifier:match("^ch(%d+)$")
+      local f = el.identifier:match("^chf(%d)$")
+      if n then label = tostring(tonumber(n))
+      elseif f then label = "F" .. f
+      elseif el.identifier:match("^app%-") then
+        appendices = appendices + 1
+        label = "App. " .. string.char(64 + appendices)
+      end
     end
     return el, false
+  end,
+  Span = function(el)
+    if not (epub and el.classes:includes("idx")) then return nil end
+    local key = el.attributes["key"] or stringify(el.content)
+    local out = pandoc.Inlines({})
+    if active then out:insert(anchor(key)) end
+    out:extend(el.content)
+    return out, false
   end,
   CodeBlock = function(el) return el, false end,
   RawBlock = function(el) return el, false end,
@@ -147,10 +188,117 @@ local walker = {
   end,
 }
 
+-- The EPUB's Index chapter ------------------------------------------------------------------
+
+-- A makeindex level ("sort@shown" or "shown") as its sort key and its inlines: \texttt{x}
+-- becomes code, \_ an underscore, \allowbreak nothing.
+local function level_of(part)
+  local sort, shown = part:match("^(.-)@(.*)$")
+  if not sort then sort, shown = part, part end
+  shown = shown:gsub("\\allowbreak%s*", ""):gsub("\\_", "_")
+  local inl = pandoc.Inlines({})
+  local pos = 1
+  while true do
+    local a, b, code = shown:find("\\texttt{(.-)}", pos)
+    if not a then break end
+    if a > pos then inl:extend(pandoc.Inlines(shown:sub(pos, a - 1))) end
+    inl:insert(pandoc.Code(code))
+    pos = b + 1
+  end
+  if pos <= #shown then inl:extend(pandoc.Inlines(shown:sub(pos))) end
+  sort = sort:gsub("\\[%a]+", ""):gsub("[\\{}]", ""):lower()
+  return sort, inl
+end
+
+local function links_of(list)
+  local out = pandoc.Inlines({})
+  for i, e in ipairs(list) do
+    if i > 1 then out:insert(pandoc.Str(",")); out:insert(pandoc.Space()) end
+    out:insert(pandoc.Link(e.label, "#" .. e.id))
+  end
+  return out
+end
+
+-- The Index chapter: a row of letters, then for each letter its entries, a subentry
+-- ("main!sub") under its main entry.
+local function index_blocks()
+  local mains = {}
+  for key, list in pairs(entries) do
+    local main, sub = key:match("^(.-)!(.*)$")
+    if not main then main = key end
+    local m = mains[main]
+    if not m then
+      local sort, inl = level_of(main)
+      m = { sort = sort, inl = inl, list = nil, subs = {} }
+      mains[main] = m
+    end
+    if sub then
+      local sort, inl = level_of(sub)
+      table.insert(m.subs, { sort = sort, inl = inl, list = list })
+    else
+      m.list = list
+    end
+  end
+  local sorted = {}
+  for _, m in pairs(mains) do table.insert(sorted, m) end
+  table.sort(sorted, function(a, b) return a.sort < b.sort end)
+  local groups, order = {}, {}
+  for _, m in ipairs(sorted) do
+    local c = m.sort:sub(1, 1):upper()
+    if not c:match("%a") then c = "#" end
+    if not groups[c] then groups[c] = {}; table.insert(order, c) end
+    table.insert(groups[c], m)
+  end
+  table.sort(order, function(a, b) return (a == "#" and " " or a) < (b == "#" and " " or b) end)
+  local function letter_id(c) return c == "#" and "index-symbols" or "index-" .. c:lower() end
+  local blocks = pandoc.Blocks({})
+  blocks:insert(pandoc.Header(1, "Index", pandoc.Attr("book-index", { "unnumbered" })))
+  blocks:insert(pandoc.Para(pandoc.Inlines(
+    "Each entry links to the first place a chapter or an appendix uses the term: the label is "
+    .. "the chapter's number, F1 to F7 for the foundation chapters, or the appendix.")))
+  local bar = pandoc.Inlines({})
+  for i, c in ipairs(order) do
+    if i > 1 then bar:insert(pandoc.Space()) end
+    bar:insert(pandoc.Link(c, "#" .. letter_id(c)))
+  end
+  blocks:insert(pandoc.Div({ pandoc.Para(bar) }, pandoc.Attr("", { "index-letters" })))
+  for _, c in ipairs(order) do
+    blocks:insert(pandoc.Div({ pandoc.Para({ pandoc.Strong(c == "#" and "Symbols" or c) }) },
+      pandoc.Attr(letter_id(c), { "index-letter" })))
+    for _, m in ipairs(groups[c]) do
+      local line = pandoc.Inlines({})
+      line:extend(m.inl)
+      if m.list then
+        line:insert(pandoc.Str(":")); line:insert(pandoc.Space()); line:extend(links_of(m.list))
+      end
+      blocks:insert(pandoc.Div({ pandoc.Plain(line) }, pandoc.Attr("", { "index-entry" })))
+      table.sort(m.subs, function(a, b) return a.sort < b.sort end)
+      for _, s in ipairs(m.subs) do
+        local sl = pandoc.Inlines({})
+        sl:extend(s.inl)
+        sl:insert(pandoc.Str(":")); sl:insert(pandoc.Space()); sl:extend(links_of(s.list))
+        blocks:insert(pandoc.Div({ pandoc.Plain(sl) }, pandoc.Attr("", { "index-entry", "index-sub" })))
+      end
+    end
+  end
+  return blocks
+end
+
+-- A document without an index (the solutions manual) keeps the text of [text]{.idx} spans.
+local unwrap = {
+  Span = function(el)
+    if el.classes:includes("idx") then return el.content end
+  end,
+}
+
 function Pandoc(doc)
-  if not FORMAT:match("latex") then return nil end
+  epub = FORMAT:match("epub") ~= nil or FORMAT:match("html") ~= nil
+  if not FORMAT:match("latex") and not epub then return nil end
   local path = doc.meta["index-terms"]
-  if not path then return nil end
+  if not path then
+    if epub then return doc:walk(unwrap) end
+    return nil
+  end
   path = stringify(path)
   if path:sub(1, 1) ~= "/" then
     path = (os.getenv("BOOK_REPO_ROOT") or ".") .. "/" .. path
@@ -166,5 +314,7 @@ function Pandoc(doc)
       table.insert(by_first[w], t)
     end
   end
-  return doc:walk(walker)
+  doc = doc:walk(walker)
+  if epub then doc.blocks:extend(index_blocks()) end
+  return doc
 end

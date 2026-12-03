@@ -77,6 +77,8 @@ function Span(el)
     for _, i in ipairs(el.content) do table.insert(out, i) end
     return out
   end
+  -- The EPUB keeps the span: index-terms.lua turns it into an anchor of its Index chapter.
+  if FORMAT:match("epub") or FORMAT:match("html") then return nil end
   return el.content
 end
 

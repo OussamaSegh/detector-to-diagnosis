@@ -34,3 +34,17 @@ div.box-exercise, div.box-objectives, div.box-prereq, div.box-check, div.box-sum
   border: 1px solid #CBD5E1; border-radius: 4px; padding: 0.3em 0.8em; margin: 1em 0; }
 div.box-title p { margin: 0.2em 0; font-family: "Helvetica Neue", Arial, sans-serif; }
 .sourceCode .kw { color: #0033b3; font-weight: bold; }
+/* The Index (book/filters/index-terms.lua) and Find it fast (src/front/find-it-fast.md): pages
+   for looking things up on a small screen, so the targets are large enough to tap. */
+div.index-letters p { font-family: "Helvetica Neue", Arial, sans-serif; font-weight: 600;
+      line-height: 2; word-spacing: 0.35em; }
+div.index-letter p { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 1.15em;
+      margin: 1.1em 0 0.3em 0; border-bottom: 1px solid #CBD5E1; }
+div.index-entry { margin: 0.15em 0 0.15em 1.5em; text-indent: -1.5em; line-height: 1.5; }
+div.index-sub { margin-left: 3em; }
+div.index-entry a { padding: 0 0.15em; }
+#find-it-fast ~ ul li, section#find-it-fast li { margin-bottom: 0.35em; }
+/* A wide table scrolls inside itself on a phone instead of running off the page. */
+@media (max-width: 600px) {
+  table { display: block; overflow-x: auto; }
+}

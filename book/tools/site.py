@@ -18,8 +18,9 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 import errata  # noqa: E402  (the errata page, from book/errata.json)
 
 KINDS = [  # (suffix of the file name, label, what it is for)
-    (".epub", "EPUB", "Reflowable, for e-readers and reading apps (Apple Books, Google Play Books, "
-                      "Kobo; Send to Kindle converts it)."),
+    (".epub", "EPUB", "Reflowable, for e-readers, phones and reading apps (Apple Books, Google Play "
+                      "Books, Kobo; Send to Kindle converts it). The contents are nested by Part; "
+                      "every chapter, exercise and index entry is a link."),
     (".pdf", "PDF", "The book's own 8.5 x 11 inch pages, for a tablet, a computer or paper."),
     ("-boox-air-5c.pdf", "PDF for Boox Air 5C (10.3 inch E Ink)",
      "Pages the size of a 10.3 inch 4:3 screen (Onyx Boox Air 5C and similar), narrow margins, "
@@ -74,6 +75,10 @@ a contents sidebar and search; the same text, figures and listings as the EPUB. 
 follow your system.</p></li>
 <li><a class="dl" href="read/solutions/">The solutions manual in your browser</a><p class="what">The
 worked solutions of every exercise, as a separate site. Read them after you have tried.</p></li>
+<li><a class="dl" href="read/find-it-fast.html">Find it fast: by task</a><p class="what">The
+sections to open for a task at work, such as a first change, a crash, a latency problem or an
+audit. <a href="read/book-index.html">The index</a> lists the terms, each linked to the
+chapters that use it.</p></li>
 </ul>
 {sections}
 <h2>Errata</h2>

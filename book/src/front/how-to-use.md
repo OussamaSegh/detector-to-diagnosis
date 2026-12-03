@@ -39,6 +39,10 @@ applies to your system.
 
 ## Choosing your path {.unnumbered}
 
+If the book is with you on the job rather than in a course, start from the task in front of you:
+[Find it fast](#find-it-fast), before this page, names the sections to open for the common
+situations of the work, and the index at the end lists the terms.
+
 The time estimates add up to a lot of work, more than most readers will do in one pass. Two
 paths through each chapter help:
 
