@@ -95,7 +95,8 @@ to 6 are questions, section 7 is how a finding is written:
 
 The compilers, clang-tidy, cppcheck and the sanitizers check what a machine can check, so the
 checklist does not repeat them: it starts where they stop. Section 6 is new in this chapter, and
-the rest of the chapter explains why it is there.
+the rest of the chapter explains why it is there. The people side of review, comments an author
+can act on and how a disagreement on a finding is settled, is Chapter 51's.
 
 ### A worked review
 

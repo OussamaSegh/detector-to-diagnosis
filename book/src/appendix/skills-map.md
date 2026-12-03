@@ -2,7 +2,7 @@
 
 Agents now write much of the code of a system like MiniDAQ: whole functions, tests, scripts and
 documents. What stays with the engineer is what an agent cannot give itself. This book trains
-eight skills for that work. This appendix maps each one to the chapters that teach it, the
+nine skills for that work. This appendix maps each one to the chapters that teach it, the
 exercises that practice it and the records in the companion repository that show it done. It
 ends with a self-assessment: what a reviewer of your work should be able to see.
 
@@ -11,7 +11,7 @@ grow out of the subjects: nobody can review a lock-free queue, a coincidence win
 real-time thread without understanding them. The map shows where the book trains each skill
 on purpose, so that you can find the practice you need.
 
-## The eight skills {.unnumbered}
+## The nine skills {.unnumbered}
 
 1. **Specify.** Write requirements and acceptance tests precise enough that a wrong change
    fails them.
@@ -28,7 +28,9 @@ on purpose, so that you can find the practice you need.
 7. **Run agent workflows.** Specifications, context, permissions, guardrails and gates, and
    the team's own agent tooling, composed, tested and kept under control.
 8. **Know the domain physics.** Know it well enough to see a plausible result that is wrong.
-
+9. **Communicate and work in a team.** Write and speak so that physicists, clinicians, quality
+   and regulatory specialists and leads can act on it; estimate, review, decide and disagree in a
+   way that leaves a record and keeps the team.
 ## Where each skill is trained {.unnumbered}
 
 Exercises marked A are audits: you receive an agent's change to the chapter's code, with its
@@ -47,6 +49,7 @@ from its problem reports; those of Parts 0, XI and XII hold the defects their ch
 | 6. Debug and measure | 2, 3, 5 (performance), F3 and F4 (Linux), 21 (debugging), 23 (networking), 33 (the end-to-end run), 46 and 47 (parallel and GPU performance) | 20.5, 21.2, 21.4, 21.5, F3.3, 46.1, 46.3, 47.3, 23.5 (A), 33.5 (A), F4.4 (A) | `measurements/`, the postmortems of Chapter 21, the release records' soak |
 | 7. Agent workflows | 37 (AI-assisted coding), 44 (the team's own agent tooling), 45 (the workflow under the quality system), Appendix C | 37.2, 44.1 to 44.3, 45.1 to 45.3, 36.5 (A), 44.4 (A), 45.4 (A) | `CLAUDE.md`, `.claude/`, `tools/agent_gate.py`, `tools/hooks/`, `tools/run_records_server.py` |
 | 8. Domain physics | 8 (PET physics), 10 and 11 (sorting and count rates), 26 to 30 (calibration to image quality), 39 (time of flight), 48 (reconstruction on a GPU), 49 (learned methods) | 8.3, 48.3, 49.3, 8.6 (A), 30.5 (A), 31.5 (A), 48.4 (A), 49.4 (A) | `measurements/ch08/`, the QC reports, `recon/` and its tests |
+| 9. Communicate and work in a team | 50 (writing and speaking across disciplines), 51 (working in a small regulated team), 21 (review and root cause), 34 (the first 90 days), 36 (the team's workflow) | 50.1 to 50.3, 51.1 to 51.4, 50.4 (A) | `docs/writing-guide.md`, `docs/code-review-checklist.md`, the problem reports' evaluations, `HANDOFF.md` |
 
 The chapters of the Third Edition, Part 0 (F1 to F7), Part XI and Part XII, are in the table
 where they train a skill on purpose, and each ends with an audit of its own.
@@ -85,6 +88,7 @@ give the answer away:
 | 47.4 | XII | An agent's block reduction | 2, 6 |
 | 48.4 | XII | An agent's list-mode backprojection | 8, 2 |
 | 49.4 | XII | An agent's choice of denoiser | 8, 4 |
+| 50.4 | XIII | An agent's status of a release candidate | 9, 2 |
 
 Each audit works from its frozen session alone, so you need no agent to do it. If you use
 one, give it the same specification and judge its change with your tests: the same acceptance
@@ -150,6 +154,14 @@ own last ten changes, and come back to the chapters of the lowest scores.
   the code disagrees.
 - At least one of your tests uses physics as its oracle: a formula, a conservation or a known
   phantom.
+
+**9. Communicate and work in a team.**
+
+- Your status updates start with their state, your numbers carry their uncertainty, and your
+  dates are absolute.
+- Your blocking review findings give their reason, and your answers to review are fixes or
+  reasons, never defenses.
+- Your estimates are ranges from the team's history, and you said "at risk" the day you knew.
 
 A total is less useful than its lowest line. A team that reviews agent changes needs each
 engineer to score 2 on the second and the fourth skills before the others.

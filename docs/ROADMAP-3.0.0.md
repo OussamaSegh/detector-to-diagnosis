@@ -600,6 +600,20 @@ no change to an exercise. The release build gives the final page counts.
 - *The ending.* What the book leaves out is named in an afterword after Chapter 49, not in "the
   final chapter" as section 9 says.
 
+**Added after the review: Part XIII, the engineer among people.** On 2026-12-03 the author asked
+whether the book covers soft skills, communication and management. It covered them only in
+passing: Chapter 34 said outright that the job, as against the codebase, was left to other books;
+Chapter 21 taught the mechanics of review and blameless analysis; nothing taught writing for other
+disciplines, estimates, meetings, disagreement or the way toward technical lead. Part XIII adds
+two chapters for an individual contributor, in the book's recipe: Chapter 50, writing and speaking
+across disciplines, and Chapter 51, working in a small regulated team, with eight exercises
+(Exercise 50.4 an audit, whose defects come from MDQ-PR-023, 029, 032, 087, 089 and 096), the
+writing guide (`docs/writing-guide.md`) and the code review checklist's version 5. No product
+code, requirement, risk control, interface or format changes, so no change request is needed;
+the checklist's new version is approved with the release like the other drafts. Appendix B gains a
+ninth skill, and the afterword names Part XIII. Decided by the coordinator under the author's
+delegation; the release build gives the page count (Volume 2 had room: about 410 pages).
+
 **Still to be shown by the release itself.** Section 9's "nothing open" (MDQ-PR-096 on the
 release soak, the CAPAs, the documents in draft) is judged in the release record of 3.0.0, not
 here.

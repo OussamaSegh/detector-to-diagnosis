@@ -9,8 +9,8 @@ The first edition was released Part by Part, each Part bumping the minor version
 1.0.0 was the complete, packaged book. The Second Edition, version 2.0.0, added Part X and
 moved MiniDAQ to interfaces that broke compatibility with the first edition's. The Third
 Edition, version 3.0.0, is the last: it adds the foundations from zero (Part 0), the
-acquisition at scale built with agents (Part XI), parallel computing and GPUs (Part XII) and
-two appendices, and it moves MiniDAQ to interfaces that break compatibility again. The version
+acquisition at scale built with agents (Part XI), parallel computing and GPUs (Part XII), the
+engineer among people (Part XIII) and two appendices, and it moves MiniDAQ to interfaces that break compatibility again. The version
 of this file is printed on the title page and in every output file name.
 
 | Part | Chapters | Version | Status |
@@ -31,8 +31,9 @@ of this file is printed on the title page and in every output file name.
 | 0. Foundations | F1 to F7 | 3.0.0 | complete |
 | XI. The acquisition at scale, built with agents | 41 to 45 | 3.0.0 | complete |
 | XII. Parallel computing, GPUs and learned reconstruction | 46 to 49 | 3.0.0 | complete |
+| XIII. The engineer among people | 50 to 51 | 3.0.0 | complete |
 | Appendices B and C. The skills map; agent patterns and templates | | 3.0.0 | complete |
-| The Third Edition | F1 to F7, 1 to 49, Appendices A to C | 3.0.0 | complete |
+| The Third Edition | F1 to F7, 1 to 51, Appendices A to C | 3.0.0 | complete |
 
 **For readers of the first edition.** What changed between 1.0.0 and 2.0.0, in the order of the
 releases (the CHANGELOG of the companion repository lists every change):
@@ -70,14 +71,16 @@ releases (the CHANGELOG of the companion repository lists every change):
   them, the way the work is now done: specified precisely, built with an agent, reviewed and
   verified as code nobody on the team wrote, with the team's own agent tooling under the quality
   system. Part XII parallelizes the reconstruction on the CPU and the GPU and ends with learned
-  reconstruction. Every Part has an audit exercise, marked (A), in which the reader reviews a
+  reconstruction. Part XIII turns to the people around the code: writing and speaking for
+  physicists, clinicians, quality and regulatory specialists and leads, and working in a small
+  regulated team, from estimates and reviews to disagreement and the way toward technical lead. Every Part has an audit exercise, marked (A), in which the reader reviews a
   change instead of writing one.
 
 The companion zip (`detector-to-diagnosis-companion-X.Y.Z.zip`) contains MiniDAQ, every
 exercise starter and solution, the Python analysis package and the complete regulatory file with
 the release records of every version, and its `COMPANION.md` says how to build and test it. The
 companion repository holds the same files with their history and one git tag per chapter
-(`ch00` is the empty starting point, then `f1` to `f7`, and `ch01`, `ch02` and so on, to `ch49`).
+(`ch00` is the empty starting point, then `f1` to `f7`, and `ch01`, `ch02` and so on, to `ch51`).
 Every code listing in this book is included from that repository at build time, so every listing
 is compiled and tested.
 
