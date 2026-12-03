@@ -42,7 +42,7 @@ After this chapter you can:
 ## Prerequisites and estimated time {.unnumbered}
 
 Chapters F1, F2 and F5: classes, virtual functions, templates and concepts, lambdas,
-`std::variant`, mutexes. Reading: about 3 hours. Exercises: 3 hours 30 minutes. Reading MiniDAQ:
+`std::variant`, mutexes. Reading: about 4 hours. Exercises: 3 hours 30 minutes. Reading MiniDAQ:
 45 minutes.
 
 ## Why patterns, and when not
@@ -67,6 +67,90 @@ failure that shows why.
 - **Dependency inversion.** High-level code depends on interfaces it owns; the details implement
   them. MiniDAQ's acquisition service depends on `DetectorPort` and `CoincidenceSinkPort`, which
   it declares; the UDP receiver and the list-mode sink implement them (Chapter 6, Appendix A).
+
+## The three mechanisms behind every pattern
+
+Almost every pattern in this chapter is one idea, *the caller does not name the code it calls*,
+built with one of three mechanisms of the language. Knowing the three makes the catalog short:
+most entries below are a name for a use of one of them.
+
+**An interface with virtual functions.** The caller holds a pointer or reference to a base
+class, and the object behind it decides at run time which function runs (Chapter F1). The set of
+implementations is *open*: anyone can add a class later, in another library, without touching
+the caller. The price is an indirect call through the object's table of function pointers, and
+objects that usually live on the heap behind a `std::unique_ptr`.
+
+**A template parameter.** The caller is itself a template, and the compiler writes a separate
+copy of it for each type it is used with. The call is direct and can be inlined, so it costs
+nothing at run time. The choice is fixed when the program is compiled, the code must be visible
+in a header, and a concept (Chapter F2) says what the type must provide.
+
+**A value that holds one of several things.** `std::variant<A, B, C>` holds one of a *closed*
+list of types, and `std::visit` calls the right function for the one it holds. `std::function`
+holds any callable with one signature. Both are ordinary values: they can be copied, stored in
+a vector and put in a queue, with no base class and no heap object that the user manages.
+
+| | Chosen | New cases are added by | The compiler checks every case | Typical cost |
+|---|---|---|---|---|
+| Virtual interface | at run time | a new class, anywhere | no | an indirect call |
+| Template parameter | at compile time | a new type, anywhere | when the template is used | none |
+| `std::variant` | at run time | editing the list of types | yes, in every `std::visit` | a branch on the index |
+| `std::function` | at run time | any callable | no | an indirect call that is not inlined |
+
+The second and third columns are the real choice. If plug-ins or test doubles must be added
+without editing the caller, the set is open: use an interface, or a template when the type is
+known at compile time. If the set is fixed by a specification (the request types of a protocol,
+the states of a machine), it is closed: use a variant or an enum, and let the compiler find
+every place that a new case must be handled.
+
+### Dependency inversion, before and after
+
+The last of the five principles is the one that the rest of the book leans on most, so here it
+is in code. Before:
+
+```cpp
+class AcquisitionService {
+ public:
+  void run() {
+    UdpReceiver rx{"0.0.0.0", 5000};          // the service names the detail it uses
+    ListModeFile out{"/var/lib/minidaq/run.mdql"};
+    while (auto words = rx.receive()) out.write(sort(*words));
+  }
+};
+```
+
+To test `run`, a test needs a network port, a sender of packets and a writable directory, and it
+cannot make the receiver fail on the third call. After:
+
+```cpp
+class DetectorPort {                            // owned by the service: what it needs
+ public:
+  virtual ~DetectorPort() = default;
+  virtual std::optional<Words> receive() = 0;
+};
+class CoincidenceSinkPort {
+ public:
+  virtual ~CoincidenceSinkPort() = default;
+  virtual void write(std::span<const Coincidence> batch) = 0;
+};
+
+class AcquisitionService {
+ public:
+  AcquisitionService(DetectorPort& in, CoincidenceSinkPort& out) : in_{in}, out_{out} {}
+  void run() { while (auto words = in_.receive()) out_.write(sort(*words)); }
+ private:
+  DetectorPort& in_;
+  CoincidenceSinkPort& out_;
+};
+```
+
+The service now depends on two small interfaces that say what *it* needs, in its own words.
+`UdpReceiver` implements one and `ListModeFile` the other, and only `main` knows both the
+service and the details. The arrow of the dependency has turned round: the low-level code depends
+on an interface that the high-level code owns, which is the "inversion". A test hands in a
+`DetectorPort` that returns three prepared batches and then fails, and a sink that records what
+it was given, and runs in a millisecond with no socket and no disk. Every pattern under
+"Structure" below is a way of standing behind such a port.
 
 ## Creating objects
 
@@ -100,6 +184,34 @@ the object is immutable once built. MiniDAQ's configuration reader plays that ro
 whole document, collects every error with its JSON path, and returns a configuration only when
 there is none (Chapter 6).
 
+Here is the shape of one, for a time window whose two fields must agree:
+
+```cpp
+class WindowBuilder {
+ public:
+  WindowBuilder& window(Picoseconds w) { window_ = w; return *this; }   // returns itself,
+  WindowBuilder& delay(Picoseconds d) { delay_ = d; return *this; }     // so calls chain
+  std::expected<SorterConfig, std::vector<std::string>> build() const {
+    std::vector<std::string> errors;
+    if (!window_) errors.push_back("window is required");
+    if (window_ && *window_ <= Picoseconds{0}) errors.push_back("window must be positive");
+    if (window_ && delay_ && *delay_ < 4 * *window_)
+      errors.push_back("delay must be at least four windows");
+    if (!errors.empty()) return std::unexpected{std::move(errors)};
+    return SorterConfig{.window = *window_, .delay = delay_.value_or(25 * *window_)};
+  }
+ private:
+  std::optional<Picoseconds> window_, delay_;
+};
+
+auto cfg = WindowBuilder{}.window(Picoseconds{4'000}).delay(Picoseconds{100'000}).build();
+```
+
+Three properties make it worth a class. A `SorterConfig` that exists is valid, so no later code
+checks it again. Every error is reported at once, not the first one only, which matters to
+somebody correcting a configuration file by hand. And the default for a missing field is
+computed in one place, from the other fields.
+
 ### Why not a singleton
 
 A singleton is a class with exactly one instance, reached from anywhere through a static
@@ -109,6 +221,22 @@ configuration; tests that run in one process share its state; and its constructi
 other statics is not defined across translation units. Pass the object as a parameter instead.
 MiniDAQ has no singleton; the closest it comes is the process-wide crash handler of Chapter 21,
 which the operating system's signal interface forces on it.
+
+The difference shows in the first test anyone writes:
+
+```cpp
+bool in_window(const Single& a, const Single& b) {            // hidden input
+  return b.time - a.time <= Config::instance().window();
+}
+bool in_window(const Single& a, const Single& b, Picoseconds window) {   // stated input
+  return b.time - a.time <= window;
+}
+```
+
+A test of the second passes three values and checks a boolean. A test of the first must set up
+a global configuration before the call, restore it afterwards so that the next test is not
+affected, and cannot run in parallel with a test that wants another window. The signature of
+the second also tells the reader the truth about what the function depends on.
 
 ## Structure
 
@@ -149,6 +277,38 @@ recompiles when the private members change, and a shared library can change its 
 without breaking the *binary* interface (the layout that compiled callers rely on, Chapter F3).
 The costs are one allocation per object and one indirection per call; the destructor must be
 declared in the header and defined in the `.cpp`, where the struct is complete.
+
+```cpp
+// recorder.hpp: all that callers see
+class Recorder {
+ public:
+  explicit Recorder(std::filesystem::path dir);
+  ~Recorder();                                   // declared here, defined in the .cpp
+  Recorder(Recorder&&) noexcept;
+  Recorder& operator=(Recorder&&) noexcept;
+  void record(std::span<const std::uint64_t> words);
+ private:
+  struct Impl;                                   // only declared: its members are not here
+  std::unique_ptr<Impl> impl_;
+};
+
+// recorder.cpp: where Impl is complete
+struct Recorder::Impl {
+  std::filesystem::path dir;
+  std::ofstream file;
+  std::uint64_t written = 0;
+};
+Recorder::Recorder(std::filesystem::path dir) : impl_{std::make_unique<Impl>(std::move(dir))} {}
+Recorder::~Recorder() = default;
+Recorder::Recorder(Recorder&&) noexcept = default;
+Recorder& Recorder::operator=(Recorder&&) noexcept = default;
+void Recorder::record(std::span<const std::uint64_t> words) { impl_->written += words.size(); }
+```
+
+The header does not include `<fstream>`, and adding a member to `Impl` recompiles one file. If
+the destructor were left to the compiler, it would be generated in every file that includes
+the header, where `Impl` is incomplete and cannot be destroyed: the error message names
+`std::unique_ptr` and an incomplete type, and it is the usual first encounter with this pattern.
 
 ### Composite
 
@@ -216,6 +376,36 @@ enums, and `transitions` in `minidaq/include/minidaq/control/acquisition_state.h
 diagram all read. An event that has no row is an illegal transition, reported with both names. A
 state class hierarchy pays off when each state has much behavior of its own.
 
+The table form in small, for a machine with three states:
+
+```cpp
+enum class State { idle, running, fault };
+enum class Event { start, stop, error, reset };
+struct Row { State from; Event on; State to; };
+
+inline constexpr std::array rows{
+    Row{State::idle, Event::start, State::running},
+    Row{State::running, Event::stop, State::idle},
+    Row{State::idle, Event::error, State::fault},
+    Row{State::running, Event::error, State::fault},
+    Row{State::fault, Event::reset, State::idle},
+};
+
+constexpr std::optional<State> next(State s, Event e) {
+  for (const Row& r : rows)
+    if (r.from == s && r.on == e) return r.to;
+  return std::nullopt;                         // no row: the event is illegal in this state
+}
+static_assert(next(State::fault, Event::start) == std::nullopt);   // checked by the compiler
+```
+
+Everything the machine may do is five lines that fit on a screen and can be reviewed against a
+diagram, and what it may *not* do is everything else, refused in one place. The `static_assert`
+is a requirement ("a faulted system does not start") checked at every build. Compare the
+alternative that grows by itself in most code bases: a `bool running_`, a `bool faulted_`, and
+`if`s in every function that decide what the combination means, including the combination
+`running_ && faulted_` that nobody intended to exist.
+
 ### Template method and CRTP
 
 A *template method* is a base-class function that fixes the steps of an algorithm and calls
@@ -225,6 +415,46 @@ on the derived class and calls it through `static_cast<Derived&>(*this)`, with n
 C++23's *deducing this* (`this auto& self`) gives the same without the template parameter. Use
 the virtual form when the derived classes are chosen at run time, and CRTP when the step is in a
 hot loop and the type is known.
+
+The three side by side, for a source whose `run` fixes the steps and whose `read_block` varies:
+
+```cpp
+class Source {                                   // 1. template method: a virtual step
+ public:
+  virtual ~Source() = default;
+  void run() { open(); while (read_block()) {} close(); }
+ private:
+  virtual void open() {}
+  virtual bool read_block() = 0;
+  virtual void close() {}
+};
+
+template <class Derived>
+class SourceBase {                               // 2. CRTP: the step is found at compile time
+ public:
+  void run() { while (static_cast<Derived&>(*this).read_block()) {} }
+};
+class FileSource : public SourceBase<FileSource> {
+ public:
+  bool read_block();
+};
+
+class AnySource {                                // 3. deducing this, C++23
+ public:
+  void run(this auto& self) { while (self.read_block()) {} }
+};
+class ReplaySource : public AnySource {
+ public:
+  bool read_block();
+};
+```
+
+In the first, `run` cannot be changed by a derived class (it is not virtual) and the steps
+cannot be called from outside (they are private): the base class keeps control of the order,
+which is the point of the pattern. In the second and third there is no table of virtual
+functions and the call to `read_block` can be inlined, but there is also no common base type: a
+`FileSource` and a `ReplaySource` cannot be kept in one container without one of the mechanisms
+of the first section.
 
 ### Visitor with `std::variant`
 
@@ -275,6 +505,28 @@ remove_part.release();  // done: keep the file
 The Library Fundamentals TS has `std::experimental::scope_exit`; it is not in C++23, so a project
 writes its own ten-line class.
 
+Here is that class:
+
+```cpp
+template <class F>
+class scope_exit {
+ public:
+  explicit scope_exit(F f) : f_{std::move(f)} {}
+  ~scope_exit() { if (armed_) f_(); }            // f_ must not throw: this is a destructor
+  void release() noexcept { armed_ = false; }
+  scope_exit(const scope_exit&) = delete;
+  scope_exit& operator=(const scope_exit&) = delete;
+ private:
+  F f_;
+  bool armed_ = true;
+};
+```
+
+Without it, the function above needs a `try` and a `catch` that removes the file and throws
+again, and a second removal on the path where `rename_no_replace` reports an error by its return
+value. The guard states the cleanup once, next to the step that made it necessary, and every way
+out of the scope runs it.
+
 ### Type erasure, written from zero
 
 `std::function` holds any callable of one signature, without the callables sharing a base class.
@@ -313,6 +565,33 @@ or `BoundedQueue<T, DropWhenFull>`. It is the strategy pattern at compile time, 
 say what a policy must provide, with an error at the call instead of deep in the template. Before
 concepts, *tag dispatch* chose an overload by an empty tag type (`std::random_access_iterator_tag`);
 a `requires` clause or `if constexpr` on a concept now says the same directly.
+
+## When a pattern is wanted, and when it is not
+
+A beginner who has just learned the catalog sees patterns everywhere. A more useful habit is to
+wait for one of three signs in code that already exists.
+
+1. **The same `switch` or `if` chain appears in several functions.** One place that branches on
+   `source.type` is fine. Three places that must be edited together when a type is added are a
+   registry or a variant waiting to be written, because the third place is the one that gets
+   forgotten.
+2. **A test needs something it cannot have.** If testing a class needs a socket, a clock, a
+   disk that fills or a device, the class names a detail it should receive through a port. The
+   test is the first second user of the interface, and usually the reason the interface exists.
+3. **A change in one module forces changes in modules that have nothing to do with it.** The
+   status page changes and the decoder is recompiled and retested: a responsibility is in the
+   wrong place, or a header shows too much (pimpl).
+
+And three signs that a pattern should be taken out again:
+
+- an interface with one implementation and no test double, after a year;
+- a factory that is called from one place with a constant argument;
+- a reader who must open five files to find the code that does the work.
+
+In a regulated project the count of abstractions has a second cost: each interface is something
+the architecture document describes and a reviewer verifies. MiniDAQ's hot path has almost none,
+its control plane has a handful of ports, and each of those ports is there because a test or a
+second adapter needed it.
 
 ## Concurrency patterns
 
@@ -429,6 +708,11 @@ state machine.
 11. What is type erasure, and where is the virtual call in it?
 12. What has replaced tag dispatch?
 13. Which concurrency pattern is MiniDAQ's control server, and which is its acquisition?
+14. Name the three mechanisms behind most patterns. Which of them lets the compiler check that
+    every case is handled, and which allows a new case without editing the caller?
+15. What is inverted in dependency inversion, and what does a test gain from it?
+16. Why must the destructor of a pimpl class be defined in the `.cpp` file?
+17. Give two signs that a pattern is wanted and two that one should be removed.
 
 ## Summary {.unnumbered}
 
