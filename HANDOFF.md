@@ -55,7 +55,9 @@ argument written as a severity; the class stays, the risk file, architecture ver
 Chapter 42 say so. MDQ-PR-134: a test of a node lost with boards (RC-59's path with hardware).
 Notes on MDQ-PR-096 and CAPA-0008 in their records and the release record; errata E-041 and
 E-042 (open: no release follows). Theme O's facts checked again: all hold; Chapter 13 has the
-committee vote of 3 December. Next free: MDQ-PR-135, CR-0056, E-043, ADR 0051.
+committee vote of 3 December. MDQ-PR-135: the version check
+knows the final version, so a commit after the release keeps 3.0.0. Next free: MDQ-PR-136,
+CR-0056, E-043, ADR 0051.
 
 Added 2026-12-04 (release 3.0.0): the release checks ran on 48ee09d in an `ubuntu:26.04`
 container and every part passed; the soak had 598 of 600 intervals within 10 ms (book-v2.3.0's

@@ -3172,6 +3172,35 @@
         "category": "test",
         "escape": "The release's coverage review found the branch and accepted it; the trace matrix shows SRS-CTL-045 as tested, which it is, without boards."
       }
+    },
+    {
+      "id": "MDQ-PR-135",
+      "title": "The version check refuses every commit after the final release: it asks for a next -dev version, and none follows 3.0.0",
+      "found": "2026-12-04, the independent review of release 3.0.0: docs.version failed on the review's first commit, and fails on main's commit after the tag (bdc21f6)",
+      "item": "tools",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "tools/check_version.py allows a release version in VERSION only in the release commit and in the commit that lists its tag; every later commit must set the next -dev version. 3.0.0 is the final version (the author, 2026-11-24; maintenance plan, version 5), so no next version exists, and VERSION stays 3.0.0. Any commit after the tag commit therefore fails docs.version in ctest -L unit and in CI: the commit that moved the download page's build to Ubuntu 26.04 on main, and this review's corrections.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A check of the development process; no product code or record is wrong. A build of a correction after the release says 3.0.0, which the corrections justify: they change no shipped source."
+      },
+      "decision": "Teach the check the final version, in the review's branch, for the build thread to review with the rest. Decided 2026-12-04 in the review thread.",
+      "resolution": {
+        "change": "tools/check_version.py: once the final version (3.0.0) has its release record, VERSION stays that version in every commit, and any other version, a -dev one included, is refused.",
+        "verification": "tools.check_version: test_the_final_version_stays_after_its_release_and_nothing_follows_it; docs.version passes on the review's commits."
+      },
+      "root_cause": {
+        "whys": [
+          "The rule was written when every release was followed by another (MDQ-PR-024).",
+          "The decision that 3.0.0 is final changed the maintenance plan and the roadmap, and nobody asked which checks assume a next version.",
+          "The release checks and the tag commit both pass the rule, so the first commit to meet it came after the release."
+        ],
+        "cause": "A check that encodes the release cycle was not reviewed when the cycle ended.",
+        "category": "tool",
+        "escape": "Not an escape of a defect in the product: the check failed as written on the first commit after the tag."
+      }
     }
   ]
 }

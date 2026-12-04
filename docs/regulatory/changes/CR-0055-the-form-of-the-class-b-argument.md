@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-12-04, by the independent review of release 3.0.0, which CR-0050 and CR-0051 asked to challenge their rationale |
 | Source | problem report MDQ-PR-133 |
 | Decision | approved, 2026-12-04, by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing at 13:48 UTC |
-| Commits | none yet |
+| Commits | d90b670 |
 
 ## Description
 

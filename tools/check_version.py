@@ -9,7 +9,10 @@ rules:
 - X.Y.Z without a suffix only in the release commit, whose subject starts "Release X.Y.Z", in
   the commit after it that lists its tag ("Tag book-vX.Y.Z ..."), or in a working tree that is
   changing VERSION for one;
-- otherwise X.Y.Z-dev, later than the newest release recorded in docs/regulatory/releases/.
+- otherwise X.Y.Z-dev, later than the newest release recorded in docs/regulatory/releases/;
+- the final version (FINAL, the author's decision of 2026-11-24) stays in VERSION in every commit
+  after its release: no release follows it, so a correction after it has no -dev version to set,
+  and a -dev version later than it is refused (MDQ-PR-135).
 
 Usage: check_version.py ROOT. Exit status 0 if VERSION follows the rules. Outside a git checkout
 (a source archive) only the second rule is checked.
@@ -20,6 +23,7 @@ import subprocess
 import sys
 
 RELEASES = pathlib.Path("docs/regulatory/releases")
+FINAL = "3.0.0"  # no release follows it (maintenance plan, version 5)
 
 
 def key(v):
@@ -35,6 +39,10 @@ def problems(version, subject, released, changing):
         return [f"VERSION '{version}' is not X.Y.Z or X.Y.Z-dev"]
     number, dev = m.group(1), m.group(2)
     newest = max(released, key=key, default=None)
+    if FINAL in released:  # corrections after the final release keep its version (MDQ-PR-135)
+        if dev or number != FINAL:
+            return [f"VERSION {version}: {FINAL} is the final version, and no version follows it"]
+        return []
     if dev:
         if newest and key(number) <= key(newest):
             return [f"VERSION {version} is not later than the newest release, {newest}: "

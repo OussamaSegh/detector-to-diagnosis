@@ -29,6 +29,8 @@ version: no release follows, and no shipped code changes.
   show SRS-PERF-022 met) and CAPA-0008 (its criterion as written was not met; the action
   worked). Chapter 13: the Parliament's committee adopted its report on the MDR reform on
   3 December 2026.
+- MDQ-PR-135: `tools/check_version.py` knows the final version: a commit after release 3.0.0
+  keeps 3.0.0 in `VERSION`, and no later version is accepted.
 
 ## [3.0.0] - 2026-12-04
 
