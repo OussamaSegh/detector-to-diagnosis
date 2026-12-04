@@ -1,0 +1,23 @@
+# 2026-12-04T04:06:11Z commit 48ee09df hardened bm_pipeline, 5 repetitions (SRS-PERF-020)
+4
+2026-12-04T04:06:11+00:00
+Running build/hardened/benchmarks/bm_pipeline
+Run on (4 X 2300 MHz CPU s)
+CPU Caches:
+  L1 Data 48 KiB (x4)
+  L1 Instruction 64 KiB (x4)
+  L2 Unified 2048 KiB (x4)
+  L3 Unified 516096 KiB (x1)
+Load Average: 6.56, 6.68, 11.68
+-----------------------------------------------------------------------------------------------
+Benchmark                                     Time             CPU   Iterations UserCounters...
+-----------------------------------------------------------------------------------------------
+BM_Pipeline/4096/64/real_time               201 ms         6.34 ms            4 items_per_second=41.7847M/s
+BM_Pipeline/4096/64/real_time               177 ms         5.91 ms            4 items_per_second=47.3413M/s
+BM_Pipeline/4096/64/real_time               191 ms         6.18 ms            4 items_per_second=44.0185M/s
+BM_Pipeline/4096/64/real_time               178 ms         5.96 ms            4 items_per_second=47.0497M/s
+BM_Pipeline/4096/64/real_time               177 ms         5.80 ms            4 items_per_second=47.2804M/s
+BM_Pipeline/4096/64/real_time_mean          185 ms         6.04 ms            5 items_per_second=45.4949M/s
+BM_Pipeline/4096/64/real_time_median        178 ms         5.96 ms            5 items_per_second=47.0497M/s
+BM_Pipeline/4096/64/real_time_stddev       10.5 ms        0.219 ms            5 items_per_second=2.49801M/s
+BM_Pipeline/4096/64/real_time_cv           5.69 %          3.62 %             5 items_per_second=5.49%

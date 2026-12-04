@@ -1,0 +1,7 @@
+benchmark                                                       speed        p  verdict
+BM_DecodePacked/65536                                           1.028   0.7106  ok 
+BM_EnergyFilter/1/50/0/4096                                     1.412   0.9685  ok 
+BM_EnergyFilter/3/50/0/4096                                     1.129   0.8601  ok 
+BM_HistogramRecord                                              1.117   0.9284  ok 
+BM_Pipeline/4096/64/real_time                                   1.001   0.4267  ok 
+BM_SortFunctor/4096/0                                           0.992   0.5733  ok 

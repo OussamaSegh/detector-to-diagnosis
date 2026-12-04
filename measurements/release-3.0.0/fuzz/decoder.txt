@@ -1,0 +1,18 @@
+# 2026-12-04T04:17:45Z commit 48ee09df fuzz_decoder 600 s on CPU 3 from fuzz/corpus/decoder
+INFO: Seed: 144993774
+#6	INITED cov: 92 ft: 219 corp: 5/2277b exec/s: 0 rss: 33Mb
+#9	NEW    cov: 92 ft: 235 corp: 6/2286b lim: 1601 exec/s: 0 rss: 34Mb L: 9/1601 MS: 3 ChangeBit-ShuffleBytes-CMP- DE: "\001\000{f/\036\004\026"-
+#13	NEW    cov: 93 ft: 242 corp: 8/2944b lim: 1601 exec/s: 0 rss: 34Mb L: 633/1601 MS: 1 CrossOver-
+#20	NEW    cov: 96 ft: 292 corp: 14/4088b lim: 1601 exec/s: 0 rss: 34Mb L: 76/1601 MS: 2 ChangeBit-InsertRepeatedBytes-
+#21	NEW    cov: 97 ft: 294 corp: 15/4164b lim: 1601 exec/s: 0 rss: 34Mb L: 76/1601 MS: 1 ChangeByte-
+#33	NEW    cov: 99 ft: 326 corp: 20/5698b lim: 1601 exec/s: 0 rss: 35Mb L: 149/1601 MS: 3 ChangeByte-ChangeBit-CopyPart-
+#125	NEW    cov: 100 ft: 393 corp: 49/12071b lim: 1601 exec/s: 0 rss: 37Mb L: 43/1601 MS: 2 InsertRepeatedBytes-ChangeBit-
+#1966	NEW    cov: 110 ft: 450 corp: 76/23Kb lim: 1601 exec/s: 0 rss: 45Mb L: 8/1601 MS: 5 InsertByte-CopyPart-InsertByte-ShuffleBytes-EraseBytes-
+#260842	NEW    cov: 112 ft: 472 corp: 94/32Kb lim: 2920 exec/s: 52168 rss: 441Mb L: 2877/2877 MS: 5 InsertRepeatedBytes-ChangeBit-CopyPart-PersAutoDict-CopyPart- DE: "I\035"-
+#24843111	DONE   cov: 112 ft: 477 corp: 99/35Kb lim: 4096 exec/s: 41336 rss: 476Mb
+stat::number_of_executed_units: 24843111
+stat::average_exec_per_sec:     41336
+stat::new_units_added:          1105
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              476
+crash files: 0

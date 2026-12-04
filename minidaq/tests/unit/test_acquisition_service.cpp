@@ -577,6 +577,7 @@ namespace {
 // merge declares it, and a sink that records what the service asks of it.
 struct NodeScript {
   std::atomic<bool> lose{false};
+  std::atomic<bool> west_silent{false};  // the second node has delivered nothing
   std::atomic<std::uint64_t> words{0};
 };
 
@@ -595,8 +596,13 @@ class TwoNodeDetector final : public DetectorPort {
     r[0].singles = 1'000;
     r[0].last_ps = 9'000'000;
     r[1].state = script_.lose.load() ? "lost" : "delivering";
-    r[1].singles = 900;
-    r[1].last_ps = 5'000'000;
+    if (script_.west_silent.load()) {
+      r[1].singles = 0;
+      r[1].last_ps = std::nullopt;
+    } else {
+      r[1].singles = 900;
+      r[1].last_ps = 5'000'000;
+    }
     return r;
   }
 
@@ -706,6 +712,42 @@ TEST(AcquisitionService, ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAF
   EXPECT_EQ(nlohmann::json::parse(log.record)["integrity"]["complete"], true);
 }
 // [/snippet:node-loss-test]
+
+TEST(AcquisitionService, ANodeLostBeforeItDeliveredAnythingIsNamedWithNoTime) {
+  // REQ: SRS-CTL-045
+  // The node has no last time: the verdict, the audit trail and the event still name it, with
+  // no time, and the file gets no node_lost tag, which needs one.
+  NodeScript script;
+  script.west_silent = true;
+  SinkLog log;
+  Audit audit;
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&script](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<TwoNodeDetector>(script);
+  };
+  o.sink = [&log](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<LoggingSink>(log);
+  };
+  o.audit = audit.sink();
+  o.monitor_period = 5ms;
+  AcquisitionService svc{o};
+  ASSERT_TRUE(svc.configure(two_nodes(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 10'000; }));
+  script.lose = true;
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, test_support::patience)) << to_string(svc.state());
+  EXPECT_EQ(svc.status()["fault"], "node west lost");
+  const std::lock_guard lock{log.mu};
+  EXPECT_EQ(log.closes, 1);
+  EXPECT_TRUE(log.lost.empty()) << "a node_lost tag needs the node's last time";
+  const auto record = nlohmann::json::parse(log.record);
+  EXPECT_EQ(record["integrity"]["complete"], false);
+  ASSERT_EQ(record["integrity"]["lost_nodes"].size(), 1U) << record["integrity"].dump();
+  EXPECT_EQ(record["integrity"]["lost_nodes"][0]["name"], "west");
+  EXPECT_TRUE(record["integrity"]["lost_nodes"][0]["t_last_ps"].is_null());
+  EXPECT_TRUE(record["integrity"]["lost_nodes"][0]["complete_until_ps"].is_null());
+  EXPECT_TRUE(audit.contains("node_lost", "node west lost, last delivered at no time"));
+}
 
 TEST(AcquisitionService, ReportsNoNodesForATopologyOfOne) {
   // REQ: SRS-CTL-033

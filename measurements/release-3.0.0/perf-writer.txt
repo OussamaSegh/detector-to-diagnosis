@@ -1,0 +1,4 @@
+# 2026-12-04T04:06:15Z commit 48ee09df hardened writer_throughput, fsync=close, 200 M coincidences, 3 runs (SRS-PERF-021)
+writer fsync=close every=256 records=4096 buffers=64 file_mb=1024: 200003584 coincidences, 4001.6 MB in 12.089 s (close 0.717 s): 16.54 M/s, 331 MB/s; files 4, waits 4 (5704 ms), fsyncs 5, max fsync 2598.5 ms, max block write 0.97 ms
+writer fsync=close every=256 records=4096 buffers=64 file_mb=1024: 200003584 coincidences, 4001.6 MB in 10.927 s (close 0.619 s): 18.30 M/s, 366 MB/s; files 4, waits 4 (4105 ms), fsyncs 5, max fsync 1636.2 ms, max block write 1.73 ms
+writer fsync=close every=256 records=4096 buffers=64 file_mb=1024: 200003584 coincidences, 4001.6 MB in 9.987 s (close 0.697 s): 20.03 M/s, 401 MB/s; files 4, waits 3 (2886 ms), fsyncs 5, max fsync 986.8 ms, max block write 1.81 ms

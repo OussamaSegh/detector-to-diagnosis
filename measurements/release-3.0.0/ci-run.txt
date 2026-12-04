@@ -1,0 +1,5 @@
+# GitHub Actions runs of the 3.0.0 candidate (read 2026-12-04)
+48ee09d (candidate of the release checks): ci 47210099073 success; gates 47210099230 success;
+  codeql 47210099162 success; pages 47210099174 success; kdp 47210099247 success;
+  perf 47210099148 success; cuda 47210099161 success.
+The release commit's own runs are checked before the tag is made (MDQ-PR-016).

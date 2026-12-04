@@ -88,6 +88,9 @@ TEST(DataRoot, APathBelowTheRootIsAcceptedInItsCanonicalForm) {
   EXPECT_EQ(root.resolve((t.root() / "runs").string()).value(), t.root() / "runs");
   EXPECT_EQ(root.resolve(".").value(), t.root());
   EXPECT_EQ(root.resolve("runs/not-made-yet").value(), t.root() / "runs" / "not-made-yet");
+  const auto empty = root.resolve("");
+  ASSERT_FALSE(empty) << "an empty path is not the root";
+  EXPECT_NE(empty.error().find("is not a path"), std::string::npos) << empty.error();
 }
 
 TEST(DataRoot, APathOutsideTheRootIsRefused) {
@@ -216,6 +219,26 @@ TEST(DataRoot, StartRefusesAnOutputDirectoryReplacedByALinkSinceConfigure) {
   EXPECT_FALSE(r.ok);
   EXPECT_EQ(r.code, "config_error");
   EXPECT_TRUE(r.message.starts_with("/output/directory: ")) << r.message;
+  EXPECT_EQ(svc.state(), AcqState::configured);
+}
+
+TEST(DataRoot, StartRefusesAnOutputDirectoryReplacedByALinkThatStaysInside) {
+  // REQ: SRS-SEC-010
+  // The 3.0.0 coverage review: a link to another directory inside the root resolves, but to a
+  // directory other than the one configured, and the start must see that too.
+  const Tree t;
+  ServiceOptions o = with_default_adapters();
+  o.data_root = open_root(t);
+  AcquisitionService svc{std::move(o)};
+  auto c = small();
+  c.output.directory = "later";
+  ASSERT_TRUE(svc.configure(c, "client-a").ok);
+  fs::create_directory_symlink(t.root() / "runs", t.root() / "later");
+  const auto r = svc.start("client-a");
+  EXPECT_FALSE(r.ok);
+  EXPECT_EQ(r.code, "config_error");
+  EXPECT_NE(r.message.find("is no longer the directory configured"), std::string::npos)
+      << r.message;
   EXPECT_EQ(svc.state(), AcqState::configured);
 }
 

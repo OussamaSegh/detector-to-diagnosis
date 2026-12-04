@@ -1,0 +1,1259 @@
+Test project $SCRATCH/rc305/src/build/coverage
+        Start    1: CrashReportDeathTest.AFaultWritesTheReportAndTheProcessStillDiesOfIt
+        Start    2: CrashReportDeathTest.AnAbortWritesTheReportAndTheProcessStillDiesOfIt
+        Start    3: Quantity.SameUnitArithmetic
+        Start    4: Quantity.Ordering
+  1/621 Test    #3: Quantity.SameUnitArithmetic ................................................................................................................   Passed    0.01 sec
+        Start    5: Coincidence.TimeDifferenceIsSecondMinusFirst
+  2/621 Test    #4: Quantity.Ordering ..........................................................................................................................   Passed    0.01 sec
+        Start    6: ParseNumber.AcceptsOnlyAWholeNumberInRange
+  3/621 Test    #2: CrashReportDeathTest.AnAbortWritesTheReportAndTheProcessStillDiesOfIt ......................................................................   Passed    0.01 sec
+        Start    7: ParseNumber.FloatingPointRejectsNonFiniteValues
+  4/621 Test    #1: CrashReportDeathTest.AFaultWritesTheReportAndTheProcessStillDiesOfIt .......................................................................   Passed    0.02 sec
+        Start    8: ParseNumber.BoundsAreInclusive
+  5/621 Test    #5: Coincidence.TimeDifferenceIsSecondMinusFirst ...............................................................................................   Passed    0.01 sec
+        Start    9: Expected.ValueAndError
+  6/621 Test    #6: ParseNumber.AcceptsOnlyAWholeNumberInRange .................................................................................................   Passed    0.01 sec
+  7/621 Test    #8: ParseNumber.BoundsAreInclusive .............................................................................................................   Passed    0.01 sec
+        Start   10: Expected.Monadic
+        Start   11: Expected.NonTrivialTypesAreDestroyed
+  8/621 Test    #7: ParseNumber.FloatingPointRejectsNonFiniteValues ............................................................................................   Passed    0.01 sec
+  9/621 Test    #9: Expected.ValueAndError .....................................................................................................................   Passed    0.01 sec
+        Start   12: Expected.StringValueMoves
+        Start   13: Expected.Void
+ 10/621 Test   #10: Expected.Monadic ...........................................................................................................................   Passed    0.01 sec
+        Start   14: Expected.IsStdExpectedInEveryBuild
+ 11/621 Test   #11: Expected.NonTrivialTypesAreDestroyed .......................................................................................................   Passed    0.01 sec
+ 12/621 Test   #13: Expected.Void ..............................................................................................................................   Passed    0.01 sec
+        Start   15: ConstexprMath.MatchesStdLib
+        Start   16: Geometry.CrystalsLieOnTheRing
+ 13/621 Test   #12: Expected.StringValueMoves ..................................................................................................................   Passed    0.01 sec
+        Start   17: Geometry.AxialPositionsAreCentered
+ 14/621 Test   #14: Expected.IsStdExpectedInEveryBuild .........................................................................................................   Passed    0.01 sec
+        Start   18: Geometry.IdDecomposition
+ 15/621 Test   #15: ConstexprMath.MatchesStdLib ................................................................................................................   Passed    0.01 sec
+        Start   19: Raw16.RoundTrip
+ 16/621 Test   #16: Geometry.CrystalsLieOnTheRing ..............................................................................................................   Passed    0.01 sec
+        Start   20: Raw16.RejectsMalformedInput
+ 17/621 Test   #17: Geometry.AxialPositionsAreCentered .........................................................................................................   Passed    0.01 sec
+        Start   21: Raw16.ToStringCoversAllErrors
+ 18/621 Test   #18: Geometry.IdDecomposition ...................................................................................................................   Passed    0.01 sec
+ 19/621 Test   #19: Raw16.RoundTrip ............................................................................................................................   Passed    0.01 sec
+        Start   22: PackedSingle.FieldsDoNotOverlap
+        Start   23: PackedSingle.CoarseAndFine
+ 20/621 Test   #20: Raw16.RejectsMalformedInput ................................................................................................................   Passed    0.01 sec
+        Start   24: PackedSingle.RoundTripPropertyWithinQuantization
+ 21/621 Test   #21: Raw16.ToStringCoversAllErrors ..............................................................................................................   Passed    0.01 sec
+ 22/621 Test   #22: PackedSingle.FieldsDoNotOverlap ............................................................................................................   Passed    0.01 sec
+        Start   25: PackedSingle.EnergySaturatesAndHandlesNaN
+        Start   26: TimeUnwrapper.ReconstructsAcrossManyWraps
+ 23/621 Test   #23: PackedSingle.CoarseAndFine .................................................................................................................   Passed    0.01 sec
+        Start   27: TimeUnwrapper.LateWordFromBeforeTheWrap
+ 24/621 Test   #25: PackedSingle.EnergySaturatesAndHandlesNaN ..................................................................................................   Passed    0.01 sec
+ 25/621 Test   #26: TimeUnwrapper.ReconstructsAcrossManyWraps ..................................................................................................   Passed    0.01 sec
+        Start   28: StreamDecoder.DecodesAndCountsInvalidCrystals
+        Start   29: StreamDecoder.OutputSpanLimitsTheWork
+ 26/621 Test   #27: TimeUnwrapper.LateWordFromBeforeTheWrap ....................................................................................................   Passed    0.01 sec
+        Start   30: StreamDecoder.LittleEndianBytes
+ 27/621 Test   #28: StreamDecoder.DecodesAndCountsInvalidCrystals ..............................................................................................   Passed    0.01 sec
+        Start   31: StreamDecoder.ReadsAMarkerAsAPromiseNotASingle
+ 28/621 Test   #30: StreamDecoder.LittleEndianBytes ............................................................................................................   Passed    0.01 sec
+        Start   32: StreamDecoder.KeepsTheLatestOfSeveralMarkersAndNeverTakesTheMarkerForASingle
+ 29/621 Test   #29: StreamDecoder.OutputSpanLimitsTheWork ......................................................................................................   Passed    0.01 sec
+        Start   33: StreamDecoder.UnwrapsAMarkerLikeASingle
+ 30/621 Test   #31: StreamDecoder.ReadsAMarkerAsAPromiseNotASingle .............................................................................................   Passed    0.01 sec
+        Start   34: ReadoutPacket.RoundTrip
+ 31/621 Test   #32: StreamDecoder.KeepsTheLatestOfSeveralMarkersAndNeverTakesTheMarkerForASingle ...............................................................   Passed    0.01 sec
+        Start   35: ReadoutPacket.RejectsEveryMalformedField
+ 32/621 Test   #33: StreamDecoder.UnwrapsAMarkerLikeASingle ....................................................................................................   Passed    0.01 sec
+        Start   36: ReadoutPacket.SequenceDistanceAcrossTheWrap
+ 33/621 Test   #34: ReadoutPacket.RoundTrip ....................................................................................................................   Passed    0.01 sec
+        Start   37: SequenceTracker.InOrderIsDeliveredAtOnce
+ 34/621 Test   #35: ReadoutPacket.RejectsEveryMalformedField ...................................................................................................   Passed    0.01 sec
+        Start   38: SequenceTracker.ReorderedPacketsLeaveInSequenceOrder
+ 35/621 Test   #24: PackedSingle.RoundTripPropertyWithinQuantization ...........................................................................................   Passed    0.04 sec
+ 36/621 Test   #36: ReadoutPacket.SequenceDistanceAcrossTheWrap ................................................................................................   Passed    0.01 sec
+        Start   39: SequenceTracker.AGapIsDeclaredLostAfterTheHoldTime
+        Start   40: SequenceTracker.AFullWindowDeclaresTheOldestGapLost
+ 37/621 Test   #37: SequenceTracker.InOrderIsDeliveredAtOnce ...................................................................................................   Passed    0.01 sec
+        Start   41: SequenceTracker.ALargeJumpIsCountedInOneStep
+ 38/621 Test   #38: SequenceTracker.ReorderedPacketsLeaveInSequenceOrder .......................................................................................   Passed    0.01 sec
+        Start   42: SequenceTracker.DuplicatesAreStale
+ 39/621 Test   #39: SequenceTracker.AGapIsDeclaredLostAfterTheHoldTime .........................................................................................   Passed    0.01 sec
+        Start   43: SequenceTracker.ALateCopyOfAHeldPacketIsNotReordered
+ 40/621 Test   #40: SequenceTracker.AFullWindowDeclaresTheOldestGapLost ........................................................................................   Passed    0.01 sec
+        Start   44: SequenceTracker.WorksAcrossTheSequenceWrap
+ 41/621 Test   #41: SequenceTracker.ALargeJumpIsCountedInOneStep ...............................................................................................   Passed    0.01 sec
+        Start   45: SequenceTracker.ASourceThatRestartsIsFollowedAfterARunOfStalePackets
+ 42/621 Test   #42: SequenceTracker.DuplicatesAreStale .........................................................................................................   Passed    0.01 sec
+        Start   46: SequenceTracker.AJumpBeyondTheMaximumGapIsARestart
+ 43/621 Test   #43: SequenceTracker.ALateCopyOfAHeldPacketIsNotReordered .......................................................................................   Passed    0.01 sec
+        Start   47: SequenceTracker.RejectsAWindowThatIsNotAPowerOfTwo
+ 44/621 Test   #44: SequenceTracker.WorksAcrossTheSequenceWrap .................................................................................................   Passed    0.01 sec
+        Start   48: SequenceTracker.AccountsForEveryPacketThroughAFaultyLink
+ 45/621 Test   #45: SequenceTracker.ASourceThatRestartsIsFollowedAfterARunOfStalePackets .......................................................................   Passed    0.01 sec
+        Start   49: QuantizeAsOnLink.TruncatesTimeTo5PsAndRoundsEnergyToHalfKeVKeepingTheTruth
+ 46/621 Test   #46: SequenceTracker.AJumpBeyondTheMaximumGapIsARestart .........................................................................................   Passed    0.01 sec
+        Start   50: QuantizeAsOnLink.GivesWhatTheServersDecoderGivesAcrossTheTimeWrap
+ 47/621 Test   #47: SequenceTracker.RejectsAWindowThatIsNotAPowerOfTwo .........................................................................................   Passed    0.01 sec
+ 48/621 Test   #49: QuantizeAsOnLink.TruncatesTimeTo5PsAndRoundsEnergyToHalfKeVKeepingTheTruth .................................................................   Passed    0.01 sec
+        Start   51: QuantizeAsOnLink.RefusesACrystalOutsideTheScanner
+        Start   52: Crc32.ReproducesTheStandardCheckValue
+ 49/621 Test   #50: QuantizeAsOnLink.GivesWhatTheServersDecoderGivesAcrossTheTimeWrap ..........................................................................   Passed    0.01 sec
+        Start   53: Crc32.SlicingBy8MatchesTheBytewiseLoopAtEveryLengthAndOffset
+ 50/621 Test   #51: QuantizeAsOnLink.RefusesACrystalOutsideTheScanner ..........................................................................................   Passed    0.01 sec
+        Start   54: Crc32.UpdateContinuesOverConcatenatedPieces
+ 51/621 Test   #52: Crc32.ReproducesTheStandardCheckValue ......................................................................................................   Passed    0.01 sec
+        Start   55: Crc32.DetectsEverySingleAndDoubleBitFlipInABlock
+ 52/621 Test   #53: Crc32.SlicingBy8MatchesTheBytewiseLoopAtEveryLengthAndOffset ...............................................................................   Passed    0.01 sec
+        Start   56: Crc32.DetectsEveryBurstOfUpTo32Bits
+ 53/621 Test   #54: Crc32.UpdateContinuesOverConcatenatedPieces ................................................................................................   Passed    0.01 sec
+        Start   57: FlightRecorder.KeepsAThreadsEventsInTheOrderItRecordedThem
+ 54/621 Test   #48: SequenceTracker.AccountsForEveryPacketThroughAFaultyLink ...................................................................................   Passed    0.03 sec
+        Start   58: FlightRecorder.KeepsTheLastEventsOfARingWhenItWrapsAround
+ 55/621 Test   #57: FlightRecorder.KeepsAThreadsEventsInTheOrderItRecordedThem .................................................................................   Passed    0.01 sec
+        Start   59: FlightRecorder.ASmallSnapshotKeepsTheNewestEventsOldestFirst
+ 56/621 Test   #56: Crc32.DetectsEveryBurstOfUpTo32Bits ........................................................................................................   Passed    0.02 sec
+ 57/621 Test   #58: FlightRecorder.KeepsTheLastEventsOfARingWhenItWrapsAround ..................................................................................   Passed    0.01 sec
+        Start   60: FlightRecorder.MergesTheRingsOfSeveralThreadsByTime
+        Start   61: FlightRecorder.AThreadGivesItsRingBackWhenItExits
+ 58/621 Test   #59: FlightRecorder.ASmallSnapshotKeepsTheNewestEventsOldestFirst ...............................................................................   Passed    0.01 sec
+        Start   62: FlightRecorder.CountsTheEventsOfThreadsThatFindNoFreeRing
+ 59/621 Test   #60: FlightRecorder.MergesTheRingsOfSeveralThreadsByTime ........................................................................................   Passed    0.01 sec
+        Start   63: FlightRecorder.ASnapshotTakenWhileThreadsRecordNeverShowsHalfAnEvent
+ 60/621 Test   #62: FlightRecorder.CountsTheEventsOfThreadsThatFindNoFreeRing ..................................................................................   Passed    0.03 sec
+        Start   64: FlightRecorder.TheProcessRecorderIsOneObject
+ 61/621 Test   #61: FlightRecorder.AThreadGivesItsRingBackWhenItExits ..........................................................................................   Passed    0.04 sec
+        Start   65: FlightRecorder.NamesEveryCode
+ 62/621 Test   #65: FlightRecorder.NamesEveryCode ..............................................................................................................   Passed    0.01 sec
+        Start   66: CrashReport.TheBuildIdIsTheOneTheLinkerWrote
+ 63/621 Test   #64: FlightRecorder.TheProcessRecorderIsOneObject ...............................................................................................   Passed    0.03 sec
+        Start   67: CrashReport.AReportNamesTheSignalTheProgramAndTheLastEvents
+ 64/621 Test   #67: CrashReport.AReportNamesTheSignalTheProgramAndTheLastEvents ................................................................................   Passed    0.02 sec
+        Start   68: CrashReport.ASignalSentByAnotherProcessNamesTheSenderInsteadOfAnAddress
+ 65/621 Test   #68: CrashReport.ASignalSentByAnotherProcessNamesTheSenderInsteadOfAnAddress ....................................................................   Passed    0.01 sec
+        Start   69: CrashReport.NamesTheFatalSignals
+ 66/621 Test   #69: CrashReport.NamesTheFatalSignals ...........................................................................................................   Passed    0.02 sec
+        Start   70: ListMode.FileHeaderRoundTrip
+ 67/621 Test   #63: FlightRecorder.ASnapshotTakenWhileThreadsRecordNeverShowsHalfAnEvent .......................................................................   Passed    0.10 sec
+        Start   71: ListMode.FileHeaderRejectsDamageAndUnknownVersions
+ 68/621 Test   #70: ListMode.FileHeaderRoundTrip ...............................................................................................................   Passed    0.01 sec
+        Start   72: ListMode.RecordsRoundTripExceptForTheEnergyQuantum
+ 69/621 Test   #71: ListMode.FileHeaderRejectsDamageAndUnknownVersions .........................................................................................   Passed    0.01 sec
+        Start   73: ListMode.TagsShareTheRecordStream
+ 70/621 Test   #72: ListMode.RecordsRoundTripExceptForTheEnergyQuantum .........................................................................................   Passed    0.01 sec
+        Start   74: ListMode.EveryRecordCarriesTheReadoutNodeOfEachSingle
+ 71/621 Test   #73: ListMode.TagsShareTheRecordStream ..........................................................................................................   Passed    0.01 sec
+        Start   75: ListMode.ReadsAnMdqL1FileWithItsSixteenByteRecords
+ 72/621 Test   #74: ListMode.EveryRecordCarriesTheReadoutNodeOfEachSingle ......................................................................................   Passed    0.01 sec
+        Start   76: ListMode.RefusesARecordSizeThatIsNotItsVersions
+ 73/621 Test   #76: ListMode.RefusesARecordSizeThatIsNotItsVersions ............................................................................................   Passed    0.01 sec
+        Start   77: ListMode.ABlockClosesWhenFullOutOfTimeRangeOrOnATimeReset
+ 74/621 Test   #66: CrashReport.TheBuildIdIsTheOneTheLinkerWrote ...............................................................................................   Passed    0.09 sec
+        Start   78: ListMode.ReaderReturnsEveryRecordOfAnIntactFile
+ 75/621 Test   #77: ListMode.ABlockClosesWhenFullOutOfTimeRangeOrOnATimeReset ..................................................................................   Passed    0.01 sec
+        Start   79: ListMode.OneCorruptByteCostsOneBlockAndNothingElse
+ 76/621 Test   #75: ListMode.ReadsAnMdqL1FileWithItsSixteenByteRecords .........................................................................................   Passed    0.02 sec
+        Start   80: ListMode.ReaderResynchronizesAfterADamagedHeader
+ 77/621 Test   #80: ListMode.ReaderResynchronizesAfterADamagedHeader ...........................................................................................   Passed    0.01 sec
+        Start   81: ListMode.ATruncatedFileIsReadUpToItsLastCompleteBlock
+ 78/621 Test   #78: ListMode.ReaderReturnsEveryRecordOfAnIntactFile ............................................................................................   Passed    0.01 sec
+        Start   82: ListMode.ADamagedFileHeaderStopsTheReader
+ 79/621 Test   #81: ListMode.ATruncatedFileIsReadUpToItsLastCompleteBlock ......................................................................................   Passed    0.01 sec
+        Start   83: ListMode.ReadsAFileWrittenByAnIndependentImplementation
+ 80/621 Test   #82: ListMode.ADamagedFileHeaderStopsTheReader ..................................................................................................   Passed    0.01 sec
+        Start   84: ListMode.ReadsAnMdqL2FileWrittenByAnIndependentImplementation
+ 81/621 Test   #83: ListMode.ReadsAFileWrittenByAnIndependentImplementation ....................................................................................   Passed    0.01 sec
+        Start   85: ListMode.ARecordWhoseNodesDoNotReadItsCrystalsIsInconsistent
+ 82/621 Test   #84: ListMode.ReadsAnMdqL2FileWrittenByAnIndependentImplementation ..............................................................................   Passed    0.01 sec
+        Start   86: ListModeSink.WritesEveryCoincidenceAndClosesTheRun
+ 83/621 Test   #85: ListMode.ARecordWhoseNodesDoNotReadItsCrystalsIsInconsistent ...............................................................................   Passed    0.01 sec
+        Start   87: ListModeSink.RotatesFilesAndEndsEachWithAClosingBlock
+ 84/621 Test   #55: Crc32.DetectsEverySingleAndDoubleBitFlipInABlock ...........................................................................................   Passed    0.20 sec
+        Start   88: ListModeSink.MakesEachFileDurableBeforeItsFinalName
+ 85/621 Test   #86: ListModeSink.WritesEveryCoincidenceAndClosesTheRun .........................................................................................   Passed    0.02 sec
+        Start   89: ListModeSink.ShortWritesAreCompleted
+ 86/621 Test   #87: ListModeSink.RotatesFilesAndEndsEachWithAClosingBlock ......................................................................................   Passed    0.02 sec
+        Start   90: ListModeSink.AFullDiskIsAFaultAndTheFileStaysPart
+ 87/621 Test   #88: ListModeSink.MakesEachFileDurableBeforeItsFinalName ........................................................................................   Passed    0.02 sec
+        Start   91: ListModeSink.ASlowDiskSlowsTheWriterDownInsteadOfLosingData
+ 88/621 Test   #89: ListModeSink.ShortWritesAreCompleted .......................................................................................................   Passed    0.01 sec
+        Start   92: ListModeSink.ABlockIsWrittenAtTheLatestAfterTheMaximumDelay
+ 89/621 Test   #90: ListModeSink.AFullDiskIsAFaultAndTheFileStaysPart ..........................................................................................   Passed    0.01 sec
+        Start   93: ListModeSink.RejectsBadConfigurationsAndExistingFiles
+ 90/621 Test   #93: ListModeSink.RejectsBadConfigurationsAndExistingFiles ......................................................................................   Passed    0.01 sec
+        Start   94: ListModeSink.WritesRealFilesThroughTheService
+ 91/621 Test   #92: ListModeSink.ABlockIsWrittenAtTheLatestAfterTheMaximumDelay ................................................................................   Passed    0.04 sec
+        Start   95: ListModeSink.WritesTheReadoutNodeOfEachSingleFromTheTopology
+ 92/621 Test   #79: ListMode.OneCorruptByteCostsOneBlockAndNothingElse .........................................................................................   Passed    0.18 sec
+        Start   96: ListModeSink.RecordsALostNodeAsATagAfterItsLastCoincidenceAndBeforeTheClosingBlock
+ 93/621 Test   #95: ListModeSink.WritesTheReadoutNodeOfEachSingleFromTheTopology ...............................................................................   Passed    0.09 sec
+        Start   97: ListModeSink.StoresTheRunRecordNextToTheFiles
+ 94/621 Test   #96: ListModeSink.RecordsALostNodeAsATagAfterItsLastCoincidenceAndBeforeTheClosingBlock .........................................................   Passed    0.02 sec
+ 95/621 Test   #97: ListModeSink.StoresTheRunRecordNextToTheFiles ..............................................................................................   Passed    0.01 sec
+        Start   98: ListModeSink.NamesTheCalibrationTableInTheFilesAndTheRunRecord
+        Start   99: ListModeSink.ReadsTheTopologyFromMetadataAsUntrustedInput
+ 96/621 Test   #91: ListModeSink.ASlowDiskSlowsTheWriterDownInsteadOfLosingData ................................................................................   Passed    0.15 sec
+        Start  100: ListModeSink.ReadsTheDelayedWindowFromMetadataAsUntrustedInput
+ 97/621 Test   #99: ListModeSink.ReadsTheTopologyFromMetadataAsUntrustedInput ..................................................................................   Passed    0.01 sec
+ 98/621 Test  #100: ListModeSink.ReadsTheDelayedWindowFromMetadataAsUntrustedInput .............................................................................   Passed    0.01 sec
+        Start  101: CoincidenceSorter.TheWindowIsInclusive
+        Start  102: CoincidenceSorter.FixedAndPerSingleWindowsDiffer
+ 99/621 Test  #102: CoincidenceSorter.FixedAndPerSingleWindowsDiffer ...........................................................................................   Passed    0.01 sec
+        Start  103: CoincidenceSorter.MultiplesPolicies
+100/621 Test  #101: CoincidenceSorter.TheWindowIsInclusive .....................................................................................................   Passed    0.01 sec
+        Start  104: CoincidenceSorter.TiesKeepTheEarlierPair
+101/621 Test  #103: CoincidenceSorter.MultiplesPolicies ........................................................................................................   Passed    0.01 sec
+        Start  105: CoincidenceSorter.TwoSinglesOfOneCrystalWithOneTimeAreTakenInEnergyOrder
+102/621 Test  #104: CoincidenceSorter.TiesKeepTheEarlierPair ...................................................................................................   Passed    0.01 sec
+        Start  106: CoincidenceSorter.GeometryCuts
+103/621 Test  #105: CoincidenceSorter.TwoSinglesOfOneCrystalWithOneTimeAreTakenInEnergyOrder ...................................................................   Passed    0.01 sec
+        Start  107: CoincidenceSorter.EnergyGateAndOrder
+104/621 Test  #106: CoincidenceSorter.GeometryCuts .............................................................................................................   Passed    0.01 sec
+        Start  108: CoincidenceSorter.DelayedWindow
+105/621 Test  #107: CoincidenceSorter.EnergyGateAndOrder .......................................................................................................   Passed    0.01 sec
+        Start  109: CoincidenceSorter.RejectsBadConfigurations
+106/621 Test  #108: CoincidenceSorter.DelayedWindow ............................................................................................................   Passed    0.01 sec
+        Start  110: CoincidenceSorter.TheLimitsOfTheConfigurationAreInclusive
+107/621 Test  #109: CoincidenceSorter.RejectsBadConfigurations .................................................................................................   Passed    0.01 sec
+        Start  111: CoincidenceSorter.GeometryCutsDoNotDependOnOrderOrOrientation
+108/621 Test  #110: CoincidenceSorter.TheLimitsOfTheConfigurationAreInclusive ..................................................................................   Passed    0.01 sec
+        Start  112: CoincidenceSorter.DelayedMultiplesFollowThePolicy
+109/621 Test  #111: CoincidenceSorter.GeometryCutsDoNotDependOnOrderOrOrientation ..............................................................................   Passed    0.01 sec
+        Start  113: CoincidenceSorter.ChunkingDoesNotChangeTheResult
+110/621 Test  #112: CoincidenceSorter.DelayedMultiplesFollowThePolicy ..........................................................................................   Passed    0.01 sec
+        Start  114: CoincidenceSorter.EverySingleIsAccountedFor
+111/621 Test   #94: ListModeSink.WritesRealFilesThroughTheService ..............................................................................................   Passed    0.31 sec
+        Start  115: CoincidenceSorter.MatchesTheSimulatorsGroundTruth
+112/621 Test  #114: CoincidenceSorter.EverySingleIsAccountedFor ................................................................................................   Passed    0.20 sec
+        Start  116: CoincidenceSorter.TheDelayedWindowEstimateDependsOnTheMultiplesPolicy
+113/621 Test  #113: CoincidenceSorter.ChunkingDoesNotChangeTheResult ...........................................................................................   Passed    0.22 sec
+        Start  117: CoincidenceSorter.AMarkerClosesTheWindowsBeforeIt
+114/621 Test  #117: CoincidenceSorter.AMarkerClosesTheWindowsBeforeIt ..........................................................................................   Passed    0.01 sec
+        Start  118: CoincidenceSorter.MarkersChangeNoCoincidence
+115/621 Test  #118: CoincidenceSorter.MarkersChangeNoCoincidence ...............................................................................................   Passed    0.05 sec
+        Start  119: Sinogram.EveryTransaxialLorHasItsOwnBin
+116/621 Test   #98: ListModeSink.NamesTheCalibrationTableInTheFilesAndTheRunRecord .............................................................................   Passed    0.40 sec
+        Start  120: Sinogram.RadialPositionIsTheDistanceOfTheLorFromTheAxis
+117/621 Test  #119: Sinogram.EveryTransaxialLorHasItsOwnBin ....................................................................................................   Passed    0.05 sec
+        Start  121: Sinogram.AgreesWithTheSortersFieldOfViewCut
+118/621 Test  #120: Sinogram.RadialPositionIsTheDistanceOfTheLorFromTheAxis ....................................................................................   Passed    0.01 sec
+        Start  122: Sinogram.RingPairsGoToTheirSsrbSliceAndTheMichelogram
+119/621 Test  #121: Sinogram.AgreesWithTheSortersFieldOfViewCut ................................................................................................   Passed    0.04 sec
+        Start  123: Sinogram.TimeOfFlightBinsLocateTheAnnihilationAlongTheLor
+120/621 Test  #122: Sinogram.RingPairsGoToTheirSsrbSliceAndTheMichelogram ......................................................................................   Passed    0.03 sec
+        Start  124: Sinogram.DelayedPairsAreBinnedApartWithTheDelayRemoved
+121/621 Test  #124: Sinogram.DelayedPairsAreBinnedApartWithTheDelayRemoved .....................................................................................   Passed    0.18 sec
+        Start  125: Sinogram.APointSourceDrawsASinusoid
+122/621 Test  #115: CoincidenceSorter.MatchesTheSimulatorsGroundTruth ..........................................................................................   Passed    1.11 sec
+        Start  126: StreamMerger.MergesInterleavedChunksIntoOneOrderedStream
+123/621 Test  #126: StreamMerger.MergesInterleavedChunksIntoOneOrderedStream ...................................................................................   Passed    0.12 sec
+        Start  127: StreamMerger.WaitsForEveryBoard
+124/621 Test  #127: StreamMerger.WaitsForEveryBoard ............................................................................................................   Passed    0.01 sec
+        Start  128: StreamMerger.ASlowBoardLosesOnlyItsLateSingles
+125/621 Test  #128: StreamMerger.ASlowBoardLosesOnlyItsLateSingles .............................................................................................   Passed    0.01 sec
+        Start  129: StreamMerger.CountsABoardThatGoesBackInTime
+126/621 Test  #129: StreamMerger.CountsABoardThatGoesBackInTime ................................................................................................   Passed    0.01 sec
+        Start  130: StreamMerger.TiesComeOutInADeterministicOrder
+127/621 Test  #130: StreamMerger.TiesComeOutInADeterministicOrder ..............................................................................................   Passed    0.01 sec
+        Start  131: ReadoutNodes.ContiguousRangesCoverEveryBlockAndCheckTheirBounds
+128/621 Test  #131: ReadoutNodes.ContiguousRangesCoverEveryBlockAndCheckTheirBounds ............................................................................   Passed    0.01 sec
+        Start  132: ReadoutNodes.EachNodeGetsItsBlocksInTimeOrderInItsOwnClock
+129/621 Test  #132: ReadoutNodes.EachNodeGetsItsBlocksInTimeOrderInItsOwnClock .................................................................................   Passed    0.03 sec
+        Start  133: ReadoutNodes.OneNodeIsTheStreamWithoutNodes
+130/621 Test  #133: ReadoutNodes.OneNodeIsTheStreamWithoutNodes ................................................................................................   Passed    0.02 sec
+        Start  134: NodeMerge.SubtractsEachOffsetAndMergesInTimeOrder
+131/621 Test  #134: NodeMerge.SubtractsEachOffsetAndMergesInTimeOrder ..........................................................................................   Passed    0.01 sec
+        Start  135: NodeMerge.HoldsEverythingForASlowNodeUntilItReportsOrEnds
+132/621 Test  #135: NodeMerge.HoldsEverythingForASlowNodeUntilItReportsOrEnds ..................................................................................   Passed    0.01 sec
+        Start  136: NodeMerge.CountsALateSingleNeverDropsItSilently
+133/621 Test  #136: NodeMerge.CountsALateSingleNeverDropsItSilently ............................................................................................   Passed    0.01 sec
+        Start  137: NodeMerge.MergedCoincidencesEqualTheSingleNodeOracle
+134/621 Test  #125: Sinogram.APointSourceDrawsASinusoid ........................................................................................................   Passed    0.88 sec
+        Start  138: NodeMerge.TheMultiNodeSourceGivesTheOraclesCoincidences
+135/621 Test  #123: Sinogram.TimeOfFlightBinsLocateTheAnnihilationAlongTheLor ..................................................................................   Passed    1.19 sec
+        Start  139: NodeMerge.AConfigurationWithNodesFeedsTheSourceStageTheMergedStream
+136/621 Test  #139: NodeMerge.AConfigurationWithNodesFeedsTheSourceStageTheMergedStream ........................................................................   Passed    0.07 sec
+        Start  140: NodeMerge.ANodeSilentWhileAnotherDeliversIsLostAfterTheTimeoutAndNotBefore
+137/621 Test  #140: NodeMerge.ANodeSilentWhileAnotherDeliversIsLostAfterTheTimeoutAndNotBefore .................................................................   Passed    0.01 sec
+        Start  141: NodeMerge.ALostNodeStaysLostThroughItsMarkersAndItsEnd
+138/621 Test  #141: NodeMerge.ALostNodeStaysLostThroughItsMarkersAndItsEnd .....................................................................................   Passed    0.01 sec
+        Start  142: NodeMerge.NoNodeIsLostWhileEveryNodeIsSilent
+139/621 Test  #138: NodeMerge.TheMultiNodeSourceGivesTheOraclesCoincidences ....................................................................................   Passed    0.22 sec
+        Start  143: NodeMerge.ASingleOfACrystalItsNodeDoesNotReadIsCountedAndDropped
+140/621 Test  #142: NodeMerge.NoNodeIsLostWhileEveryNodeIsSilent ...............................................................................................   Passed    0.01 sec
+        Start  144: NodeMerge.UpToCompleteUntilARunThatLostANodeEqualsTheOracle
+141/621 Test  #143: NodeMerge.ASingleOfACrystalItsNodeDoesNotReadIsCountedAndDropped ...........................................................................   Passed    0.01 sec
+        Start  145: TimeMarker.IsAWordThatNoSingleOfTheScannerCanBe
+142/621 Test  #145: TimeMarker.IsAWordThatNoSingleOfTheScannerCanBe ............................................................................................   Passed    0.01 sec
+        Start  146: ReadoutLink.SendsAMarkerAtEveryIntervalBeforeTheDataAfterIt
+143/621 Test  #146: ReadoutLink.SendsAMarkerAtEveryIntervalBeforeTheDataAfterIt ................................................................................   Passed    0.01 sec
+        Start  147: DeadTime.NonParalyzableIgnoresArrivalsWhileBusy
+144/621 Test  #147: DeadTime.NonParalyzableIgnoresArrivalsWhileBusy ............................................................................................   Passed    0.01 sec
+        Start  148: DeadTime.ParalyzableExtendsTheDeadTimeWithEveryArrival
+145/621 Test  #148: DeadTime.ParalyzableExtendsTheDeadTimeWithEveryArrival .....................................................................................   Passed    0.01 sec
+        Start  149: DeadTime.PileUpAddsTheLostEnergy
+146/621 Test  #149: DeadTime.PileUpAddsTheLostEnergy ...........................................................................................................   Passed    0.00 sec
+        Start  150: DeadTime.UnitsAreIndependent
+147/621 Test  #150: DeadTime.UnitsAreIndependent ...............................................................................................................   Passed    0.01 sec
+        Start  151: DeadTime.OutputIsInTimeOrderForAnyChunking
+148/621 Test  #151: DeadTime.OutputIsInTimeOrderForAnyChunking .................................................................................................   Passed    0.46 sec
+        Start  152: DeadTime.RecordedRatesMatchTheAnalyticalModels
+149/621 Test  #152: DeadTime.RecordedRatesMatchTheAnalyticalModels .............................................................................................   Passed    0.18 sec
+        Start  153: DeadTime.TrueRateInvertsRecordedRate
+150/621 Test  #153: DeadTime.TrueRateInvertsRecordedRate .......................................................................................................   Passed    0.01 sec
+        Start  154: DeadTime.RejectsBadConfigurations
+151/621 Test  #154: DeadTime.RejectsBadConfigurations ..........................................................................................................   Passed    0.01 sec
+        Start  155: CountRates.NecrAndScatterFraction
+152/621 Test  #155: CountRates.NecrAndScatterFraction ..........................................................................................................   Passed    0.01 sec
+        Start  156: ReplaySource.LoopsWithShiftedTimesInOrder
+153/621 Test  #156: ReplaySource.LoopsWithShiftedTimesInOrder ..................................................................................................   Passed    0.01 sec
+        Start  157: ReplaySource.RealTimeRateAndPacing
+154/621 Test  #157: ReplaySource.RealTimeRateAndPacing .........................................................................................................   Passed    0.11 sec
+        Start  158: SpscRing.CapacityRoundsUpToPowerOfTwo
+155/621 Test  #158: SpscRing.CapacityRoundsUpToPowerOfTwo ......................................................................................................   Passed    0.01 sec
+        Start  159: SpscRing.FifoOrderAndFullEmpty
+156/621 Test  #159: SpscRing.FifoOrderAndFullEmpty .............................................................................................................   Passed    0.01 sec
+        Start  160: SpscRing.WrapsAroundManyTimes
+157/621 Test  #160: SpscRing.WrapsAroundManyTimes ..............................................................................................................   Passed    0.01 sec
+        Start  161: SpscRing.MoveOnlyElements
+158/621 Test  #161: SpscRing.MoveOnlyElements ..................................................................................................................   Passed    0.01 sec
+        Start  162: SpscRing.BatchPushPopPartial
+159/621 Test  #162: SpscRing.BatchPushPopPartial ...............................................................................................................   Passed    0.01 sec
+        Start  163: SpscRingStress.TwoThreadsPreserveEverySequenceNumber
+160/621 Test  #137: NodeMerge.MergedCoincidencesEqualTheSingleNodeOracle .......................................................................................   Passed    2.39 sec
+        Start  164: SpscRingStress.BatchedTransferOfStructs
+161/621 Test  #163: SpscRingStress.TwoThreadsPreserveEverySequenceNumber .......................................................................................   Passed    1.68 sec
+        Start  165: MpmcQueue.SingleThreadFifo
+162/621 Test  #165: MpmcQueue.SingleThreadFifo .................................................................................................................   Passed    0.01 sec
+        Start  166: MpmcQueue.MoveOnlyItemsAreMovedInAndOutOnce
+163/621 Test  #166: MpmcQueue.MoveOnlyItemsAreMovedInAndOutOnce ................................................................................................   Passed    0.01 sec
+        Start  167: MpmcQueueStress.FourProducersTwoConsumersExactlyOnce
+164/621 Test  #164: SpscRingStress.BatchedTransferOfStructs ....................................................................................................   Passed    0.68 sec
+        Start  168: MpmcQueueStress.PerProducerOrderIsPreserved
+165/621 Test  #167: MpmcQueueStress.FourProducersTwoConsumersExactlyOnce .......................................................................................   Passed    0.95 sec
+        Start  169: Channel.BatchesCirculateWithoutAllocation
+166/621 Test  #169: Channel.BatchesCirculateWithoutAllocation ..................................................................................................   Passed    0.01 sec
+        Start  170: Channel.ABatchIsViewedConstWhereItIsConst
+167/621 Test  #168: MpmcQueueStress.PerProducerOrderIsPreserved ................................................................................................   Passed    0.67 sec
+        Start  171: Channel.SequenceNumbersIncrease
+168/621 Test  #170: Channel.ABatchIsViewedConstWhereItIsConst ..................................................................................................   Passed    0.01 sec
+        Start  172: ChannelStress.CloseAfterLastPublishIsNeverMissed
+169/621 Test  #171: Channel.SequenceNumbersIncrease ............................................................................................................   Passed    0.01 sec
+        Start  173: Pipeline.MatchesSingleThreadedReference
+170/621 Test  #144: NodeMerge.UpToCompleteUntilARunThatLostANodeEqualsTheOracle ................................................................................   Passed    3.74 sec
+        Start  174: Pipeline.DropPolicyCountsEveryLostWord
+171/621 Test  #173: Pipeline.MatchesSingleThreadedReference ....................................................................................................   Passed    0.24 sec
+        Start  175: Pipeline.StopRequestDrainsInFlightData
+172/621 Test  #174: Pipeline.DropPolicyCountsEveryLostWord .....................................................................................................   Passed    0.07 sec
+        Start  176: Pipeline.SourceWithNoDataDoesNotHang
+173/621 Test  #176: Pipeline.SourceWithNoDataDoesNotHang .......................................................................................................   Passed    0.03 sec
+        Start  177: Pipeline.DestructorStopsARunningPipeline
+174/621 Test  #177: Pipeline.DestructorStopsARunningPipeline ...................................................................................................   Passed    0.03 sec
+        Start  178: Pipeline.RecordsStageAndEndToEndLatency
+175/621 Test  #175: Pipeline.StopRequestDrainsInFlightData .....................................................................................................   Passed    0.11 sec
+        Start  179: Pipeline.MeasuresFromDueTimeWhenTheSourceKnowsIt
+176/621 Test  #179: Pipeline.MeasuresFromDueTimeWhenTheSourceKnowsIt ...........................................................................................   Passed    0.06 sec
+        Start  180: Pipeline.AppliesRealTimeProfileBeforeStartReturns
+177/621 Test  #180: Pipeline.AppliesRealTimeProfileBeforeStartReturns ..........................................................................................   Passed    0.04 sec
+        Start  181: Pipeline.ABatchWithoutValidWordsAndAnIdentityTableChangeNothing
+178/621 Test  #178: Pipeline.RecordsStageAndEndToEndLatency ....................................................................................................   Passed    0.12 sec
+        Start  182: Pipeline.CalibratesEverySingleAndTheCorrectionMakesNoneLate
+179/621 Test  #181: Pipeline.ABatchWithoutValidWordsAndAnIdentityTableChangeNothing ............................................................................   Passed    0.26 sec
+        Start  183: Pipeline.AMarkerDeliversTheLastCoincidencesWhileTheSourceIsSilent
+180/621 Test  #183: Pipeline.AMarkerDeliversTheLastCoincidencesWhileTheSourceIsSilent ..........................................................................   Passed    0.05 sec
+        Start  184: Pipeline.MarkersChangeNoCoincidence
+181/621 Test  #182: Pipeline.CalibratesEverySingleAndTheCorrectionMakesNoneLate ................................................................................   Passed    0.39 sec
+        Start  185: Pipeline.MonitorsThePhotopeakOfTheCalibratedSingles
+182/621 Test  #185: Pipeline.MonitorsThePhotopeakOfTheCalibratedSingles ........................................................................................   Passed    0.12 sec
+        Start  186: MemoryModel.StoreBufferingNeverBothZeroWithSeqCst
+183/621 Test  #184: Pipeline.MarkersChangeNoCoincidence ........................................................................................................   Passed    0.44 sec
+        Start  187: MemoryModel.MessagePassingWithReleaseAcquire
+184/621 Test  #172: ChannelStress.CloseAfterLastPublishIsNeverMissed ...........................................................................................   Passed    4.32 sec
+        Start  188: LatencyHistogram.EmptyIsAllZero
+185/621 Test  #188: LatencyHistogram.EmptyIsAllZero ............................................................................................................   Passed    0.01 sec
+        Start  189: LatencyHistogram.BucketBoundariesAreContiguous
+186/621 Test  #189: LatencyHistogram.BucketBoundariesAreContiguous .............................................................................................   Passed    0.01 sec
+        Start  190: LatencyHistogram.RelativeErrorBound
+187/621 Test  #190: LatencyHistogram.RelativeErrorBound ........................................................................................................   Passed    0.02 sec
+        Start  191: LatencyHistogram.PercentilesMatchExactWithinPrecision
+188/621 Test  #191: LatencyHistogram.PercentilesMatchExactWithinPrecision ......................................................................................   Passed    0.11 sec
+        Start  192: LatencyHistogram.SmallExactValues
+189/621 Test  #192: LatencyHistogram.SmallExactValues ..........................................................................................................   Passed    0.01 sec
+        Start  193: LatencyHistogram.OverflowIsClampedAndCounted
+190/621 Test  #193: LatencyHistogram.OverflowIsClampedAndCounted ...............................................................................................   Passed    0.01 sec
+        Start  194: LatencyHistogram.MergeAndReset
+191/621 Test  #194: LatencyHistogram.MergeAndReset .............................................................................................................   Passed    0.01 sec
+        Start  195: LatencyHistogram.FixedSmallFootprint
+192/621 Test  #195: LatencyHistogram.FixedSmallFootprint .......................................................................................................   Passed    0.01 sec
+        Start  196: LatencyHistogram.CountAtExposesBuckets
+193/621 Test  #196: LatencyHistogram.CountAtExposesBuckets .....................................................................................................   Passed    0.01 sec
+        Start  197: HistogramInterval.PercentilesOfOnlyTheValuesBetweenTwoSnapshots
+194/621 Test  #197: HistogramInterval.PercentilesOfOnlyTheValuesBetweenTwoSnapshots ............................................................................   Passed    0.01 sec
+        Start  198: RtProfile.ParsesAllKeys
+195/621 Test  #198: RtProfile.ParsesAllKeys ....................................................................................................................   Passed    0.01 sec
+        Start  199: RtProfile.RejectsBadInputWithLineNumbers
+196/621 Test  #199: RtProfile.RejectsBadInputWithLineNumbers ...................................................................................................   Passed    0.01 sec
+        Start  200: RtProfile.FormatRoundTrips
+197/621 Test  #200: RtProfile.FormatRoundTrips .................................................................................................................   Passed    0.01 sec
+        Start  201: Realtime.PinToCpuZero
+198/621 Test  #201: Realtime.PinToCpuZero ......................................................................................................................   Passed    0.01 sec
+        Start  202: Realtime.InvalidCpuIsAnError
+199/621 Test  #202: Realtime.InvalidCpuIsAnError ...............................................................................................................   Passed    0.01 sec
+        Start  203: Realtime.SchedOtherAlwaysWorksFifoReportsErrors
+200/621 Test  #203: Realtime.SchedOtherAlwaysWorksFifoReportsErrors ............................................................................................   Passed    0.01 sec
+        Start  204: Realtime.ApplyStageReportsWhatHappened
+201/621 Test  #204: Realtime.ApplyStageReportsWhatHappened .....................................................................................................   Passed    0.01 sec
+        Start  205: Realtime.PrefaultedStackDoesNotFaultAgain
+202/621 Test  #205: Realtime.PrefaultedStackDoesNotFaultAgain ..................................................................................................   Passed    0.01 sec
+        Start  206: Realtime.TimerSlackCanBeSet
+203/621 Test  #206: Realtime.TimerSlackCanBeSet ................................................................................................................   Passed    0.02 sec
+        Start  207: PacedSource.NeverDeliversAheadOfTheClock
+204/621 Test  #207: PacedSource.NeverDeliversAheadOfTheClock ...................................................................................................   Passed    0.22 sec
+        Start  208: PacedSource.WordsAreValidMdqP1
+205/621 Test  #186: MemoryModel.StoreBufferingNeverBothZeroWithSeqCst ..........................................................................................   Passed    3.86 sec
+        Start  209: PacedSource.DueTimesFollowTheSchedule
+206/621 Test  #208: PacedSource.WordsAreValidMdqP1 .............................................................................................................   Passed    0.01 sec
+        Start  210: PacedSource.ReportsTheBacklogOfASlowReader
+207/621 Test  #209: PacedSource.DueTimesFollowTheSchedule ......................................................................................................   Passed    0.01 sec
+        Start  211: EnergyFilter.AllKernelsMatchTheReferenceForEverySize
+208/621 Test  #210: PacedSource.ReportsTheBacklogOfASlowReader .................................................................................................   Passed    0.01 sec
+        Start  212: EnergyFilter.BoundariesAreInclusiveAndNanIsRejected
+209/621 Test  #211: EnergyFilter.AllKernelsMatchTheReferenceForEverySize .......................................................................................   Passed    0.01 sec
+        Start  213: EnergyFilter.InPlaceMatchesOutOfPlace
+210/621 Test  #212: EnergyFilter.BoundariesAreInclusiveAndNanIsRejected ........................................................................................   Passed    0.01 sec
+        Start  214: EnergyFilter.NeverWritesPastAShortOutput
+211/621 Test  #214: EnergyFilter.NeverWritesPastAShortOutput ...................................................................................................   Passed    0.01 sec
+        Start  215: EnergyFilter.SimdAndBestAreAvailableAndResolved
+212/621 Test  #213: EnergyFilter.InPlaceMatchesOutOfPlace ......................................................................................................   Passed    0.02 sec
+        Start  216: Calibration.TheIdentityTableChangesNothing
+213/621 Test  #215: EnergyFilter.SimdAndBestAreAvailableAndResolved ............................................................................................   Passed    0.01 sec
+        Start  217: Calibration.AppliesEachCrystalsOwnEnergyCurveAndTimeOffset
+214/621 Test  #216: Calibration.TheIdentityTableChangesNothing .................................................................................................   Passed    0.02 sec
+        Start  218: Calibration.ASingleOfACrystalOutsideTheScannerIsLeftAlone
+215/621 Test  #217: Calibration.AppliesEachCrystalsOwnEnergyCurveAndTimeOffset .................................................................................   Passed    0.02 sec
+        Start  219: Calibration.RefusesATableForAnotherNumberOfCrystals
+216/621 Test  #218: Calibration.ASingleOfACrystalOutsideTheScannerIsLeftAlone ..................................................................................   Passed    0.01 sec
+        Start  220: Calibration.RefusesEachCoefficientOutsideWhatADetectorCanHave
+217/621 Test  #219: Calibration.RefusesATableForAnotherNumberOfCrystals ........................................................................................   Passed    0.01 sec
+        Start  221: Calibration.ReportsTwentyRefusedCrystalsAndCountsTheRest
+218/621 Test  #187: MemoryModel.MessagePassingWithReleaseAcquire ...............................................................................................   Passed    3.72 sec
+        Start  222: Calibration.RefusesATableThatDoesNotSayWhereAndWhenItWasMade
+219/621 Test  #221: Calibration.ReportsTwentyRefusedCrystalsAndCountsTheRest ...................................................................................   Passed    0.01 sec
+        Start  223: Calibration.ItsCrcIsThatOfTheCanonicalBytesAsPythonWritesThem
+220/621 Test  #220: Calibration.RefusesEachCoefficientOutsideWhatADetectorCanHave ..............................................................................   Passed    0.03 sec
+        Start  224: Calibration.KnowsAUtcTimestampWhenItSeesOne
+221/621 Test  #222: Calibration.RefusesATableThatDoesNotSayWhereAndWhenItWasMade ...............................................................................   Passed    0.02 sec
+        Start  225: PhotopeakMonitor.AveragesThePhotopeakOfEachBlockOnly
+222/621 Test  #224: Calibration.KnowsAUtcTimestampWhenItSeesOne ................................................................................................   Passed    0.01 sec
+        Start  226: BlockOffsets.ExactShiftsGiveTheOffsetsWithAMeanOfZero
+223/621 Test  #223: Calibration.ItsCrcIsThatOfTheCanonicalBytesAsPythonWritesThem ..............................................................................   Passed    0.02 sec
+        Start  227: BlockOffsets.ASingleChainHasTheUncertaintyOfItsPairs
+224/621 Test  #225: PhotopeakMonitor.AveragesThePhotopeakOfEachBlockOnly .......................................................................................   Passed    0.01 sec
+225/621 Test  #226: BlockOffsets.ExactShiftsGiveTheOffsetsWithAMeanOfZero ......................................................................................   Passed    0.01 sec
+        Start  228: BlockOffsets.GroupsAreSolvedApartAndALoneBlockIsUnobserved
+        Start  229: BlockOffsets.ShiftsThatNoBlockClockExplainsGiveALargeChi2
+226/621 Test  #227: BlockOffsets.ASingleChainHasTheUncertaintyOfItsPairs .......................................................................................   Passed    0.01 sec
+        Start  230: BlockOffsets.PairsThatCannotBeUsedAreLeftOut
+227/621 Test  #228: BlockOffsets.GroupsAreSolvedApartAndALoneBlockIsUnobserved .................................................................................   Passed    0.01 sec
+        Start  231: TimingMonitor.NamesEachLevel
+228/621 Test  #229: BlockOffsets.ShiftsThatNoBlockClockExplainsGiveALargeChi2 ..................................................................................   Passed    0.01 sec
+        Start  232: TimingMonitor.IgnoresCoincidencesWithinOneBlockOrOfACrystalThatDoesNotExist
+229/621 Test  #230: BlockOffsets.PairsThatCannotBeUsedAreLeftOut ...............................................................................................   Passed    0.01 sec
+        Start  233: TimingMonitor.RefusesAConfigurationThatCannotWork
+230/621 Test  #231: TimingMonitor.NamesEachLevel ...............................................................................................................   Passed    0.01 sec
+        Start  234: TimingMonitor.AHealthyRunStaysNormalInEveryBlock
+231/621 Test  #233: TimingMonitor.RefusesAConfigurationThatCannotWork ..........................................................................................   Passed    0.01 sec
+        Start  235: TimingMonitor.AStepInOneBlockClockIsFoundInThatBlockAndNoOther
+232/621 Test  #235: TimingMonitor.AStepInOneBlockClockIsFoundInThatBlockAndNoOther .............................................................................   Passed    0.45 sec
+        Start  236: TimingMonitor.TheRandomsDoNotDiluteTheShift
+233/621 Test  #232: TimingMonitor.IgnoresCoincidencesWithinOneBlockOrOfACrystalThatDoesNotExist ................................................................   Passed    0.50 sec
+        Start  237: TimingMonitor.ADriftIsFoundOnceItPassesTheLimits
+234/621 Test  #234: TimingMonitor.AHealthyRunStaysNormalInEveryBlock ...........................................................................................   Passed    0.74 sec
+        Start  238: TimingMonitor.TooFewTruesLeaveTheBlocksUnobserved
+235/621 Test  #236: TimingMonitor.TheRandomsDoNotDiluteTheShift ................................................................................................   Passed    0.45 sec
+        Start  239: TimingMonitor.ASnapshotCanBeTakenWhileTheMonitorRecords
+236/621 Test  #238: TimingMonitor.TooFewTruesLeaveTheBlocksUnobserved ..........................................................................................   Passed    0.23 sec
+        Start  240: CalibrationFile.ReadsATableAsTheProcedureWritesIt
+237/621 Test  #239: TimingMonitor.ASnapshotCanBeTakenWhileTheMonitorRecords ....................................................................................   Passed    0.22 sec
+        Start  241: CalibrationFile.RefusesADamagedOrHandEditedTable
+238/621 Test  #240: CalibrationFile.ReadsATableAsTheProcedureWritesIt ..........................................................................................   Passed    0.18 sec
+        Start  242: CalibrationFile.RefusesEachMalformedPart
+239/621 Test  #116: CoincidenceSorter.TheDelayedWindowEstimateDependsOnTheMultiplesPolicy ......................................................................   Passed   11.19 sec
+        Start  243: CalibrationFile.ReportsAtMostFiveBadValuesPerArray
+240/621 Test  #237: TimingMonitor.ADriftIsFoundOnceItPassesTheLimits ...........................................................................................   Passed    0.79 sec
+        Start  244: CalibrationFile.ACorrectlySealedTableIsStillCheckedAgainstTheLimits
+241/621 Test  #243: CalibrationFile.ReportsAtMostFiveBadValuesPerArray .........................................................................................   Passed    0.17 sec
+        Start  245: CalibrationService.ConfiguresWithATableAndReportsIt
+242/621 Test  #244: CalibrationFile.ACorrectlySealedTableIsStillCheckedAgainstTheLimits ........................................................................   Passed    0.23 sec
+        Start  246: CalibrationService.NamesNoBlockWhenTheTableIsRight
+243/621 Test  #241: CalibrationFile.RefusesADamagedOrHandEditedTable ...........................................................................................   Passed    0.69 sec
+        Start  247: CalibrationService.RefusesATableForAnotherScannerOrOutOfDate
+244/621 Test  #246: CalibrationService.NamesNoBlockWhenTheTableIsRight .........................................................................................   Passed    0.43 sec
+        Start  248: CalibrationService.RefusesAMissingOrDamagedFile
+245/621 Test  #245: CalibrationService.ConfiguresWithATableAndReportsIt ........................................................................................   Passed    0.60 sec
+        Start  249: CalibrationConfig.NeedsTheScannerSerialWithATable
+246/621 Test  #249: CalibrationConfig.NeedsTheScannerSerialWithATable ..........................................................................................   Passed    0.01 sec
+        Start  250: SinglesCounter.CountsEachCrystalsSinglesInTheEnergyWindowOnly
+247/621 Test  #250: SinglesCounter.CountsEachCrystalsSinglesInTheEnergyWindowOnly ..............................................................................   Passed    0.01 sec
+        Start  251: SinglesCounter.AnEmptyRunHasNoTimes
+248/621 Test  #251: SinglesCounter.AnEmptyRunHasNoTimes ........................................................................................................   Passed    0.01 sec
+        Start  252: SinglesCounter.ASingleOutsideTheWindowCountsForItsBlockOnly
+249/621 Test  #252: SinglesCounter.ASingleOutsideTheWindowCountsForItsBlockOnly ................................................................................   Passed    0.01 sec
+        Start  253: SinglesCounter.ABatchOfOnlyUnknownCrystalsChangesNothing
+250/621 Test  #253: SinglesCounter.ABatchOfOnlyUnknownCrystalsChangesNothing ...................................................................................   Passed    0.01 sec
+        Start  254: CorrectionsRecord.NamesTheWindowsAndCarriesEveryCrystal
+251/621 Test  #254: CorrectionsRecord.NamesTheWindowsAndCarriesEveryCrystal ....................................................................................   Passed    0.01 sec
+        Start  255: Physics.ComptonKinematics
+252/621 Test  #255: Physics.ComptonKinematics ..................................................................................................................   Passed    0.01 sec
+        Start  256: Physics.KleinNishinaShapeIsBoundedByTwo
+253/621 Test  #256: Physics.KleinNishinaShapeIsBoundedByTwo ....................................................................................................   Passed    0.01 sec
+        Start  257: Physics.WaterAttenuation
+254/621 Test  #257: Physics.WaterAttenuation ...................................................................................................................   Passed    0.01 sec
+        Start  258: Physics.CylinderExit
+255/621 Test  #258: Physics.CylinderExit .......................................................................................................................   Passed    0.01 sec
+        Start  259: Physics.RotateKeepsUnitLengthAndAngle
+256/621 Test  #259: Physics.RotateKeepsUnitLengthAndAngle ......................................................................................................   Passed    0.01 sec
+        Start  260: DetectorSimulator.RejectsImpossibleConfigurations
+257/621 Test  #260: DetectorSimulator.RejectsImpossibleConfigurations ..........................................................................................   Passed    0.01 sec
+        Start  261: DetectorSimulator.RejectsNaNInEveryNumericField
+258/621 Test  #261: DetectorSimulator.RejectsNaNInEveryNumericField ............................................................................................   Passed    0.01 sec
+        Start  262: DetectorSimulator.SameSeedSameStream
+259/621 Test  #248: CalibrationService.RefusesAMissingOrDamagedFile ............................................................................................   Passed    0.14 sec
+        Start  263: DetectorSimulator.OutputIsTimeOrderedAndValid
+260/621 Test  #247: CalibrationService.RefusesATableForAnotherScannerOrOutOfDate ...............................................................................   Passed    0.35 sec
+        Start  264: DetectorSimulator.DecayRateMatchesActivity
+261/621 Test  #264: DetectorSimulator.DecayRateMatchesActivity .................................................................................................   Passed    0.10 sec
+        Start  265: DetectorSimulator.AxialAcceptanceOfAPointSource
+262/621 Test  #265: DetectorSimulator.AxialAcceptanceOfAPointSource ............................................................................................   Passed    0.12 sec
+        Start  266: DetectorSimulator.EnergyResolutionAt511
+263/621 Test  #266: DetectorSimulator.EnergyResolutionAt511 ....................................................................................................   Passed    0.18 sec
+        Start  267: DetectorSimulator.CoincidenceTimeResolution
+264/621 Test  #262: DetectorSimulator.SameSeedSameStream .......................................................................................................   Passed    0.57 sec
+        Start  268: DetectorSimulator.PhantomScattersAndTheEnergyWindowRejectsScatter
+265/621 Test  #267: DetectorSimulator.CoincidenceTimeResolution ................................................................................................   Passed    0.27 sec
+        Start  269: DetectorSimulator.TruesAreLinearAndRandomsQuadraticInActivity
+266/621 Test  #263: DetectorSimulator.OutputIsTimeOrderedAndValid ..............................................................................................   Passed    0.97 sec
+        Start  270: DetectorSimulator.RefusesAnUncalibratedDetectorBeyondItsRange
+267/621 Test  #270: DetectorSimulator.RefusesAnUncalibratedDetectorBeyondItsRange ..............................................................................   Passed    0.01 sec
+        Start  271: DetectorSimulator.ADelaySpreadAloneLeavesEveryGainAtOne
+268/621 Test  #271: DetectorSimulator.ADelaySpreadAloneLeavesEveryGainAtOne ....................................................................................   Passed    0.02 sec
+        Start  272: DetectorSimulator.AnUncalibratedDetectorReportsEachCrystalsOwnGainAndDelay
+269/621 Test  #272: DetectorSimulator.AnUncalibratedDetectorReportsEachCrystalsOwnGainAndDelay .................................................................   Passed    0.12 sec
+        Start  273: DetectorSimulator.AnUncalibratedDetectorStillDeliversInTimeOrder
+270/621 Test  #273: DetectorSimulator.AnUncalibratedDetectorStillDeliversInTimeOrder ...........................................................................   Passed    0.05 sec
+        Start  274: DetectorSimulator.EachCrystalDetectsWithItsOwnEfficiency
+271/621 Test  #268: DetectorSimulator.PhantomScattersAndTheEnergyWindowRejectsScatter ..........................................................................   Passed    1.77 sec
+        Start  275: BlockClocks.EachBlockStampsWithItsClockAndNothingElseChanges
+272/621 Test  #275: BlockClocks.EachBlockStampsWithItsClockAndNothingElseChanges ...............................................................................   Passed    0.10 sec
+        Start  276: BlockClocks.AClockThatCannotBeIsRefused
+273/621 Test  #276: BlockClocks.AClockThatCannotBeIsRefused ....................................................................................................   Passed    0.01 sec
+        Start  277: AcquisitionState.EveryPairIsEitherInTheTableOrIllegal
+274/621 Test  #277: AcquisitionState.EveryPairIsEitherInTheTableOrIllegal ......................................................................................   Passed    0.01 sec
+        Start  278: AcquisitionState.EveryStateIsReachableAndFaultIsAlwaysRecoverable
+275/621 Test  #278: AcquisitionState.EveryStateIsReachableAndFaultIsAlwaysRecoverable ..........................................................................   Passed    0.01 sec
+        Start  279: AcquisitionState.TableMatchesTheArchitectureDocument
+276/621 Test  #279: AcquisitionState.TableMatchesTheArchitectureDocument .......................................................................................   Passed    0.01 sec
+        Start  280: AcquisitionState.NamesRoundTrip
+277/621 Test  #280: AcquisitionState.NamesRoundTrip ............................................................................................................   Passed    0.01 sec
+        Start  281: AcquisitionState.ListenerSeesEveryTransitionAndMayReadTheState
+278/621 Test  #281: AcquisitionState.ListenerSeesEveryTransitionAndMayReadTheState .............................................................................   Passed    0.01 sec
+        Start  282: AcquisitionState.ApplyIfChecksTheExpectedState
+279/621 Test  #282: AcquisitionState.ApplyIfChecksTheExpectedState .............................................................................................   Passed    0.01 sec
+        Start  283: AcquisitionState.ConcurrentEventsAreSerialized
+280/621 Test  #283: AcquisitionState.ConcurrentEventsAreSerialized .............................................................................................   Passed    0.05 sec
+        Start  284: Config.MinimalDocumentGetsDefaults
+281/621 Test  #242: CalibrationFile.RefusesEachMalformedPart ...................................................................................................   Passed    3.49 sec
+        Start  285: Config.TheSourceIsNeverADefault
+282/621 Test  #284: Config.MinimalDocumentGetsDefaults .........................................................................................................   Passed    0.01 sec
+        Start  286: Config.AVersion1FileIsRefusedWithTheWayToConvertIt
+283/621 Test  #285: Config.TheSourceIsNeverADefault ............................................................................................................   Passed    0.01 sec
+        Start  287: Config.AVersion2FileIsRefusedWithTheWayToConvertIt
+284/621 Test  #286: Config.AVersion1FileIsRefusedWithTheWayToConvertIt .........................................................................................   Passed    0.01 sec
+        Start  288: Config.KeysThatSchema3MovedAreRefusedInTheirOldPlaces
+285/621 Test  #287: Config.AVersion2FileIsRefusedWithTheWayToConvertIt .........................................................................................   Passed    0.01 sec
+        Start  289: Config.RenamedFieldsAreUnknownInTheirOldPlaces
+286/621 Test  #289: Config.RenamedFieldsAreUnknownInTheirOldPlaces .............................................................................................   Passed    0.01 sec
+        Start  290: Config.TheTimingMonitorIsReadFromSchema21
+287/621 Test  #288: Config.KeysThatSchema3MovedAreRefusedInTheirOldPlaces ......................................................................................   Passed    0.01 sec
+        Start  291: Config.ShippedConfigurationsAreValid
+288/621 Test  #290: Config.TheTimingMonitorIsReadFromSchema21 ..................................................................................................   Passed    0.01 sec
+        Start  292: Config.EffectiveConfigurationRoundTrips
+289/621 Test  #291: Config.ShippedConfigurationsAreValid .......................................................................................................   Passed    0.01 sec
+        Start  293: Config.SchemaVersionRules
+290/621 Test  #293: Config.SchemaVersionRules ..................................................................................................................   Passed    0.01 sec
+        Start  294: Config.UnknownKeysAreErrorsWithSuggestions
+291/621 Test  #292: Config.EffectiveConfigurationRoundTrips ....................................................................................................   Passed    0.01 sec
+        Start  295: Config.TypesAndRangesAreCheckedAndAllErrorsReported
+292/621 Test  #295: Config.TypesAndRangesAreCheckedAndAllErrorsReported ........................................................................................   Passed    0.01 sec
+        Start  296: Config.SyntaxErrorsAndWrongDocumentTypes
+293/621 Test  #294: Config.UnknownKeysAreErrorsWithSuggestions .................................................................................................   Passed    0.01 sec
+        Start  297: Config.CommentsAreAllowed
+294/621 Test  #296: Config.SyntaxErrorsAndWrongDocumentTypes ...................................................................................................   Passed    0.01 sec
+        Start  298: Config.PipelineSettingsAreApplied
+295/621 Test  #298: Config.PipelineSettingsAreApplied ..........................................................................................................   Passed    0.01 sec
+        Start  299: Config.SchemaDocumentAgreesWithTheReader
+296/621 Test  #297: Config.CommentsAreAllowed ..................................................................................................................   Passed    0.01 sec
+        Start  300: Config.TheTopologyNamesItsNodesTheirBlocksAndClocks
+297/621 Test  #300: Config.TheTopologyNamesItsNodesTheirBlocksAndClocks ........................................................................................   Passed    0.01 sec
+        Start  301: Config.EveryBlockIsReadByExactlyOneNode
+298/621 Test  #299: Config.SchemaDocumentAgreesWithTheReader ...................................................................................................   Passed    0.02 sec
+        Start  302: Config.NodeNamesClocksTimeoutsAndCountsAreChecked
+299/621 Test  #301: Config.EveryBlockIsReadByExactlyOneNode ....................................................................................................   Passed    0.01 sec
+        Start  303: Config.OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne
+300/621 Test  #303: Config.OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne ..............................................................................   Passed    0.01 sec
+        Start  304: Config.UdpSource
+301/621 Test  #302: Config.NodeNamesClocksTimeoutsAndCountsAreChecked ..........................................................................................   Passed    0.01 sec
+        Start  305: Config.SorterSettings
+302/621 Test  #304: Config.UdpSource ...........................................................................................................................   Passed    0.01 sec
+        Start  306: Config.OutputSettings
+303/621 Test  #305: Config.SorterSettings ......................................................................................................................   Passed    0.01 sec
+        Start  307: Config.NumberOverflowIsAnErrorNotACrash
+304/621 Test  #306: Config.OutputSettings ......................................................................................................................   Passed    0.01 sec
+        Start  308: AcquisitionService.FullLifecycleWithConservation
+305/621 Test  #307: Config.NumberOverflowIsAnErrorNotACrash ....................................................................................................   Passed    0.01 sec
+        Start  309: AcquisitionService.AFiniteRunEndsByItself
+306/621 Test  #308: AcquisitionService.FullLifecycleWithConservation ...........................................................................................   Passed    0.19 sec
+        Start  310: AcquisitionService.IllegalCommandsChangeNothing
+307/621 Test  #309: AcquisitionService.AFiniteRunEndsByItself ..................................................................................................   Passed    0.18 sec
+        Start  311: AcquisitionService.DetectorFaultStopsTheRunAndNeedsAReset
+308/621 Test  #310: AcquisitionService.IllegalCommandsChangeNothing ............................................................................................   Passed    0.03 sec
+        Start  312: AcquisitionService.AFaultOfAPortThatCannotSignalIsFoundAtTheNextPoll
+309/621 Test  #311: AcquisitionService.DetectorFaultStopsTheRunAndNeedsAReset ..................................................................................   Passed    0.04 sec
+        Start  313: AcquisitionService.PublishesItsStateFaultAndVerdictInOrder
+310/621 Test  #313: AcquisitionService.PublishesItsStateFaultAndVerdictInOrder .................................................................................   Passed    0.02 sec
+        Start  314: AcquisitionService.DeviceErrorAtStartKeepsTheConfiguration
+311/621 Test  #314: AcquisitionService.DeviceErrorAtStartKeepsTheConfiguration .................................................................................   Passed    0.01 sec
+        Start  315: AcquisitionService.MissingRealTimeProfileIsAConfigurationError
+312/621 Test  #315: AcquisitionService.MissingRealTimeProfileIsAConfigurationError .............................................................................   Passed    0.01 sec
+        Start  316: AcquisitionService.DestructionStopsARunningAcquisition
+313/621 Test  #316: AcquisitionService.DestructionStopsARunningAcquisition .....................................................................................   Passed    0.02 sec
+        Start  317: AcquisitionService.DefaultAdaptersRunAtTheConfiguredRate
+314/621 Test  #317: AcquisitionService.DefaultAdaptersRunAtTheConfiguredRate ...................................................................................   Passed    0.19 sec
+        Start  318: AcquisitionService.OutOfOrderSinglesAreAFault
+315/621 Test  #318: AcquisitionService.OutOfOrderSinglesAreAFault ..............................................................................................   Passed    0.02 sec
+        Start  319: AcquisitionService.ALossMakesTheRunIncomplete
+316/621 Test  #319: AcquisitionService.ALossMakesTheRunIncomplete ..............................................................................................   Passed    0.08 sec
+        Start  320: AcquisitionService.StatusReportsTheLastIntervalSeparately
+317/621 Test  #320: AcquisitionService.StatusReportsTheLastIntervalSeparately ..................................................................................   Passed    0.05 sec
+        Start  321: AcquisitionService.ASinkThatCannotCloseEndsTheRunInAFault
+318/621 Test  #321: AcquisitionService.ASinkThatCannotCloseEndsTheRunInAFault ..................................................................................   Passed    0.04 sec
+        Start  322: AcquisitionService.WithoutAdaptersStartIsADeviceError
+319/621 Test  #322: AcquisitionService.WithoutAdaptersStartIsADeviceError ......................................................................................   Passed    0.01 sec
+        Start  323: AcquisitionService.ProfilePathMustBeASmallRegularFile
+320/621 Test  #323: AcquisitionService.ProfilePathMustBeASmallRegularFile ......................................................................................   Passed    0.01 sec
+        Start  324: AcquisitionService.ReportsTheTimeBaseOfEachBlock
+321/621 Test  #274: DetectorSimulator.EachCrystalDetectsWithItsOwnEfficiency ...................................................................................   Passed    2.65 sec
+        Start  325: AcquisitionService.ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault
+322/621 Test  #312: AcquisitionService.AFaultOfAPortThatCannotSignalIsFoundAtTheNextPoll .......................................................................   Passed    1.02 sec
+        Start  326: AcquisitionService.ReportsNoNodesForATopologyOfOne
+323/621 Test  #326: AcquisitionService.ReportsNoNodesForATopologyOfOne .........................................................................................   Passed    0.02 sec
+        Start  327: DataRoot.APathBelowTheRootIsAcceptedInItsCanonicalForm
+324/621 Test  #327: DataRoot.APathBelowTheRootIsAcceptedInItsCanonicalForm .....................................................................................   Passed    0.02 sec
+        Start  328: DataRoot.APathOutsideTheRootIsRefused
+325/621 Test  #328: DataRoot.APathOutsideTheRootIsRefused ......................................................................................................   Passed    0.01 sec
+        Start  329: DataRoot.ADotDotComponentIsRefusedEvenWhereItWouldStayInside
+326/621 Test  #329: DataRoot.ADotDotComponentIsRefusedEvenWhereItWouldStayInside ...............................................................................   Passed    0.01 sec
+        Start  330: DataRoot.ALinkThatLeavesTheRootIsRefusedWithoutSayingWhereItPoints
+327/621 Test  #330: DataRoot.ALinkThatLeavesTheRootIsRefusedWithoutSayingWhereItPoints .........................................................................   Passed    0.01 sec
+        Start  331: DataRoot.TheRootItselfMustBeADirectoryAndNotALink
+328/621 Test  #331: DataRoot.TheRootItselfMustBeADirectoryAndNotALink ..........................................................................................   Passed    0.01 sec
+        Start  332: DataRoot.ConfigureRefusesEachClientPathOutsideTheRootAndAuditsIt
+329/621 Test  #332: DataRoot.ConfigureRefusesEachClientPathOutsideTheRootAndAuditsIt ...........................................................................   Passed    0.01 sec
+        Start  333: DataRoot.ASignatureBesideATableInsideThatLinksOutsideIsRefused
+330/621 Test  #333: DataRoot.ASignatureBesideATableInsideThatLinksOutsideIsRefused .............................................................................   Passed    0.01 sec
+        Start  334: DataRoot.StartRefusesAnOutputDirectoryReplacedByALinkSinceConfigure
+331/621 Test  #325: AcquisitionService.ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAFault .............................................................   Passed    0.17 sec
+        Start  335: DataRoot.EveryPathMemberOfTheConfigurationSchemaIsConfined
+332/621 Test  #334: DataRoot.StartRefusesAnOutputDirectoryReplacedByALinkSinceConfigure ........................................................................   Passed    0.02 sec
+        Start  336: RunIntegrity.ACleanRunIsComplete
+333/621 Test  #336: RunIntegrity.ACleanRunIsComplete ...........................................................................................................   Passed    0.01 sec
+        Start  337: RunIntegrity.EveryLossCounterMakesTheRunIncomplete
+334/621 Test  #335: DataRoot.EveryPathMemberOfTheConfigurationSchemaIsConfined .................................................................................   Passed    0.02 sec
+        Start  338: RunIntegrity.CountersThatAreNotLossesDoNotCount
+335/621 Test  #337: RunIntegrity.EveryLossCounterMakesTheRunIncomplete .........................................................................................   Passed    0.01 sec
+        Start  339: RunIntegrity.AFaultMakesTheRunIncompleteWithoutALossCounter
+336/621 Test  #338: RunIntegrity.CountersThatAreNotLossesDoNotCount ............................................................................................   Passed    0.01 sec
+        Start  340: RunIntegrity.ALossCounterOfAnotherTypeCountsAsALoss
+337/621 Test  #339: RunIntegrity.AFaultMakesTheRunIncompleteWithoutALossCounter ................................................................................   Passed    0.01 sec
+        Start  341: RunIntegrity.MissingPortsCountAsNoLoss
+338/621 Test  #340: RunIntegrity.ALossCounterOfAnotherTypeCountsAsALoss ........................................................................................   Passed    0.01 sec
+        Start  342: RunIntegrity.TheBoardsLossesCount
+339/621 Test  #341: RunIntegrity.MissingPortsCountAsNoLoss .....................................................................................................   Passed    0.01 sec
+        Start  343: RunIntegrity.DatagramsTheBoardsSentButTheLinkNeverSawAreALoss
+340/621 Test  #342: RunIntegrity.TheBoardsLossesCount ..........................................................................................................   Passed    0.01 sec
+        Start  344: RunIntegrity.IntervalsWithABlockClockAtAlarmMakeTheRunIncomplete
+341/621 Test  #343: RunIntegrity.DatagramsTheBoardsSentButTheLinkNeverSawAreALoss ..............................................................................   Passed    0.01 sec
+        Start  345: RunIntegrity.ABoardClockThatLostLockMakesTheRunIncomplete
+342/621 Test  #344: RunIntegrity.IntervalsWithABlockClockAtAlarmMakeTheRunIncomplete ...........................................................................   Passed    0.01 sec
+        Start  346: RunIntegrity.ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode
+343/621 Test  #345: RunIntegrity.ABoardClockThatLostLockMakesTheRunIncomplete ..................................................................................   Passed    0.01 sec
+        Start  347: EventBus.NumbersEveryEventAndGivesEachSubscriptionItsKinds
+344/621 Test  #346: RunIntegrity.ALostNodeAndForeignSinglesMakeTheRunIncompleteAndTheVerdictNamesTheNode .......................................................   Passed    0.01 sec
+        Start  348: EventBus.AFullQueueBecomesOneEventsLostAndPublishingNeverWaits
+345/621 Test  #347: EventBus.NumbersEveryEventAndGivesEachSubscriptionItsKinds .................................................................................   Passed    0.01 sec
+        Start  349: EventBus.ADroppedSubscriptionIsForgottenAndPublishersRaceSafely
+346/621 Test  #348: EventBus.AFullQueueBecomesOneEventsLostAndPublishingNeverWaits .............................................................................   Passed    0.02 sec
+        Start  350: LineFramer.SplitsAndJoinsLikeTcpDoes
+347/621 Test  #350: LineFramer.SplitsAndJoinsLikeTcpDoes .......................................................................................................   Passed    0.01 sec
+        Start  351: LineFramer.AnOverlongLineIsFatal
+348/621 Test  #351: LineFramer.AnOverlongLineIsFatal ...........................................................................................................   Passed    0.01 sec
+        Start  352: ControlProtocol.CommandsAndErrors
+349/621 Test  #349: EventBus.ADroppedSubscriptionIsForgottenAndPublishersRaceSafely ............................................................................   Passed    0.03 sec
+        Start  353: ControlProtocol.VersioningAndMalformedInput
+350/621 Test  #352: ControlProtocol.CommandsAndErrors ..........................................................................................................   Passed    0.01 sec
+        Start  354: ControlProtocol.EveryFieldOfEveryTypeIsAnswered
+351/621 Test  #353: ControlProtocol.VersioningAndMalformedInput ................................................................................................   Passed    0.02 sec
+        Start  355: ControlProtocol.StatusFieldsMatchTheApiVersion
+352/621 Test  #355: ControlProtocol.StatusFieldsMatchTheApiVersion .............................................................................................   Passed    0.17 sec
+        Start  356: ControlProtocol.DiagnosticsReturnTheNewestEventsOfTheFlightRecorder
+353/621 Test  #324: AcquisitionService.ReportsTheTimeBaseOfEachBlock ...........................................................................................   Passed    1.03 sec
+        Start  357: ControlProtocol.SubscribeAnswersWithASnapshotAndTheSequence
+354/621 Test  #357: ControlProtocol.SubscribeAnswersWithASnapshotAndTheSequence ................................................................................   Passed    0.02 sec
+        Start  358: ControlProtocol.AuthenticationInTheProtocolLayer
+355/621 Test  #358: ControlProtocol.AuthenticationInTheProtocolLayer ...........................................................................................   Passed    0.02 sec
+        Start  359: ControlServer.PipelinedRequestsAndManyClients
+356/621 Test  #359: ControlServer.PipelinedRequestsAndManyClients ..............................................................................................   Passed    0.02 sec
+        Start  360: ControlServer.AClientThatDisconnectsDoesNotStopTheAcquisition
+357/621 Test  #356: ControlProtocol.DiagnosticsReturnTheNewestEventsOfTheFlightRecorder ........................................................................   Passed    0.17 sec
+        Start  361: ControlServer.RecordsEveryCommandWithTheClientsAddress
+358/621 Test  #361: ControlServer.RecordsEveryCommandWithTheClientsAddress .....................................................................................   Passed    0.02 sec
+        Start  362: ControlServer.OverlongRequestClosesOnlyThatConnection
+359/621 Test  #362: ControlServer.OverlongRequestClosesOnlyThatConnection ......................................................................................   Passed    0.02 sec
+        Start  363: ControlServer.RefusesClientsBeyondTheLimit
+360/621 Test  #363: ControlServer.RefusesClientsBeyondTheLimit .................................................................................................   Passed    0.01 sec
+        Start  364: ControlServer.BadBindAddressIsReported
+361/621 Test  #364: ControlServer.BadBindAddressIsReported .....................................................................................................   Passed    0.01 sec
+        Start  365: ControlServer.AResponseFollowsTheEventsItsCommandCaused
+362/621 Test  #360: ControlServer.AClientThatDisconnectsDoesNotStopTheAcquisition ..............................................................................   Passed    0.11 sec
+        Start  366: ControlServer.CommandsNeedAnAuthenticatedClient
+363/621 Test  #366: ControlServer.CommandsNeedAnAuthenticatedClient ............................................................................................   Passed    0.01 sec
+        Start  367: ControlServer.AnUnknownTokenClosesTheConnection
+364/621 Test  #367: ControlServer.AnUnknownTokenClosesTheConnection ............................................................................................   Passed    0.01 sec
+        Start  368: ControlServer.ObserversMayOnlyReadTheStatus
+365/621 Test  #368: ControlServer.ObserversMayOnlyReadTheStatus ................................................................................................   Passed    0.01 sec
+        Start  369: ControlServer.ClosesConnectionsThatDoNotAuthenticate
+366/621 Test  #354: ControlProtocol.EveryFieldOfEveryTypeIsAnswered ............................................................................................   Passed    0.46 sec
+        Start  370: ControlServer.RefusesInsecureConfigurations
+367/621 Test  #370: ControlServer.RefusesInsecureConfigurations ................................................................................................   Passed    0.01 sec
+        Start  371: ControlServer.ServesOnlyTls13Clients
+368/621 Test  #365: ControlServer.AResponseFollowsTheEventsItsCommandCaused ....................................................................................   Passed    0.06 sec
+        Start  372: ControlServer.AnIntruderCannotStopARunningScan
+369/621 Test  #371: ControlServer.ServesOnlyTls13Clients .......................................................................................................   Passed    0.02 sec
+        Start  373: ControlServer.TheTokenNeverCrossesTheNetworkInClear
+370/621 Test  #373: ControlServer.TheTokenNeverCrossesTheNetworkInClear ........................................................................................   Passed    0.01 sec
+        Start  374: TokenStore.LoadsHashesAndRefusesUnsafeFiles
+371/621 Test  #374: TokenStore.LoadsHashesAndRefusesUnsafeFiles ................................................................................................   Passed    0.01 sec
+        Start  375: Secrets.StartupTokenIsPrivate
+372/621 Test  #375: Secrets.StartupTokenIsPrivate ..............................................................................................................   Passed    0.01 sec
+        Start  376: TlsStream.ClientVerifiesTheServer
+373/621 Test  #376: TlsStream.ClientVerifiesTheServer ..........................................................................................................   Passed    0.02 sec
+        Start  377: AuditLog.AppendsOneJsonObjectPerLine
+374/621 Test  #372: ControlServer.AnIntruderCannotStopARunningScan .............................................................................................   Passed    0.06 sec
+        Start  378: AuditLog.AFullDiskIsCountedNotIgnored
+375/621 Test  #377: AuditLog.AppendsOneJsonObjectPerLine .......................................................................................................   Passed    0.01 sec
+        Start  379: AuditLog.AnUnopenablePathIsReported
+376/621 Test  #378: AuditLog.AFullDiskIsCountedNotIgnored ......................................................................................................   Passed    0.01 sec
+        Start  380: UdpDetector.RejectsABadAddressAndReportsTheBoundPort
+377/621 Test  #379: AuditLog.AnUnopenablePathIsReported ........................................................................................................   Passed    0.01 sec
+        Start  381: UdpDetector.DeliversWordsInOrderAndCountsEveryFault
+378/621 Test  #380: UdpDetector.RejectsABadAddressAndReportsTheBoundPort .......................................................................................   Passed    0.01 sec
+        Start  382: UdpDetector.TracesAResynchronizationOfTheLink
+379/621 Test  #381: UdpDetector.DeliversWordsInOrderAndCountsEveryFault ........................................................................................   Passed    0.01 sec
+        Start  383: UdpDetector.RunsAnAcquisitionThroughTheService
+380/621 Test  #382: UdpDetector.TracesAResynchronizationOfTheLink ..............................................................................................   Passed    0.01 sec
+        Start  384: UdpDetector.CountsTheDatagramsItsSocketDroppedEvenAtTheEnd
+381/621 Test  #383: UdpDetector.RunsAnAcquisitionThroughTheService .............................................................................................   Passed    0.08 sec
+        Start  385: UdpDetector.TheKernelsDropCountArrivesWithTheNextDatagram
+382/621 Test  #384: UdpDetector.CountsTheDatagramsItsSocketDroppedEvenAtTheEnd .................................................................................   Passed    0.11 sec
+        Start  386: UdpDetector.ReportsTheHostsCountersAsChangesSinceItOpened
+383/621 Test  #386: UdpDetector.ReportsTheHostsCountersAsChangesSinceItOpened ..................................................................................   Passed    0.01 sec
+        Start  387: UdpDetector.ASecondRunOnTheSamePortStarts
+384/621 Test  #385: UdpDetector.TheKernelsDropCountArrivesWithTheNextDatagram ..................................................................................   Passed    0.11 sec
+        Start  388: MergedNodesDetector.ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost
+385/621 Test  #387: UdpDetector.ASecondRunOnTheSamePortStarts ..................................................................................................   Passed    0.11 sec
+        Start  389: MergedNodesDetector.IsWhatTheAdapterOpensForAUdpTopologyOfSeveralNodes
+386/621 Test  #389: MergedNodesDetector.IsWhatTheAdapterOpensForAUdpTopologyOfSeveralNodes .....................................................................   Passed    0.01 sec
+        Start  390: MergedNodesDetector.ReportsTheFaultOfANodeWithItsName
+387/621 Test  #390: MergedNodesDetector.ReportsTheFaultOfANodeWithItsName ......................................................................................   Passed    0.01 sec
+        Start  391: MergedNodesDetector.SumsTheNodesCountersAndCountsTheHostsOnce
+388/621 Test  #391: MergedNodesDetector.SumsTheNodesCountersAndCountsTheHostsOnce ..............................................................................   Passed    0.01 sec
+        Start  392: HostCounters.ReadsTheUdpCountersByColumnName
+389/621 Test  #392: HostCounters.ReadsTheUdpCountersByColumnName ...............................................................................................   Passed    0.01 sec
+        Start  393: HostCounters.SumsTheBacklogCountersOfEveryCpu
+390/621 Test  #393: HostCounters.SumsTheBacklogCountersOfEveryCpu ..............................................................................................   Passed    0.01 sec
+        Start  394: HostCounters.FindsOneSocketByItsInode
+391/621 Test  #394: HostCounters.FindsOneSocketByItsInode ......................................................................................................   Passed    0.01 sec
+        Start  395: HostCounters.ReportsOnlyWhatBothReadingsHave
+392/621 Test  #395: HostCounters.ReportsOnlyWhatBothReadingsHave ...............................................................................................   Passed    0.01 sec
+        Start  396: HostCounters.ReadsTheFilesBelowARoot
+393/621 Test  #396: HostCounters.ReadsTheFilesBelowARoot .......................................................................................................   Passed    0.01 sec
+        Start  397: Properties.TheUnwrapperRestoresEveryTime
+394/621 Test  #397: Properties.TheUnwrapperRestoresEveryTime ...................................................................................................   Passed    0.01 sec
+        Start  398: Properties.PackAndUnpackAreInverse
+395/621 Test  #398: Properties.PackAndUnpackAreInverse .........................................................................................................   Passed    0.01 sec
+        Start  399: Properties.TheSorterFindsWhatTheReferenceFinds
+396/621 Test  #399: Properties.TheSorterFindsWhatTheReferenceFinds .............................................................................................   Passed    0.02 sec
+        Start  400: Properties.TheOrderOfTiesDoesNotMatter
+397/621 Test  #400: Properties.TheOrderOfTiesDoesNotMatter .....................................................................................................   Passed    0.03 sec
+        Start  401: Properties.LongStreamsGiveTheSameResult
+398/621 Test  #401: Properties.LongStreamsGiveTheSameResult ....................................................................................................   Passed    0.09 sec
+        Start  402: Properties.EveryCoincidenceIsInItsWindow
+399/621 Test  #402: Properties.EveryCoincidenceIsInItsWindow ...................................................................................................   Passed    0.01 sec
+        Start  403: Properties.FixedWindowsUseEachSingleOnce
+400/621 Test  #403: Properties.FixedWindowsUseEachSingleOnce ...................................................................................................   Passed    0.01 sec
+        Start  404: Properties.BatchSizesDoNotMatter
+401/621 Test  #404: Properties.BatchSizesDoNotMatter ...........................................................................................................   Passed    0.01 sec
+        Start  405: Properties.EverySingleIsAccountedFor
+402/621 Test  #405: Properties.EverySingleIsAccountedFor .......................................................................................................   Passed    0.01 sec
+        Start  406: Properties.TheTrackerRestoresOrderAndCountsEveryPacket
+403/621 Test  #369: ControlServer.ClosesConnectionsThatDoNotAuthenticate .......................................................................................   Passed    0.61 sec
+        Start  407: Properties.TheMergerOutputIsOrderedAndComplete
+404/621 Test  #406: Properties.TheTrackerRestoresOrderAndCountsEveryPacket .....................................................................................   Passed    0.02 sec
+        Start  408: Properties.TheHarnessShrinksACounterexample
+405/621 Test  #408: Properties.TheHarnessShrinksACounterexample ................................................................................................   Passed    0.01 sec
+        Start  409: ServiceInteractions.ARunClosesTheSinkOnceAfterTheLastWrite
+406/621 Test  #407: Properties.TheMergerOutputIsOrderedAndComplete .............................................................................................   Passed    0.03 sec
+        Start  410: ServiceInteractions.ASinkThatCannotCloseFaultsTheRun
+407/621 Test  #388: MergedNodesDetector.ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost .................................................................   Passed    0.61 sec
+        Start  411: ServiceInteractions.AFaultedRunDoesNotCloseTheSink
+408/621 Test  #269: DetectorSimulator.TruesAreLinearAndRandomsQuadraticInActivity ..............................................................................   Passed    4.81 sec
+        Start  412: Registers.FieldsPutTheirBitsWhereTheMapSays
+409/621 Test  #412: Registers.FieldsPutTheirBitsWhereTheMapSays ................................................................................................   Passed    0.02 sec
+        Start  413: Registers.ATemperatureIsTwosComplementIn128thsOfADegree
+410/621 Test  #411: ServiceInteractions.AFaultedRunDoesNotCloseTheSink .........................................................................................   Passed    0.08 sec
+        Start  414: Registers.TheGeneratedMapMatchesItsSpecification
+411/621 Test  #413: Registers.ATemperatureIsTwosComplementIn128thsOfADegree ....................................................................................   Passed    0.02 sec
+        Start  415: Registers.AFieldWriteReadsTheRegisterAndWritesItBackOnce
+412/621 Test  #414: Registers.TheGeneratedMapMatchesItsSpecification ...........................................................................................   Passed    0.02 sec
+        Start  416: MmioBus.EachAccessIsOneLoadOrStoreAtTheRegistersOffset
+413/621 Test  #415: Registers.AFieldWriteReadsTheRegisterAndWritesItBackOnce ...................................................................................   Passed    0.02 sec
+        Start  417: MmioBus.RefusesAccessesOutsideTheMapOrNotAligned
+414/621 Test  #416: MmioBus.EachAccessIsOneLoadOrStoreAtTheRegistersOffset .....................................................................................   Passed    0.01 sec
+        Start  418: FakeBoard.RampsTheBiasAtTheProgrammedRateAndReportsReady
+415/621 Test  #418: FakeBoard.RampsTheBiasAtTheProgrammedRateAndReportsReady ...................................................................................   Passed    0.01 sec
+        Start  419: FakeBoard.KeepsTheRulesOfEachRegister
+416/621 Test  #417: MmioBus.RefusesAccessesOutsideTheMapOrNotAligned ...........................................................................................   Passed    0.02 sec
+        Start  420: FakeBoard.HasTheRegistersOfMap12OnlyWithFirmware13
+417/621 Test  #419: FakeBoard.KeepsTheRulesOfEachRegister ......................................................................................................   Passed    0.01 sec
+        Start  421: FakeBoard.HasTheClockStatusOfMap13OnlyWithFirmware14
+418/621 Test  #420: FakeBoard.HasTheRegistersOfMap12OnlyWithFirmware13 .........................................................................................   Passed    0.01 sec
+        Start  422: FakeBoard.FailsLikeRealBoardsFail
+419/621 Test  #421: FakeBoard.HasTheClockStatusOfMap13OnlyWithFirmware14 .......................................................................................   Passed    0.02 sec
+        Start  423: SlowControl.KeepsTheOvervoltageConstantAsTheTemperatureMoves
+420/621 Test  #422: FakeBoard.FailsLikeRealBoardsFail ..........................................................................................................   Passed    0.01 sec
+        Start  424: SlowControl.NeverSetsABiasOutsideItsLimits
+421/621 Test  #423: SlowControl.KeepsTheOvervoltageConstantAsTheTemperatureMoves ...............................................................................   Passed    0.01 sec
+        Start  425: SlowControl.WritesTheRampRateAndTheSetpointBeforeItEnablesTheSupply
+422/621 Test  #424: SlowControl.NeverSetsABiasOutsideItsLimits .................................................................................................   Passed    0.01 sec
+        Start  426: SlowControl.WarnsWithHysteresisAndSwitchesTheBiasOffAtTheAlarm
+423/621 Test  #425: SlowControl.WritesTheRampRateAndTheSetpointBeforeItEnablesTheSupply ........................................................................   Passed    0.01 sec
+        Start  427: SlowControl.DoesNotBelieveATemperatureBelowItsMinimum
+424/621 Test  #426: SlowControl.WarnsWithHysteresisAndSwitchesTheBiasOffAtTheAlarm .............................................................................   Passed    0.01 sec
+        Start  428: SlowControl.LatchesAFaultForEachWayABoardFails
+425/621 Test  #410: ServiceInteractions.ASinkThatCannotCloseFaultsTheRun .......................................................................................   Passed    0.45 sec
+        Start  429: SlowControl.LatchesTheBoardsOwnOvertemperatureAndOvercurrentFindings
+426/621 Test  #427: SlowControl.DoesNotBelieveATemperatureBelowItsMinimum ......................................................................................   Passed    0.01 sec
+        Start  430: SlowControl.LeavesItsFaultInTheFlightRecorder
+427/621 Test  #429: SlowControl.LatchesTheBoardsOwnOvertemperatureAndOvercurrentFindings .......................................................................   Passed    0.01 sec
+        Start  431: SlowControl.AnAcknowledgedFaultClearsOnlyWhenItsCauseHasGone
+428/621 Test  #428: SlowControl.LatchesAFaultForEachWayABoardFails .............................................................................................   Passed    0.01 sec
+429/621 Test  #430: SlowControl.LeavesItsFaultInTheFlightRecorder ..............................................................................................   Passed    0.01 sec
+        Start  432: SlowControl.SaysWhyAnAcquisitionMayNotStart
+        Start  433: SlowControl.RunsItsOwnCycleOnAThreadUntilStopped
+430/621 Test  #409: ServiceInteractions.ARunClosesTheSinkOnceAfterTheLastWrite .................................................................................   Passed    0.48 sec
+        Start  434: SlowControl.PowersEveryBoardDownAtShutdown
+431/621 Test  #432: SlowControl.SaysWhyAnAcquisitionMayNotStart ................................................................................................   Passed    0.01 sec
+        Start  435: SlowControl.RefusesFirmwareItWasNotWrittenFor
+432/621 Test  #431: SlowControl.AnAcknowledgedFaultClearsOnlyWhenItsCauseHasGone ...............................................................................   Passed    0.01 sec
+        Start  436: SlowControl.SwitchesTheTriggersWhenAskedAndSaysWhenItHasDone
+433/621 Test  #433: SlowControl.RunsItsOwnCycleOnAThreadUntilStopped ...........................................................................................   Passed    0.01 sec
+434/621 Test  #434: SlowControl.PowersEveryBoardDownAtShutdown .................................................................................................   Passed    0.01 sec
+        Start  437: SlowControl.SwitchesTheTimeMarkersOnWithTheTriggersAndReadsTheDatagramsSent
+        Start  438: SlowControl.ReadsEachBoardsClockAndStartsNoRunWithoutALock
+435/621 Test  #435: SlowControl.RefusesFirmwareItWasNotWrittenFor ..............................................................................................   Passed    0.01 sec
+        Start  439: SlowControl.SaysDrainedOnlyOnceTheFifoIsEmpty
+436/621 Test  #436: SlowControl.SwitchesTheTriggersWhenAskedAndSaysWhenItHasDone ...............................................................................   Passed    0.01 sec
+        Start  440: SlowControl.CountsFifoOverflowsAsLostDataNotAsAFault
+437/621 Test  #437: SlowControl.SwitchesTheTimeMarkersOnWithTheTriggersAndReadsTheDatagramsSent ................................................................   Passed    0.01 sec
+        Start  441: SlowControl.ALatchedFaultSwitchesTheBiasAndTheTriggersOff
+438/621 Test  #439: SlowControl.SaysDrainedOnlyOnceTheFifoIsEmpty ..............................................................................................   Passed    0.01 sec
+        Start  442: SlowControl.RingsItsFaultListenerOnceAFaultHasLatched
+439/621 Test  #440: SlowControl.CountsFifoOverflowsAsLostDataNotAsAFault .......................................................................................   Passed    0.01 sec
+        Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+440/621 Test  #441: SlowControl.ALatchedFaultSwitchesTheBiasAndTheTriggersOff ..................................................................................   Passed    0.01 sec
+        Start  444: HardwareConfig.ReadsTheSettingsInTheirUnitsAndKeepsTheDefaults
+441/621 Test  #442: SlowControl.RingsItsFaultListenerOnceAFaultHasLatched ......................................................................................   Passed    0.01 sec
+        Start  445: HardwareConfig.Schema11AddsTheFirmwareTheFifoAndTheRunTimeouts
+442/621 Test  #438: SlowControl.ReadsEachBoardsClockAndStartsNoRunWithoutALock .................................................................................   Passed    0.02 sec
+        Start  446: HardwareConfig.ReportsEveryProblemWithItsLocation
+443/621 Test  #444: HardwareConfig.ReadsTheSettingsInTheirUnitsAndKeepsTheDefaults .............................................................................   Passed    0.01 sec
+        Start  447: HardwareConfig.RefusesADescriptionOfTheWrongForm
+444/621 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.01 sec
+        Start  448: HardwareConfig.RefusesEachFieldOutsideItsRangeOnItsOwn
+445/621 Test  #445: HardwareConfig.Schema11AddsTheFirmwareTheFifoAndTheRunTimeouts .............................................................................   Passed    0.01 sec
+446/621 Test  #446: HardwareConfig.ReportsEveryProblemWithItsLocation ..........................................................................................   Passed    0.01 sec
+        Start  449: HardwareService.ABoardThatCannotBeOpenedIsAnErrorNotACrash
+        Start  450: HardwareService.DoesNotStartARunWhileABoardIsNotReady
+447/621 Test  #447: HardwareConfig.RefusesADescriptionOfTheWrongForm ...........................................................................................   Passed    0.01 sec
+        Start  451: HardwareService.AHardwareFaultStopsTheRunAndAResetAcknowledgesIt
+448/621 Test  #449: HardwareService.ABoardThatCannotBeOpenedIsAnErrorNotACrash .................................................................................   Passed    0.01 sec
+        Start  452: HardwareService.AFaultWhileIdleIsReportedAtOnce
+449/621 Test  #448: HardwareConfig.RefusesEachFieldOutsideItsRangeOnItsOwn .....................................................................................   Passed    0.01 sec
+        Start  453: HardwareService.StatusAndRunRecordShowEachBoard
+450/621 Test  #450: HardwareService.DoesNotStartARunWhileABoardIsNotReady ......................................................................................   Passed    0.01 sec
+        Start  454: HardwareService.TheTriggersAreOnOnlyWhileARunTakesData
+451/621 Test  #452: HardwareService.AFaultWhileIdleIsReportedAtOnce ............................................................................................   Passed    0.01 sec
+        Start  455: HardwareService.ARunWhoseBoardsDoNotSwitchTheirTriggersOnEndsInAFault
+452/621 Test  #451: HardwareService.AHardwareFaultStopsTheRunAndAResetAcknowledgesIt ...........................................................................   Passed    1.30 sec
+        Start  456: HardwareService.AStopWaitsForTheBoardsAndADrainThatRunsOutOfTimeIsALoss
+453/621 Test  #453: HardwareService.StatusAndRunRecordShowEachBoard ............................................................................................   Passed    1.30 sec
+454/621 Test  #454: HardwareService.TheTriggersAreOnOnlyWhileARunTakesData .....................................................................................   Passed    1.30 sec
+        Start  457: HardwareService.AClockThatLosesLockDuringARunIsAnAuditEventAndALoss
+        Start  458: Health.ALoopIsHealthyWhileItBeatsAndGetsItsLimitToStart
+455/621 Test  #455: HardwareService.ARunWhoseBoardsDoNotSwitchTheirTriggersOnEndsInAFault ......................................................................   Passed    1.30 sec
+        Start  459: Health.EveryLoopCountsAndABeatFromBeforeTheWatchDoesNotUseUpTheLimit
+456/621 Test  #458: Health.ALoopIsHealthyWhileItBeatsAndGetsItsLimitToStart ....................................................................................   Passed    0.01 sec
+        Start  460: Health.TheSlowControlBeatsOncePerCycleAndAHungBusStopsIt
+457/621 Test  #459: Health.EveryLoopCountsAndABeatFromBeforeTheWatchDoesNotUseUpTheLimit .......................................................................   Passed    0.01 sec
+        Start  461: ServiceManager.WithoutANotifySocketEveryCallDoesNothing
+458/621 Test  #461: ServiceManager.WithoutANotifySocketEveryCallDoesNothing ....................................................................................   Passed    0.05 sec
+        Start  462: ServiceManager.ReadsTheEnvironmentAsSdNotifyDoes
+459/621 Test  #462: ServiceManager.ReadsTheEnvironmentAsSdNotifyDoes ...........................................................................................   Passed    0.01 sec
+        Start  463: ServiceManager.SendsReadyStatusAndStoppingAsOneDatagramEach
+460/621 Test  #463: ServiceManager.SendsReadyStatusAndStoppingAsOneDatagramEach ................................................................................   Passed    0.47 sec
+        Start  464: ServiceManager.TheWatchdogPingsOnlyWhileEveryLoopBeats
+461/621 Test  #460: Health.TheSlowControlBeatsOncePerCycleAndAHungBusStopsIt ...................................................................................   Passed    0.61 sec
+        Start  465: UpdateVersion.OrdersReleasesAndTheirPreReleases
+462/621 Test  #465: UpdateVersion.OrdersReleasesAndTheirPreReleases ............................................................................................   Passed    0.01 sec
+        Start  466: UpdateDigest.IsRightAtEveryLengthAroundTheReadBuffer
+463/621 Test  #466: UpdateDigest.IsRightAtEveryLengthAroundTheReadBuffer .......................................................................................   Passed    0.01 sec
+        Start  467: UpdateManifest.EveryFieldIsRequiredAndTheArchiveIsAPlainName
+464/621 Test  #467: UpdateManifest.EveryFieldIsRequiredAndTheArchiveIsAPlainName ...............................................................................   Passed    0.01 sec
+        Start  468: Update.OnlyASignatureByATrustedEd25519KeyIsAccepted
+465/621 Test  #468: Update.OnlyASignatureByATrustedEd25519KeyIsAccepted ........................................................................................   Passed    0.01 sec
+        Start  469: Update.InstallsATrialThatIsConfirmedOrRolledBack
+466/621 Test  #464: ServiceManager.TheWatchdogPingsOnlyWhileEveryLoopBeats .....................................................................................   Passed    0.54 sec
+        Start  470: Update.RefusesWhatTheSignatureDoesNotVouchFor
+467/621 Test  #456: HardwareService.AStopWaitsForTheBoardsAndADrainThatRunsOutOfTimeIsALoss ....................................................................   Passed    1.72 sec
+        Start  471: Update.RefusesAnArchiveThatWritesOutsideItsSlot
+468/621 Test  #457: HardwareService.AClockThatLosesLockDuringARunIsAnAuditEventAndALoss ........................................................................   Passed    1.71 sec
+        Start  472: Update.APowerCutAfterAnyStepLeavesAVersionThatRuns
+469/621 Test  #471: Update.RefusesAnArchiveThatWritesOutsideItsSlot ............................................................................................   Passed    0.88 sec
+        Start  473: Update.RefusesABundleForAnotherProductOrWithoutItsArchive
+470/621 Test  #469: Update.InstallsATrialThatIsConfirmedOrRolledBack ...........................................................................................   Passed    1.96 sec
+        Start  474: Update.OpenRefusesAStoreItCannotTrust
+471/621 Test  #473: Update.RefusesABundleForAnotherProductOrWithoutItsArchive ..................................................................................   Passed    0.05 sec
+        Start  475: Update.OneProcessAtATime
+472/621 Test  #475: Update.OneProcessAtATime ...................................................................................................................   Passed    0.01 sec
+        Start  476: UpdateTree.AManifestNamesEachFileOnceAndInsideTheTree
+473/621 Test  #474: Update.OpenRefusesAStoreItCannotTrust ......................................................................................................   Passed    0.04 sec
+        Start  477: Signing.SignsAndVerifiesWithTheKeysOfADirectory
+474/621 Test  #476: UpdateTree.AManifestNamesEachFileOnceAndInsideTheTree ......................................................................................   Passed    0.01 sec
+        Start  478: Signing.ASignedRunVerifiesUntilAFileOrItsRecordChanges
+475/621 Test  #477: Signing.SignsAndVerifiesWithTheKeysOfADirectory ............................................................................................   Passed    0.02 sec
+        Start  479: Signing.ASignedRecordThatDoesNotListItsFilesProperlyIsRefused
+476/621 Test  #470: Update.RefusesWhatTheSignatureDoesNotVouchFor ..............................................................................................   Passed    1.64 sec
+        Start  480: Signing.AnEncryptedKeyIsRefusedWithoutAskingForAPassphrase
+477/621 Test  #480: Signing.AnEncryptedKeyIsRefusedWithoutAskingForAPassphrase .................................................................................   Passed    0.03 sec
+        Start  481: Signing.WithoutAKeyTheRunRecordIsAsBefore
+478/621 Test  #481: Signing.WithoutAKeyTheRunRecordIsAsBefore ..................................................................................................   Passed    0.24 sec
+        Start  482: Signing.ACalibrationTableIsUsedOnlyWithASignatureATrustedKeyVerifies
+479/621 Test  #478: Signing.ASignedRunVerifiesUntilAFileOrItsRecordChanges .....................................................................................   Passed    0.50 sec
+        Start  483: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <29-44 1E-3B 74-55 00-00 00-00 00-00 00-00 00-00 58-01 A6-68 74-55 00-00>
+480/621 Test  #483: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <29-44 1E-3B 74-55 00-00 00-00 00-00 00-00 00-00 58-01 A6-68 74-55 00-00> ...   Passed    0.01 sec
+        Start  484: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <31-44 1E-3B 74-55 00-00 03-00 00-00 00-00 00-00 72-01 A7-68 74-55 00-00>
+481/621 Test  #484: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <31-44 1E-3B 74-55 00-00 03-00 00-00 00-00 00-00 72-01 A7-68 74-55 00-00> ...   Passed    0.01 sec
+        Start  485: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <39-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 00-02 A7-68 74-55 00-00>
+482/621 Test  #485: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <39-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 00-02 A7-68 74-55 00-00> ...   Passed    0.01 sec
+        Start  486: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <43-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 02-02 A6-68 74-55 00-00>
+483/621 Test  #486: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <43-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 02-02 A6-68 74-55 00-00> ...   Passed    0.01 sec
+        Start  487: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <4D-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 FF-02 00-00 00-00 00-00>
+484/621 Test  #487: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <4D-44 1E-3B 74-55 00-00 04-00 00-00 00-00 00-00 FF-02 00-00 00-00 00-00> ...   Passed    0.01 sec
+        Start  488: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <59-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 02-03 2D-35 34-63 33-2D>
+485/621 Test  #488: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <59-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 02-03 2D-35 34-63 33-2D> ...   Passed    0.01 sec
+        Start  489: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <64-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 04-03 65-50 6F-6C 6C-3A>
+486/621 Test  #489: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <64-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 04-03 65-50 6F-6C 6C-3A> ...   Passed    0.01 sec
+        Start  490: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <6F-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 08-03 68-65 52-75 6E-57>
+487/621 Test  #490: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <6F-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 08-03 68-65 52-75 6E-57> ...   Passed    0.01 sec
+        Start  491: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <7A-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 10-03 63-65 2E-41 53-69>
+488/621 Test  #491: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <7A-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 10-03 63-65 2E-41 53-69> ...   Passed    0.01 sec
+        Start  492: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <85-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 20-03 41-6E 64-53 6C-6F>
+489/621 Test  #492: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <85-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 20-03 41-6E 64-53 6C-6F> ...   Passed    0.01 sec
+        Start  493: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <90-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 40-03 68-61 74-4E 65-76>
+490/621 Test  #493: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <90-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 40-03 68-61 74-4E 65-76> ...   Passed    0.01 sec
+        Start  494: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <9B-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 80-03 6E-74 72-6F 6C-53>
+491/621 Test  #494: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <9B-44 1E-3B 74-55 00-00 05-00 00-00 00-00 00-00 80-03 6E-74 72-6F 6C-53> ...   Passed    0.01 sec
+        Start  495: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <A6-44 1E-3B 74-55 00-00 0D-00 00-00 00-00 00-00 04-04 72-69 62-65 72-54>
+492/621 Test  #495: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <A6-44 1E-3B 74-55 00-00 0D-00 00-00 00-00 00-00 04-04 72-69 62-65 72-54> ...   Passed    0.01 sec
+        Start  496: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <BB-44 1E-3B 74-55 00-00 0E-00 00-00 00-00 00-00 01-06 6F-6C 6C-3A 43-6F>
+493/621 Test  #496: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <BB-44 1E-3B 74-55 00-00 0E-00 00-00 00-00 00-00 01-06 6F-6C 6C-3A 43-6F> ...   Passed    0.01 sec
+        Start  497: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <C7-44 1E-3B 74-55 00-00 0F-00 00-00 00-00 00-00 80-06 00-00 00-00 00-00>
+494/621 Test  #497: ReadoutPacketHeaders/MalformedHeader.IsRejected/24-byte object <C7-44 1E-3B 74-55 00-00 0F-00 00-00 00-00 00-00 80-06 00-00 00-00 00-00> ...   Passed    0.01 sec
+        Start  499: ControlServer.ASubscriberThatNeverReadsLosesEventsAndSlowsNobody
+495/621 Test  #482: Signing.ACalibrationTableIsUsedOnlyWithASignatureATrustedKeyVerifies .......................................................................   Passed    0.41 sec
+        Start  500: ZeroAllocation.StreamDecoderDoesNotAllocate
+496/621 Test  #500: ZeroAllocation.StreamDecoderDoesNotAllocate ................................................................................................   Passed    0.01 sec
+        Start  501: architecture.layers
+497/621 Test  #501: architecture.layers ........................................................................................................................   Passed    0.03 sec
+        Start  502: architecture.items
+498/621 Test  #502: architecture.items .........................................................................................................................   Passed    0.03 sec
+        Start  503: docs.regulatory
+499/621 Test  #479: Signing.ASignedRecordThatDoesNotListItsFilesProperlyIsRefused ..............................................................................   Passed    0.81 sec
+        Start  504: docs.srs
+500/621 Test  #503: docs.regulatory ............................................................................................................................   Passed    0.15 sec
+        Start  505: docs.trace
+501/621 Test  #504: docs.srs ...................................................................................................................................   Passed    0.14 sec
+        Start  506: docs.soup
+502/621 Test  #506: docs.soup ..................................................................................................................................   Passed    0.11 sec
+        Start  507: docs.anomalies
+503/621 Test  #507: docs.anomalies .............................................................................................................................   Passed    0.30 sec
+        Start  508: docs.risk
+504/621 Test  #505: docs.trace .................................................................................................................................   Passed    0.43 sec
+        Start  509: docs.design_file
+505/621 Test  #508: docs.risk ..................................................................................................................................   Passed    0.07 sec
+        Start  510: docs.changes
+506/621 Test  #509: docs.design_file ...........................................................................................................................   Passed    0.10 sec
+        Start  511: docs.capa
+507/621 Test  #499: ControlServer.ASubscriberThatNeverReadsLosesEventsAndSlowsNobody ...........................................................................   Passed    2.54 sec
+        Start  512: docs.threats
+508/621 Test  #512: docs.threats ...............................................................................................................................   Passed    0.24 sec
+        Start  513: docs.tools
+509/621 Test  #511: docs.capa ..................................................................................................................................   Passed    2.50 sec
+        Start  514: docs.regmap
+510/621 Test  #514: docs.regmap ................................................................................................................................   Passed    0.33 sec
+        Start  515: tools.regmap_gen
+511/621 Test  #472: Update.APowerCutAfterAnyStepLeavesAVersionThatRuns .........................................................................................   Passed    5.44 sec
+        Start  516: tests.waits
+512/621 Test  #515: tools.regmap_gen ...........................................................................................................................   Passed    1.48 sec
+        Start  518: book.index
+513/621 Test  #510: docs.changes ...............................................................................................................................   Passed    6.79 sec
+        Start  519: book.xrefs
+514/621 Test  #516: tests.waits ................................................................................................................................   Passed    3.81 sec
+        Start  520: book.xrefs_tool
+515/621 Test  #520: book.xrefs_tool ............................................................................................................................   Passed    1.31 sec
+        Start  521: book.errata
+516/621 Test  #521: book.errata ................................................................................................................................   Passed    0.58 sec
+        Start  522: book.errata_tool
+517/621 Test  #522: book.errata_tool ...........................................................................................................................   Passed    0.05 sec
+        Start  523: book.web_tool
+518/621 Test  #523: book.web_tool ..............................................................................................................................   Passed    1.43 sec
+        Start  524: book.figure_numbers
+519/621 Test  #524: book.figure_numbers ........................................................................................................................   Passed    0.05 sec
+        Start  525: book.photos_tool
+520/621 Test  #519: book.xrefs .................................................................................................................................   Passed    4.21 sec
+        Start  526: book.volumes
+521/621 Test  #526: book.volumes ...............................................................................................................................   Passed    0.41 sec
+        Start  527: book.part_design
+522/621 Test  #527: book.part_design ...........................................................................................................................   Passed    0.17 sec
+        Start  528: book.epub_navigation
+523/621 Test  #528: book.epub_navigation .......................................................................................................................   Passed    0.13 sec
+        Start  529: tools.sbom
+524/621 Test  #529: tools.sbom .................................................................................................................................***Skipped   0.80 sec
+        Start  530: tools.vuln_triage
+525/621 Test  #530: tools.vuln_triage ..........................................................................................................................   Passed    0.31 sec
+        Start  531: tools.release_bundle
+526/621 Test  #525: book.photos_tool ...........................................................................................................................   Passed    4.10 sec
+        Start  532: tools.perf_gate
+527/621 Test  #532: tools.perf_gate ............................................................................................................................   Passed    0.32 sec
+        Start  533: tools.companion_zip
+528/621 Test  #531: tools.release_bundle .......................................................................................................................   Passed    6.25 sec
+        Start  534: tools.release_checks
+529/621 Test  #513: docs.tools .................................................................................................................................   Passed   18.26 sec
+        Start  535: docs.version
+530/621 Test  #535: docs.version ...............................................................................................................................   Passed    0.03 sec
+        Start  536: tools.check_version
+531/621 Test  #536: tools.check_version ........................................................................................................................   Passed    0.16 sec
+        Start  537: tools.postmortem
+532/621 Test  #533: tools.companion_zip ........................................................................................................................   Passed    7.72 sec
+        Start  538: docs.package_versions
+533/621 Test  #534: tools.release_checks .......................................................................................................................   Passed    3.33 sec
+        Start  539: tools.post_release
+534/621 Test  #538: docs.package_versions ......................................................................................................................   Passed    0.33 sec
+        Start  540: tools.release_record
+535/621 Test  #539: tools.post_release .........................................................................................................................   Passed    0.45 sec
+        Start  541: tools.coverage
+536/621 Test  #541: tools.coverage .............................................................................................................................   Passed    0.05 sec
+        Start  542: tools.agent_gate
+537/621 Test  #540: tools.release_record .......................................................................................................................   Passed    1.51 sec
+        Start  543: tools.check_agent_files
+538/621 Test  #537: tools.postmortem ...........................................................................................................................   Passed    3.84 sec
+        Start  544: tools.agent_hooks
+539/621 Test  #543: tools.check_agent_files ....................................................................................................................   Passed    1.26 sec
+        Start  545: tools.agent_evals
+540/621 Test  #545: tools.agent_evals ..........................................................................................................................   Passed    0.06 sec
+        Start  546: docs.agent_files
+541/621 Test  #546: docs.agent_files ...........................................................................................................................   Passed    0.43 sec
+        Start  547: tools.run_records_server
+542/621 Test  #544: tools.agent_hooks ..........................................................................................................................   Passed    1.85 sec
+        Start  548: tools.new_record
+543/621 Test  #548: tools.new_record ...........................................................................................................................   Passed    0.78 sec
+        Start  549: tools.agent_commands
+544/621 Test  #547: tools.run_records_server ...................................................................................................................   Passed    1.95 sec
+        Start  550: tools.agent_eval_cases
+545/621 Test  #550: tools.agent_eval_cases .....................................................................................................................   Passed    0.05 sec
+        Start  551: tools.agent_templates
+546/621 Test  #551: tools.agent_templates ......................................................................................................................   Passed    0.26 sec
+        Start  552: docs.presets
+547/621 Test  #552: docs.presets ...............................................................................................................................   Passed    0.02 sec
+        Start  553: tools.check_presets
+548/621 Test  #553: tools.check_presets ........................................................................................................................   Passed    0.04 sec
+        Start  554: tools.check_format
+549/621 Test  #549: tools.agent_commands .......................................................................................................................   Passed    1.60 sec
+        Start  555: tools.pre_commit
+550/621 Test  #554: tools.check_format .........................................................................................................................   Passed    0.63 sec
+        Start  556: tools.lock_audit
+551/621 Test  #556: tools.lock_audit ...........................................................................................................................   Passed    0.08 sec
+        Start  557: tools.audit_exercises
+552/621 Test  #557: tools.audit_exercises ......................................................................................................................   Passed    0.16 sec
+        Start  558: tools.acceptance
+553/621 Test  #558: tools.acceptance ...........................................................................................................................   Passed    0.15 sec
+        Start  559: tools.soak_ab
+554/621 Test  #555: tools.pre_commit ...........................................................................................................................   Passed    1.78 sec
+        Start  560: tools.check_changes
+555/621 Test  #560: tools.check_changes ........................................................................................................................   Passed    0.06 sec
+        Start  561: tools.evidence_paths
+556/621 Test  #561: tools.evidence_paths .......................................................................................................................   Passed    0.19 sec
+        Start  562: docs.evidence_paths
+557/621 Test  #562: docs.evidence_paths ........................................................................................................................   Passed    2.85 sec
+        Start  563: tools.check_risk
+558/621 Test  #563: tools.check_risk ...........................................................................................................................   Passed    0.05 sec
+        Start  564: tools.req_baseline
+559/621 Test  #518: book.index .................................................................................................................................   Passed   29.11 sec
+        Start  565: tools.survey
+560/621 Test  #564: tools.req_baseline .........................................................................................................................   Passed    0.07 sec
+        Start  566: docs.baseline
+561/621 Test  #566: docs.baseline ..............................................................................................................................   Passed    0.05 sec
+        Start  567: tools.maintenance
+562/621 Test  #567: tools.maintenance ..........................................................................................................................   Passed    0.13 sec
+        Start  568: tools.dicom
+563/621 Test  #565: tools.survey ...............................................................................................................................   Passed    1.95 sec
+        Start  569: tools.commits
+564/621 Test  #542: tools.agent_gate ...........................................................................................................................   Passed   14.10 sec
+        Start  570: tools.ai_provenance
+565/621 Test  #570: tools.ai_provenance ........................................................................................................................   Passed    0.40 sec
+        Start  571: tools.migrate_config
+566/621 Test  #569: tools.commits ..............................................................................................................................   Passed    3.11 sec
+        Start  572: docs.interfaces
+567/621 Test  #572: docs.interfaces ............................................................................................................................   Passed    0.25 sec
+        Start  573: tools.make_update
+568/621 Test  #571: tools.migrate_config .......................................................................................................................   Passed    1.36 sec
+        Start  574: tools.platform_check
+569/621 Test  #574: tools.platform_check .......................................................................................................................   Passed    0.30 sec
+        Start  575: packaging.units
+570/621 Test  #575: packaging.units ............................................................................................................................   Passed    0.05 sec
+        Start  576: tools.calib
+571/621 Test  #573: tools.make_update ..........................................................................................................................   Passed    1.02 sec
+        Start  577: tools.recon
+572/621 Test  #568: tools.dicom ................................................................................................................................   Passed    7.01 sec
+        Start  578: tools.listmode
+573/621 Test  #578: tools.listmode .............................................................................................................................   Passed    4.48 sec
+        Start  579: system.control
+574/621 Test  #579: system.control .............................................................................................................................   Passed    4.08 sec
+        Start  580: system.acquisition
+575/621 Test  #580: system.acquisition .........................................................................................................................   Passed    8.93 sec
+        Start  581: system.readout
+576/621 Test  #576: tools.calib ................................................................................................................................   Passed   22.04 sec
+        Start  582: system.diagnostics
+577/621 Test  #582: system.diagnostics .........................................................................................................................   Passed    2.27 sec
+        Start  583: system.hardware
+578/621 Test  #559: tools.soak_ab ..............................................................................................................................   Passed   34.73 sec
+        Start  584: system.platform
+579/621 Test  #583: system.hardware ............................................................................................................................   Passed    1.79 sec
+        Start  585: system.product
+580/621 Test  #585: system.product .............................................................................................................................   Passed    0.41 sec
+        Start  586: system.e2e
+581/621 Test  #584: system.platform ............................................................................................................................   Passed    6.01 sec
+        Start  587: system.stats
+582/621 Test  #587: system.stats ...............................................................................................................................   Passed    5.22 sec
+        Start  588: JosephProjector.BackIsTheAdjointOfForward
+583/621 Test  #588: JosephProjector.BackIsTheAdjointOfForward ..................................................................................................   Passed    0.07 sec
+        Start  589: JosephProjector.ADiscProjectsToItsChords
+584/621 Test  #589: JosephProjector.ADiscProjectsToItsChords ...................................................................................................   Passed    0.01 sec
+        Start  590: JosephProjector.AnOffCenterPointLiesOnItsSinusoid
+585/621 Test  #590: JosephProjector.AnOffCenterPointLiesOnItsSinusoid ..........................................................................................   Passed    0.01 sec
+        Start  591: JosephProjector.TheThreadsDoNotChangeTheResult
+586/621 Test  #591: JosephProjector.TheThreadsDoNotChangeTheResult .............................................................................................   Passed    0.03 sec
+        Start  592: JosephProjector.EachThreadOwnsAFixedChunkOfLines
+587/621 Test  #592: JosephProjector.EachThreadOwnsAFixedChunkOfLines ...........................................................................................   Passed    0.04 sec
+        Start  593: JosephProjector.ASubsetIsTheRowsOfItsViews
+588/621 Test  #593: JosephProjector.ASubsetIsTheRowsOfItsViews .................................................................................................   Passed    0.01 sec
+        Start  594: JosephProjector.RefusesWhatDoesNotFit
+589/621 Test  #594: JosephProjector.RefusesWhatDoesNotFit ......................................................................................................   Passed    0.01 sec
+        Start  595: TofProjector.BackIsTheAdjointOfForward
+590/621 Test  #595: TofProjector.BackIsTheAdjointOfForward .....................................................................................................   Passed    0.81 sec
+        Start  596: TofProjector.TheTofBinsAddUpToTheProjectionWithoutTof
+591/621 Test  #596: TofProjector.TheTofBinsAddUpToTheProjectionWithoutTof ......................................................................................   Passed    0.15 sec
+        Start  597: TofProjector.APointLiesWhereItsTimeOfFlightSays
+592/621 Test  #597: TofProjector.APointLiesWhereItsTimeOfFlightSays ............................................................................................   Passed    0.12 sec
+        Start  598: TofProjector.TheThreadsDoNotChangeTheResult
+593/621 Test  #598: TofProjector.TheThreadsDoNotChangeTheResult ................................................................................................   Passed    0.98 sec
+        Start  599: TofProjector.RefusesATimingThatCannotBe
+594/621 Test  #599: TofProjector.RefusesATimingThatCannotBe ....................................................................................................   Passed    0.01 sec
+        Start  600: GpuProjectorOnTheCpu.ForwardIsTheCppProjectors
+595/621 Test  #600: GpuProjectorOnTheCpu.ForwardIsTheCppProjectors .............................................................................................   Passed    0.09 sec
+        Start  601: GpuProjectorOnTheCpu.BackIsTheCppProjectorsAndTheAdjoint
+596/621 Test  #601: GpuProjectorOnTheCpu.BackIsTheCppProjectorsAndTheAdjoint ...................................................................................   Passed    0.52 sec
+        Start  602: GpuProjectorOnTheCpu.TheSameBitsForEveryThreadCountAndRun
+597/621 Test  #602: GpuProjectorOnTheCpu.TheSameBitsForEveryThreadCountAndRun ..................................................................................   Passed    0.58 sec
+        Start  603: GpuProjectorOnTheCpu.OneLineBackprojectsToTheCppProjectorsPixels
+598/621 Test  #603: GpuProjectorOnTheCpu.OneLineBackprojectsToTheCppProjectorsPixels ...........................................................................   Passed    0.28 sec
+        Start  604: GpuProjectorOnTheCpu.OsemGivesTheCppProjectorsImage
+599/621 Test  #604: GpuProjectorOnTheCpu.OsemGivesTheCppProjectorsImage ........................................................................................   Passed    0.81 sec
+        Start  605: GpuProjectorOnTheCpu.RefusesWhatDoesNotFitAndADeviceItDoesNotHave
+600/621 Test  #605: GpuProjectorOnTheCpu.RefusesWhatDoesNotFitAndADeviceItDoesNotHave ..........................................................................   Passed    0.01 sec
+        Start  606: cmake.consumer
+601/621 Test  #606: cmake.consumer .............................................................................................................................   Passed    1.67 sec
+        Start  607: tools.recon_cpp
+602/621 Test  #577: tools.recon ................................................................................................................................   Passed   64.63 sec
+        Start  608: recon.cuda_module
+603/621 Test  #586: system.e2e .................................................................................................................................   Passed   55.14 sec
+        Start  609: recon.wheel
+604/621 Test  #609: recon.wheel ................................................................................................................................***Skipped   0.05 sec
+        Start  610: analysis.pytest
+605/621 Test  #608: recon.cuda_module ..........................................................................................................................   Passed   31.60 sec
+        Start  611: analysis.mypy
+606/621 Test  #611: analysis.mypy ..............................................................................................................................***Skipped   0.04 sec
+        Start  612: analysis.ruff
+607/621 Test  #612: analysis.ruff ..............................................................................................................................***Skipped   0.05 sec
+        Start 1185: ch07/audit-settings-reader/record
+608/621 Test #1185: ch07/audit-settings-reader/record ..........................................................................................................   Passed    0.05 sec
+        Start 1212: ch08/audit-coincidence-pairs/record
+609/621 Test #1212: ch08/audit-coincidence-pairs/record ........................................................................................................   Passed    0.03 sec
+        Start 1389: ch15/audit-fault-latch/record
+610/621 Test #1389: ch15/audit-fault-latch/record ..............................................................................................................   Passed    0.04 sec
+        Start 1547: ch21/audit-version-check/record
+611/621 Test  #581: system.readout .............................................................................................................................   Passed   78.08 sec
+        Start 1630: ch23/audit-loss-counter/record
+612/621 Test #1547: ch21/audit-version-check/record ............................................................................................................   Passed    0.05 sec
+        Start 1767: ch30/audit-qc-metadata/record
+613/621 Test #1630: ch23/audit-loss-counter/record .............................................................................................................   Passed    0.06 sec
+        Start 1778: ch31/audit-output-array/record
+614/621 Test #1767: ch30/audit-qc-metadata/record ..............................................................................................................   Passed    0.06 sec
+        Start 1803: ch33/audit-run-counts/record
+615/621 Test #1778: ch31/audit-output-array/record .............................................................................................................   Passed    0.06 sec
+        Start 1846: ch36/audit-push-guard/record
+616/621 Test #1803: ch33/audit-run-counts/record ...............................................................................................................   Passed    0.05 sec
+        Start 1899: ch40/audit-update-state/record
+617/621 Test #1846: ch36/audit-push-guard/record ...............................................................................................................   Passed    0.06 sec
+618/621 Test #1899: ch40/audit-update-state/record .............................................................................................................   Passed    0.03 sec
+619/621 Test  #610: analysis.pytest ............................................................................................................................   Passed   21.62 sec
+620/621 Test  #607: tools.recon_cpp ............................................................................................................................   Passed   65.22 sec
+        Start  498: AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll
+621/621 Test  #498: AcquisitionService.ASignalledFaultStopsTheRunWithoutWaitingForThePoll ......................................................................   Passed    4.42 sec
+
+100% tests passed, 0 tests failed out of 621
+
+Label Time Summary:
+long          =   2.54 sec*proc (1 test)
+repository    =  31.00 sec*proc (7 tests)
+system        = 156.72 sec*proc (8 tests)
+unit          = 505.21 sec*proc (613 tests)
+
+Total Test time (real) = 175.14 sec
+
+The following tests did not run:
+	529 - tools.sbom (Skipped)
+	609 - recon.wheel (Skipped)
+	611 - analysis.mypy (Skipped)
+	612 - analysis.ruff (Skipped)

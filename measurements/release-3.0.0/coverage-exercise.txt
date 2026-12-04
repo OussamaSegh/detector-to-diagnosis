@@ -1,0 +1,27 @@
+# 2026-12-04T04:06:10Z commit 48ee09df Exercise 18.3 in the coverage build
+Test project $SCRATCH/rc305/src/build/coverage
+    Start 1487: ch18/e3_branch_coverage/solution/coverage
+1/1 Test #1487: ch18/e3_branch_coverage/solution/coverage ...   Passed    0.51 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Label Time Summary:
+solution    =   0.51 sec*proc (1 test)
+
+Total Test time (real) =   0.55 sec
+Test project $SCRATCH/rc305/src/build/coverage
+    Start 1488: ch18/e3_branch_coverage/starter/coverage
+1/1 Test #1488: ch18/e3_branch_coverage/starter/coverage ...***Failed    0.13 sec
+
+0% tests passed, 1 tests failed out of 1
+
+Label Time Summary:
+starter    =   0.13 sec*proc (1 test)
+
+Total Test time (real) =   0.17 sec
+
+The following tests FAILED:
+	1488 - ch18/e3_branch_coverage/starter/coverage (Failed) starter
+Errors while running CTest
+Output from these tests are in: $SCRATCH/rc305/src/build/coverage/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

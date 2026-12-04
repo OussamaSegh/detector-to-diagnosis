@@ -1,0 +1,9 @@
+soak: 1e+06 singles/s for 20.0 min, 121 samples every 10 s
+machine: vm, 4 CPUs; programs the previous release's build
+singles in: 1200021018 (1000018/s); losses 0; fault None; complete True
+resident memory: first 31.9 MiB, last 32.6 MiB, max 32.6 MiB; trend +0.033 MiB/h (standard error 0.003) over 61 samples after 10 min
+end-to-end latency over each interval: p99 max 2.74 ms, max 24.90 ms
+intervals with p99 above 10 ms: 0 of 120
+steal time over each interval: max 0.73%, mean 0.24%
+per second (MDQ-PR-064): steal max 2.15%, run-queue wait of one thread max 87.86 ms
+result: PASS

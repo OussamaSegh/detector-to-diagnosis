@@ -159,6 +159,17 @@ TEST(ListMode, FileHeaderRejectsDamageAndUnknownVersions) {
   auto flags = good;
   store_le<std::uint32_t>(flags, 20, 1);
   EXPECT_EQ(parse_file_header(reseal(flags)).error(), FormatError::bad_field);
+  // The 3.0.0 coverage review: the reserved word, the word after the CRC and the padding of
+  // the metadata (7 bytes, padded to 8) must be zero too.
+  auto reserved = good;
+  store_le<std::uint32_t>(reserved, 28, 1);
+  EXPECT_EQ(parse_file_header(reseal(reserved)).error(), FormatError::bad_field);
+  auto after_crc = good;
+  store_le<std::uint32_t>(after_crc, after_crc.size() - 4, 1);
+  EXPECT_EQ(parse_file_header(after_crc).error(), FormatError::bad_field);
+  auto padding = good;
+  padding[padding.size() - 9] = std::byte{1};
+  EXPECT_EQ(parse_file_header(reseal(padding)).error(), FormatError::bad_field);
   auto bit = good;
   bit[40] ^= std::byte{1};
   EXPECT_EQ(parse_file_header(bit).error(), FormatError::bad_header_crc);

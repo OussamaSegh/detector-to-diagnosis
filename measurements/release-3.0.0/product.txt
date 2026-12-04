@@ -1,0 +1,8 @@
+# 2026-12-03T23:20:04Z commit 48ee09df ci/run_all.sh product (the product build without the simulator)
+=== preset: product ===
+25/28 Test #25: recon.wheel .........................................................***Skipped   0.06 sec
+27/28 Test #27: analysis.mypy .......................................................***Skipped   0.03 sec
+28/28 Test #28: analysis.ruff .......................................................***Skipped   0.04 sec
+100% tests passed, 0 tests failed out of 28
+design file: 20 clauses, 31 controlled documents, ok
+=== all gates passed: product ===

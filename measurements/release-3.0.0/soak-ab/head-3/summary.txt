@@ -1,0 +1,9 @@
+soak: 1e+06 singles/s for 20.0 min, 121 samples every 10 s
+machine: vm, 4 CPUs; programs build/release/minidaq/apps
+singles in: 1200027844 (1000023/s); losses 0; fault None; complete True
+resident memory: first 32.1 MiB, last 32.9 MiB, max 32.9 MiB; trend +0.031 MiB/h (standard error 0.003) over 61 samples after 10 min
+end-to-end latency over each interval: p99 max 13.11 ms, max 20.58 ms
+intervals with p99 above 10 ms: 2 of 120 (at 950 s, 1080 s)
+steal time over each interval: max 0.94%, mean 0.33%, in the intervals above the limit: 0.37%, 0.37%
+per second (MDQ-PR-064): steal max 5.71%, run-queue wait of one thread max 56.37 ms, in the intervals above the limit: 36.816 ms (mdq-pair), steal 0.92%, 36.587 ms (mdq-decode), steal 1.23%
+result: PASS

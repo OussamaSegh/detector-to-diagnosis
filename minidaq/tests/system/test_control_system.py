@@ -172,6 +172,67 @@ class ClientAndServer(SystemTest):
         self.assertEqual([("event" in j, j.get("seq")) for j in lines], [(False, 7), (True, 8)])
         thread.join(30)
 
+    def scripted_server(self, lines, close):
+        """A stand-in for the server that reads one subscribe and writes `lines` (with the
+        request's id in a response), then closes the connection if `close`, else waits for the
+        client to close it. Returns (port, thread)."""
+        listener = socket.create_server(("127.0.0.1", 0))
+        self.addCleanup(listener.close)
+
+        def serve():
+            conn, _ = listener.accept()
+            with conn, conn.makefile("rw", newline="\n") as f:
+                request = json.loads(f.readline())
+                assert request["cmd"] == "subscribe", request
+                for line in lines:
+                    f.write(json.dumps(dict(line, id=request["id"]) if "ok" in line else line) + "\n")
+                f.flush()
+                if not close:
+                    f.readline()
+
+        # threads: joined (each test joins it; the socket listens before it starts)
+        thread = threading.Thread(target=serve, daemon=True)
+        thread.start()
+        return listener.getsockname()[1], thread
+
+    def run_ctl(self, port, *args):
+        env = dict(os.environ, MINIDAQ_RUNTIME_DIR=str(self.tmp))  # no start-up token there
+        return subprocess.run([app("minidaq_ctl"), "--port", str(port), *args],
+                              capture_output=True, text=True, timeout=60, env=env)
+
+    SUBSCRIBED = {"api": "4.0", "ok": True, "state": "running", "seq": 7,
+                  "events": ["state", "fault"],
+                  "snapshot": {"state": "running", "run_id": 1, "run": None, "fault": None,
+                               "integrity": None}}
+
+    def test_wait_and_events_exit_with_the_status_of_how_the_subscription_ended(self):
+        # REQ: SRS-CTL-042, SRS-CTL-040
+        # The 3.0.0 coverage review: each way a subscription ends other than the state waited
+        # for or the deadline, against a stand-in server.
+        refused = {"api": "4.0", "ok": False, "error": {"code": "forbidden", "message": "no"}}
+        fault = {"api": "4.0", "event": "state", "seq": 8, "time_utc": "x", "state": "fault",
+                 "from": "running", "cause": "error", "run_id": 1}
+        lost = {"api": "4.0", "event": "events_lost", "seq": 9, "time_utc": "x",
+                "count": 3, "last_seq": 9}
+        cases = [
+            # (command, lines, close, status, in stdout, in stderr)
+            (("wait", "configured", "30"), [refused], False, 1, "forbidden", ""),
+            (("wait", "configured", "30"), [self.SUBSCRIBED, fault], False, 1, "",
+             "fault: "),
+            (("wait", "configured", "30"), [self.SUBSCRIBED, lost], False, 1, "", "events lost"),
+            (("wait", "configured", "30"), [self.SUBSCRIBED], True, 2, "", ""),
+            (("events", "30"), [refused], False, 1, "forbidden", ""),
+            (("events", "30"), [self.SUBSCRIBED, lost], True, 2, "events_lost", ""),
+        ]
+        for command, lines, close, status, out, err in cases:
+            with self.subTest(command=command, last=lines[-1].get("event", "response"), close=close):
+                port, thread = self.scripted_server(lines, close)
+                p = self.run_ctl(port, *command)
+                self.assertEqual(p.returncode, status, p.stdout + p.stderr)
+                self.assertIn(out, p.stdout)
+                self.assertIn(err, p.stderr)
+                thread.join(30)
+
     def test_a_wrong_token_is_refused_and_the_connection_closed(self):
         # REQ: SRS-CTL-040, SRS-SEC-002
         with Server(self.tmp, "--audit", str(self.tmp / "audit.jsonl")) as server:

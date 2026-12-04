@@ -8,6 +8,20 @@ the patch version.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-04
+
+Release notes: the final release, and a major one; read `docs/migration-3.0.md` before you
+upgrade. Control API 4.0 (clients must send `"api": "4.0"`; pushed events replace polling),
+configuration schema 3.0 with a required topology of readout nodes (`tools/migrate_config.py`
+converts 2.x files), list-mode format MDQ-L2 (MDQ-L1 files are still read), every path a client
+gives confined to the server's data root, and Ubuntu 26.04 LTS as the platform. The book is the
+Third Edition, in two printed volumes, with Part 0 and Parts XI to XIII, and the companion zip
+carries MiniDAQ and the exercises. Support ends with this release (maintenance plan version 5).
+No known anomaly is open: MDQ-PR-096 closed on this release's soak (ACC-04 passed, 598 of 600
+intervals within 10 ms) and every CAPA is closed. Record: `docs/regulatory/releases/3.0.0.md`;
+evidence `measurements/release-3.0.0/` (checks on 48ee09d, all five parts, acceptance 10 of 10,
+reproducible).
+
 ### Added
 
 - From the scoring reviews (2026-12-03): Chapter 15's use-related hazards (IEC 62366-1), a
@@ -131,6 +145,13 @@ the patch version.
 
 ### Fixed
 
+- The release's structural coverage review (`measurements/release-3.0.0/coverage-review.md`):
+  tests for the refusals of malformed blocks and nodes in a configuration, an empty path and an
+  output directory replaced by a link inside the data root, a node lost before it delivered
+  anything, the reserved fields of a list-mode file header, a node's time marker in the merged
+  detector, and the exit statuses of `minidaq_ctl wait` and `events` when a subscription is
+  refused, faults, loses events or is closed. MDQ-PR-096 closed on the release soak; CAPA-0008
+  closed as effective.
 - The findings of the three scoring reviews of the 3.0.0 candidate (senior C++, regulatory and
   physics, reader; 2026-12-03). MDQ-PR-127: `EveryFieldOfEveryTypeIsAnswered`, CAPA-0003's
   evidence, sent API 3.0 to the 4.0 server, so every request stopped at `unsupported_api`; it

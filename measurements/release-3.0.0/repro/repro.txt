@@ -1,0 +1,24 @@
+# 2026-12-04T08:36:49Z reproducibility of commit 48ee09dff034cff19bcd394b3522c1d0e4a2e75d, preset product
+first checkout:  /tmp/tmp.0c4UnUobB6/a
+second checkout: /tmp/tmp.0c4UnUobB6/second-checkout/with-a-longer-path
+8ba2a35e15c77e0c81fef48bc510e7e3322ebdd2e1342b428a0ad4790b427eef  first  minidaq-3.0.0-dev-48ee09dff034.tar
+8ba2a35e15c77e0c81fef48bc510e7e3322ebdd2e1342b428a0ad4790b427eef  second minidaq-3.0.0-dev-48ee09dff034.tar
+identical: the product archive is reproducible
+programs:
+  minidaq_server   build ID 12cc2969d8674588a13655fc9546e9f657d337f0  sha256 8f4e95a4b822eaf34d8779f07246cfa6953e5420e1fd72d6403c06b7a031cd42
+  minidaq_ctl      build ID f0787afb512b920974bf1cf5791f692266370a30  sha256 554c83cbbf322558ff85cdc4f957628d4dc0212bc017b123c216c5ef36de31fd
+manifest:
+  05e31f0899479913d1ac3587ee58289bde468ae8703a8f603cf3274938287e48  BUILDINFO.json
+  554c83cbbf322558ff85cdc4f957628d4dc0212bc017b123c216c5ef36de31fd  bin/minidaq_ctl
+  8f4e95a4b822eaf34d8779f07246cfa6953e5420e1fd72d6403c06b7a031cd42  bin/minidaq_server
+  2a569f964cc2c5793f22218c5fd3330647abd32a74ca605335e43bae2670a20a  debug/minidaq_ctl.debug
+  855d00c7b22bf4cb11fe90e6fbde451642b5df8621537a2374ec9aa4ee9d3813  debug/minidaq_server.debug
+  94b5c0c1d3f488c0fb72692cabf451b541e39d8b26e65787b94c6905509dc097  sbom/minidaq.cdx.json
+toolchain:
+  binutils: GNU objcopy (GNU Binutils for Ubuntu) 2.46
+  c_library: ldd (Ubuntu GLIBC 2.43-2ubuntu2.7) 2.43
+  cmake: cmake version 4.2.3
+  compiler: g++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+  ninja: 1.13.2
+  openssl: OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+  python: Python 3.14.4

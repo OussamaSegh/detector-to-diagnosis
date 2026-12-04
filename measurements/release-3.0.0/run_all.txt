@@ -1,0 +1,149 @@
+# 2026-12-03T21:45:57Z commit 48ee09df ci/run_all.sh (all six presets)
+=== preset: debug ===
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1325 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.01 sec
+ 529/1325 Test  #529: tools.sbom .................................................................................................................................***Skipped   0.07 sec
+ 609/1325 Test  #609: recon.wheel ................................................................................................................................***Skipped   0.07 sec
+ 611/1325 Test  #611: analysis.mypy ..............................................................................................................................***Skipped   0.03 sec
+ 612/1325 Test  #612: analysis.ruff ..............................................................................................................................***Skipped   0.03 sec
+          Start  616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 616/1325 Test  #616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.00 sec
+          Start  620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 620/1325 Test  #620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.00 sec
+          Start  656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 656/1325 Test  #656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.00 sec
+          Start  695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 695/1325 Test  #695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.01 sec
+ 838/1325 Test  #838: ch05/e2_hotspot/solution/EventSource.FastEnough ............................................................................................***Skipped   0.00 sec
+          Start  873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 873/1325 Test  #873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.00 sec
+ 945/1325 Test  #945: ch10/e4_fast_sorter/solution/FastSorter.FastEnough .........................................................................................***Skipped   0.00 sec
+          Start 1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1118/1325 Test #1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.00 sec
+          Start 1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1144/1325 Test #1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 1325
+=== preset: clang-release ===
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1325 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.00 sec
+ 529/1325 Test  #529: tools.sbom .................................................................................................................................***Skipped   0.08 sec
+ 609/1325 Test  #609: recon.wheel ................................................................................................................................***Skipped   0.10 sec
+ 611/1325 Test  #611: analysis.mypy ..............................................................................................................................***Skipped   0.05 sec
+ 612/1325 Test  #612: analysis.ruff ..............................................................................................................................***Skipped   0.05 sec
+          Start  616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 616/1325 Test  #616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.00 sec
+          Start  620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 620/1325 Test  #620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.00 sec
+          Start  656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 656/1325 Test  #656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.00 sec
+          Start  695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 695/1325 Test  #695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.00 sec
+          Start  873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 873/1325 Test  #873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.00 sec
+          Start 1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1118/1325 Test #1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.00 sec
+          Start 1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1144/1325 Test #1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 1325
+=== preset: release ===
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1325 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.01 sec
+ 529/1325 Test  #529: tools.sbom .................................................................................................................................***Skipped   0.08 sec
+ 609/1325 Test  #609: recon.wheel ................................................................................................................................***Skipped   0.07 sec
+ 611/1325 Test  #611: analysis.mypy ..............................................................................................................................***Skipped   0.04 sec
+ 612/1325 Test  #612: analysis.ruff ..............................................................................................................................***Skipped   0.03 sec
+          Start  616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 616/1325 Test  #616: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.00 sec
+          Start  620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 620/1325 Test  #620: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.00 sec
+          Start  656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 656/1325 Test  #656: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.00 sec
+          Start  695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 695/1325 Test  #695: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.00 sec
+          Start  873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 873/1325 Test  #873: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.00 sec
+          Start 1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1118/1325 Test #1118: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.00 sec
+          Start 1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1144/1325 Test #1144: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 1325
+=== preset: hardened ===
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1326 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.01 sec
+ 529/1326 Test  #529: tools.sbom .................................................................................................................................***Skipped   0.09 sec
+ 610/1326 Test  #610: recon.wheel ................................................................................................................................***Skipped   0.09 sec
+ 612/1326 Test  #612: analysis.mypy ..............................................................................................................................***Skipped   0.03 sec
+ 613/1326 Test  #613: analysis.ruff ..............................................................................................................................***Skipped   0.03 sec
+          Start  617: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 617/1326 Test  #617: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.00 sec
+          Start  621: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 621/1326 Test  #621: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.00 sec
+          Start  657: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 657/1326 Test  #657: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.00 sec
+          Start  696: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 696/1326 Test  #696: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.00 sec
+          Start  874: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 874/1326 Test  #874: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.00 sec
+          Start 1119: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1119/1326 Test #1119: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.00 sec
+          Start 1145: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1145/1326 Test #1145: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.00 sec
+100% tests passed, 0 tests failed out of 1326
+=== preset: asan-ubsan ===
+   1/1312 Test    #1: CrashReportDeathTest.AFaultWritesTheReportAndTheProcessStillDiesOfIt .......................................................................***Skipped   0.03 sec
+   2/1312 Test    #2: CrashReportDeathTest.AnAbortWritesTheReportAndTheProcessStillDiesOfIt ......................................................................***Skipped   0.03 sec
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1312 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.03 sec
+ 528/1312 Test  #528: tools.sbom .................................................................................................................................***Skipped   0.06 sec
+ 606/1312 Test  #606: analysis.mypy ..............................................................................................................................***Skipped   0.03 sec
+ 607/1312 Test  #607: analysis.ruff ..............................................................................................................................***Skipped   0.03 sec
+          Start  611: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 611/1312 Test  #611: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.02 sec
+          Start  615: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 615/1312 Test  #615: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.01 sec
+          Start  651: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 651/1312 Test  #651: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.01 sec
+          Start  689: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 689/1312 Test  #689: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.02 sec
+ 725/1312 Test  #725: f7/e2_arena/solution/PairFinder.TheBatchLoopDoesNotAllocate ................................................................................***Skipped   0.01 sec
+ 762/1312 Test  #762: ch02/e3_pmr_arena/solution/Stage.SteadyStateDoesNotAllocate ................................................................................***Skipped   0.01 sec
+ 817/1312 Test  #817: ch04/e4_prefault_arena/solution/PrefaultedArena.WritingAfterConstructionDoesNotFault .......................................................***Skipped   0.01 sec
+ 832/1312 Test  #832: ch05/e2_hotspot/solution/EventSource.FastEnough ............................................................................................***Skipped   0.02 sec
+          Start  867: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 867/1312 Test  #867: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.01 sec
+ 939/1312 Test  #939: ch10/e4_fast_sorter/solution/FastSorter.FastEnough .........................................................................................***Skipped   0.01 sec
+          Start 1112: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1112/1312 Test #1112: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.01 sec
+          Start 1138: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1138/1312 Test #1138: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 1312
+=== preset: tsan ===
+   1/1312 Test    #1: CrashReportDeathTest.AFaultWritesTheReportAndTheProcessStillDiesOfIt .......................................................................***Skipped   0.03 sec
+   2/1312 Test    #2: CrashReportDeathTest.AnAbortWritesTheReportAndTheProcessStillDiesOfIt ......................................................................***Skipped   0.03 sec
+          Start  443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly
+ 443/1312 Test  #443: SlowControl.AFailedWriteIsAFailedAccessAndNeverEnablesTheBiasEarly .........................................................................   Passed    0.05 sec
+ 528/1312 Test  #528: tools.sbom .................................................................................................................................***Skipped   0.06 sec
+ 606/1312 Test  #606: analysis.mypy ..............................................................................................................................***Skipped   0.03 sec
+ 607/1312 Test  #607: analysis.ruff ..............................................................................................................................***Skipped   0.03 sec
+          Start  611: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope
+ 611/1312 Test  #611: f1/e1_raii_file/solution/File.ClosesWhenAnExceptionLeavesTheScope ..........................................................................   Passed    0.02 sec
+          Start  615: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush
+ 615/1312 Test  #615: f1/e1_raii_file/solution/File.CloseReportsAFailedFinalFlush ................................................................................   Passed    0.02 sec
+          Start  651: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller
+ 651/1312 Test  #651: f2/e3_generator/solution/Generator.ExceptionReachesTheCaller ...............................................................................   Passed    0.02 sec
+          Start  689: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller
+ 689/1312 Test  #689: f5/e3_thread_pool/solution/ThreadPool.AnExceptionReachesTheCaller ..........................................................................   Passed    0.02 sec
+ 725/1312 Test  #725: f7/e2_arena/solution/PairFinder.TheBatchLoopDoesNotAllocate ................................................................................***Skipped   0.02 sec
+ 762/1312 Test  #762: ch02/e3_pmr_arena/solution/Stage.SteadyStateDoesNotAllocate ................................................................................***Skipped   0.02 sec
+ 817/1312 Test  #817: ch04/e4_prefault_arena/solution/PrefaultedArena.WritingAfterConstructionDoesNotFault .......................................................***Skipped   0.02 sec
+ 832/1312 Test  #832: ch05/e2_hotspot/solution/EventSource.FastEnough ............................................................................................***Skipped   0.02 sec
+          Start  867: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged
+ 867/1312 Test  #867: ch07/e1_tidy_zero/solution/Options.AFailedParseLeavesTheOptionsUnchanged ...................................................................   Passed    0.02 sec
+ 939/1312 Test  #939: ch10/e4_fast_sorter/solution/FastSorter.FastEnough .........................................................................................***Skipped   0.02 sec
+          Start 1112: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive
+1112/1312 Test #1112: ch23/e4_batch_receiver/solution/BatchReceiver.KeepsTheErrorOfAFailedReceive ................................................................   Passed    0.02 sec
+          Start 1138: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue
+1138/1312 Test #1138: ch24/e4_split_counter/solution/SplitCounter.AFailedReadIsNotAValue .........................................................................   Passed    0.01 sec
+100% tests passed, 0 tests failed out of 1312
+design file: 20 clauses, 31 controlled documents, ok
+=== all gates passed: debug clang-release release hardened asan-ubsan tsan ===

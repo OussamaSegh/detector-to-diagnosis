@@ -390,6 +390,38 @@ TEST(Config, NodeNamesClocksTimeoutsAndCountsAreChecked) {
                   "/topology", "is required"));
 }
 
+TEST(Config, MalformedBlocksAndNodesAreRefusedWhereTheyAre) {
+  // REQ: SRS-CFG-018
+  // The 3.0.0 coverage review: the refusals of the topology that no test reached.
+  auto doc = [](std::string_view topology) {
+    return errors_of(
+        std::string{R"({"schema_version": "3.0", "source": {"type": "synthetic"}, "topology": )"} +
+        std::string{topology} + "}");
+  };
+  EXPECT_TRUE(has(doc(R"({"nodes": [{"name": "a", "blocks": 5}]})"), "/topology/nodes/0/blocks",
+                  "non-empty array"));
+  for (const char* bad : {R"("x")", "-1", "1.5"}) {
+    EXPECT_TRUE(has(doc(std::string{R"({"nodes": [{"name": "a", "blocks": [)"} + bad + "]}]}"),
+                    "/topology/nodes/0/blocks/0", "from 0 to 71"))
+        << bad;
+  }
+  EXPECT_TRUE(has(doc(R"({"nodes": [{"name": "a", "blocks": [[0]]}]})"),
+                  "/topology/nodes/0/blocks/0", "a range is [first, last]"));
+  // A range with a bad end is reported at that end, and not as a range out of order.
+  const auto bad_end = doc(R"({"nodes": [{"name": "a", "blocks": [[72, 0]]}]})");
+  EXPECT_TRUE(has(bad_end, "/topology/nodes/0/blocks/0/0", "from 0 to 71"));
+  EXPECT_FALSE(has(bad_end, "/topology/nodes/0/blocks/0", "first block must not be after"));
+  EXPECT_TRUE(has(doc(R"({"nodes": {"name": "a"}})"), "/topology/nodes", "1 to 8 nodes"));
+  // A node that is not an object is refused as such, without a second error for its blocks.
+  const auto not_object = doc(R"({"nodes": [5]})");
+  EXPECT_FALSE(not_object.empty());
+  EXPECT_FALSE(has(not_object, "/topology/nodes/0/blocks", "is required"));
+  // Two nodes without a name: each is refused for its name, not as a duplicate of the other.
+  const auto unnamed = doc(R"({"nodes": [{"blocks": [[0, 35]]}, {"blocks": [[36, 71]]}]})");
+  EXPECT_TRUE(has(unnamed, "/topology/nodes/1/name", "is required"));
+  EXPECT_FALSE(has(unnamed, "/topology/nodes/1/name", "too"));
+}
+
 TEST(Config, OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne) {
   // REQ: SRS-CFG-018
   // REQ: SRS-CFG-010
@@ -407,6 +439,11 @@ TEST(Config, OnlyTheUdpSourceGivesItsNodesEndpointsAndNoTwoShareOne) {
       "topology": {"nodes": [{"name": "a", "blocks": [[0, 35]], "udp": {"port": 9000}},
                              {"name": "b", "blocks": [[36, 71]], "udp": {"port": 9000}}]}})"),
                   "/topology/nodes/1/udp", "same address and port"));
+  // The same port on two addresses is two endpoints (the 3.0.0 coverage review).
+  EXPECT_FALSE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "udp"},
+      "topology": {"nodes": [{"name": "a", "blocks": [[0, 35]], "udp": {"address": "127.0.0.1", "port": 9000}},
+                             {"name": "b", "blocks": [[36, 71]], "udp": {"address": "127.0.0.2", "port": 9000}}]}})"),
+                   "/topology/nodes/1/udp", "same address and port"));
   EXPECT_TRUE(has(errors_of(R"({"schema_version": "3.0", "source": {"type": "synthetic"},
       "topology": {"nodes": [{"name": "a", "blocks": [[0, 71]], "udp": {"port": 9000}}]}})"),
                   "/topology/nodes/0/udp", "only for source type \"udp\""));

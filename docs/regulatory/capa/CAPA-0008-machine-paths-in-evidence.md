@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | implemented |
+| Status | closed |
 | Opened | 2026-11-26, at the internal audit before release 2.3.0 |
 | Source | MDQ-PR-101, MDQ-PR-103 and MDQ-PR-106; MDQ-PR-107 (an escape of the check, after the correction) |
 | Owner | software lead |
@@ -74,8 +74,20 @@ Criterion: the evidence of releases 2.3.0 and 3.0.0 is committed with `docs.evid
 passing and without a hand edit for a path, and no problem report until release 3.0.0 has the
 cause "evidence names a path of the machine".
 Due: release 3.0.0.
-Result: filled in at the check.
+Result: **effective** (2026-12-04, release record of 3.0.0). Each part holds:
+
+- The evidence of 2.3.0 (`measurements/release-2.3.0/`) and of 3.0.0
+  (`measurements/release-3.0.0/`) was committed after `tools/evidence_paths.py fix` rewrote it
+  (12 files for 3.0.0, every one a file the release checks wrote), and `docs.evidence_paths`
+  passes on the tree with both; no line was edited by hand for a path.
+- No problem report from MDQ-PR-107 to MDQ-PR-131 has the cause "evidence names a path of the
+  machine" (the reports' root causes, read for the record). MDQ-PR-107 is counted here, as its
+  addendum above says: its cause is the check's pattern, and the line it found was in evidence of
+  2026-10-24 (`measurements/ch05/flags/pgo-build.log`), older than this CAPA, which the
+  correction of 2026-11-26 had missed. No evidence committed after the CAPA named a path, and the
+  corrected pattern has its test.
 
 ## Closure
 
-Open until the effectiveness check.
+Closed on 2026-12-04 with the release record of 3.0.0, on the result above, which the
+coordinator approved with the release under the author's standing delegation.

@@ -1,0 +1,6 @@
+soak: 1e+06 singles/s for 100.0 min, 605 samples every 10 s, in 5 blocks interleaved with the other side's (CR-0038)
+resident memory: max 32.6 MiB; trend +0.033 MiB/h (standard error 0.001) pooled within 5 blocks, 305 samples after 10 min of each
+end-to-end latency over each interval: p99 max 10.09 ms, max 25.56 ms
+intervals with p99 above 10 ms: 1 of 600 (block 2 at 540 s)
+steal time over each interval: max 0.76%, mean 0.26%
+result: PASS

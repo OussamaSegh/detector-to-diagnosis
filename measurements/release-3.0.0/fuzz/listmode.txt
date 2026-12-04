@@ -1,0 +1,36 @@
+# 2026-12-04T04:47:49Z commit 48ee09df fuzz_listmode 600 s on CPU 2 from fuzz/corpus/listmode
+INFO: Seed: 4283026731
+#6	INITED cov: 108 ft: 199 corp: 5/984b exec/s: 0 rss: 33Mb
+#7	NEW    cov: 117 ft: 229 corp: 6/1185b lim: 240 exec/s: 0 rss: 33Mb L: 201/240 MS: 1 InsertByte-
+#10	NEW    cov: 120 ft: 235 corp: 8/1646b lim: 240 exec/s: 0 rss: 33Mb L: 240/240 MS: 2 ChangeByte-CopyPart-
+#16	NEW    cov: 121 ft: 237 corp: 9/1847b lim: 240 exec/s: 0 rss: 33Mb L: 201/240 MS: 1 ChangeByte-
+#17	NEW    cov: 123 ft: 242 corp: 10/2087b lim: 240 exec/s: 0 rss: 33Mb L: 240/240 MS: 1 CopyPart-
+#18	NEW    cov: 125 ft: 244 corp: 11/2151b lim: 240 exec/s: 0 rss: 33Mb L: 64/240 MS: 1 ShuffleBytes-
+#21	NEW    cov: 128 ft: 263 corp: 12/2296b lim: 240 exec/s: 0 rss: 34Mb L: 222/240 MS: 1 InsertByte-
+#22	NEW    cov: 129 ft: 264 corp: 13/2519b lim: 240 exec/s: 0 rss: 34Mb L: 223/240 MS: 1 InsertByte-
+#29	NEW    cov: 130 ft: 265 corp: 14/2551b lim: 240 exec/s: 0 rss: 34Mb L: 32/240 MS: 2 ChangeByte-CrossOver-
+#60	NEW    cov: 133 ft: 276 corp: 18/3382b lim: 240 exec/s: 0 rss: 34Mb L: 240/240 MS: 2 ChangeBit-CrossOver-
+#66	NEW    cov: 134 ft: 277 corp: 19/3362b lim: 240 exec/s: 0 rss: 34Mb L: 24/240 MS: 2 ChangeByte-EraseBytes-
+#73	NEW    cov: 136 ft: 302 corp: 21/3842b lim: 240 exec/s: 0 rss: 34Mb L: 240/240 MS: 1 CrossOver-
+#98	NEW    cov: 137 ft: 303 corp: 22/3886b lim: 240 exec/s: 0 rss: 34Mb L: 44/240 MS: 5 ChangeByte-CrossOver-CrossOver-ShuffleBytes-EraseBytes-
+#170	NEW    cov: 139 ft: 312 corp: 24/4366b lim: 240 exec/s: 0 rss: 34Mb L: 240/240 MS: 1 CrossOver-
+#224	NEW    cov: 140 ft: 316 corp: 27/5003b lim: 240 exec/s: 0 rss: 34Mb L: 240/240 MS: 5 ChangeBit-ShuffleBytes-ChangeBit-ChangeBinInt-CopyPart-
+#232	NEW    cov: 141 ft: 317 corp: 28/5233b lim: 240 exec/s: 0 rss: 34Mb L: 230/240 MS: 3 ChangeBinInt-ShuffleBytes-InsertRepeatedBytes-
+#382	NEW    cov: 143 ft: 321 corp: 31/5861b lim: 240 exec/s: 0 rss: 35Mb L: 235/240 MS: 2 ShuffleBytes-CopyPart-
+#888	NEW    cov: 145 ft: 328 corp: 37/7187b lim: 240 exec/s: 0 rss: 36Mb L: 231/240 MS: 1 PersAutoDict- DE: "\001\000V\004\011\015\207\251"-
+#1143	NEW    cov: 146 ft: 337 corp: 41/7925b lim: 240 exec/s: 0 rss: 36Mb L: 230/240 MS: 1 CrossOver-
+#4003	NEW    cov: 147 ft: 348 corp: 52/9685b lim: 240 exec/s: 0 rss: 38Mb L: 157/240 MS: 5 ChangeBit-ShuffleBytes-ChangeASCIIInt-ChangeBit-EraseBytes-
+#13982	NEW    cov: 148 ft: 366 corp: 58/9813b lim: 261 exec/s: 0 rss: 43Mb L: 177/247 MS: 1 CrossOver-
+#52422	NEW    cov: 150 ft: 428 corp: 73/12715b lim: 365 exec/s: 0 rss: 60Mb L: 337/349 MS: 2 CopyPart-CopyPart-
+#67384	NEW    cov: 151 ft: 463 corp: 83/15494b lim: 405 exec/s: 0 rss: 67Mb L: 346/359 MS: 1 CopyPart-
+#67745	NEW    cov: 155 ft: 468 corp: 84/15873b lim: 405 exec/s: 0 rss: 67Mb L: 379/379 MS: 1 CopyPart-
+#78979	NEW    cov: 156 ft: 477 corp: 89/16Kb lim: 461 exec/s: 0 rss: 73Mb L: 455/455 MS: 1 CopyPart-
+#96294	NEW    cov: 157 ft: 500 corp: 98/20Kb lim: 553 exec/s: 0 rss: 83Mb L: 429/512 MS: 4 ChangeASCIIInt-CMP-CrossOver-CopyPart- DE: "MDQB"-
+#1553934	NEW    cov: 158 ft: 792 corp: 190/137Kb lim: 4096 exec/s: 41998 rss: 512Mb L: 3468/3838 MS: 3 PersAutoDict-ChangeASCIIInt-CopyPart- DE: "\177\376"-
+#25474285	DONE   cov: 165 ft: 813 corp: 209/133Kb lim: 4096 exec/s: 42386 rss: 512Mb
+stat::number_of_executed_units: 25474285
+stat::average_exec_per_sec:     42386
+stat::new_units_added:          3887
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              512
+crash files: 0

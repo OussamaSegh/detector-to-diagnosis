@@ -437,7 +437,9 @@ TEST(MergedNodesDetector, ReadsEachNodeFromItsOwnPortAndDeclaresAStoppedNodeLost
     }
   };
   std::vector<Single> got;
-  std::vector<std::uint64_t> buf(4096);
+  // Smaller than one merge's output: read() hands a merge out over several calls (the 3.0.0
+  // coverage review).
+  std::vector<std::uint64_t> buf(64);
   const auto read_some = [&] {
     // clock: deadline (of the test, not the loss clock)
     const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(200);
@@ -514,6 +516,62 @@ NodeMergeOptions two_nodes() {
   return o;
 }
 }  // namespace
+
+namespace {
+// A node's port that delivers the given words once (the 3.0.0 coverage review: the merged
+// detector's handling of a time marker had no test).
+class OnceNode final : public DetectorPort {
+ public:
+  explicit OnceNode(std::vector<std::uint64_t> words) : words_{std::move(words)} {}
+  std::size_t read(std::span<std::uint64_t> out) override {
+    const std::size_t n = std::min(out.size(), words_.size());
+    std::copy_n(words_.begin(), n, out.begin());
+    words_.erase(words_.begin(), words_.begin() + static_cast<std::ptrdiff_t>(n));
+    return n;
+  }
+  [[nodiscard]] std::string describe() const override { return "once"; }
+
+ private:
+  std::vector<std::uint64_t> words_;
+};
+
+// Node 0's 100 singles, 1 us apart, read through the merge when node 1 sends `node1` only.
+std::vector<std::uint64_t> merged_when_node1_sends(std::vector<std::uint64_t> node1) {
+  CrystalId even{0};
+  for (std::uint32_t c = 0; c < ScannerGeometry::num_crystals; ++c) {
+    if (ScannerGeometry::block_of(CrystalId{c}) % 2 == 0) {
+      even = CrystalId{c};
+      break;
+    }
+  }
+  std::vector<std::uint64_t> node0;
+  for (std::int64_t i = 0; i < 100; ++i) {
+    node0.push_back(packed::encode(Single{Picoseconds{i * 1'000'000}, even, KeV{511.0F}}));
+  }
+  std::vector<std::unique_ptr<DetectorPort>> ports;
+  ports.push_back(std::make_unique<OnceNode>(std::move(node0)));
+  ports.push_back(std::make_unique<OnceNode>(std::move(node1)));
+  MergedNodesDetector merged{std::move(ports), {"even", "odd"}, two_nodes()};
+  std::vector<std::uint64_t> buf(4096);
+  std::vector<std::uint64_t> got;
+  for (int i = 0; i < 4; ++i) {
+    got.insert(got.end(), buf.begin(), buf.begin() + static_cast<std::ptrdiff_t>(merged.read(buf)));
+  }
+  return got;
+}
+}  // namespace
+
+TEST(MergedNodesDetector, ATimeMarkerOfANodeReleasesTheOtherNodesEarlierSingles) {
+  // REQ: SRS-MRG-006, SRS-RDO-016
+  // Node 1 has no single: the merge holds node 0's singles until node 1 says, with a marker,
+  // that nothing earlier will follow from it. The marker itself is not a single.
+  EXPECT_TRUE(merged_when_node1_sends({}).empty()) << "held for node 1";
+  const auto at = static_cast<std::uint64_t>(200'000'000 / packed::time_lsb_ps);  // 200 us
+  const auto got = merged_when_node1_sends({packed::marker(at)});
+  EXPECT_GE(got.size(), 99U) << "released up to node 1's marker";
+  EXPECT_LE(got.size(), 100U);
+  EXPECT_TRUE(std::ranges::none_of(got, packed::is_marker)) << "the marker is not a single";
+}
 
 TEST(MergedNodesDetector, IsWhatTheAdapterOpensForAUdpTopologyOfSeveralNodes) {
   // REQ: SRS-RDO-016

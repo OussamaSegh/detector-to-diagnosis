@@ -1,0 +1,25 @@
+# 2026-12-04T04:37:48Z commit 48ee09df fuzz_packet 600 s on CPU 2 from fuzz/corpus/packet
+INFO: Seed: 162759038
+#7	INITED cov: 93 ft: 206 corp: 6/1607b exec/s: 0 rss: 34Mb
+#8	NEW    cov: 94 ft: 215 corp: 7/1972b lim: 637 exec/s: 0 rss: 34Mb L: 365/637 MS: 1 InsertByte-
+#11	NEW    cov: 95 ft: 256 corp: 9/2347b lim: 637 exec/s: 0 rss: 34Mb L: 164/637 MS: 1 InsertRepeatedBytes-
+#14	NEW    cov: 96 ft: 302 corp: 12/3158b lim: 637 exec/s: 0 rss: 35Mb L: 299/637 MS: 1 InsertRepeatedBytes-
+#16	NEW    cov: 98 ft: 313 corp: 14/3695b lim: 637 exec/s: 0 rss: 35Mb L: 364/637 MS: 1 ChangeBit-
+#26	NEW    cov: 99 ft: 329 corp: 17/4545b lim: 637 exec/s: 0 rss: 36Mb L: 536/637 MS: 2 CopyPart-ChangeByte-
+#28	NEW    cov: 100 ft: 333 corp: 19/4888b lim: 637 exec/s: 0 rss: 36Mb L: 181/637 MS: 1 CrossOver-
+#89	NEW    cov: 101 ft: 385 corp: 29/7544b lim: 637 exec/s: 0 rss: 41Mb L: 210/637 MS: 1 ChangeBit-
+#116	NEW    cov: 102 ft: 399 corp: 31/8127b lim: 637 exec/s: 0 rss: 43Mb L: 365/637 MS: 1 CMP- DE: ".d\376\372\200{\000\000"-
+#189	NEW    cov: 103 ft: 404 corp: 34/9284b lim: 637 exec/s: 0 rss: 49Mb L: 637/637 MS: 1 ChangeBit-
+#392	NEW    cov: 106 ft: 420 corp: 41/11150b lim: 637 exec/s: 0 rss: 65Mb L: 156/637 MS: 2 ChangeByte-PersAutoDict- DE: "\001\000"-
+#669	NEW    cov: 108 ft: 424 corp: 44/11785b lim: 637 exec/s: 0 rss: 87Mb L: 104/637 MS: 1 ChangeBit-
+#4207	NEW    cov: 110 ft: 451 corp: 68/20Kb lim: 637 exec/s: 0 rss: 349Mb L: 365/637 MS: 1 ChangeBinInt-
+#9654	NEW    cov: 112 ft: 465 corp: 77/23Kb lim: 637 exec/s: 0 rss: 350Mb L: 210/637 MS: 2 ChangeByte-ShuffleBytes-
+#30296	NEW    cov: 113 ft: 485 corp: 91/24Kb lim: 646 exec/s: 0 rss: 352Mb L: 514/637 MS: 2 ShuffleBytes-CrossOver-
+#2313595	NEW    cov: 114 ft: 661 corp: 187/139Kb lim: 4096 exec/s: 22246 rss: 369Mb L: 595/4073 MS: 2 ChangeBinInt-InsertByte-
+#13214068	DONE   cov: 115 ft: 695 corp: 208/150Kb lim: 4096 exec/s: 21986 rss: 370Mb
+stat::number_of_executed_units: 13214068
+stat::average_exec_per_sec:     21986
+stat::new_units_added:          2928
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              370
+crash files: 0

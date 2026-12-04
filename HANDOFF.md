@@ -36,14 +36,24 @@ the first edition. Where they differ from this section, this section is right.
 - **Known limits of 3.0.0, stated in the book**: the CUDA code has not run on a GPU (MDQ-PR-121,
   closed as accepted; Part XII's opener); no `tc netem` measurement (Chapter 42); the audit
   sessions were written for the book and are not an agent's logs (front matter, Appendix B).
-- **Open when this was written**: the release checks on the candidate; MDQ-PR-096, which the
-  release soak or a recorded decision closes; whatever the release record of 3.0.0 lists.
+- **3.0.0 is released** (2026-12-04): checks on 48ee09d, all five parts passed, acceptance 10
+  of 10; record `docs/regulatory/releases/3.0.0.md`. Nothing is open: no problem report (MDQ-PR-096
+  closed on the release soak), no CAPA (CAPA-0008 closed as effective), no controlled document in
+  draft.
 - **Superseded below**: "one volume" (two since 3.0.0), "34 chapters" and "C++20" in sections 1
   and 3, "Start here (toward 2.0.0)" and "Left to do", which end at release 1.0.0. The rule
-  "never Fable" was the author's of 2026-11-03; the author asked for the plan review of
-  2026-12-03 on that model, so ask before assuming either.
+  "never Fable" was the author's of 2026-11-03; on 2026-12-04 the author replaced the Opus review
+  after a release with a Fable review, so the review of 3.0.0 runs on Fable.
 
 ## The log, newest first
+
+Added 2026-12-04 (release 3.0.0): the release checks ran on 48ee09d in an `ubuntu:26.04`
+container and every part passed; the soak had 598 of 600 intervals within 10 ms (book-v2.3.0's
+programs 1 of 600 beside it), so ACC-04 passed and MDQ-PR-096 closed. Acceptance 10 of 10, the
+product build reproducible. The coverage review of the 77 changed class B lines with an untaken
+branch added tests for 36 (test code only, in the release commit) and accepted 41 with reasons
+(`measurements/release-3.0.0/coverage-review.md`). CAPA-0008 closed as effective. The review after
+the release runs on Fable (the author, 2026-12-04). Next free: MDQ-PR-132, CR-0054, E-041.
 
 Added 2026-12-03 (the scoring reviews' findings): three independent reviews scored the 3.0.0
 candidate at 17dea67 (senior C++ 85, regulatory 87, reader 84; reports in the project files,
@@ -1341,8 +1351,8 @@ Chapter 30 (image quality), 2026-11-03:
 
 ### Review process for each Part (user rule, 2026-10-25)
 
-When a Part is released, message the coordinator. It starts a review thread (an Opus model; never
-Fable) that reviews that Part and opens a PR with fixes on a branch. This thread then reviews the PR
+When a Part is released, message the coordinator. It starts a review thread (an Opus model until 3.0.0;
+a Fable model from the review of 3.0.0 on, the author's request of 2026-12-04) that reviews that Part and opens a PR with fixes on a branch. This thread then reviews the PR
 critically (reject or adjust wrong fixes), merges it into main, pushes, and records the merge here.
 Keep working on the next Part while the review runs. Part IV (release 0.4.0) is the first Part this
 applies to.

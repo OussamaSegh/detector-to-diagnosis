@@ -1,0 +1,24 @@
+# 2026-12-04T04:37:48Z commit 48ee09df fuzz_sorter 600 s on CPU 3 from fuzz/corpus/sorter
+INFO: Seed: 164972164
+#6	INITED cov: 273 ft: 463 corp: 5/1300b exec/s: 0 rss: 34Mb
+#7	NEW    cov: 273 ft: 485 corp: 6/1560b lim: 260 exec/s: 0 rss: 35Mb L: 260/260 MS: 1 CopyPart-
+#22	NEW    cov: 274 ft: 533 corp: 13/3304b lim: 260 exec/s: 0 rss: 37Mb L: 260/260 MS: 1 PersAutoDict- DE: "\000\000\000\000"-
+#98	NEW    cov: 279 ft: 819 corp: 36/7559b lim: 260 exec/s: 0 rss: 46Mb L: 30/260 MS: 1 EraseBytes-
+#258	NEW    cov: 280 ft: 895 corp: 59/11169b lim: 260 exec/s: 0 rss: 65Mb L: 110/260 MS: 2 CrossOver-InsertRepeatedBytes-
+#337	NEW    cov: 286 ft: 936 corp: 69/12799b lim: 260 exec/s: 0 rss: 73Mb L: 7/260 MS: 3 InsertRepeatedBytes-PersAutoDict-CrossOver- DE: "\000\000\000\000"-
+#731	NEW    cov: 288 ft: 1008 corp: 95/16374b lim: 260 exec/s: 0 rss: 107Mb L: 87/260 MS: 4 ChangeASCIIInt-PersAutoDict-ChangeBit-CrossOver- DE: "\377\004"-
+#732	NEW    cov: 289 ft: 1009 corp: 96/16Kb lim: 260 exec/s: 0 rss: 107Mb L: 87/260 MS: 1 PersAutoDict- DE: "\001\000\000\014"-
+#755	NEW    cov: 290 ft: 1011 corp: 98/16Kb lim: 260 exec/s: 0 rss: 107Mb L: 260/260 MS: 5 ShuffleBytes-ChangeASCIIInt-CrossOver-ChangeByte-CrossOver-
+#1115	NEW    cov: 291 ft: 1110 corp: 118/19Kb lim: 260 exec/s: 0 rss: 109Mb L: 91/260 MS: 4 ChangeASCIIInt-ChangeBinInt-ChangeByte-PersAutoDict- DE: "\024\000\000\000"-
+#3100	NEW    cov: 292 ft: 1178 corp: 149/20Kb lim: 260 exec/s: 0 rss: 111Mb L: 260/260 MS: 2 ChangeBit-CrossOver-
+#3758	NEW    cov: 293 ft: 1185 corp: 154/21Kb lim: 260 exec/s: 0 rss: 111Mb L: 215/260 MS: 5 ChangeByte-PersAutoDict-ChangeByte-CrossOver-CMP- DE: "\000\000\000\000\000\000\000\002"-"\000\000\000\013"-
+#3883	NEW    cov: 294 ft: 1188 corp: 157/21Kb lim: 260 exec/s: 0 rss: 111Mb L: 83/260 MS: 4 CMP-CMP-ChangeBit-ShuffleBytes- DE: "\013\000"-"\002\000\000\000"-
+#6138	NEW    cov: 295 ft: 1217 corp: 175/24Kb lim: 260 exec/s: 0 rss: 111Mb L: 193/260 MS: 4 CrossOver-ChangeByte-PersAutoDict-CrossOver- DE: "\377\377\377\377\377\377\377\377"-
+#21229	NEW    cov: 296 ft: 1239 corp: 193/22Kb lim: 260 exec/s: 10614 rss: 115Mb L: 248/260 MS: 1 CopyPart-
+#4268541	DONE   cov: 296 ft: 1433 corp: 303/64Kb lim: 4096 exec/s: 7102 rss: 129Mb
+stat::number_of_executed_units: 4268541
+stat::average_exec_per_sec:     7102
+stat::new_units_added:          2026
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              129
+crash files: 0

@@ -1,0 +1,16 @@
+# 2026-12-04T04:27:46Z commit 48ee09df fuzz_raw16 600 s on CPU 2 from fuzz/corpus/raw16
+INFO: Seed: 118532868
+#3	INITED cov: 6 ft: 7 corp: 1/16b exec/s: 0 rss: 33Mb
+#6	NEW    cov: 9 ft: 11 corp: 2/32b lim: 16 exec/s: 0 rss: 33Mb L: 16/16 MS: 3 CopyPart-CMP-ChangeBinInt- DE: "\001\000\000\000"-
+#10	NEW    cov: 10 ft: 12 corp: 3/43b lim: 16 exec/s: 0 rss: 33Mb L: 11/16 MS: 4 ShuffleBytes-CopyPart-ShuffleBytes-EraseBytes-
+#23	NEW    cov: 11 ft: 13 corp: 4/59b lim: 16 exec/s: 0 rss: 33Mb L: 16/16 MS: 3 ChangeBinInt-ShuffleBytes-ChangeBit-
+#250	NEW    cov: 12 ft: 14 corp: 5/70b lim: 16 exec/s: 0 rss: 33Mb L: 16/16 MS: 2 ShuffleBytes-ChangeBinInt-
+#614	NEW    cov: 13 ft: 15 corp: 6/82b lim: 16 exec/s: 0 rss: 33Mb L: 16/16 MS: 5 CopyPart-CopyPart-ChangeBit-ChangeBinInt-ChangeByte-
+#2191	NEW    cov: 14 ft: 16 corp: 7/103b lim: 28 exec/s: 0 rss: 34Mb L: 22/22 MS: 5 CMP-InsertRepeatedBytes-EraseBytes-ShuffleBytes-InsertRepeatedBytes- DE: "\003\000\000\000\000\000\000\000"-
+#799409020	DONE   cov: 14 ft: 16 corp: 7/97b lim: 4096 exec/s: 1330131 rss: 522Mb
+stat::number_of_executed_units: 799409020
+stat::average_exec_per_sec:     1330131
+stat::new_units_added:          16
+stat::slowest_unit_time_sec:    0
+stat::peak_rss_mb:              522
+crash files: 0
