@@ -6,7 +6,10 @@
 # are to get the edition that was released (and printed). The errata are main's
 # (book/errata.json), since they are written after the release they correct. Until the tag
 # exists (tags.yml makes it), the page is built from this commit, as before; the run that
-# tags.yml ends triggers the page again.
+# tags.yml ends triggers the page again. Since 3.0.0 the page also lists each print volume:
+# its full-wrap cover, its front cover as a JPEG and its print interior (book/build.sh kdp). The
+# lister and the cover cutter are main's (book/tools/site.py, front_cover.py), as the errata are,
+# because the volumes were added to the page after the release.
 name: pages
 on:
   push:
@@ -31,7 +34,7 @@ jobs:
     # Ubuntu 26.04 (CR-0043). Until 3.0.0 this job ran on 24.04, because 2.3.0's book header
     # cannot patch the longtable of 26.04 (MDQ-PR-116).
     runs-on: ubuntu-26.04
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v5
         with:
@@ -42,8 +45,10 @@ jobs:
           tag="$(awk '/^book-v/ {t = $1} END {print t}' .github/tags.txt)"
           if [ -n "$tag" ] && git rev-parse -q --verify "refs/tags/$tag^{commit}" > /dev/null; then
             cp book/errata.json "$RUNNER_TEMP/errata.json"
+            cp book/tools/site.py book/tools/front_cover.py "$RUNNER_TEMP/"
             git checkout --detach "$tag"
             cp "$RUNNER_TEMP/errata.json" book/errata.json
+            cp "$RUNNER_TEMP/site.py" "$RUNNER_TEMP/front_cover.py" book/tools/
             echo "The page is built from $tag ($(git rev-parse --short HEAD)), version $(cat VERSION)."
           else
             echo "::warning::tag $tag does not exist yet; the page is built from main ($(git rev-parse --short HEAD))"
@@ -59,7 +64,7 @@ jobs:
             texlive-latex-recommended texlive-fonts-recommended texlive-pictures latexmk \
             texlive-plain-generic lmodern tex-gyre fonts-texgyre fonts-texgyre-math fonts-inconsolata \
             fonts-ebgaramond fonts-inter \
-            graphviz librsvg2-bin poppler-utils python3-venv
+            graphviz librsvg2-bin poppler-utils python3-venv epubcheck
       - name: Python environment for the figures, from the lock file
         # The plots of book/figures read the measurement files with NumPy and draw them with
         # Matplotlib, at the versions the analysis package is specified with.
@@ -72,6 +77,16 @@ jobs:
           export BOOK_DATE="$(git log -1 --format=%cs)"
           book/build.sh all both
           book/build.sh boox both
+      - name: Build the print volumes, and cut each volume's front cover from its wrap
+        # The KDP build checks the EPUB with EPUBCheck and each interior against KDP's rules.
+        run: |
+          export BOOK_DATE="$(git log -1 --format=%cs)"
+          book/build.sh kdp book
+          for wrap in book/build/kdp/*-vol*-cover.pdf; do
+            cp "$wrap" "${wrap/-cover.pdf/-interior.pdf}" book/build/out/
+            python3 book/tools/front_cover.py "$wrap" \
+              "book/build/out/$(basename "${wrap%.pdf}").jpg"
+          done
       - name: Write the download page
         run: python3 book/tools/site.py site "$(tr -d '[:space:]' < VERSION)" book/build/out/*.epub book/build/out/*.pdf book/build/out/*.jpg
       - name: Write the web edition from the EPUBs, and check it

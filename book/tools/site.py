@@ -11,6 +11,7 @@ import hashlib
 import html
 import os
 import pathlib
+import re
 import shutil
 import sys
 
@@ -32,7 +33,20 @@ KINDS = [  # (suffix of the file name, label, what it is for)
      "The paperback's full wrap for 8.5 x 11 inch pages on white paper: back cover, spine and "
      "front cover with 1/8 inch bleed, the spine sized for this edition's page count, the "
      "barcode area left empty."),
+    ("-interior.pdf", "Print interior (PDF)",
+     "The paperback's pages as a printer takes them: no cover, black ink, and an inside margin "
+     "sized for the volume's page count."),
 ]
+
+# The book is printed in volumes (book/tools/volumes.py): their files carry "-volN-" and are
+# listed under their own heading, each label naming its volume.
+VOLUME = re.compile(r"-vol(\d+)-v")
+
+
+def volume_of(name):
+    """The volume number in a file name, or 0 for a file of the whole book."""
+    m = VOLUME.search(name)
+    return int(m.group(1)) if m else 0
 
 PAGE = """<!doctype html>
 <html lang="en">
@@ -106,7 +120,8 @@ def kind_index(name):
 
 def kind_of(name):
     _, label, what = KINDS[kind_index(name)]
-    return label, what
+    n = volume_of(name)
+    return (f"Volume {n}: {label}" if n else label), what
 
 
 def size(n):
@@ -120,17 +135,19 @@ def main(argv):
     repo = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "OussamaSegh/detector-to-diagnosis")
     commit = os.environ.get("GITHUB_SHA", "local")[:7]
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"book": [], "solutions": []}
+    groups = {"book": [], "volumes": [], "solutions": []}
     for f in files:
         shutil.copy2(f, out / f.name)
-        group = "solutions" if "-solutions-" in f.name else "book"
+        group = ("solutions" if "-solutions-" in f.name
+                 else "volumes" if volume_of(f.name) else "book")
         groups[group].append(f)
     sections = []
-    for group, title in (("book", "The book"), ("solutions", "The solutions manual")):
+    for group, title in (("book", "The book"), ("volumes", "The book in print, by volume"),
+                         ("solutions", "The solutions manual")):
         if not groups[group]:
             continue
         items = []
-        for f in sorted(groups[group], key=lambda p: kind_index(p.name)):
+        for f in sorted(groups[group], key=lambda p: (volume_of(p.name), kind_index(p.name))):
             label, what = kind_of(f.name)
             data = f.read_bytes()
             items.append(

@@ -1,0 +1,68 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+"""Tests of the download page (site.py) and of the front cover cut from a wrap (front_cover.py)."""
+import importlib.util
+import pathlib
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import front_cover  # noqa: E402
+
+# book/tools/site.py, loaded by its path: the name `site` is the standard module's.
+_spec = importlib.util.spec_from_file_location(
+    "download_site", pathlib.Path(__file__).resolve().parent / "site.py")
+download = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(download)
+
+
+class DownloadPage(unittest.TestCase):
+    def test_a_volume_file_is_labeled_with_its_volume(self):
+        self.assertEqual(download.volume_of("detector-to-diagnosis-vol2-v3.0.0-cover.pdf"), 2)
+        self.assertEqual(download.volume_of("detector-to-diagnosis-v3.0.0.pdf"), 0)
+        self.assertEqual(download.volume_of("detector-to-diagnosis-solutions-v3.0.0-cover.jpg"), 0)
+        label, _ = download.kind_of("detector-to-diagnosis-vol1-v3.0.0-interior.pdf")
+        self.assertEqual(label, "Volume 1: Print interior (PDF)")
+        label, _ = download.kind_of("detector-to-diagnosis-vol2-v3.0.0-cover.jpg")
+        self.assertEqual(label, "Volume 2: Front cover (JPEG)")
+        self.assertEqual(download.kind_of("detector-to-diagnosis-v3.0.0.pdf")[0], "PDF")
+
+    def test_the_volumes_have_their_own_heading_in_volume_order(self):
+        names = ["detector-to-diagnosis-v3.0.0.epub", "detector-to-diagnosis-vol2-v3.0.0-cover.jpg",
+                 "detector-to-diagnosis-vol1-v3.0.0-cover.pdf",
+                 "detector-to-diagnosis-vol1-v3.0.0-cover.jpg",
+                 "detector-to-diagnosis-solutions-v3.0.0.pdf"]
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "src"
+            src.mkdir()
+            files = []
+            for n in names:
+                (src / n).write_bytes(n.encode())
+                files.append(str(src / n))
+            out = pathlib.Path(tmp) / "site"
+            download.main(["site.py", str(out), "3.0.0", *files])
+            page = (out / "index.html").read_text()
+        heads = [h for h in ("The book</h2>", "The book in print, by volume</h2>",
+                             "The solutions manual</h2>")]
+        self.assertEqual(sorted(heads, key=page.index), heads)
+        order = [page.index(f'href="{n}"') for n in (names[3], names[2], names[1])]
+        self.assertEqual(order, sorted(order), "volume 1's front, its wrap, then volume 2")
+
+
+class FrontCover(unittest.TestCase):
+    def test_the_front_is_the_trim_at_the_right_inside_the_bleed(self):
+        # A wrap of two 8.5 inch panels, a 0.7 inch spine and the bleed, at 300 dpi.
+        width = round((0.125 + 8.5 + 0.7 + 8.5 + 0.125) * 300)
+        self.assertEqual(front_cover.front_box(width, 3375),
+                         (width - 38 - 2550, 38, width - 38, 38 + 3300))
+
+    def test_a_page_that_is_not_a_wrap_is_refused(self):
+        with self.assertRaises(ValueError):
+            front_cover.front_box(2625, 3375)  # one panel with its bleed: a front cover alone
+        with self.assertRaises(ValueError):
+            front_cover.front_box(5400, 3300)  # no bleed
+
+
+if __name__ == "__main__":
+    unittest.main()

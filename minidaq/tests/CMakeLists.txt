@@ -181,8 +181,11 @@ if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
   add_test(NAME book.part_design COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_part_design.py)
   # The book as a companion on the job: linked references, the EPUB's index and nested contents.
   add_test(NAME book.epub_navigation COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_epub_navigation.py)
+  # The download page's volume files, and the front cover cut from a volume's wrap.
+  add_test(NAME book.site COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_site.py)
   set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
                        book.figure_numbers book.photos_tool book.volumes book.part_design book.epub_navigation
+                       book.site
                        PROPERTIES LABELS "unit")
 endif()
 
