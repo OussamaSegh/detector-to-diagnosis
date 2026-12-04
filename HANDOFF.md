@@ -51,8 +51,9 @@ Added 2026-12-04 (the author's request: covers for each volume, on the download 
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each
 volume's front (JPEG), wrap and print interior under "The book in print, by volume"; pages.yml
 builds the volumes (`book/build.sh kdp book`, EPUBCheck) and takes both tools from main. Page
-redeployed (run 47411686397). Local copies, built on the 24.04 host, are in the project folder
-v3.0.0/covers/ and v3.0.0/print/; the page's own build (26.04) differs by a few pages per volume.
+redeployed (run 47411686397). The project folder's v3.0.0/covers/ and v3.0.0/print/ hold the
+same files, built on Ubuntu 26.04 as the page is (vol 1 647 pages, vol 2 441, solutions 310); a
+24.04 build gives a few pages more, so build print files on 26.04.
 
 Added 2026-12-04 (the Fable review of 3.0.0, PR #47, merged locally): corrections after the
 release, no new version. MDQ-PR-132 (CR-0054, SRS version 48: SRS-REC-011's single-precision
