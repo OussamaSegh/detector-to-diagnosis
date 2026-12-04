@@ -398,6 +398,24 @@
       ],
       "fixed_in": "3.0.0",
       "text": "\"the your scanner's\" in Chapters 10, 11 and 12 reads \"your scanner's\"; a stray \")\" in Chapter 16 is removed."
+    },
+    {
+      "id": "E-041",
+      "where": "Chapter 48, the tolerance of SRS-REC-011; Chapter 47, its mention",
+      "found_in": [
+        "3.0.0"
+      ],
+      "fixed_in": null,
+      "text": "2n × 2^-24 is called the worst case for every image of n pixels. It is not: it bounds the rounding of a line's additions only. The interpolation weights are rounded too, and an image of zeros and ones built against one line differs by 1.25 times the tolerance at 128 pixels of 1.7 mm. Read the number as the tolerance of the tests' geometries and images, not as a guarantee (CR-0054)."
+    },
+    {
+      "id": "E-042",
+      "where": "Chapter 42, the worked judgment call on class C",
+      "found_in": [
+        "3.0.0"
+      ],
+      "fixed_in": null,
+      "text": "The text says IEC 62304 classifies by the harm after the controls outside the software, and gives the partial scan a lower severity after them. The standard counts external controls in the question whether the risk is acceptable; the severity of the possible harm then decides between class B and class C. The argument for class B is a claim about probability, for which MiniDAQ has no reader evidence; expect a notified body to ask for it or for class C (CR-0055)."
     }
   ]
 }

@@ -2052,7 +2052,8 @@
       },
       "decision": "Run part 3 of the release checks again once, in full, on the same commit (SDP section 8; investigation in the release's rerun-part-3.md). A second failure of ACC-04 is a problem report against the commit and stops the release for the software lead. Part 3 ran again the same day: ACC-04 failed again, 11 of 600 intervals (highest 20.45 ms, each again with one thread waiting 21 to 77 ms for a CPU, steal mean 0.83%), and the regression gate judged BM_SortFunctor slower (0.862, p 0.0026), a benchmark it had passed in the first run, of a sorter whose source did not change since 2.1.0. The release stops for the software lead. Control the same evening: book-v2.1.0's programs, built anew, had 6 of 600 intervals above 10 ms on the same machine (3 at their release), with the same CPU waits; the candidate's 19 of 1,200 is 1.6 times that rate, not distinguishable from chance in two soaks. BM_SortFunctor's machine code is the same in both builds (measurements/mdq-pr-096/). Decided on 2026-11-24 by the software lead (the coordinator under the author's standing delegation of 2026-11-15, 2026-11-23 and 2026-11-24, in writing in the project): release 2.2.0 with a recorded deviation for ACC-04 and for the regression gate's verdict on BM_SortFunctor, as for MDQ-PR-064 at 1.0.0, on the control soak (the 2.1.0 programs at the limit on the same machine) and the benchmark's unchanged machine code. The report stays open; CR-0038 proposes for 2.3.0 that the latency be judged against the previous release's programs, interleaved on the same machine. Review of 2.2.0 (MDQ-PR-099): a CPU wait of 20 ms or more is in 99% of all intervals of the three soaks, so its presence in the slow ones is no evidence for the machine; the control soak is (p = 0.22). The candidate's 19 of 1,200 does not show SRS-PERF-022 met (p = 0.037 against 1%): 'affects' names 2.2.0, which was released with the anomaly.",
       "resolution": {"change": "None in the code. Closed as roadmap 3.0.0 section 9 planned: ACC-04 passed on the release soak of 3.0.0 (commit 48ee09d), 598 of 600 intervals within 10 ms (99.7%, 99% required), highest 13.11 ms, steal at most 0.94%. In the same soak, interleaved (CR-0038), book-v2.3.0's programs had 1 of 600; ACC-10, one-sided p 0.5000. No change of SRS-PERF-022, of ACC-04 or of the reference machine was needed.", "verification": "measurements/release-3.0.0/soak.txt, soak-compare.txt and acceptance.md (10 of 10 criteria pass); release record 3.0.0, section Known anomalies."},
-      "root_cause": {"whys": ["The slow intervals of 2.2.0 and 2.3.0 each had one server thread kept from a CPU for 20 ms or more while runnable, on a shared virtual machine.", "The same programs, and the previous release's beside them, had from 1 to 11 slow intervals in 600 from one soak to the next with no change of code, so the count follows the machine's spells, not the commit."], "cause": "Scheduling of the shared build machine: a release soak's count of slow intervals varies from run to run by more than the margin ACC-04 leaves; the code's latency was never shown to change.", "category": "environment", "escape": "Not an escape: the release checks found it, and CR-0038's interleaved comparison made a machine spell distinguishable from a slower program."}
+      "root_cause": {"whys": ["The slow intervals of 2.2.0 and 2.3.0 each had one server thread kept from a CPU for 20 ms or more while runnable, on a shared virtual machine.", "The same programs, and the previous release's beside them, had from 1 to 11 slow intervals in 600 from one soak to the next with no change of code, so the count follows the machine's spells, not the commit."], "cause": "Scheduling of the shared build machine: a release soak's count of slow intervals varies from run to run by more than the margin ACC-04 leaves; the code's latency was never shown to change.", "category": "environment", "escape": "Not an escape: the release checks found it, and CR-0038's interleaved comparison made a machine spell distinguishable from a slower program."},
+      "note": "Review of release 3.0.0 (2026-12-04): the closure stands for what the comparisons show, that the code's latency did not change (in each of three interleaved or control soaks the previous release's programs had about as many slow intervals as the candidate). It does not show SRS-PERF-022 met as a property of the product. The four release soaks of this code line had 8, 11, 8 and 2 slow intervals, 29 of 2,400 (1.2%; against 1%, one-sided p = 0.18 with the intervals taken as independent), and the passing soak ran on a quiet day of the machine: the previous release's programs had 1 slow interval beside it and 10 beside the soak of 2.3.0. At the pooled rate a soak passes ACC-04 about four times in ten. By the report's own cause, the pass is as much the machine's as the failures were. ACC-10's stated power at 3.0.0 is 2%, so its pass adds nothing. The requirement names a reference machine the project never had; on a dedicated machine the verdict would be the product's. Recorded in the release record 3.0.0; no code or requirement changes, and 3.0.0 is the final version."
     },
     {
       "id": "MDQ-PR-097",
@@ -3077,6 +3078,128 @@
         "cause": "A numerical tolerance stated as a constant where the analysis gives a bound that grows with the size.",
         "category": "requirements",
         "escape": "The measured error at 128 pixels is ten times below 1e-5, so the test passed; only an analysis of the worst case shows the gap."
+      }
+    },
+    {
+      "id": "MDQ-PR-132",
+      "title": "SRS-REC-011's 2n x 2^-24 is not a worst case either: it counts a line's additions and not the rounding of the interpolation weights",
+      "found": "2026-12-04, the independent review of release 3.0.0, challenging CR-0053's analysis with the released kernels",
+      "item": "recon",
+      "status": "closed",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "CR-0053 and Chapter 48 call 2n x 2^-24 the worst case of the single-precision forward projection for every geometry, from the 2n additions of forward_line. crossing() computes each step's fractional pixel in single precision too, in several operations on values as large as the image is wide, so each interpolation weight carries an error of a few times n x 2^-24. That error moves value between two neighbouring pixels and counts in full where they differ by the image's range. measurements/mdq-pr-132/weights_rounding.cpp runs the released kernels in float and in double on an image of zeros and ones built against one line's rounded weights: 1.9e-5 of the largest value at 128 pixels of 1.7 mm (1.25 times the tolerance), 8.3e-6 at 64 pixels (1.08 times), 3.7e-5 at 256 pixels (1.21 times). Random images stay at a tenth of the tolerance. No bound relative to the largest value holds for every image: the weights' error grows with the contrast between neighbours, the largest value does not.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "As MDQ-PR-131: the GPU projector is in the reconstruction tool, has never run on a device (MDQ-PR-121) and makes no released image. The tests' images are smooth and pass with a margin of ten; the defect is a requirement that claims a guarantee it does not have, and a correct port could fail it on an image of high contrast."
+      },
+      "decision": "Change SRS-REC-011 by CR-0054, approved 2026-12-04 at 13:48 UTC by the coordinator under the software lead's standing delegation, as a correction after release 3.0.0; no new release (3.0.0 is the final version). Decided 2026-12-04 in the review thread.",
+      "resolution": {
+        "change": "CR-0054: SRS-REC-011 (SRS version 48) states 2n x 2^-24 as the tolerance on the geometries and images of its tests and says that it is not a bound for every image and geometry; Chapter 48 explains the weights' rounding and the counterexample, Chapter 47's mention and the tests' comments follow; errata E-041. The number and the tests do not change.",
+        "verification": "measurements/mdq-pr-132/weights_rounding.txt (the counterexample, and random images at a tenth of the tolerance); GpuProjectorOnTheCpu.ForwardIsTheCppProjectors and BackIsTheCppProjectorsAndTheAdjoint pass unchanged; docs.srs, docs.baseline and docs.trace."
+      },
+      "root_cause": {
+        "whys": [
+          "The analysis counted the roundings of the statement that adds, sum +=, and stopped there.",
+          "The weights come from another function, crossing(), whose arithmetic was read as geometry and not as rounding.",
+          "CR-0053 was written and approved on the evening before the release, to close MDQ-PR-131, and nobody tried to break the new bound."
+        ],
+        "cause": "A worst case claimed from an analysis of part of the arithmetic, with no attempt to construct a counterexample.",
+        "category": "requirements",
+        "escape": "Every test image is smooth, so the measured error is far below the tolerance; the review of CR-0053 checked the count of additions, which is right, and not what else rounds."
+      }
+    },
+    {
+      "id": "MDQ-PR-133",
+      "title": "The class B rationale for H-18 records a lower severity after external controls that, by its own words, do not lower the severity",
+      "found": "2026-12-04, the independent review of release 3.0.0, challenging CR-0050 and CR-0051 as their decisions asked",
+      "item": "service",
+      "status": "closed",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "hazards.json gives H-18 (a partial scan) severity S3 and severity_external S2, and its external_controls say that the controls outside the software (the reader, the daily quality control, clinical correlation) do not make a missed diagnosis less harmful: they make the partial scan detectable. IEC 62304 4.3 counts external risk controls in the question whether the software can contribute to a hazardous situation with an unacceptable risk; where it can, the severity of the possible harm decides between class B and class C. Detectability lowers a probability. So the entry is a probability argument written in a severity field: its S2 is the harm when the controls work, and the wrong diagnosis (S3) stays possible when the reader misses the band, with no probability and no reader evidence on file. tools/check_risk.py then passes merger, service, readout and output as class B on that field. The architecture's classification review and Chapter 42 repeat the argument in the same form.",
+      "evaluation": {
+        "safety_relevant": true,
+        "rationale": "The safety class decides the rigor of the development of the items that carry H-18. No code or control is wrong: RC-59 to RC-61 detect and report the loss of a node and are verified. The weakness is in the record's justification of class B, which a notified body would be likely to refuse in this form."
+      },
+      "decision": "Keep every item class B, as the coordinator decided for CR-0050 and CR-0051 under the software lead's delegation, and state the argument's form and its limit where it is made: CR-0055, approved 2026-12-04 at 13:48 UTC by the coordinator under the same delegation, as a correction after release 3.0.0. Not done: class C for the server process, a probability after external controls as a field of the risk file with its check, or the segregation of the node merge; each is named in the records as what a manufacturer should expect. Decided 2026-12-04 in the review thread.",
+      "resolution": {
+        "change": "CR-0055: the risk file's criteria and H-18's external_controls say what a lower severity_external stands for and that the claim, in the standard's form, is an acceptable risk after the external controls, for which no reader evidence is on file; the architecture description, version 34, adds the point to the classification review; Chapter 42 teaches it; errata E-042. No class, severity, probability, control or tool changes.",
+        "verification": "docs.risk, architecture.items, docs.design_file and docs.changes pass; tools.check_risk's cases of CR-0050 pass unchanged (Classification.test_a_hazard_serious_after_external_controls_needs_class_c)."
+      },
+      "root_cause": {
+        "whys": [
+          "CR-0050 needed one number per hazard for the check to compare with an item's class, and took a severity.",
+          "The controls credited for H-18 act on detection, which the review of the release candidate saw and CR-0051 wrote down, without changing the field that says the opposite.",
+          "The standard's two questions, risk after external controls and then severity, were merged into one phrase, the harm after the controls outside the software, in the risk file, the architecture and the book."
+        ],
+        "cause": "The classification rule of IEC 62304 4.3 was paraphrased as a severity after external controls, and the paraphrase was implemented and checked instead of the rule.",
+        "category": "process",
+        "escape": "Both change requests were approved with the condition that the release's independent review challenge the rationale; the check added by CR-0050 enforces the paraphrase, so it passed."
+      }
+    },
+    {
+      "id": "MDQ-PR-134",
+      "title": "The loss of a readout node on a scanner with boards was released untested: the coverage review accepted the branch by analogy with stop",
+      "found": "2026-12-04, the independent review of release 3.0.0, reading the 41 accepted lines of measurements/release-3.0.0/coverage-review.md",
+      "item": "service",
+      "status": "closed",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "begin_node_loss_locked ends a run as stop does. With boards (the server's --hardware option, the configuration of a scanner) it switches the triggers off and sets the drain deadline; without, it stops the pipeline at once. Every test of the node loss (SRS-CTL-045, RC-59 of H-18) ran without boards, and the coverage review accepted the branch with boards (acquisition_service.cpp:680, 681) because it makes the same two calls as stop() with boards. The analogy is right about the calls and says nothing about what follows them on this path: that the pipeline keeps reading until the boards are drained, that the sink is not closed before, and that the fault comes after the record.",
+      "evaluation": {
+        "safety_relevant": true,
+        "rationale": "RC-59 is a risk control of H-18, and its path on a scanner with boards had no test. The test added passes on the released source: no defect was found, and no shipped code changes."
+      },
+      "decision": "Add the test as a correction after release 3.0.0 and record it in the coverage review. Decided 2026-12-04 in the review thread.",
+      "resolution": {
+        "change": "Test code only: AcquisitionService.ANodeLostWithBoardsDrainsTheOtherNodesBoardsBeforeTheRunIsClosed (SRS-CTL-045, SRS-HW-013) with scripted boards; the coverage review has an addendum.",
+        "verification": "The test passes on the released source (Ubuntu 26.04, preset debug) and fails when begin_node_loss_locked stops the pipeline at once with boards (checked by hand, not committed); ctest -L unit on the staged tree."
+      },
+      "root_cause": {
+        "whys": [
+          "The node loss was developed and tested with the simulated multi-node source, which has no boards.",
+          "The coverage review judged each untaken branch by what its lines do, and these two lines are the same as stop's.",
+          "Nothing in the review asks whether an accepted line is on the path of a risk control."
+        ],
+        "cause": "A structural coverage review that accepts untaken branches line by line, without asking which of them a risk control's requirement runs through.",
+        "category": "test",
+        "escape": "The release's coverage review found the branch and accepted it; the trace matrix shows SRS-CTL-045 as tested, which it is, without boards."
+      }
+    },
+    {
+      "id": "MDQ-PR-135",
+      "title": "The version check refuses every commit after the final release: it asks for a next -dev version, and none follows 3.0.0",
+      "found": "2026-12-04, the independent review of release 3.0.0: docs.version failed on the review's first commit, and fails on main's commit after the tag (bdc21f6)",
+      "item": "tools",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "tools/check_version.py allows a release version in VERSION only in the release commit and in the commit that lists its tag; every later commit must set the next -dev version. 3.0.0 is the final version (the author, 2026-11-24; maintenance plan, version 5), so no next version exists, and VERSION stays 3.0.0. Any commit after the tag commit therefore fails docs.version in ctest -L unit and in CI: the commit that moved the download page's build to Ubuntu 26.04 on main, and this review's corrections.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A check of the development process; no product code or record is wrong. A build of a correction after the release says 3.0.0, which the corrections justify: they change no shipped source."
+      },
+      "decision": "Teach the check the final version, in the review's branch, for the build thread to review with the rest. Decided 2026-12-04 in the review thread.",
+      "resolution": {
+        "change": "tools/check_version.py: once the final version (3.0.0) has its release record, VERSION stays that version in every commit, and any other version, a -dev one included, is refused.",
+        "verification": "tools.check_version: test_the_final_version_stays_after_its_release_and_nothing_follows_it; docs.version passes on the review's commits."
+      },
+      "root_cause": {
+        "whys": [
+          "The rule was written when every release was followed by another (MDQ-PR-024).",
+          "The decision that 3.0.0 is final changed the maintenance plan and the roadmap, and nobody asked which checks assume a next version.",
+          "The release checks and the tag commit both pass the rule, so the first commit to meet it came after the release."
+        ],
+        "cause": "A check that encodes the release cycle was not reviewed when the cycle ended.",
+        "category": "tool",
+        "escape": "Not an escape of a defect in the product: the check failed as written on the first commit after the tag."
       }
     }
   ]

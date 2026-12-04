@@ -40,7 +40,9 @@ struct Script {
 
 class ScriptedDetector final : public DetectorPort {
  public:
-  explicit ScriptedDetector(Script& s) : script_{s}, gen_{sim::SyntheticConfig{}} { script_.created.fetch_add(1); }
+  explicit ScriptedDetector(Script& s) : script_{s}, gen_{sim::SyntheticConfig{}} {
+    script_.created.fetch_add(1);
+  }
   std::size_t read(std::span<std::uint64_t> out) override {
     const std::size_t n = gen_.generate(out.first(std::min<std::size_t>(out.size(), 1024)));
     script_.words.fetch_add(n);
@@ -81,7 +83,9 @@ struct Audit {
 
 ServiceOptions options(Script& s, Audit* audit = nullptr) {
   ServiceOptions o = with_default_adapters();
-  o.detector = [&s](const config::AcquisitionConfig&, std::string&) { return std::make_unique<ScriptedDetector>(s); };
+  o.detector = [&s](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<ScriptedDetector>(s);
+  };
   if (audit != nullptr) {
     o.audit = audit->sink();
   }
@@ -120,7 +124,8 @@ TEST(AcquisitionService, FullLifecycleWithConservation) {
   EXPECT_EQ(st["run_id"], 1);
   const auto& stages = st["stages"];
   ASSERT_EQ(stages.size(), 5U);
-  EXPECT_EQ(stages[0]["in"].get<std::uint64_t>(), script.words.load()) << "every word read is counted";
+  EXPECT_EQ(stages[0]["in"].get<std::uint64_t>(), script.words.load())
+      << "every word read is counted";
   EXPECT_EQ(stages[1]["in"], stages[0]["out"]);
   EXPECT_EQ(stages[4]["in"], stages[3]["out"]) << "everything paired was written";
   EXPECT_GT(st["latency_ns"]["end_to_end"]["count"].get<std::uint64_t>(), 0U);
@@ -157,7 +162,8 @@ TEST(AcquisitionService, IllegalCommandsChangeNothing) {
   EXPECT_EQ(svc.state(), AcqState::idle);
   ASSERT_TRUE(svc.configure(small(), "test").ok);
   ASSERT_TRUE(svc.start("test").ok);
-  EXPECT_EQ(svc.configure(small(), "test").code, "illegal_transition") << "no reconfiguring a running acquisition";
+  EXPECT_EQ(svc.configure(small(), "test").code, "illegal_transition")
+      << "no reconfiguring a running acquisition";
   EXPECT_EQ(svc.reset("test").code, "illegal_transition") << "reset does not abort a run";
   EXPECT_EQ(svc.state(), AcqState::running);
   EXPECT_TRUE(audit.contains("configure", "rejected: cannot configure in state running"));
@@ -175,7 +181,8 @@ TEST(AcquisitionService, DetectorFaultStopsTheRunAndNeedsAReset) {
   AcquisitionService svc{options(script)};
   ASSERT_TRUE(svc.configure(small(), "test").ok);
   ASSERT_TRUE(svc.start("test").ok);
-  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 0; })) << "the run is under way";
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 0; }))
+      << "the run is under way";
   script.fail = true;
   ASSERT_TRUE(svc.wait_for(AcqState::fault, test_support::patience));
   const auto st = svc.status();
@@ -332,7 +339,8 @@ TEST(AcquisitionService, PublishesItsStateFaultAndVerdictInOrder) {
 
 TEST(AcquisitionService, DeviceErrorAtStartKeepsTheConfiguration) {
   ServiceOptions o = with_default_adapters();
-  o.detector = [](const config::AcquisitionConfig&, std::string& err) -> std::unique_ptr<DetectorPort> {
+  o.detector = [](const config::AcquisitionConfig&,
+                  std::string& err) -> std::unique_ptr<DetectorPort> {
     err = "no detector on /dev/fake0";
     return nullptr;
   };
@@ -411,7 +419,9 @@ class BackwardsDetector final : public DetectorPort {
 TEST(AcquisitionService, OutOfOrderSinglesAreAFault) {
   // REQ: SRS-CTL-012
   ServiceOptions o = with_default_adapters();
-  o.detector = [](const config::AcquisitionConfig&, std::string&) { return std::make_unique<BackwardsDetector>(); };
+  o.detector = [](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<BackwardsDetector>();
+  };
   o.monitor_period = 5ms;
   AcquisitionService svc{o};
   ASSERT_TRUE(svc.configure(small(), "test").ok);
@@ -463,7 +473,8 @@ TEST(AcquisitionService, StatusReportsTheLastIntervalSeparately) {
   const bool early = svc.status().contains("recent_latency_ns");
   // clock: measure
   if (std::chrono::steady_clock::now() - t0 < o.interval_period) {
-    EXPECT_FALSE(early) << "no complete interval yet";  // only checkable if this thread was not delayed
+    EXPECT_FALSE(early)
+        << "no complete interval yet";  // only checkable if this thread was not delayed
   }
   // Wait for an interval that holds a part of the run's data, however long the machine takes.
   nlohmann::json st;
@@ -473,10 +484,12 @@ TEST(AcquisitionService, StatusReportsTheLastIntervalSeparately) {
       return false;
     }
     const auto in_interval = st["recent_latency_ns"]["decode"]["count"].get<std::uint64_t>();
-    return in_interval > 0 && in_interval < st["latency_ns"]["decode"]["count"].get<std::uint64_t>();
+    return in_interval > 0 &&
+           in_interval < st["latency_ns"]["decode"]["count"].get<std::uint64_t>();
   })) << st.dump(2);
   // clock: measure (compared with the interval of the same run)
-  const double since_start = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+  const double since_start =
+      std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
   const double interval_s = st["recent_latency_ns"]["interval_s"].get<double>();
   EXPECT_GE(interval_s, 0.025);
   EXPECT_LT(interval_s, since_start) << "an interval, not the whole run";
@@ -489,12 +502,16 @@ TEST(AcquisitionService, ASinkThatCannotCloseEndsTheRunInAFault) {
   // counts as complete; a failure at the end is a fault, not a clean stop.
   struct FailingClose final : CoincidenceSinkPort {
     void write(std::span<const Coincidence>) override {}
-    std::optional<std::string> close(std::string_view /*run_record*/) override { return "fsync /data: Input/output error"; }
+    std::optional<std::string> close(std::string_view /*run_record*/) override {
+      return "fsync /data: Input/output error";
+    }
     [[nodiscard]] std::string describe() const override { return "failing close"; }
   };
   Script script;
   auto o = options(script);
-  o.sink = [](const config::AcquisitionConfig&, std::string&) { return std::make_unique<FailingClose>(); };
+  o.sink = [](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<FailingClose>();
+  };
   AcquisitionService svc{o};
   auto c = small();
   c.source.rate_hz = 1e6;
@@ -638,6 +655,37 @@ class LoggingSink final : public CoincidenceSinkPort {
   SinkLog& log_;
 };
 
+// Boards whose output FIFOs empty when the test says so (review of release 3.0.0, MDQ-PR-134):
+// the service's side of the boards, with nothing behind it.
+struct BoardScript {
+  std::atomic<bool> triggers{false};
+  std::atomic<bool> fifo_empty{true};
+  std::atomic<int> switched_off{0};
+};
+
+class ScriptedBoards final : public HardwarePort {
+ public:
+  explicit ScriptedBoards(BoardScript& s) : script_{s} {}
+  [[nodiscard]] std::optional<std::string> not_ready() const override { return std::nullopt; }
+  [[nodiscard]] std::optional<std::string> fault() const override { return std::nullopt; }
+  void acknowledge() override {}
+  [[nodiscard]] std::vector<HardwareBoard> boards() const override { return {}; }
+  [[nodiscard]] std::string describe() const override { return "scripted boards"; }
+  void set_triggers(bool on) override {
+    if (!on && script_.triggers.load()) {
+      script_.switched_off.fetch_add(1);
+    }
+    script_.triggers = on;
+  }
+  [[nodiscard]] bool triggers_are(bool on) const override { return script_.triggers.load() == on; }
+  [[nodiscard]] bool drained() const override {
+    return !script_.triggers.load() && script_.fifo_empty.load();
+  }
+
+ private:
+  BoardScript& script_;
+};
+
 config::AcquisitionConfig two_nodes() {
   config::AcquisitionConfig c = small();
   c.topology.nodes.assign(2, config::ReadoutNode{});
@@ -712,6 +760,56 @@ TEST(AcquisitionService, ALostNodeEndsTheRunWithItsDataClosedIncompleteAndThenAF
   EXPECT_EQ(nlohmann::json::parse(log.record)["integrity"]["complete"], true);
 }
 // [/snippet:node-loss-test]
+
+TEST(AcquisitionService, ANodeLostWithBoardsDrainsTheOtherNodesBoardsBeforeTheRunIsClosed) {
+  // REQ: SRS-CTL-045, SRS-HW-013
+  // The loss of a node on a scanner with boards (review of release 3.0.0, MDQ-PR-134): the
+  // triggers go off at once, the pipeline runs on until the boards have sent what they hold, so
+  // the other nodes' data is whole up to the loss, and only then is the run closed, incomplete,
+  // and the fault entered.
+  NodeScript script;
+  BoardScript boards;
+  SinkLog log;
+  ServiceOptions o = with_default_adapters();
+  o.detector = [&script](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<TwoNodeDetector>(script);
+  };
+  o.sink = [&log](const config::AcquisitionConfig&, std::string&) {
+    return std::make_unique<LoggingSink>(log);
+  };
+  o.hardware = std::make_shared<ScriptedBoards>(boards);
+  o.monitor_period = 5ms;
+  o.drain_timeout = std::chrono::duration_cast<std::chrono::milliseconds>(test_support::patience);
+  AcquisitionService svc{o};
+  ASSERT_TRUE(svc.configure(two_nodes(), "test").ok);
+  ASSERT_TRUE(svc.start("test").ok);
+  ASSERT_TRUE(test_support::eventually([&] { return boards.triggers.load(); }));
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > 50'000; }));
+
+  boards.fifo_empty = false;  // a board of the node that still delivers holds data
+  script.lose = true;
+  ASSERT_TRUE(svc.wait_for(AcqState::stopping, test_support::patience)) << to_string(svc.state());
+  ASSERT_TRUE(test_support::eventually([&] { return boards.switched_off.load() == 1; }));
+  const std::uint64_t at_loss = script.words.load();
+  ASSERT_TRUE(test_support::eventually([&] { return script.words.load() > at_loss + 10'000; }))
+      << "the pipeline still reads while the boards hold data";
+  EXPECT_EQ(svc.state(), AcqState::stopping);
+  {
+    const std::lock_guard lock{log.mu};
+    EXPECT_EQ(log.closes, 0) << "the run is not closed before the boards are drained";
+  }
+
+  boards.fifo_empty = true;
+  ASSERT_TRUE(svc.wait_for(AcqState::fault, test_support::patience)) << to_string(svc.state());
+  EXPECT_EQ(svc.status()["fault"], "node west lost");
+  const std::lock_guard lock{log.mu};
+  EXPECT_EQ(log.closes, 1);
+  const auto record = nlohmann::json::parse(log.record);
+  EXPECT_EQ(record["integrity"]["complete"], false);
+  EXPECT_EQ(record["integrity"]["lost_nodes"][0]["name"], "west");
+  EXPECT_EQ(record["hardware"]["drain_timeouts"], 0) << "the drain ended, it did not time out";
+  EXPECT_EQ(boards.switched_off.load(), 1);
+}
 
 TEST(AcquisitionService, ANodeLostBeforeItDeliveredAnythingIsNamedWithNoTime) {
   // REQ: SRS-CTL-045

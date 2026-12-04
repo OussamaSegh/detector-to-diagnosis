@@ -39,6 +39,19 @@ class Version(unittest.TestCase):
         for bad in ("0.4", "v0.4.0", "0.4.0-rc1", ""):
             self.assertEqual(len(problems(bad, "x", RELEASED, False)), 1, bad)
 
+    def test_the_final_version_stays_after_its_release_and_nothing_follows_it(self):
+        # MDQ-PR-135: 3.0.0 is the final version, so a correction after it sets no -dev version.
+        final = RELEASED + ["2.3.0", "3.0.0"]
+        self.assertEqual(problems("3.0.0", "Review of release 3.0.0: corrections", final, False), [])
+        self.assertEqual(problems("3.0.0", "Release 3.0.0", final, False), [])
+        for later in ("3.0.1-dev", "3.1.0-dev", "3.0.1", "2.3.0"):
+            (p,) = problems(later, "x", final, False)
+            self.assertIn("3.0.0 is the final version", p)
+        # Before its release record exists, the rules are the old ones.
+        (p,) = problems("3.0.0", "ch49: deep learning", RELEASED + ["2.3.0"], False)
+        self.assertIn("not its release commit", p)
+        self.assertEqual(problems("3.0.0-dev", "ch49: deep learning", RELEASED + ["2.3.0"], False), [])
+
     def test_outside_git_only_the_order_is_checked(self):
         self.assertEqual(problems("0.3.0", None, RELEASED, False), [])
 

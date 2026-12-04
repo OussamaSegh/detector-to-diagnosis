@@ -1,0 +1,30 @@
+n = 64 pixels of 2.00 mm, 96 views of 64 lines; SRS-REC-011: 7.629e-06
+20 random images: at most 7.723e-07 of the largest value, 0.10 of the tolerance
+image of 0 and 1 against line 60 of view 14: 4.235e-06 of the largest value, 0.56 of the tolerance
+image of 0 and 1 against line 60 of view 62: 4.235e-06 of the largest value, 0.56 of the tolerance
+image of 0 and 1 against line 53 of view 41: 6.011e-06 of the largest value, 0.79 of the tolerance
+n = 64 pixels of 1.70 mm, 96 views of 64 lines; SRS-REC-011: 7.629e-06
+20 random images: at most 1.170e-06 of the largest value, 0.15 of the tolerance
+image of 0 and 1 against line 2 of view 75: 8.253e-06 of the largest value, 1.08 of the tolerance
+image of 0 and 1 against line 63 of view 23: 6.815e-06 of the largest value, 0.89 of the tolerance
+image of 0 and 1 against line 63 of view 71: 6.815e-06 of the largest value, 0.89 of the tolerance
+n = 128 pixels of 2.00 mm, 96 views of 128 lines; SRS-REC-011: 1.526e-05
+20 random images: at most 1.084e-06 of the largest value, 0.07 of the tolerance
+image of 0 and 1 against line 3 of view 23: 1.151e-05 of the largest value, 0.75 of the tolerance
+image of 0 and 1 against line 3 of view 71: 1.151e-05 of the largest value, 0.75 of the tolerance
+image of 0 and 1 against line 115 of view 71: 1.121e-05 of the largest value, 0.73 of the tolerance
+n = 128 pixels of 1.70 mm, 96 views of 128 lines; SRS-REC-011: 1.526e-05
+20 random images: at most 1.865e-06 of the largest value, 0.12 of the tolerance
+image of 0 and 1 against line 126 of view 71: 1.904e-05 of the largest value, 1.25 of the tolerance
+image of 0 and 1 against line 126 of view 23: 1.904e-05 of the largest value, 1.25 of the tolerance
+image of 0 and 1 against line 126 of view 75: 1.592e-05 of the largest value, 1.04 of the tolerance
+n = 256 pixels of 2.00 mm, 96 views of 256 lines; SRS-REC-011: 3.052e-05
+20 random images: at most 1.580e-06 of the largest value, 0.05 of the tolerance
+image of 0 and 1 against line 253 of view 71: 2.298e-05 of the largest value, 0.75 of the tolerance
+image of 0 and 1 against line 253 of view 23: 2.298e-05 of the largest value, 0.75 of the tolerance
+image of 0 and 1 against line 252 of view 71: 2.253e-05 of the largest value, 0.74 of the tolerance
+n = 256 pixels of 1.70 mm, 96 views of 256 lines; SRS-REC-011: 3.052e-05
+20 random images: at most 2.194e-06 of the largest value, 0.07 of the tolerance
+image of 0 and 1 against line 253 of view 23: 3.690e-05 of the largest value, 1.21 of the tolerance
+image of 0 and 1 against line 253 of view 71: 3.690e-05 of the largest value, 1.21 of the tolerance
+image of 0 and 1 against line 248 of view 71: 3.596e-05 of the largest value, 1.18 of the tolerance

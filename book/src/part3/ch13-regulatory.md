@@ -254,7 +254,8 @@ revision of the MDR and the in vitro diagnostic regulation. Among other things i
 five-year limit on certificate validity in favor of continuous surveillance, adjust classification
 rules including Rule 11, change notified body procedures and lengthen the general serious-incident
 reporting deadline. It is in the ordinary legislative procedure as file 2025/0404(COD). At the time
-of writing, in November 2026, the Parliament's lead committee had not yet voted its report, the
+of writing, at the start of December 2026, the Parliament's public health committee had adopted
+its report (on 3 December, as the trade press reported), the plenary had not yet voted, the
 Council was settling its general approach (a Council document of 27 November 2026 carries member
 states' statements on it), and the negotiations between the two had not started, so adoption before
 2027 is unlikely; its legislative file gives the current status. Until it is

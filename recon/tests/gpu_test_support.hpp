@@ -100,7 +100,7 @@ inline double largest(const std::vector<double>& a) {
 }
 
 // The tolerances of SRS-REC-011 and SRS-REC-012 (CR-0053), relative to the largest value, for an
-// image n pixels wide: in single precision the worst case of a line's 2 n roundings, each at most
+// image n pixels wide: in single precision the bound of a line's 2 n additions, each at most
 // 2^-24 relative, so 2 n 2^-24 (7.6e-6 at 64 pixels, 1.5e-5 at 128); in double 1e-12.
 inline double tolerance(recon::Precision p, std::size_t n) {
   return p == recon::Precision::single ? 2.0 * static_cast<double>(n) * std::ldexp(1.0, -24)

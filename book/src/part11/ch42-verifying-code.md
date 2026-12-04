@@ -432,6 +432,22 @@ claims them starts at class C. Narrowing a claim to keep a class is a legitimate
 it is written where the users and the regulator read it, in the intended use and the instructions
 for use, not in a risk file's prose.
 
+The review after the release pressed on the form of the argument, and it was right too (CR-0055).
+The standard asks two questions in order. First: with the controls outside the software counted,
+is the risk of the hazardous situation acceptable? If it is, the hazard does not raise the class.
+If it is not, the class follows the severity of the harm that is possible, and a serious harm
+gives class C. External controls enter the first question, where they lower a probability;
+nothing in the second lets them lower a severity. H-18's entry says itself that its controls do
+not make the harm less severe, and then records a lower severity after them. What that S2 stands
+for is the harm when the reader or the quality control catches the band: a repeated scan or a
+delayed diagnosis. The wrong diagnosis stays possible when they miss it, and the file gives that
+no probability. Written in the standard's form, the claim is that this probability is low enough
+for the risk to be acceptable, and that claim needs evidence MiniDAQ does not have: how often
+readers miss a faint band. A notified body would probably answer class C for the server's
+process, or ask for that evidence, or for the merge to be segregated from the rest. MiniDAQ keeps
+class B as a teaching choice, and its risk file now says which of the two questions its argument
+answers.
+
 The answer could have gone the other way, and a notified body may still disagree. What makes it
 defensible is not that it is B, but that the reasons are written down, the check fails when the
 numbers contradict them, and the conditions that would reverse it are named.

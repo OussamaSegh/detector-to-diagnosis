@@ -47,6 +47,27 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-04 (the Fable review of 3.0.0, PR #47, merged locally): corrections after the
+release, no new version. MDQ-PR-132 (CR-0054, SRS version 48: SRS-REC-011's single-precision
+figure is the tests' tolerance, not a worst case; counterexample in `measurements/mdq-pr-132/`),
+MDQ-PR-133 (CR-0055, architecture version 34: the class B argument for H-18 is one of
+probability, stated as such), MDQ-PR-134 (a node lost with boards, now tested), MDQ-PR-135
+(`tools/check_version.py` knows that 3.0.0 is final, so commits after it keep VERSION 3.0.0).
+Notes added to the release record on MDQ-PR-096 and CAPA-0008. Errata E-041 and E-042 stay
+open with no fixed_in. Next free: MDQ-PR-136, CR-0056, E-043, ADR 0051.
+
+Added 2026-12-04 (the review of release 3.0.0, on Fable): one branch of corrections after the
+release, no new version and no shipped code. MDQ-PR-132 (CR-0054): SRS-REC-011's 2n × 2^-24 is
+not a worst case, a counterexample is in `measurements/mdq-pr-132/`, SRS version 48 states it as
+the tests' tolerance. MDQ-PR-133 (CR-0055): the class B rationale for H-18 is a probability
+argument written as a severity; the class stays, the risk file, architecture version 34 and
+Chapter 42 say so. MDQ-PR-134: a test of a node lost with boards (RC-59's path with hardware).
+Notes on MDQ-PR-096 and CAPA-0008 in their records and the release record; errata E-041 and
+E-042 (open: no release follows). Theme O's facts checked again: all hold; Chapter 13 has the
+committee vote of 3 December. MDQ-PR-135: the version check
+knows the final version, so a commit after the release keeps 3.0.0. Next free: MDQ-PR-136,
+CR-0056, E-043, ADR 0051.
+
 Added 2026-12-04 (release 3.0.0): the release checks ran on 48ee09d in an `ubuntu:26.04`
 container and every part passed; the soak had 598 of 600 intervals within 10 ms (book-v2.3.0's
 programs 1 of 600 beside it), so ACC-04 passed and MDQ-PR-096 closed. Acceptance 10 of 10, the

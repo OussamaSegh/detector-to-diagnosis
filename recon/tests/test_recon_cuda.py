@@ -81,7 +81,7 @@ class SameAsCpp(unittest.TestCase):
         # REQ: SRS-REC-011, SRS-REC-012
         rng = np.random.default_rng(48)
         x = rng.random((128, 128))
-        # CR-0053: the worst case of a line's 2 n roundings in single precision, n = 128 pixels.
+        # CR-0053, CR-0054: the bound of a line's 2 n additions in single precision, n = 128 pixels.
         tolerance = 2 * 128 * 2.0 ** -24
         a, b = self.cc.forward(x), self.single.forward(x)
         self.assertLess(np.abs(a - b).max() / np.abs(a).max(), tolerance)
