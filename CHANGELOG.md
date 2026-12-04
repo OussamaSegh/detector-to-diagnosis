@@ -8,6 +8,28 @@ the patch version.
 
 ## [Unreleased]
 
+Corrections after release 3.0.0, from its independent review (2026-12-04). 3.0.0 stays the final
+version: no release follows, and no shipped code changes.
+
+### Fixed
+
+- MDQ-PR-132 (CR-0054): SRS-REC-011's single-precision tolerance, 2n × 2^-24, is not a worst
+  case. It counts a line's additions and not the rounding of the interpolation weights; an image
+  of zeros and ones exceeds it by a quarter with the released kernels
+  (`measurements/mdq-pr-132/`). The requirement states the number as its tests' tolerance (SRS
+  version 48); Chapters 47 and 48 say why; errata E-041.
+- MDQ-PR-133 (CR-0055): the class B rationale for the partial scan (H-18) recorded a lower
+  severity after external controls that do not lower the severity. The class stays; the risk
+  file, the architecture description (version 34) and Chapter 42 say that the argument is one
+  of probability without reader evidence, and what a manufacturer should expect; errata E-042.
+- MDQ-PR-134: a test of the loss of a readout node on a scanner with boards, the path of RC-59
+  that the coverage review had accepted untested
+  (`AcquisitionService.ANodeLostWithBoardsDrainsTheOtherNodesBoardsBeforeTheRunIsClosed`).
+- Notes of the review in the release record of 3.0.0, MDQ-PR-096 (one passing soak does not
+  show SRS-PERF-022 met) and CAPA-0008 (its criterion as written was not met; the action
+  worked). Chapter 13: the Parliament's committee adopted its report on the MDR reform on
+  3 December 2026.
+
 ## [3.0.0] - 2026-12-04
 
 Release notes: the final release, and a major one; read `docs/migration-3.0.md` before you

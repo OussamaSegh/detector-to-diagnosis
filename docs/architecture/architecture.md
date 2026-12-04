@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 33 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 34 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-04, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-04 at 13:48 UTC; written for CR-0055. Version 33 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -254,8 +254,21 @@ reasons the risk file gives:
   trained reader. Class C would bring the detailed design and unit acceptance criteria of SDP
   section 9 to every item of the server process, since nothing segregates them (section 10).
 
-This review is part of the release review of 3.0.0, and the independent review of that release is
-asked to challenge it.
+- **The form of the argument** (CR-0055, the independent review of release 3.0.0). IEC 62304 4.3
+  asks two questions in order: whether the risk of the hazardous situation is acceptable after
+  the controls outside the software, and, if it is not, how severe the possible harm is. External
+  controls enter the first question, where they lower a probability; the second has no place for
+  them. H-18's entry says that its external controls do not make the harm less severe and
+  records a lower severity after them, so the argument above is a probability argument written in
+  a severity field. Its S2 is the harm when the reader or the quality control catches the band
+  (a repeated scan, a delayed diagnosis); the wrong diagnosis (S3) stays possible when they miss
+  it, and the risk file has no evidence of how often that is. In the standard's form the claim is
+  that the risk is acceptable after the external controls. MiniDAQ keeps class B on that claim as
+  a teaching choice (assumption: confirm with team). A manufacturer should expect a notified body
+  to ask for the reader evidence, for class C for the server process, or for the node merge to be
+  segregated from the other items (section 10).
+
+The independent review of release 3.0.0 challenged this review; the last point is its result.
 
 ## 5. Interfaces between items
 
@@ -481,3 +494,4 @@ Open issues:
 | 31 | Configuration schema 3.0, a topology of readout nodes (ADR 0048, CR-0045); control API 4.0, pushed events, the event bus and the lock order of the fault path, which closes MDQ-PR-006 (ADR 0047, CR-0044); list-mode format MDQ-L2, the readout node of each single (ADR 0049, CR-0046); the multi-node UDP detector and the loss of a readout node, which stops the run and keeps what is complete (ADR 0050, CR-0047) |
 | 32 | The classification review for release 3.0.0, after the controls outside the software (CR-0050). |
 | 33 | The classification review rests on the intended use's exclusion of quantitative decisions and says that the external controls act on detectability, including for a node that drops out and recovers (CR-0051). |
+| 34 | Correction after release 3.0.0, from its independent review: the classification review says that its argument for H-18 answers the standard's question of risk after the external controls, not the question of severity, and what a manufacturer should expect (CR-0055, MDQ-PR-133). No class changes. |

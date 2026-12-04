@@ -75,3 +75,27 @@ against 77.3%. Both grew with CR-0044 and CR-0047 (`service` from 404 to 563 bra
 `service` is at 87.9%, above 2.3.0, and `ctl` at 76.0%, still below: its untaken branches are the
 system-call outcomes and the connection failures accepted above, which a test can cause only by
 breaking the connection at a chosen byte.
+
+## Addendum: the review of release 3.0.0 (2026-12-04)
+
+The independent review after the release read the 41 accepted lines against the source of
+48ee09d. Forty stand with their reasons. One does not:
+
+- `acquisition_service.cpp:680, 681`, a node lost with boards (accepted above with the lines
+  648 to 713, "a loss with boards makes the same two calls as `stop()` with boards"). The two
+  calls are the same; what the reason leaves out is that this branch is the path of RC-59
+  (H-18, SRS-CTL-045) on a scanner with boards, and that no test showed what follows the calls
+  there: the pipeline reading on until the boards are drained, the sink closed only then, the
+  fault after the record.
+  `AcquisitionService.ANodeLostWithBoardsDrainsTheOtherNodesBoardsBeforeTheRunIsClosed`
+  (SRS-CTL-045, SRS-HW-013) is added, with scripted boards. It passes on the released source and
+  fails when the loss stops the pipeline at once with boards. Test code only (MDQ-PR-134).
+
+Two remarks, with no change:
+
+- `minidaq_ctl.cpp:334, 335`: an `events_lost` line that reaches `wait` before the response of
+  its subscribe is ignored, where the same line after the response ends `wait` with status 1.
+  It needs more events than a subscription's queue holds between the subscribe and its response,
+  which MiniDAQ's server does not produce.
+- A review of untaken branches line by line does not ask which of them a risk control's
+  requirement runs through. That question found the line above, and it is the one to ask first.

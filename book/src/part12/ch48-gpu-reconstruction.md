@@ -288,19 +288,35 @@ what they check:
 The tolerances come from the arithmetic, not from the first value that passed, and the arithmetic
 has to be counted honestly. `forward_line` adds two terms at each step, so a line across MiniDAQ's
 image of 128 pixels is a single-precision sum of 256 roundings, each at most about 6 × 10^−8^
-relative. In the worst case, every rounding going the same way, the sum is within
+relative. With every one of them going the same way, the sum is within
 256 × 6 × 10^−8^ ≈ 1.5 × 10^−5^ of the exact sum. The first draft of the requirement said 10^−5^
-for every geometry, which bounds the worst case only up to 64 pixels, 128 roundings and about
+for every geometry, which bounds these roundings only up to 64 pixels, 128 roundings and about
 8 × 10^−6^, the size of the unit tests' geometries; a review found the gap (MDQ-PR-131), and
 CR-0053 made the tolerance what the count gives: 2n × 2^−24^ for an image n pixels wide, which
 each test computes from its geometry. The expected error is much smaller. Roundings of either sign
 add like a random walk, to about √256 × 6 × 10^−8^ ≈ 10^−6^, and the measured differences on the
 CPU path, for MiniDAQ's sinogram, were 1.02 × 10^−6^ for the forward projection and 1.71 × 10^−6^
 for the backprojection in single precision, and 4.5 × 10^−15^ and 3.8 × 10^−15^ in double
-(`measurements/part12/ch48/cpu_path.txt`). A tolerance set from the expected error would have a
-margin of ten and no guarantee; the worst case holds for every image of that size, and a test that
-fails it has found a defect, not bad luck. The GPU's fused multiply-adds round less often, not
-more, so they do not change the count. OSEM's tolerance
+(`measurements/part12/ch48/cpu_path.txt`). The GPU's fused multiply-adds round less often, not
+more, so they do not change the count.
+
+The count is still not a worst case, and the released requirement said it was. The review after
+the release counted what the paragraph above leaves out (MDQ-PR-132). The additions are not the
+only roundings of a line: `crossing` computes each step's position in single precision too, in
+several operations on numbers as large as the image is wide, so each interpolation weight is off by
+a few units of 2^−24^ times n. A wrong weight moves a little of one pixel's value to its
+neighbour, which costs nothing where the two are alike and the whole error where they differ by
+the image's range. The review built that image: zeros and ones, chosen pixel by pixel against one
+line's rounded weights. At 128 pixels of 1.7 mm the two precisions differ by 1.9 × 10^−5^ of the
+largest value, 1.25 times the tolerance, with no defect anywhere
+(`measurements/mdq-pr-132/weights_rounding.txt`). No bound relative to the largest value holds
+for every image, because the error of the weights grows with the contrast between neighbours and
+the largest value does not. CR-0054 therefore states 2n × 2^−24^ as what it is: the bound of a
+line's additions and the tolerance of the tests' geometries and images, an order of magnitude above
+their measured error, not a guarantee for every image. The lesson is the chapter's own, applied once
+more: an analysis is a guarantee only for the operations it counts, so list every operation
+between the inputs and the result before calling a number a worst case, and try to break the
+bound before a reviewer does. OSEM's tolerance
 is larger because its iterations multiply the projector's differences.
 
 The third requirement is tested to the bit:
@@ -589,7 +605,7 @@ in the SRS, under CR-0040; every starter of the chapter fails. Tag `ch48`.
 - `recon::GpuProjector` has `JosephProjector`'s interface, chooses the device at run time and
   refuses one it does not have.
 - Proposed requirements SRS-REC-011 to SRS-REC-015 give tolerances from the rounding (2n × 2^−24^
-  single, the worst case for n pixels; 10^−12^ double) and require the same bits in every run; the CPU path met them with 1.0 × 10^−6^
+  single, the bound of a line's additions and the tests' tolerance, not a worst case for every image; 10^−12^ double) and require the same bits in every run; the CPU path met them with 1.0 × 10^−6^
   and 1.7 × 10^−6^.
 - On the CPU, the gather was ten times slower than the scatter; no GPU was available, and the book
   reports no GPU times.
