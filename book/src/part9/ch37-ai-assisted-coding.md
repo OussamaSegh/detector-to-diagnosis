@@ -632,7 +632,7 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
   guidance, revised 3 February 2026 for the Quality Management System Regulation (it supersedes
   the final version of September 2025), on assurance proportionate to risk for software used in
   the quality system; it names AI tools among that software.
-- OWASP, *Top 10 for Large Language Model Applications*, https://owasp.org, on prompt injection and
+- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on prompt injection and
   excessive agency.
 - N. Perry, M. Srivastava, D. Kumar and D. Boneh, "Do Users Write More Insecure Code with AI
   Assistants?", ACM CCS 2023.
@@ -642,6 +642,6 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
 - NEMA, DICOM PS3.15, *Security and System Management Profiles*, annex E (attribute
   confidentiality profiles).
 - Regulation (EU) 2024/1689 (the AI Act), for AI in the device rather than in its development.
-- The Claude Code documentation, https://code.claude.com/docs, on context files, permissions and
+- The Claude Code documentation, <https://code.claude.com/docs>, on context files, permissions and
   hooks.
 - ADR 0032 and CR-0024 in the repository; `measurements/ch37/README.md`.

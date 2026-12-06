@@ -428,6 +428,6 @@ passes. Tag `ch43`.
 - M. Nygard, "Documenting Architecture Decisions", 2011, the origin of the ADR form.
 - M. Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, chapters 4 (encoding and
   evolution) and 11 (stream processing).
-- Semantic Versioning 2.0.0, https://semver.org.
+- Semantic Versioning 2.0.0, <https://semver.org>.
 - The ThreadSanitizer documentation of the Clang project, on lock-order inversion reports.
 - CR-0044, ADR 0047, `docs/formats/control-api.md` and `docs/migration-3.0.md` in the repository.

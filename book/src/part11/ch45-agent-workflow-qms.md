@@ -499,13 +499,13 @@ and passes `docs.design_file`; the gate passes on the change. Tag `ch45`.
 
 - U.S. Food and Drug Administration, *Computer Software Assurance for Production and Quality
   Management System Software*, guidance, revised 3 February 2026 (it supersedes the version of
-  24 September 2025), https://www.fda.gov.
+  24 September 2025), <https://www.fda.gov>.
 - ISO/TR 80002-2:2017, *Medical device software, Part 2: Validation of software for medical
   device quality systems*.
 - AAMI TIR36:2007, *Validation of software for regulated processes*, the source of much of the
   above.
-- The Claude Code documentation, https://code.claude.com/docs, on hooks, settings and permissions.
-- OWASP, *Top 10 for Large Language Model Applications*, https://owasp.org, on prompt injection
+- The Claude Code documentation, <https://code.claude.com/docs>, on hooks, settings and permissions.
+- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on prompt injection
   and excessive agency.
 - `tools/agent_gate.py`, `tools/agent_gate/known-bad/`, `measurements/ch45/README.md`, and
   `docs/regulatory/verification/agent-workflow-validation.md` in the repository.

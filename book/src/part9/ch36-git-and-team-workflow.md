@@ -671,15 +671,15 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
 
 ## Further reading {.unnumbered}
 
-- S. Chacon and B. Straub, *Pro Git*, 2nd edition, Apress, 2014, https://git-scm.com/book:
+- S. Chacon and B. Straub, *Pro Git*, 2nd edition, Apress, 2014, <https://git-scm.com/book>:
   chapter 10 on Git's internals (objects, trees, commits), chapter 5 on workflows.
-- The Git documentation, https://git-scm.com/docs: `git-interpret-trailers`, `git-merge-file`,
+- The Git documentation, <https://git-scm.com/docs>: `git-interpret-trailers`, `git-merge-file`,
   `git-cherry-pick`, `git-verify-commit`, `gitformat-signature`, and the hash function transition
   plan.
 - M. Stevens, E. Bursztein, P. Karpman, A. Albertini and Y. Markov, "The first collision for full
   SHA-1", CRYPTO 2017.
 - T. Pope, "A Note About Git Commit Messages", 2008, on the short subject and the wrapped body.
-- P. Hammant, *Trunk Based Development*, https://trunkbaseddevelopment.com.
+- P. Hammant, *Trunk Based Development*, <https://trunkbaseddevelopment.com>.
 - IEC 62304:2006+A1:2015, clause 8 (software configuration management); ISO 13485:2016,
   clauses 4.2.5 and 7.3.9.
 - IEC 81001-5-1:2021, on the security of the development environment.

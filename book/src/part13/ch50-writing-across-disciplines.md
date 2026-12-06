@@ -493,12 +493,12 @@ of the chapter fails its tests. Tag `ch50`.
   sentences a reader can follow.
 - B. Minto, *The Pyramid Principle: Logic in Writing and Thinking*, 3rd edition, Prentice Hall,
   2009: the conclusion first, and the structure under it.
-- Google, *Technical Writing* courses, https://developers.google.com/tech-writing (free).
+- Google, *Technical Writing* courses, <https://developers.google.com/tech-writing> (free).
 - Particle Data Group, *Review of Particle Physics*, the introduction's section on rounding, at
-  https://pdg.lbl.gov; J. R. Taylor, *An Introduction to Error Analysis*, 2nd edition, University
+  <https://pdg.lbl.gov>; J. R. Taylor, *An Introduction to Error Analysis*, 2nd edition, University
   Science Books, 1997.
 - B. Beyer, C. Jones, J. Petoff and N. R. Murphy (eds.), *Site Reliability Engineering*, O'Reilly,
-  2016, chapter 15, "Postmortem Culture: Learning from Failure" (free at https://sre.google/books).
+  2016, chapter 15, "Postmortem Culture: Learning from Failure" (free at <https://sre.google/books>).
 - U.S. FDA, *Data Integrity and Compliance With Drug CGMP: Questions and Answers*, guidance, 2018:
   the ALCOA principles of records; read the current version.
 - ISO 13485:2016, clause 4.2.5 (control of records); Chapter 13 for vigilance and its deadlines.

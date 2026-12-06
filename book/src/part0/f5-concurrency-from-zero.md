@@ -335,7 +335,7 @@ to block or to drop and count (Chapter 3).
 producer through it:
 
 | Step | Consumer | Producer |
-|---|---|---|
+|----|----------------------------------------------|------------------------------|
 | 1 | locks the mutex | |
 | 2 | evaluates the predicate: the queue is empty | |
 | 3 | `wait`: releases the mutex and sleeps, as one indivisible step | |

@@ -641,18 +641,18 @@ fails. Tag `ch35`.
 ## Further reading {.unnumbered}
 
 - NEMA, *Digital Imaging and Communications in Medicine (DICOM)*, PS3.1 to PS3.22, current
-  edition, https://www.dicomstandard.org: parts 3 (the PET Image IOD, section A.21, and the PET
+  edition, <https://www.dicomstandard.org>: parts 3 (the PET Image IOD, section A.21, and the PET
   modules, C.8.9), 5 (data structures and encoding), 6 (the data dictionary), 7 (message
   exchange), 8 (network communication) and 10 (the file format); part 2 on conformance statements
   and part 15 on security profiles.
 - O. S. Pianykh, *Digital Imaging and Communications in Medicine (DICOM): A Practical
   Introduction and Survival Guide*, 2nd edition, Springer, 2012.
 - IHE International, *IHE Radiology Technical Framework*, volume 1, the Scheduled Workflow
-  profile, https://www.ihe.net.
+  profile, <https://www.ihe.net>.
 - ITU-T Recommendation X.667, on UUIDs and their use as object identifiers under 2.25.
 - J. Nagle, RFC 896, "Congestion Control in IP/TCP Internetworks", 1984; R. Braden (ed.), RFC
   1122, "Requirements for Internet Hosts: Communication Layers", 1989, on delayed acknowledgments.
-- The pydicom and pynetdicom documentation, https://pydicom.github.io.
+- The pydicom and pynetdicom documentation, <https://pydicom.github.io>.
 - IEC 81001-5-1:2021, *Health software and health IT systems safety, effectiveness and security:
   activities in the product life cycle*.
 - ADR 0030 and CR-0022 in the repository; `measurements/ch35/README.md`.

@@ -474,7 +474,7 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
 - R. Fisher, W. Ury and B. Patton, *Getting to Yes*, 3rd edition, Penguin, 2011, on disagreement
   that ends in agreement.
 - Google, *Engineering Practices: Code Review Developer Guide*,
-  https://google.github.io/eng-practices, for the reviewer's and the author's side.
+  <https://google.github.io/eng-practices>, for the reviewer's and the author's side.
 - W. Larson, *Staff Engineer: Leadership Beyond the Management Track*, 2021; C. Fournier, *The
   Manager's Path*, O'Reilly, 2017.
 - ISO 13485:2016, clauses 5.5.1 (responsibility and authority), 6.2 (human resources) and 7.3.5

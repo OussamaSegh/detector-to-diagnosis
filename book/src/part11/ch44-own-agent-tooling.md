@@ -571,10 +571,10 @@ eval's scores and a person's reading of every report are recorded; the gate pass
 
 - Model Context Protocol, *Specification*, revisions 2025-11-25 and 2026-07-28, on the
   lifecycle, the standard input and output transport and tools:
-  https://modelcontextprotocol.io/specification.
-- JSON-RPC Working Group, *JSON-RPC 2.0 Specification*, https://www.jsonrpc.org/specification.
-- The Claude Code documentation, https://code.claude.com/docs, on skills (which now include
+  <https://modelcontextprotocol.io/specification>.
+- JSON-RPC Working Group, *JSON-RPC 2.0 Specification*, <https://www.jsonrpc.org/specification>.
+- The Claude Code documentation, <https://code.claude.com/docs>, on skills (which now include
   commands), subagents, hooks, settings and MCP.
-- OWASP, *Top 10 for Large Language Model Applications*, https://owasp.org, on excessive agency
+- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on excessive agency
   and insecure plugin design.
 - ADR 0040 and CR-0036 in the repository; `.claude/README.md`; `measurements/ch44/README.md`.
