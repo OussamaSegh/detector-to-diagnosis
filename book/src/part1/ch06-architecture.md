@@ -405,21 +405,24 @@ responses shortened only where marked):
 
 ```text
 -> {"api": "4.0", "id": 1, "cmd": "hello"}
-<- {"api":"4.0","auth":"none","commands":["hello","auth","configure","start","stop","reset",
-    "status","diagnostics","subscribe","unsubscribe"],"events":["state","fault","integrity",
-    "node","audit"],"id":1,"ok":true,"server":"minidaq ...","simulator":true}
+<- {"api":"4.0","auth":"none","commands":["hello","auth","configure","start",
+    "stop","reset","status","diagnostics","subscribe","unsubscribe"],
+    "events":["state","fault","integrity","node","audit"],"id":1,"ok":true,
+    "server":"minidaq ...","simulator":true}
 -> {"api": "4.0", "id": 2, "cmd": "start"}
-<- {"api":"4.0","error":{"code":"illegal_transition","message":"cannot start in state idle"},
-    "id":2,"ok":false,"state":"idle"}
+<- {"api":"4.0","error":{"code":"illegal_transition",
+    "message":"cannot start in state idle"},"id":2,"ok":false,"state":"idle"}
 -> {"api": "4.0", "id": 3, "cmd": "configure",
-    "config": {"schema_version": "3.0", "source": {"type": "synthetic", "rate_hz": 1e6},
+    "config": {"schema_version": "3.0",
+               "source": {"type": "synthetic", "rate_hz": 1e6},
                "topology": {"nodes": [{"name": "node-0", "blocks": [[0, 71]]}]}}}
 <- {"api":"4.0","id":3,"ok":true,"state":"configured"}
 -> {"api": "4.0", "id": 4, "cmd": "start"}
 <- {"api":"4.0","id":4,"ok":true,"state":"running"}
 -> {"api": "5.0", "id": 5, "cmd": "status"}
-<- {"api":"4.0","error":{"code":"unsupported_api","message":"this server speaks API 4.0 and every
-    request names it (\"api\"); see docs/migration-3.0.md"},"id":5,"ok":false,"state":"running"}
+<- {"api":"4.0","error":{"code":"unsupported_api",
+    "message":"this server speaks API 4.0 and every request names it (\"api\");
+    see docs/migration-3.0.md"},"id":5,"ok":false,"state":"running"}
 ```
 
 The chapter's commands are those of the first version of the API; the server you build speaks
