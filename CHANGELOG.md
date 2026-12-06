@@ -44,7 +44,9 @@ version: no release follows, and no shipped code changes.
   the calm column (Charis SIL, IBM Plex Sans and Mono; a 5.9 in measure in print). Every chapter
   of the book has a lookup card after "Why it matters": when to use the chapter, its sections
   and the chapters to read with it (book/filters/cards.lua, book/chapter-cards.json, test
-  book.cards). The download page is built from main.
+  book.cards). The download page is built from main. The Part openers are pages of the cover
+  ("Night ring"): the cover's navy and ring, the title, the stages the Part works on and its
+  chapters on one page; on white with a grey ring in the black-and-white print interior.
 
 ## [3.0.0] - 2026-12-04
 

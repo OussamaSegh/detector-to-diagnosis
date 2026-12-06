@@ -209,35 +209,58 @@
 \titlespacing*{\chapter}{0pt}{2pt}{12pt}
 
 % ---------------------------------------------------------------- Part openers
-% \dpart{n}{roman}{title}{lit stages}{chapters}: a full page in the Part color with the
-% MiniDAQ map (book/figures/tikz/pipeline-map.tex), the stages this Part works on lit, and
-% the Part's chapters (\dpartch{number}{title}{label}), linked, with their pages.
-\newcommand{\dpartch}[3]{\noindent\hyperref[#3]{\colorbox{partcolor}{\makebox[1.7em]{\color{white}\sffamily\bfseries #1}}%
-  \hspace{0.8em}{\sffamily\bfseries\color{d2dink}#2}}\dotfill{\sffamily\color{d2dmuted}\pageref*{#3}}\par\vspace{5pt}}
-\input{pipeline-map.tex}
+% \dpart{n}{roman}{title}{lit stages}{chapters}: the Part opener, "Night ring" (the author's
+% choice of 2026-12-06, PLAN-interior-design section 10). On screen and on the tablet it is a
+% page of the cover: the navy of the cover, the title in EB Garamond, the stages this Part works
+% on in one gold line, the Part's chapters (\dpartch{number}{title}{label}) linked with their
+% pages, and the cover's ring at the foot: Volume 1's detector for Parts 0 to V, Volume 2's image
+% for Parts VI to XIII. The black-and-white print interior has the same page on white, the ring
+% drawn in grey. Sizes are those of an 8.5 in page, scaled to the page.
+\definecolor{dnightbg}{HTML}{0D1B2A}
+\definecolor{dnightgold}{HTML}{F2B84B}
+\definecolor{dnightcream}{HTML}{F3EFE6}
+\newfontfamily\dpartserif{EB Garamond}
+% The stages and foundations of MiniDAQ, by the keys design.lua gives each Part.
+\newcommand{\dstagenames}{det/Detector simulator, ro/Readout link, sort/Coincidence sorter, lm/List-mode writer, sino/Sinogram histogrammer, corr/Calibration and corrections, recon/Reconstruction, qc/Image quality, dicom/DICOM archive, cpp/Low-latency C++ engine, reg/Regulated file, test/Tests and CI, hw/Hardware and platform, py/Analysis and build, team/Team and tools}
+\newcommand{\dworkson}[1]{\gdef\dwsep{}%
+  \foreach \k/\a in \dstagenames {\gdef\dwhit{}\foreach \l in {#1} {\ifdefstrequal{\k}{\l}{\gdef\dwhit{1}}{}}%
+    \ifdefempty{\dwhit}{}{\dwsep\mbox{\a}\gdef\dwsep{\hspace{0.45em}\textperiodcentered\hspace{0.45em}}}}}
+\ifdefstring{\dprofile}{bw}{%
+  \colorlet{dpartbg}{white}\colorlet{dpartfg}{black}\colorlet{dpartacc}{black}\colorlet{dpartmute}{d2dmuted}}{%
+  \colorlet{dpartbg}{dnightbg}\colorlet{dpartfg}{dnightcream}\colorlet{dpartacc}{dnightgold}\colorlet{dpartmute}{dnightcream!70!dnightbg}}
+\newcommand{\dpartch}[3]{\noindent\hyperref[#3]{\makebox[2.3em][l]{\color{dpartacc}\bfseries #1}%
+  {\color{dpartfg}\parbox[t]{\dimexpr\linewidth-5.3em\relax}{\raggedright #2}}%
+  \makebox[3em][r]{\color{dpartacc}\pageref*{#3}}}\par\vspace{0.55em}}
+\newlength{\dpgap}
 \newcommand{\dpart}[5]{%
   \clearpage\dsetpart{#1}\thispagestyle{empty}%
   \phantomsection\addcontentsline{toc}{part}{Part #2: #3}%
   \markboth{}{}%
-  \dprepmap{#4}{\dimexpr\paperwidth-1.7in\relax}%
-  \begin{tikzpicture}[remember picture,overlay]
-    \coordinate (nw) at ($(current page.north west)+(\dbleed,-\dbleed)$);
-    \coordinate (ne) at ($(current page.north east)+(-\dbleed,-\dbleed)$);
-    \coordinate (band) at ($(current page.north west)!0.5!(current page.south west)$);
-    \shade[top color=partcolor!82!black,bottom color=partcolor] (nw) rectangle ($(ne |- band)$);
-    % a ring of detector blocks, as on the cover
-    \begin{scope}[shift={($(ne |- band)+(-1.6in,2.4in)$)},white,opacity=0.16]
-      \foreach \a in {0,10,...,350} {\fill[rotate=\a] (2.2in,-0.09in) rectangle (2.5in,0.09in);}
-      \foreach \a in {5,15,...,355} {\fill[rotate=\a] (2.55in,-0.07in) rectangle (2.75in,0.07in);}
-    \end{scope}
-    \node[anchor=north west,text=white,font=\sffamily\bfseries\small] at ($(current page.north west)+(1in,-1.15in)$) {\addfontfeature{LetterSpace=25}PART};
-    \node[anchor=north west,text=white,font=\sffamily\bfseries\fontsize{96}{96}\selectfont] at ($(current page.north west)+(0.94in,-1.4in)$) {#2};
-    \node[anchor=south west,text width=\paperwidth-2in,text=white,font=\sffamily\bfseries\fontsize{26}{31}\selectfont,align=left]
-      at ($(band)+(1in,0.45in)$) {\raggedright\hyphenpenalty=10000\relax #3};
-    \node[anchor=north,inner sep=0pt] at ($(band)+(0.5\paperwidth,-0.6in)$) {\usebox{\dmapbox}};
-    \node[anchor=north,font=\sffamily\small,text=d2dmuted] at ($(band)+(0.5\paperwidth,-0.6in-\dmapheight-0.12in)$) {Where this Part works in MiniDAQ: the stages in color.};
-    \node[anchor=north west,text width=\paperwidth-2.4in,font=\normalsize]
-      at ($(band)+(1.2in,-0.6in-\dmapheight-0.6in)$) {#5};
+  \pgfmathsetmacro{\dps}{\paperwidth/614.295}% 1 on an 8.5 in page
+  % sizes of the 8.5 in page, scaled to this one
+  \pgfmathsetlengthmacro{\dka}{9.5pt*\dps}\pgfmathsetlengthmacro{\dkb}{12pt*\dps}%
+  \pgfmathsetlengthmacro{\dta}{44pt*\dps}\pgfmathsetlengthmacro{\dtb}{48pt*\dps}%
+  \pgfmathsetlengthmacro{\dwa}{10pt*\dps}\pgfmathsetlengthmacro{\dwb}{13.5pt*\dps}%
+  \pgfmathsetlengthmacro{\dca}{12pt*\dps}\pgfmathsetlengthmacro{\dcb}{15pt*\dps}%
+  \pgfmathsetlengthmacro{\dtw}{6.5in*\dps}\pgfmathsetlengthmacro{\diw}{8.75in*\dps}%
+  \pgfmathsetlengthmacro{\drw}{1.2in*\dps}\pgfmathsetlength{\dpgap}{12pt*\dps}%
+  \begin{tikzpicture}[remember picture,overlay,x=\dps in,y=\dps in]
+    \coordinate (sw) at (current page.south west);
+    \ifdefstring{\dprofile}{bw}{%
+      % the cover's ring, drawn: two rows of detector blocks around the field of view
+      \begin{scope}[shift={($(sw)+(6.30,1.15)$)}]
+        \foreach \a in {0,5,...,355} {\fill[black!28,rotate=\a] (2.74,-0.09) rectangle (3.02,0.09);
+                                      \fill[black!14,rotate=\a+2.5] (3.06,-0.095) rectangle (3.34,0.095);}
+      \end{scope}}{%
+      \fill[dpartbg] (current page.south west) rectangle (current page.north east);
+      \node[anchor=south east,inner sep=0pt] at ($(current page.south east)+(0.125,-1.35)$)
+        {\includegraphics[width=\diw]{cover-front-\ifnum#1>5 book\else vol1\fi.jpg}};}
+    \node[anchor=north west,text width=\dtw,inner sep=0pt,font=\sffamily] at ($(current page.north west)+(1,-0.95)$) {%
+      {\color{dpartacc}\bfseries\fontsize{\dka}{\dkb}\selectfont\addfontfeature{LetterSpace=30}PART\hspace{0.6em}#2}\par\vspace{1.15\dpgap}
+      {\color{dpartfg}\dpartserif\fontsize{\dta}{\dtb}\selectfont\raggedright\spaceskip=0.26em plus 0.1em minus 0.05em\relax #3\par}\vspace{\dpgap}
+      {\color{dpartacc}\rule{\drw}{1.2pt}}\par\vspace{0.85\dpgap}
+      {\color{dpartmute}\fontsize{\dwa}{\dwb}\selectfont\raggedright WORKS ON\hspace{0.8em}{\color{dpartacc}\dworkson{#4}}\par}\vspace{2.15\dpgap}
+      {\fontsize{\dca}{\dcb}\selectfont #5}};
   \end{tikzpicture}%
   \clearpage}
 

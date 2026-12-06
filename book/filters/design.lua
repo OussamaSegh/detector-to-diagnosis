@@ -15,7 +15,7 @@ local latex = FORMAT:match("latex") ~= nil
 
 local roman = { ["0"] = 0, I = 1, II = 2, III = 3, IV = 4, V = 5, VI = 6, VII = 7, VIII = 8, IX = 9, X = 10,
                 XI = 11, XII = 12, XIII = 13 }
--- The stages each Part works on, lit on its opener's map (figures/tikz/pipeline-map.tex).
+-- The stages each Part works on, named on its opener's "Works on" line (\dpart in book-header.tex).
 local lit = {
   [0] = "cpp,ro,sort",
   [1] = "cpp,ro,sort", [2] = "det,ro,sort,lm,sino", [3] = "reg", [4] = "test",

@@ -56,7 +56,10 @@ margin). Print interiors and Boox: calm column (Charis SIL, IBM Plex; 5.9 in mea
 Every chapter has a lookup card (`book/filters/cards.lua`, `book/chapter-cards.json`, test
 `book.cards`). pages.yml builds the page from main. Pages, built on Ubuntu 26.04: screen 1419
 (was 1083), solutions 381, Boox 1726 and 492, print vol 1 755 (KDP limit 828), vol 2 519,
-solutions 369.
+solutions 369. Part openers "Night ring" (the author's second pick, same day): a page of the
+cover per Part, navy with the cover's ring (Volume 1's for Parts 0 to V, Volume 2's after),
+on white with a grey ring in the KDP interior; `pipeline-map.tex` removed. Page counts unchanged.
+After a failed LaTeX run, delete `book/build/tex/*.fdb_latexmk`, or latexmk will not run again.
 
 Added 2026-12-04 (the author's request: covers for each volume, on the download page): cc43999.
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each

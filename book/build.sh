@@ -394,7 +394,7 @@ build_pdf() {
     printf '%s\n' "$rc" > "$build/tex/latexmkrc"
     rm -f "$build/tex/"*.fdb_latexmk
   fi
-  (cd "$build/tex" && TEXINPUTS="$here/figures/tikz:$build/figures:" latexmk -xelatex -interaction=nonstopmode -halt-on-error -quiet "$job.tex" >"$job.latexmk.log" 2>&1) \
+  (cd "$build/tex" && TEXINPUTS="$here/figures/tikz:$build/figures:$here/assets:" latexmk -xelatex -interaction=nonstopmode -halt-on-error -quiet "$job.tex" >"$job.latexmk.log" 2>&1) \
     || { echo "LaTeX failed, see $build/tex/$job.log"; grep -n -A3 "^!" "$build/tex/$job.log" | head -30; exit 1; }
   cp "$build/tex/$job.pdf" "$pdfout"
   # A box taller than the page runs off it (a float after a longtable did, Theme G).

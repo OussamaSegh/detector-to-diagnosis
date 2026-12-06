@@ -600,4 +600,12 @@ chapter* (the numbered sections, linked) and *Read with* (two chapters, linked w
 the same file). In every format: the margin on screen, a framed card in print, on the Boox and
 in the EPUB (a firm black frame, since thin tints vanish on color E Ink).
 
+**Part openers.** The author did not like the Part opener of this update (a Part-colored block
+over the strip map of MiniDAQ) and chose, from three mockups, "Night ring" (2026-12-06): each
+opener is a page of the cover, in the cover's navy, with the title in EB Garamond, the stages the
+Part works on in one gold line (it replaces the strip map, `pipeline-map.tex` is gone), the
+chapters with their pages, and the cover's ring at the foot: Volume 1's detector ring for
+Parts 0 to V, Volume 2's image for Parts VI to XIII. The black-and-white print interior has the
+same page on white with the ring in grey blocks. `\dpart` in book-header.tex.
+
 **Pages.** See the release note in HANDOFF.md for the counts of this build.
