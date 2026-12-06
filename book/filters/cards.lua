@@ -4,8 +4,8 @@
 -- After the "Why it matters" box of each chapter of the book (#chNN, #chfN) the card says when
 -- to open the chapter at work, lists the chapter's numbered sections, linked, and names the
 -- chapters to read with it. The words come from book/chapter-cards.json; the sections from the
--- chapter's own level-2 headings. In LaTeX it is \dcards (templates/book-header.tex): in the
--- margin column of the screen PDF, a framed card in the calm column. In the EPUB it is a
+-- chapter's own level-2 headings. In LaTeX it is \dcards (templates/book-header.tex), a framed
+-- card under "Why it matters". In the EPUB it is a
 -- <div class="box-cards"> styled by templates/epub.css. The solutions manual has no cards.
 
 local latex = FORMAT:match("latex") ~= nil

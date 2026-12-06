@@ -35,19 +35,12 @@
 % A lone first or last line of a paragraph at a page break is hard to read on a page that is
 % looked up, not read through: TeX avoids them strongly (the default, 150, hardly at all).
 \clubpenalty=4000 \widowpenalty=4000 \displaywidowpenalty=1000
-% The layout (\dlayout, written by book/build.sh): "margin" for the screen PDF, "calm" for the
-% print interiors and the Boox PDF (book/docs/PLAN-interior-design.md, section 10). Three faces
-% each: Pagella, Inter and Inconsolata on screen; Charis SIL with IBM Plex Sans and Mono in the
-% calm column. \dheadfont sets chapter titles, \dui the small labels of the opener.
-\providecommand{\dlayout}{margin}
-\ifdefstring{\dlayout}{margin}{%
-  \newfontfamily\dheadfont{TeX Gyre Pagella}
-  \newfontfamily\dui{Inter}
-}{%
-  \newfontfamily\dheadfont{IBM Plex Sans SmBld}[BoldFont={IBM Plex Sans Bold}]
-  \newfontfamily\dui{IBM Plex Sans}
-  \linespread{1.1}
-}
+% One layout in every format, the calm column (book/docs/PLAN-interior-design.md, section 10):
+% Charis SIL with IBM Plex Sans and Mono. \dheadfont sets chapter titles, \dui the small labels
+% of the opener.
+\newfontfamily\dheadfont{IBM Plex Sans SmBld}[BoldFont={IBM Plex Sans Bold}]
+\newfontfamily\dui{IBM Plex Sans}
+\linespread{1.1}
 \newfontfamily\dnumfont{IBM Plex Sans Light}
 
 % ---------------------------------------------------------------- the current Part
@@ -317,7 +310,7 @@
 \newcommand{\dindexletter}[1]{\par\pagebreak[2]\vspace{9pt plus 3pt}%
   \noindent{\dui\bfseries\small\textcolor{partcolor}{#1}}\par\nopagebreak\vspace{2pt}}
 
-% ---------------------------------------------------------------- the two layouts
+% ---------------------------------------------------------------- the calm column
 % (book/docs/PLAN-interior-design.md, section 10, 2026-12-06.)
 \usepackage{multicol}
 \usepackage{xparse}
@@ -326,77 +319,41 @@
 % chapters to read with it. \dcards{when}{sections}{with}; \dcsec{label}{title} is one section.
 \newcommand{\dcardlabel}[1]{{\dui\scriptsize\bfseries\addfontfeatures{LetterSpace=10}\textcolor{partcolor}{\MakeUppercase{#1}}}}
 \newcommand{\dcsec}[2]{\par\hangindent=2.6em\noindent\hyperref[#1]{\makebox[2.6em][l]{\textcolor{partcolor}{\ref*{#1}}}#2}}
-\ifdefstring{\dlayout}{margin}{%
-  % ---- the margin column (screen PDF)
-  \usepackage{marginfix}
-  \newlength{\dwide}\setlength{\dwide}{\dimexpr\marginparsep+\marginparwidth\relax}
-  \AtBeginDocument{\setlength{\dwide}{\dimexpr\marginparsep+\marginparwidth\relax}}
-  \newcommand{\dmarginstyle}{\dui\scriptsize\linespread{1.08}\selectfont\raggedright\color{d2dink}}
-  % A note in the margin column, unless it stands in a box or a list, where LaTeX cannot place
-  % one: then #3, the inline form.
-  \newcommand{\dmarginnote}[3]{\ifinner #3\else\ifnum\@listdepth>0 #3\else
-    \marginpar{\dmarginstyle{\color{partcolor}\rule{\linewidth}{0.6pt}}\par\vspace{2pt}#1\par\vspace{1pt}#2}\fi\fi}
-  \newcommand{\dcards}[3]{\dmarginnote{}{%
-      \dcardlabel{Use this when}\par #1\par\vspace{5pt}%
-      \dcardlabel{In this chapter}#2\par\vspace{5pt}%
-      \dcardlabel{Read with}\par #3}{\dcardsbox{#1}{#2}{#3}}}
-  % Ask your team: a note in the margin.
-  \RenewDocumentEnvironment{boxaskteam}{m +b}
-    {\dmarginnote{\textcolor{d2daskteam}{\dicon{askteam}}\hspace{0.35em}\dcardlabel{#1}}{\setlength{\parskip}{3pt}#2}%
-      {\begin{tcolorbox}[dtitled={d2daskteam}{askteam},borderline west={1.4pt}{0pt}{d2daskteam,dotted},left=10pt,
-         code={\renewcommand{\dboxtitle}{#1}}]#2\end{tcolorbox}}}{}
-  % Code, tables and figures run across the text and the margin column.
-  \renewenvironment{Shaded}{\begin{tcolorbox}[enhanced,breakable,colback=d2dcodebg,colframe=partcolor,
-    boxrule=0pt,leftrule=2pt,arc=0pt,outer arc=0pt,left=5pt,right=4pt,top=2pt,bottom=2pt,
-    before skip=4pt,after skip=8pt,pad at break=1pt,grow to right by=\dwide]}{\end{tcolorbox}}
-  \AtBeginEnvironment{longtable}{\setlength{\linewidth}{\dimexpr\textwidth+\dwide\relax}%
-    \setlength{\LTleft}{0pt}\setlength{\LTright}{-\dwide}}
-  % A float's box is \columnwidth wide; its content may run into the margin column.
-  \g@addto@macro\@floatboxreset{\setlength{\hsize}{\dimexpr\textwidth+\dwide\relax}\setlength{\linewidth}{\hsize}}
-  % Section numbers hang in the left margin, so the titles line up with the text.
-  \titleformat{\section}{\needspace{5\baselineskip}\Large\sffamily\bfseries\color{d2dink}}{\llap{\textcolor{partcolor}{\thesection}\hspace{0.6em}}}{0pt}{}
-  \titleformat{\subsection}{\large\sffamily\bfseries\color{d2dink}}{\llap{\textcolor{partcolor}{\thesubsection}\hspace{0.6em}}}{0pt}{}
-  \titleformat{\subsubsection}{\normalsize\sffamily\bfseries\color{d2dink}}{\llap{\textcolor{d2dmuted}{\thesubsubsection}\hspace{0.6em}}}{0pt}{}
-  % The running heads span the margin column.
-  \fancyhfoffset[R]{\dwide}
-}{%
-  % ---- the calm column (print and Boox)
-  \newcommand{\dcards}[3]{\dcardsbox{#1}{#2}{#3}}
-  % Charis SIL sets "C++" with wide gaps around its plus signs: XeTeX kerns a plus after a
-  % plus or a letter, except in a monospaced font (code keeps its columns).
-  \XeTeXinterchartokenstate=1
-  \newXeTeXintercharclass\dplusclass
-  \XeTeXcharclass`\+=\dplusclass
-  \newcommand\dpluskern[1]{\ifdim\fontcharwd\font`M=\fontcharwd\font`i\relax\else\kern-#1em\fi}
-  \XeTeXinterchartoks\dplusclass\dplusclass{\dpluskern{0.17}}
-  \XeTeXinterchartoks 0 \dplusclass{\dpluskern{0.05}}
-  % Charis SIL has no ε, τ, ∝, ≪ or ⊕ (Greek is mapped whole): in the serif text they come from TeX Gyre Pagella.
-  \newXeTeXintercharclass\dgreekclass
-  \count@="0370 \loop\XeTeXcharclass\count@=\dgreekclass\ifnum\count@<"03FF\advance\count@ 1\repeat
-  \XeTeXcharclass"221D=\dgreekclass \XeTeXcharclass"226A=\dgreekclass \XeTeXcharclass"2295=\dgreekclass
-  \newfontfamily\dgreekrm{TeX Gyre Pagella}
-  \newcommand\dgreekon{\edef\@tempa{\f@family}\edef\@tempb{\rmdefault}\ifx\@tempa\@tempb\dgreekrm\fi}
-  \XeTeXinterchartoks 0 \dgreekclass{\begingroup\dgreekon}
-  \XeTeXinterchartoks 4095 \dgreekclass{\begingroup\dgreekon}
-  \XeTeXinterchartoks \dgreekclass 0 {\endgroup}
-  \XeTeXinterchartoks \dgreekclass 4095 {\endgroup}
-  \XeTeXinterchartoks \dplusclass \dgreekclass{\begingroup\dgreekon}
-  \XeTeXinterchartoks \dgreekclass \dplusclass{\endgroup}
-  % The chapter number large, the Part as a kicker, the title in IBM Plex Sans.
-  \renewcommand{\dchapterkicker}{%
-    \ifdefstring{\dcurpart}{S}{}{%
-      \noindent{\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{d2dmuted}{%
-        \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}}}\par}}
-  \renewcommand{\dchapterhead}[2]{%
-    \par\vspace{0.04in}%
-    \ifx\relax#1\relax\else
-      {\dnumfont\fontsize{60}{60}\selectfont\textcolor{partcolor}{\thechapter}\par}\vspace{6pt}%
-      \dchapterkicker\vspace{3pt}\fi
-    \dsplittitle{#2}%
-    {\dheadfont\fontsize{25}{29}\selectfont\raggedright\dtitlemain\par}%
-    \difhassub{\vspace{3pt}{\dui\large\color{d2dmuted}\raggedright\dtitlesub\par}}%
-    \vspace{8pt}{\color{partcolor}\rule{\textwidth}{0.8pt}}\par}
-}
+\newcommand{\dcards}[3]{\dcardsbox{#1}{#2}{#3}}
+% Charis SIL sets "C++" with wide gaps around its plus signs: XeTeX kerns a plus after a
+% plus or a letter, except in a monospaced font (code keeps its columns).
+\XeTeXinterchartokenstate=1
+\newXeTeXintercharclass\dplusclass
+\XeTeXcharclass`\+=\dplusclass
+\newcommand\dpluskern[1]{\ifdim\fontcharwd\font`M=\fontcharwd\font`i\relax\else\kern-#1em\fi}
+\XeTeXinterchartoks\dplusclass\dplusclass{\dpluskern{0.17}}
+\XeTeXinterchartoks 0 \dplusclass{\dpluskern{0.05}}
+% Charis SIL has no ε, τ, ∝, ≪ or ⊕ (Greek is mapped whole): in the serif text they come from TeX Gyre Pagella.
+\newXeTeXintercharclass\dgreekclass
+\count@="0370 \loop\XeTeXcharclass\count@=\dgreekclass\ifnum\count@<"03FF\advance\count@ 1\repeat
+\XeTeXcharclass"221D=\dgreekclass \XeTeXcharclass"226A=\dgreekclass \XeTeXcharclass"2295=\dgreekclass
+\newfontfamily\dgreekrm{TeX Gyre Pagella}
+\newcommand\dgreekon{\edef\@tempa{\f@family}\edef\@tempb{\rmdefault}\ifx\@tempa\@tempb\dgreekrm\fi}
+\XeTeXinterchartoks 0 \dgreekclass{\begingroup\dgreekon}
+\XeTeXinterchartoks 4095 \dgreekclass{\begingroup\dgreekon}
+\XeTeXinterchartoks \dgreekclass 0 {\endgroup}
+\XeTeXinterchartoks \dgreekclass 4095 {\endgroup}
+\XeTeXinterchartoks \dplusclass \dgreekclass{\begingroup\dgreekon}
+\XeTeXinterchartoks \dgreekclass \dplusclass{\endgroup}
+% The chapter number large, the Part as a kicker, the title in IBM Plex Sans.
+\renewcommand{\dchapterkicker}{%
+  \ifdefstring{\dcurpart}{S}{}{%
+    \noindent{\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{d2dmuted}{%
+      \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}}}\par}}
+\renewcommand{\dchapterhead}[2]{%
+  \par\vspace{0.04in}%
+  \ifx\relax#1\relax\else
+    {\dnumfont\fontsize{60}{60}\selectfont\textcolor{partcolor}{\thechapter}\par}\vspace{6pt}%
+    \dchapterkicker\vspace{3pt}\fi
+  \dsplittitle{#2}%
+  {\dheadfont\fontsize{25}{29}\selectfont\raggedright\dtitlemain\par}%
+  \difhassub{\vspace{3pt}{\dui\large\color{d2dmuted}\raggedright\dtitlesub\par}}%
+  \vspace{8pt}{\color{partcolor}\rule{\textwidth}{0.8pt}}\par}
 \newcommand{\dcardsbox}[3]{\par\begin{tcolorbox}[enhanced,boxrule=0.9pt,colframe=d2dink,colback=white,arc=2pt,
     left=8pt,right=8pt,top=5pt,bottom=6pt,before skip=6pt,after skip=10pt,fontupper=\dui\small]
   \dcardlabel{Use this when}\enspace #1\par\vspace{5pt}%

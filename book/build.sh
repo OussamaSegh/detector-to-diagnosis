@@ -46,7 +46,7 @@ ink="${BOOK_INK:-bw}"
 # Top and bottom 0.7 in, not 0.85 (roadmap 2.1.0, Theme G): 35 pages fewer for the same line
 # length; the running head and the page number stay a third of an inch from the edge.
 trim_w=8.5 trim_h=11
-margin_inner=1.0 margin_outer=0.85 margin_top=0.7 margin_bottom=0.7
+margin_inner=1.25 margin_outer=1.25 margin_top=0.7 margin_bottom=0.7
 # The Boox page: the 10.3 in 4:3 screen in portrait (8.24 x 6.18 in), so a page fills it at 1:1
 # with no zoom. Narrow margins; the header and footer sit inside the top and bottom margins.
 boox_w=6.18 boox_h=8.24
@@ -315,26 +315,13 @@ build_pdf() {
     *) [[ "$ink" == color ]] && profile=screen || profile=bw ;;
   esac
   python3 "$here/tools/palette.py" tex "$profile" "$build/tex/$job-palette.tex"
-  # The layout (book/docs/PLAN-interior-design.md, section 10, the design of 2026-12-06). The
-  # screen PDF has the margin column: a 4.75 in text column in 11 pt Pagella with a 1.85 in
-  # column on its right for the chapter's card and "Ask your team"; code, tables and figures
-  # run across both. The print interiors and the Boox PDF are the calm column: Charis SIL with
-  # IBM Plex Sans and Mono, a 5.9 in measure in print. book-header.tex reads \dlayout.
-  local layout geom
-  if [[ "$mode" == screen ]]; then
-    layout=margin
-    geom=(-V "geometry:left=${inner}in" -V "geometry:textwidth=4.75in"
-          -V "geometry:marginparsep=0.3in" -V "geometry:marginparwidth=1.85in" -V "geometry:asymmetric"
-          -V "sansfont=Inter"
-          -M classoption=openany -M classoption=11pt -M classoption=table)
-  else
-    layout=calm
-    geom=(-V "geometry:inner=${inner}in" -V "geometry:outer=${margin_outer}in"
-          -V "mainfont=Charis SIL" -V "sansfont=IBM Plex Sans" -V "monofont=IBM Plex Mono"
-          -V "monofontoptions=Scale=0.88")
-  fi
-  printf '\\newcommand{\\dlayout}{%s}\n' "$layout" > "$build/tex/$job-layout.tex"
-  extra+=(--include-in-header "$build/tex/$job-layout.tex")
+  # The calm column in every format (book/docs/PLAN-interior-design.md, section 10): Charis SIL
+  # with IBM Plex Sans and Mono. The screen PDF is the calm book page, 11 pt with 1.25 in
+  # margins (the author's choice of 2026-12-06); print and Boox keep the class's 10 pt.
+  local geom=(-V "geometry:inner=${inner}in" -V "geometry:outer=${margin_outer}in"
+        -V "mainfont=Charis SIL" -V "sansfont=IBM Plex Sans" -V "monofont=IBM Plex Mono"
+        -V "monofontoptions=Scale=0.88")
+  [[ "$mode" == screen ]] && geom+=(-M classoption=openany -M classoption=11pt -M classoption=table)
   # Every figure of the profile, in parallel, before Pandoc asks for them one by one.
   python3 "$here/tools/figures.py" all "$profile" >/dev/null
   extra+=(--include-in-header "$build/tex/$job-palette.tex")

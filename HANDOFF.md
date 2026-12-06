@@ -51,11 +51,11 @@ Added 2026-12-06 (the author's choice after the design review of mockups): the b
 update, in the files of 3.0.0 built again, no new version (PLAN-interior-design section 10).
 Subtitle *The On-the-Job Guide to Medical Imaging Software in Modern C++*. Covers: the Ring
 (`cover_art.py`; Volume 1 the detector ring, Volume 2 and the book the image in the ring).
-Screen PDF: margin column (`\dlayout` margin, 4.75 in text, cards and "Ask your team" in the
-margin). Print interiors and Boox: calm column (Charis SIL, IBM Plex; 5.9 in measure in print).
+Screen PDF: the calm book page, 11 pt with 1.25 in margins (a margin column was tried and
+dropped the same day at the author's request). Print interiors and Boox: calm column (Charis SIL, IBM Plex; 5.9 in measure in print).
 Every chapter has a lookup card (`book/filters/cards.lua`, `book/chapter-cards.json`, test
-`book.cards`). pages.yml builds the page from main. Pages, built on Ubuntu 26.04: screen 1419
-(was 1083), solutions 381, Boox 1726 and 492, print vol 1 755 (KDP limit 828), vol 2 519,
+`book.cards`). pages.yml builds the page from main. Pages, built on Ubuntu 26.04: screen 1457
+(was 1083), solutions 419, Boox 1726 and 492, print vol 1 755 (KDP limit 828), vol 2 519,
 solutions 369. Part openers "Night ring" (the author's second pick, same day): a page of the
 cover per Part, navy with the cover's ring (Volume 1's for Parts 0 to V, Volume 2's after),
 on white with a grey ring in the KDP interior; `pipeline-map.tex` removed. Page counts unchanged.

@@ -39,8 +39,8 @@ version: no release follows, and no shipped code changes.
   now *The On-the-Job Guide to Medical Imaging Software in Modern C++*. The covers are the Ring:
   Volume 1 shows the detector ring with lines of response, Volume 2 and the whole book the
   reconstructed image inside the ring, the solutions manual that image on paper. The screen PDF
-  has a margin column (a 4.75 in text column, 11 pt, the chapter's card and "Ask your team" in
-  the margin, code, tables and figures across both). The print interiors and the Boox PDF have
+  is the calm book page (11 pt, 1.25 in margins, a 6 in column; a margin column was tried and
+  dropped the same day). The print interiors and the Boox PDF have
   the calm column (Charis SIL, IBM Plex Sans and Mono; a 5.9 in measure in print). Every chapter
   of the book has a lookup card after "Why it matters": when to use the chapter, its sections
   and the chapters to read with it (book/filters/cards.lua, book/chapter-cards.json, test

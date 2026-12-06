@@ -581,14 +581,14 @@ The solutions manual is the image in teal inside a sand ring, on paper. The titl
 and the volume's title sit at the upper left, the author at the lower left. The back keeps its
 four steps in the new colors.
 
-**Screen PDF: the margin column** (`\dlayout` = margin). A 4.75 in text column in 11 pt Pagella,
-about 70 characters a line, with a 1.85 in column on its right (the same side on every page,
-since a screen has no binding). The column holds the chapter's card and the "Ask your team"
-notes (inline where LaTeX cannot place a note, in a box or a list). Code, tables and figures
-run across both columns, so long listings wrap less than before. Section numbers hang in the
-left margin. Faces: Pagella, Inter, Inconsolata.
+**Screen PDF: the calm book page** (replaced the margin column the same day). The author first
+chose a margin column for the screen PDF (a 4.75 in text column with the card and "Ask your
+team" in a 1.85 in column on its right), then found the right third of the page empty when
+reading, and chose from three full-width mockups the calm book page: the calm column below on
+the 8.5 x 11 in page, 11 pt, 1.25 in margins on both sides (a 6 in column, about 80
+characters). The margin layout and `\dlayout` are removed; every format has one layout.
 
-**Print interiors and the Boox PDF: the calm column** (`\dlayout` = calm). Charis SIL at 10 pt
+**Print interiors and the Boox PDF: the calm column.** Charis SIL at 10 pt
 with a line spread of 1.1, IBM Plex Sans for headings and labels, IBM Plex Mono for code. The
 print measure is 5.9 in (1.35 in inside, 1.25 in outside), about 90 characters. The chapter
 opener has the chapter number large, the Part as a kicker and the title in Plex Sans. XeTeX
@@ -597,7 +597,7 @@ kerns the plus signs of "C++", which Charis sets wide.
 **The chapter's card** (`book/filters/cards.lua`, `book/chapter-cards.json`). After "Why it
 matters": *Use this when* (one line per chapter, written for looking up at work), *In this
 chapter* (the numbered sections, linked) and *Read with* (two chapters, linked when they are in
-the same file). In every format: the margin on screen, a framed card in print, on the Boox and
+the same file). In every format a framed card: on screen, in print, on the Boox and
 in the EPUB (a firm black frame, since thin tints vanish on color E Ink).
 
 **Part openers.** The author did not like the Part opener of this update (a Part-colored block
