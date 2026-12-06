@@ -462,8 +462,8 @@ with libstdc++ 15) report:
 | `std::flat_map` | C++23 | 15 | libc++ 20 | no | yes |
 | `std::mdspan` | C++23 | after 15 | libc++ 17 (partial) | no | no |
 
-The last two columns were checked with the feature-test macros of the next section: GCC 13 on
-the book's machine up to version 2.3, and GCC 15.2 and Clang 21.1 in Ubuntu 26.04 for 3.0, with
+The last two columns were checked with the feature-test macros of the next section: GCC 13 in
+Ubuntu 24.04, and GCC 15.2 and Clang 21.1 in Ubuntu 26.04, the book's reference, with
 the same answers for both compilers there. Check the release notes of the Ubuntu release you
 build on, and the tables on cppreference, which are updated as compilers ship.
 

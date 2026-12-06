@@ -19,7 +19,7 @@ compiled in CI without a GPU so that it cannot rot; tests that need a device car
 for example, does every exercise on its CPU path and runs the CUDA parts on a rented cloud GPU or a
 notebook service that offers one.
 
-One limit of this edition is stated here and not only where it applies. No GPU was available to
+One limit of this book is stated here and not only where it applies. No GPU was available to
 the project: the CUDA code of Chapters 47 and 48 is compiled in CI and tested against its CPU twin
 and on an emulator of the GPU's execution model, but it has not been run on a device, and the Part
 prints no GPU timing. What the chapters teach is how such code is specified, tested and reviewed;

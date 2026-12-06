@@ -574,7 +574,7 @@ per release, and every new one comes with a test or names the tests that cover i
    `assisted`, and the test `tools.ai_provenance`.
 3. Measure the history (`measurements/ch37/`) and read every assisted change of product code that
    came without a test.
-4. Add Exercises 37.1 to 37.4, and Exercise 37.5 (the audit, added in 3.0.0).
+4. Add Exercises 37.1 to 37.4, and Exercise 37.5 (the audit).
 
 **Definition of done.** `tools.ai_provenance` and `tools.commits` pass, including the policy over
 the repository from its first commit; `docs.trace`, `docs.tools` and `docs.baseline` (the four

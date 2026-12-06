@@ -118,8 +118,8 @@ self-assessment to tell you where to go back.
 ## The companion repository {.unnumbered}
 
 Everything the book builds is in the companion repository,
-<https://github.com/OussamaSegh/detector-to-diagnosis>. Each release of the book also comes with
-a zip of the code at the same version on the download page,
+<https://github.com/OussamaSegh/detector-to-diagnosis>. The book also comes with
+a zip of the same code on the download page,
 <https://oussamasegh.github.io/detector-to-diagnosis/>. This section takes you from nothing to a
 working MiniDAQ and your first exercise; do it before the first chapter you read, Chapter F1 or
 Chapter 1.
@@ -130,8 +130,7 @@ MiniDAQ is Linux software: it uses Linux interfaces (real-time scheduling, CPU a
 batched socket receives, the kernel's network counters, systemd), so it builds and runs on Linux
 only. Ubuntu 26.04 LTS is the reference, on x86-64 or on 64-bit ARM (aarch64), with GCC 15,
 Clang 21 and OpenSSL 3.5: the book's code is built and tested there in every run of its
-continuous integration. (Up to version 2.3 the reference was Ubuntu 24.04, and a measurement made
-then says so; Ubuntu 24.04's GCC 13 and Clang 18 cannot build the code as written, because it
+continuous integration. (A few measurements were made on Ubuntu 24.04 and say so; Ubuntu 24.04's GCC 13 and Clang 18 cannot build the code as written, because it
 uses C++23 that their standard library lacks.) Another recent distribution works with its own package names. A virtual
 machine works for everything; the one thing it changes is the timing measurements of Chapters 4,
 5 and 23, whose numbers then include the hypervisor (the shapes of the results still show). On
@@ -230,8 +229,8 @@ git switch -c my-ch08 ch07     # Chapter 8's milestone, starting from the end of
 git diff ch08 -- minidaq/      # compare with the book's milestone when you are done
 ```
 
-Your branch keeps your work; `git switch main` brings back the finished system. Book releases are
-tagged `book-vX.Y.Z`, and the code of a release matches the book of the same version.
+Your branch keeps your work; `git switch main` brings back the finished system. The code on `main`
+and in the companion zip is the code this book describes.
 
 ### Do the exercises {.unnumbered}
 
@@ -272,6 +271,6 @@ regulatory file are under `docs/`. The book and the solutions manual are built f
   ordinary user does not have; Chapter 4 explains which, and how to grant them.
 - **The disk fills up.** Each preset has its own build directory; delete the ones you no longer
   use.
-- **The book seems wrong.** The download page lists the errata of every released version,
-  with what to read instead. An error that is not there is worth reporting with the
-  repository's "Erratum in the book" issue form: the version, the place and what it should say.
+- **The book seems wrong.** The download page lists the errata of this edition, with what
+  to read instead. An error that is not there is worth reporting with the
+  repository's "Erratum in the book" issue form: the place and what it should say.

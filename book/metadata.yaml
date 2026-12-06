@@ -1,7 +1,7 @@
 title: "Detector to Diagnosis"
 subtitle: "The On-the-Job Guide to Medical Imaging Software in Modern C++"
 lang: en-US
-description: "A practice-heavy book for engineers who build and maintain the data acquisition and reconstruction software of a PET scanner under IEC 62304 and ISO 14971. It starts from the foundations of C++ and Linux and ends with the acquisition at scale, GPUs, agent-assisted development under a quality system and the work of an engineer in a small regulated team. Built around MiniDAQ, a simulated PET acquisition system documented as a regulated medical device, with its source and every exercise in a companion zip. Third Edition."
+description: "A practice-heavy book for engineers who build and maintain the data acquisition and reconstruction software of a PET scanner under IEC 62304 and ISO 14971. It starts from the foundations of C++ and Linux and ends with the acquisition at scale, GPUs, agent-assisted development under a quality system and the work of an engineer in a small regulated team. Built around MiniDAQ, a simulated PET acquisition system documented as a regulated medical device, with its source and every exercise in a companion zip. First Edition."
 subject: "C++; PET; data acquisition; image reconstruction; IEC 62304; ISO 14971; GPU; AI-assisted development"
 documentclass: book
 classoption:

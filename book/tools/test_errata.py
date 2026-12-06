@@ -34,10 +34,17 @@ class Errata(unittest.TestCase):
             self.assertIn(want, "\n".join(errata.check(items, V)), want)
 
     def test_the_page_lists_newest_first_and_escapes(self):
-        text = errata.page([e(1, text="a < b"), e(2, fixed=None)], "1.2.0", "https://x")
+        text = errata.page([e(1, text="a < b"), e(2, fixed=None)], "1.0.0", "https://x")
         self.assertLess(text.index("E-002"), text.index("E-001"))
         self.assertIn("a &lt; b", text)
-        self.assertIn("open.", text)
+        self.assertIn("Open.", text)
+
+    def test_the_page_lists_only_the_errata_of_the_current_text(self):
+        text = errata.page([e(1), e(2, found=("1.1.0",), fixed=None)], "1.1.0", "https://x")
+        self.assertIn("E-002", text)
+        self.assertNotIn("E-001", text)
+        self.assertNotIn("1.0.0", text)
+        self.assertIn("No errata yet", errata.page([e(1)], "1.1.0", "https://x"))
 
     def test_the_repository_errata(self):
         root = pathlib.Path(__file__).resolve().parents[2]

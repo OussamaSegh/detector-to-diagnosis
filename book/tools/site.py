@@ -31,7 +31,7 @@ KINDS = [  # (suffix of the file name, label, what it is for)
      "The front cover at 300 dpi, 2550 x 3300 pixels."),
     ("-cover.pdf", "Print cover (PDF)",
      "The paperback's full wrap for 8.5 x 11 inch pages on white paper: back cover, spine and "
-     "front cover with 1/8 inch bleed, the spine sized for this edition's page count, the "
+     "front cover with 1/8 inch bleed, the spine sized for the volume's page count, the "
      "barcode area left empty."),
     ("-interior.pdf", "Print interior (PDF)",
      "The paperback's pages as a printer takes them: no cover, black ink, and an inside margin "
@@ -82,7 +82,7 @@ footer {{ margin-top: 40px; color: var(--muted); font-size: 0.9rem; }}
 <body>
 <main>
 <h1>Detector to Diagnosis</h1>
-<p class="sub">The on-the-job guide to medical imaging software in modern C++. Version {version}.</p>
+<p class="sub">The on-the-job guide to medical imaging software in modern C++. First Edition.</p>
 <h2>Read online</h2>
 <ul>
 <li><a class="dl" href="read/">The book in your browser</a><p class="what">One page per chapter, with
@@ -97,7 +97,7 @@ chapters that use it.</p></li>
 </ul>
 {sections}
 <h2>Errata</h2>
-<p><a href="errata.html">The errata of the released versions</a>, and how to report a new one.</p>
+<p><a href="errata.html">The errata of this edition</a>, and how to report a new one.</p>
 <footer>
 <p>Built from <a href="{repo}">the companion repository</a> at commit <code>{commit}</code> by
 GitHub Actions. Every code listing in the book is included from that repository and is compiled

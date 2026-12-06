@@ -52,7 +52,7 @@ from its problem reports; those of Parts 0, XI and XII hold the defects their ch
 | 8. Domain physics | 8 (PET physics), 10 and 11 (sorting and count rates), 26 to 30 (calibration to image quality), 39 (time of flight), 48 (reconstruction on a GPU), 49 (learned methods) | 8.3, 48.3, 49.3, 8.6 (A), 30.5 (A), 31.5 (A), 48.4 (A), 49.4 (A) | `measurements/ch08/`, the QC reports, `recon/` and its tests |
 | 9. Communicate and work in a team | 50 (writing and speaking across disciplines), 51 (working in a small regulated team), 21 (review and root cause), 34 (the first 90 days), 36 (the team's workflow) | 50.1 to 50.3, 51.1 to 51.4, 50.4 (A) | `docs/writing-guide.md`, `docs/code-review-checklist.md`, the problem reports' evaluations, `HANDOFF.md` |
 
-The chapters of the Third Edition, Part 0 (F1 to F7), Part XI and Part XII, are in the table
+The chapters of Part 0 (F1 to F7), Part XI and Part XII are in the table
 where they train a skill on purpose, and each ends with an audit of its own.
 
 ## The audit exercises {.unnumbered}

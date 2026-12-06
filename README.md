@@ -3,7 +3,7 @@
 Companion repository for *Detector to Diagnosis: The On-the-Job Guide to Medical Imaging Software
 in Modern C++*.
 
-**Download the book:** EPUB and PDF of every release are on the
+**Download the book:** the EPUB and PDF of the First Edition are on the
 [download page](https://oussamasegh.github.io/detector-to-diagnosis/).
 
 This repository contains:
@@ -53,7 +53,7 @@ Offline builds: configure with `-DMINIDAQ_USE_SYSTEM_DEPS=ON` after
 
 Every chapter's milestone is a git tag: `git checkout ch05` gives you the repository at the
 end of Chapter 5, which is the starting point of Chapter 6. `ch00` is the empty starting
-point. Book releases are tagged `book-vX.Y.Z`.
+point. MiniDAQ's releases are tagged `book-vX.Y.Z`.
 
 ## Tools
 

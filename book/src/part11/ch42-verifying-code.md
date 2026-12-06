@@ -266,7 +266,7 @@ With a node's sender in the namespace and MiniDAQ reading on the host, the quest
 how long from `loss 100%` to the fault, whether 5% loss with jitter ever causes a false loss at a
 given rate, and whether the other node's data is complete up to `complete_until_ps`. That is the
 measurement this chapter's method calls for, and it has a limit worth stating: **the machine on
-which this edition's records were made has network namespaces and veth pairs, but its kernel has no
+which this book's records were made has network namespaces and veth pairs, but its kernel has no
 `sch_netem` module**, so `tc ... netem` is refused there and no netem measurement is recorded in the
 repository. The unit suite's injected stops are the evidence for the loss path; a team that has
 the module should run the commands above and keep the result under `measurements/`, as any other
@@ -588,7 +588,7 @@ fault tree; every starter of the chapter fails; the gate passes. Tag `ch42`.
   independent reference, injected faults and a measurement in the specified unit. Each finds what
   the others miss.
 - The agent's tests test its reading; the acceptance tests are the person's, written first.
-- No netem measurement could be made on this edition's machine; the chapter says so instead of
+- No netem measurement could be made on the book's machine; the chapter says so instead of
   printing numbers.
 - The risk analysis of a partial scan, H-18 with its controls and residual risk, is the engineer's
   own work.

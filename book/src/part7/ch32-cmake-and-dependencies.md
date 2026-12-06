@@ -409,7 +409,7 @@ A build's speed is part of how a team works: a rebuild that takes a minute after
 is a minute the developer spends not testing. Before changing anything, measure.
 `measurements/ch32/build_times.py` configures a fresh build directory with the release preset, then
 times a clean build, a build with nothing to do, and the rebuild after touching each of four files.
-On the book's machine when this chapter was written (4 CPUs, GCC 13.3, Ninja, 4 jobs; release 3.0
+On the book's machine with Ubuntu 24.04 (4 CPUs, GCC 13.3, Ninja, 4 jobs; the reference platform
 builds with GCC 15.2, so measure again before you rely on the numbers):
 
 | Step | Time | Commands |

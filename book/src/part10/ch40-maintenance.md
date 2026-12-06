@@ -423,11 +423,11 @@ of the wrong type (MDQ-PR-071), and the review after the release found that the 
 a passphrase on a terminal when its key was encrypted (MDQ-PR-073). Both affect 1.3.0.
 
 **2.0.0-dev** made the breaking changes once, with migration paths, and found MDQ-PR-072 on the way,
-a crash nine releases old. Then Chapters 38 and 39, and this chapter.
+a crash nine releases old.
 
 One part of the roadmap for 2.0 did not happen. The roadmap set an errata window of four to six
-weeks after 1.0.0, for readers' reports to be folded into 1.0.x patch releases. It was dropped,
-because no reader had a way to report anything: there was no errata page and no issue template yet.
+weeks after 1.0.0, for reports from users to be folded into 1.0.x patch releases. It was dropped,
+because no user had a way to report anything: there was no errata page and no issue template yet.
 Every problem report since 1.0.0 came from reviews, audits and the project's own checks. That is the
 post-market lesson in its smallest form: surveillance needs a channel, and a quiet field is not a
 safe field until someone has made it possible to speak.

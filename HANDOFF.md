@@ -13,7 +13,8 @@ the first edition. Where they differ from this section, this section is right.
 
 - **3.0.0 is the final version** (the author, 2026-11-24). No release follows it. Errata go in
   `book/errata.json` and show on the download page.
-- **The book** is the Third Edition: Part 0 (Chapters F1 to F7), Parts I to XII (Chapters 1 to
+- **The book** is presented to readers as the **First Edition** (the author, 2026-12-06: no
+  talk of intermediate versions in the book; internally the release is still 3.0.0): Part 0 (Chapters F1 to F7), Parts I to XII (Chapters 1 to
   49), an afterword, Appendices A to C. `book/book.txt` gives the order and marks the two
   printed volumes (Volume 1: Part 0 and Parts I to V; Volume 2: the rest). The EPUB, the screen
   PDF, the web edition and the solutions manual are single. No store upload is planned (the
@@ -46,6 +47,14 @@ the first edition. Where they differ from this section, this section is right.
   after a release with a Fable review, so the review of 3.0.0 runs on Fable.
 
 ## The log, newest first
+
+Added 2026-12-06 (the author: "Do not talk about intermediate versions in the book, this is the
+edition 1"): the reader-facing text says First Edition. Edition page rewritten (no version
+table, no "for readers of" sections; it says the version numbers in chapters are MiniDAQ's),
+copyright and title page "First Edition, date", covers FIRST EDITION, download page, web pages
+and errata page without versions (errata page lists only errata found in the current VERSION).
+Kept on purpose: MiniDAQ's release history in the chapters (Ch 33, 40 and others use it as
+examples), the `book-vX.Y.Z` tag names, file names with `v3.0.0`, docs/regulatory, roadmaps.
 
 Added 2026-12-06 (the author's choice after the design review of mockups): the book's design
 update, in the files of 3.0.0 built again, no new version (PLAN-interior-design section 10).

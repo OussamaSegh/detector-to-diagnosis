@@ -43,8 +43,7 @@ from `docs/regulatory/problem-reports.json`, put its defect back into the code a
 write the tests that reject that change and accept the fix. On a real project, do the same with
 the last defect that reached a release. It is the cheapest training a team has.
 
-**This edition is the last.** No release of the book or of MiniDAQ follows this one. Errors
-that readers find are listed on the download page, with what to read instead, and the
+**Errors and change.** Errors that readers find are listed on the download page, with what to read instead, and the
 repository's issue form "Erratum in the book" is how to report one. The standards, the
 guidances and the agent tools the book describes will change; the chapters say "at the time of
 writing" where that matters, and the habit they teach is to check the source.

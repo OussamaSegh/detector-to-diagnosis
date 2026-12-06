@@ -242,8 +242,8 @@ PAGE = """<!doctype html>
 <nav class="pager" aria-label="Previous and next">{pager}</nav>
 </main>
 </div>
-<footer class="foot"><p>{book}, version {version}. The web edition has the text of the EPUB of
-the same version. <a href="{downloads}">PDF, EPUB and errata</a>.</p></footer>
+<footer class="foot"><p>{book}, First Edition. These pages have the text of the EPUB.
+<a href="{downloads}">PDF, EPUB and errata</a>.</p></footer>
 </body>
 </html>
 """
@@ -358,7 +358,7 @@ def build(epub_path, out, version, downloads="../", others=()):
     full = "\n".join(f'<li class="l{lvl}"><a href="{h}">{lab}</a></li>' for lvl, h, lab in entries if lvl <= 2)
     landing = (f'<section class="landing">{cover}<div><h1>{html.escape(ep.title)}</h1>'
                + (f'<p class="subtitle">{subtitle.group(1)}</p>' if subtitle else "")
-               + f'<p>Version {html.escape(version)}, the web edition: one page per chapter, with the '
+               + f'<p>First Edition, to read online: one page per chapter, with the '
                f'text, figures and listings of the EPUB. <a href="{names[0]}">Start reading</a>.</p></div></section>'
                f'<h2 id="all-contents">Contents</h2><ol class="toc-full">{full}</ol>')
     (out / "index.html").write_text(PAGE.format(

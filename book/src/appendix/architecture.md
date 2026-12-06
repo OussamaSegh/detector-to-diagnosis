@@ -244,7 +244,7 @@ error, not a review finding.
 ### External interfaces and their versions
 
 Every external interface that MiniDAQ owns carries a version, and every reader checks it. The
-versions at this edition:
+versions MiniDAQ {{version}} uses:
 
 | Interface | Version | Rule for a reader |
 |---|---|---|

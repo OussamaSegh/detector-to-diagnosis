@@ -232,7 +232,7 @@ judged it. A command that wrote "not relevant to safety" by default would make t
 field of the report the one that nobody decided.
 
 Numbers have one more lesson. A tool takes the next free number in one working tree; two branches
-take the same one. The workstreams that wrote this edition ran in parallel and proposed their
+take the same one. The workstreams that built Part XI ran in parallel and proposed their
 records as text, and the integration assigned the numbers at merge. A command cannot fix a
 problem of the process; it can only make the mechanical part of it right.
 

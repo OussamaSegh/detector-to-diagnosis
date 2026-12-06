@@ -359,7 +359,7 @@ build_pdf() {
       -V "geometry:paperwidth=${trim_w}in" -V "geometry:paperheight=${trim_h}in" \
       "${geom[@]}" \
       -V "geometry:top=${margin_top}in" -V "geometry:bottom=${margin_bottom}in" \
-      -V date="Version $version, $date_str" \
+      -V date="First Edition, $date_str" \
       -s -o "$tex" "${files[@]}"
   # Images are referenced relative to book/ (src/img/...); LaTeX runs in
   # build/tex, so give it the same view.

@@ -47,6 +47,11 @@ version: no release follows, and no shipped code changes.
   book.cards). The download page is built from main. The Part openers are pages of the cover
   ("Night ring"): the cover's navy and ring, the title, the stages the Part works on and its
   chapters on one page; on white with a grey ring in the black-and-white print interior.
+- The book presents itself as its First Edition (the author, 2026-12-06): the edition page,
+  the copyright page, the title page, the covers, the download page, the pages to read online
+  and the errata page no longer name book editions or intermediate versions. The edition page
+  says that the version numbers in the chapters are MiniDAQ's. The errata page lists only the
+  errata of the current text. MiniDAQ's own release history, records and tags are unchanged.
 
 ## [3.0.0] - 2026-12-04
 

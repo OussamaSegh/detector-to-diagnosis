@@ -233,7 +233,7 @@ and `.claude/README.md` is their register. In a workflow, two consequences matte
 First, *a change to the agent's instructions is a change to the process*. Widening a subagent's
 tools, adding a permission to a skill, or removing a rule from the context file changes what the
 next hundred sessions will do. It is reviewed like a change to the development plan, and the gate
-reports it (`agents`, and `gate` for the hooks and settings). The 3.0.0 work on this chapter
+reports it (`agents`, and `gate` for the hooks and settings). The work on this chapter
 followed the same rule: its changes to existing agent files (a policy kind for commands, the
 tool server in `.mcp.json`, one unused permission removed from the release-check skill) were
 proposed to the files' owner, not made.

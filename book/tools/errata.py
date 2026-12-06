@@ -91,7 +91,7 @@ a {{ color: var(--accent); }}
 <main>
 <h1>Errata</h1>
 <p class="sub">Errors in the released text of <em>Detector to Diagnosis</em> and its solutions
-manual, newest first. This is version {version}. <a href="index.html">Back to the downloads</a>.</p>
+manual, First Edition, newest first. <a href="index.html">Back to the downloads</a>.</p>
 <p>Found another? <a href="{repo}/issues/new?template=erratum.yml">Report an erratum</a>.</p>
 <ul>
 {items}
@@ -103,14 +103,20 @@ manual, newest first. This is version {version}. <a href="index.html">Back to th
 
 
 def page(errata, version, repo):
+    """The page lists the errata of the current text only (found in `version`): the book is
+    presented as one edition, and errors fixed before it are not errors of the text a reader has."""
     items = []
     for e in reversed(errata):
-        status = f"fixed in {e['fixed_in']}" if e["fixed_in"] else "open"
+        if version not in e["found_in"]:
+            continue
+        status = "corrected in the current files" if e["fixed_in"] else "open"
         items.append(
             f'<li id="{html.escape(e["id"])}"><p class="head">{html.escape(e["id"])}: '
             f'{html.escape(e["where"])}</p><p>{html.escape(e["text"])}</p>'
-            f'<p class="meta">In {html.escape(", ".join(e["found_in"]))}; {status}.</p></li>')
-    return PAGE.format(version=html.escape(version), repo=html.escape(repo), items="\n".join(items))
+            f'<p class="meta">{status.capitalize()}.</p></li>')
+    if not items:
+        items.append('<li><p>No errata yet.</p></li>')
+    return PAGE.format(repo=html.escape(repo), items="\n".join(items))
 
 
 def main(argv):

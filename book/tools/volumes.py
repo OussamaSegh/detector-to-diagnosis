@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 """The printed book's volumes (roadmap 3.0.0, Theme K).
 
-The Third Edition is printed in two volumes, because one paperback holds at most 828 pages. The
+The book is printed in two volumes, because one paperback holds at most 828 pages. The
 EPUB, the screen PDF, the Boox PDF, the web edition and the solutions manual stay single. The
 list of the book's files (book/book.txt) marks where each volume starts with a comment line
 
