@@ -73,6 +73,10 @@ A.
 
 B.
 
+## The sign of τ
+
+T.
+
 ## Exercises {.unnumbered}
 
 C.
@@ -106,6 +110,10 @@ class Filter(unittest.TestCase):
         self.assertIn(CARDS["ch02"]["when"].split(",")[0], first)
         self.assertIn("\\dcsec{first-section}{First section}", first)
         self.assertIn("\\dcsec{second-section}{Second section}", first)
+        # A section title outside ASCII: the card refers to the label pandoc writes for it.
+        label = re.search(r"\\label\{(the-sign-of-[^}]*)\}", tex).group(1)
+        self.assertEqual(label, "the-sign-of-ux3c4")
+        self.assertIn("\\dcsec{%s}{The sign of τ}" % label, first)
         self.assertNotIn("Exercises", first)
         self.assertNotIn("Learning objectives", first)
         # Chapter 5 is in this document: linked. Chapter F7 is not: named only, with the title

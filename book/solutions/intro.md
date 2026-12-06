@@ -5,7 +5,7 @@
 # How to use this manual {.unnumbered}
 
 This manual contains worked solutions to every exercise in *Detector to Diagnosis*
-(version {{version}}) and model answers to the *Check yourself* questions of Part 0 and of
+(First Edition) and model answers to the *Check yourself* questions of Part 0 and of
 Chapters 1 to 17, 50 and 51. Chapters 18 to 49 have no model answers in this manual: each of their
 questions asks for a point the chapter makes, and its summary gathers those points. The main book
 stays exercise-first: try each exercise against its acceptance tests before you read the

@@ -1,12 +1,12 @@
 # Find it fast: by task {.unnumbered #find-it-fast}
 
-This book is built to be read in order, but it is also built to be opened at work, in the
-middle of a task. This page is the way in for that. Find the situation you are in, read the
+This book is built to be opened at work, in the middle of a task, as well as read in
+order. This page is the way in for that. Find the situation you are in, read the
 section named first, and add the others when you need more. Each chapter can be opened on its
 own; the sections it relies on are named in its prerequisites. The index at the end of the
 book lists the terms, and in the EPUB every chapter, exercise and index entry is a link.
 
-Three habits make the book useful on the job:
+Four habits make the book useful on the job:
 
 - **Open the section, not the chapter.** The table of contents lists the sections of every
   chapter, under its Part.

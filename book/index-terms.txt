@@ -2212,7 +2212,6 @@ clause 7.3 | ISO 13485!clause 7.3 (design and development)
 clause 8.5.2 | ISO 13485!clause 8.5.2 (corrective action)
 IEC 62304:2006 | IEC 62304
 amendment | IEC 62304!Amendment 1
-second edition | IEC 62304!second edition
 ISO 14971:2019 | ISO 14971
 IEC 81001-5-1:2021 | IEC 81001-5-1
 regulated team | regulated software

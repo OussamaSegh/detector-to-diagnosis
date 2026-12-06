@@ -10,7 +10,7 @@ data acquisition (Part II); the medical device standards (Part III); testing and
 (Part IV); hardware, embedded Linux and networking (Part V); calibration, corrections and
 reconstruction (Part VI); scientific Python and the build (Part VII); the system end to end and
 the first months on a team (Part VIII); the hospital, the team's workflow and AI-assisted coding
-(Part IX); time, flight and maintenance (Part X); the acquisition at scale, built with agents
+(Part IX); the time base, time of flight and long-term maintenance (Part X); the acquisition at scale, built with agents
 (Part XI); parallel computing, GPUs and learned reconstruction (Part XII); and the engineer among
 people (Part XIII). Three appendices close it: software architecture and design, the skills map,
 and agent patterns and templates.

@@ -60,6 +60,22 @@ local function section_title(h)
   return pandoc.utils.stringify(inl):gsub("^%s+", "")
 end
 
+-- The LaTeX label pandoc writes for an identifier (Text.Pandoc.Writers.LaTeX.Util.toLabel): a
+-- character outside ASCII letters, digits and "_-+=:;." becomes "ux" and its hex code point, so
+-- a section such as "The sign of τ" is \label{the-sign-of-ux3c4}.
+local function latex_label(id)
+  local out = {}
+  for _, c in utf8.codes(id) do
+    local ch = utf8.char(c)
+    if c < 128 and ch:match("[%w_%-+=:;.]") then
+      out[#out + 1] = ch
+    else
+      out[#out + 1] = string.format("ux%x", c)
+    end
+  end
+  return table.concat(out)
+end
+
 local function card_block(id, sections, present)
   local c = cards[id]
   local when = c.when
@@ -67,7 +83,7 @@ local function card_block(id, sections, present)
   if latex then
     local secs = {}
     for _, h in ipairs(sections) do
-      secs[#secs + 1] = string.format("\\dcsec{%s}{%s}", h.identifier, esc(section_title(h)))
+      secs[#secs + 1] = string.format("\\dcsec{%s}{%s}", latex_label(h.identifier), esc(section_title(h)))
     end
     local ws = {}
     for _, w in ipairs(with) do

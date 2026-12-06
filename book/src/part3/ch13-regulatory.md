@@ -479,7 +479,7 @@ classes with two levels of process rigor, has been in preparation for years. In 
 committee draft, and reports of the IEC's project plan forecast publication for late 2028, with a
 transition period after it; the IEC's project page is the source for both dates, so check it there
 (Chapter 14 has the details). IEC 81001-5-1 has moved too: an interpretation sheet was
-published in December 2025, and a second edition is being drafted. Until a new IEC 62304 is out, the
+published in December 2025, and a [second edition]{.idx key="IEC 62304!second edition"} is being drafted. Until a new IEC 62304 is out, the
 2006+A1:2015 edition is the one auditors expect. Who in your organization watches for new editions,
 and decides when to move, is one of the questions to ask. Figure [](#fig-ch13-timeline) collects the
 dates of this chapter on one line.
