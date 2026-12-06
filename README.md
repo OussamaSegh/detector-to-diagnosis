@@ -1,7 +1,7 @@
 # Detector to Diagnosis: MiniDAQ and book sources
 
-Companion repository for *Detector to Diagnosis: Building Regulated Medical Imaging Software in
-Modern C++*.
+Companion repository for *Detector to Diagnosis: The On-the-Job Guide to Medical Imaging Software
+in Modern C++*.
 
 **Download the book:** EPUB and PDF of every release are on the
 [download page](https://oussamasegh.github.io/detector-to-diagnosis/).
@@ -83,7 +83,8 @@ ctest --test-dir build/mine -L solution -R ch01/e1    # reference solution: alwa
 
 ```bash
 sudo apt-get install -y pandoc texlive-xetex texlive-latex-extra texlive-fonts-extra \
-  fonts-texgyre fonts-inconsolata graphviz librsvg2-bin latexmk epubcheck
+  fonts-texgyre fonts-inconsolata fonts-ebgaramond fonts-inter fonts-ibm-plex fonts-sil-charis \
+  graphviz librsvg2-bin latexmk epubcheck
 book/build.sh            # EPUB + PDF of the book and the solutions manual into book/build/out/
 ```
 

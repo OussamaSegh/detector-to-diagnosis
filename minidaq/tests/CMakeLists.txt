@@ -183,9 +183,11 @@ if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
   add_test(NAME book.epub_navigation COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_epub_navigation.py)
   # The download page's volume files, and the front cover cut from a volume's wrap.
   add_test(NAME book.site COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_site.py)
+  # The chapters' lookup cards: their data and book/filters/cards.lua (the design of 2026-12-06).
+  add_test(NAME book.cards COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_cards.py)
   set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
                        book.figure_numbers book.photos_tool book.volumes book.part_design book.epub_navigation
-                       book.site
+                       book.site book.cards
                        PROPERTIES LABELS "unit")
 endif()
 

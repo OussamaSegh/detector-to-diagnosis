@@ -32,6 +32,20 @@ version: no release follows, and no shipped code changes.
 - MDQ-PR-135: `tools/check_version.py` knows the final version: a commit after release 3.0.0
   keeps 3.0.0 in `VERSION`, and no later version is accepted.
 
+### Changed
+
+- The book's design, after the author's review of mockups (2026-12-06), in the files of 3.0.0
+  built again; no new version (book/docs/PLAN-interior-design.md, section 10). The subtitle is
+  now *The On-the-Job Guide to Medical Imaging Software in Modern C++*. The covers are the Ring:
+  Volume 1 shows the detector ring with lines of response, Volume 2 and the whole book the
+  reconstructed image inside the ring, the solutions manual that image on paper. The screen PDF
+  has a margin column (a 4.75 in text column, 11 pt, the chapter's card and "Ask your team" in
+  the margin, code, tables and figures across both). The print interiors and the Boox PDF have
+  the calm column (Charis SIL, IBM Plex Sans and Mono; a 5.9 in measure in print). Every chapter
+  of the book has a lookup card after "Why it matters": when to use the chapter, its sections
+  and the chapters to read with it (book/filters/cards.lua, book/chapter-cards.json, test
+  book.cards). The download page is built from main.
+
 ## [3.0.0] - 2026-12-04
 
 Release notes: the final release, and a major one; read `docs/migration-3.0.md` before you

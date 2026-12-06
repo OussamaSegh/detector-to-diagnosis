@@ -47,6 +47,17 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-06 (the author's choice after the design review of mockups): the book's design
+update, in the files of 3.0.0 built again, no new version (PLAN-interior-design section 10).
+Subtitle *The On-the-Job Guide to Medical Imaging Software in Modern C++*. Covers: the Ring
+(`cover_art.py`; Volume 1 the detector ring, Volume 2 and the book the image in the ring).
+Screen PDF: margin column (`\dlayout` margin, 4.75 in text, cards and "Ask your team" in the
+margin). Print interiors and Boox: calm column (Charis SIL, IBM Plex; 5.9 in measure in print).
+Every chapter has a lookup card (`book/filters/cards.lua`, `book/chapter-cards.json`, test
+`book.cards`). pages.yml builds the page from main. Pages, built on Ubuntu 26.04: screen 1419
+(was 1083), solutions 381, Boox 1726 and 492, print vol 1 755 (KDP limit 828), vol 2 519,
+solutions 369.
+
 Added 2026-12-04 (the author's request: covers for each volume, on the download page): cc43999.
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each
 volume's front (JPEG), wrap and print interior under "The book in print, by volume"; pages.yml
@@ -688,7 +699,7 @@ run. The book threads run on an Opus model, never Fable.
 
 The reader is a C++ engineer who builds or leads the data acquisition software of a PET scanner. This repository holds two things:
 
-- **The book** *Detector to Diagnosis: Building Regulated Medical Imaging Software in Modern C++*
+- **The book** *Detector to Diagnosis: The On-the-Job Guide to Medical Imaging Software in Modern C++*
   (`book/`, outputs `detector-to-diagnosis-*`). It has 34 chapters in Parts I to VIII, plus a
   new Part IX and an architecture appendix (section 6). It is a standalone technical book,
   8.5 x 11 in, publishable on Amazon KDP.

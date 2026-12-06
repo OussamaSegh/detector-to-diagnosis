@@ -70,6 +70,7 @@ common=(
   --from markdown+smart+fenced_divs+bracketed_spans+pipe_tables+grid_tables+tex_math_dollars+implicit_figures
   --lua-filter "$here/filters/volumes.lua"
   --lua-filter "$here/filters/design.lua"
+  --lua-filter "$here/filters/cards.lua"
   --lua-filter "$here/filters/include-code.lua"
   --lua-filter "$here/filters/diagrams.lua"
   --lua-filter "$here/filters/figures.lua"
@@ -94,6 +95,7 @@ build_cover() {
   mkdir -p "$dir"
   if [[ ! -f "$dir/$c.jpg" || "$here/assets/cover.tex" -nt "$dir/$c.jpg" \
         || "$here/assets/cover-front-$vol.jpg" -nt "$dir/$c.jpg" \
+        || "$here/assets/cover-front-vol1.jpg" -nt "$dir/$c.jpg" \
         || "$(cat "$dir/$c.author" 2>/dev/null)" != "$author" ]]; then
     (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error -jobname="$c" \
       "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
@@ -283,6 +285,9 @@ volume_count() {   # $1 = list file, $2 = book or solutions
 kdp_paperback() {
   local stem="$1" meta="$2" vol="$3"
   shift 3
+  # The calm column's 5.9 in measure: 1.35 in inside (more than KDP's gutter up to 828 pages)
+  # and 1.25 in outside.
+  local margin_inner=1.35 margin_outer=1.25
   local inner="$margin_inner" n need pdf="$out/$stem-v$version-interior.pdf"
   for _ in 1 2 3; do
     build_pdf "$stem" "$meta" "$vol" print "$inner" "$pdf" "$@"
@@ -310,6 +315,26 @@ build_pdf() {
     *) [[ "$ink" == color ]] && profile=screen || profile=bw ;;
   esac
   python3 "$here/tools/palette.py" tex "$profile" "$build/tex/$job-palette.tex"
+  # The layout (book/docs/PLAN-interior-design.md, section 10, the design of 2026-12-06). The
+  # screen PDF has the margin column: a 4.75 in text column in 11 pt Pagella with a 1.85 in
+  # column on its right for the chapter's card and "Ask your team"; code, tables and figures
+  # run across both. The print interiors and the Boox PDF are the calm column: Charis SIL with
+  # IBM Plex Sans and Mono, a 5.9 in measure in print. book-header.tex reads \dlayout.
+  local layout geom
+  if [[ "$mode" == screen ]]; then
+    layout=margin
+    geom=(-V "geometry:left=${inner}in" -V "geometry:textwidth=4.75in"
+          -V "geometry:marginparsep=0.3in" -V "geometry:marginparwidth=1.85in" -V "geometry:asymmetric"
+          -V "sansfont=Inter"
+          -M classoption=openany -M classoption=11pt -M classoption=table)
+  else
+    layout=calm
+    geom=(-V "geometry:inner=${inner}in" -V "geometry:outer=${margin_outer}in"
+          -V "mainfont=Charis SIL" -V "sansfont=IBM Plex Sans" -V "monofont=IBM Plex Mono"
+          -V "monofontoptions=Scale=0.88")
+  fi
+  printf '\\newcommand{\\dlayout}{%s}\n' "$layout" > "$build/tex/$job-layout.tex"
+  extra+=(--include-in-header "$build/tex/$job-layout.tex")
   # Every figure of the profile, in parallel, before Pandoc asks for them one by one.
   python3 "$here/tools/figures.py" all "$profile" >/dev/null
   extra+=(--include-in-header "$build/tex/$job-palette.tex")
@@ -345,7 +370,7 @@ build_pdf() {
       --include-before-body "$build/tex/$job-copyright.tex" \
       --include-after-body "$here/templates/book-after.tex" \
       -V "geometry:paperwidth=${trim_w}in" -V "geometry:paperheight=${trim_h}in" \
-      -V "geometry:inner=${inner}in" -V "geometry:outer=${margin_outer}in" \
+      "${geom[@]}" \
       -V "geometry:top=${margin_top}in" -V "geometry:bottom=${margin_bottom}in" \
       -V date="Version $version, $date_str" \
       -s -o "$tex" "${files[@]}"

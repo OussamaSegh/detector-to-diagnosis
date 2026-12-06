@@ -1,7 +1,7 @@
 # Detector to Diagnosis: the companion code, version {{VERSION}}
 
-This zip is the companion of the book *Detector to Diagnosis: Building Regulated Medical Imaging
-Software in Modern C++*. It holds MiniDAQ, the simulated PET data acquisition chain that the book
+This zip is the companion of the book *Detector to Diagnosis: The On-the-Job Guide to Medical
+Imaging Software in Modern C++*. It holds MiniDAQ, the simulated PET data acquisition chain that the book
 builds, and every exercise of the book with its starter, its solution, its tests and its data.
 
 It was made from commit `{{COMMIT}}` of the book's repository, dated {{DATE}}, by

@@ -10,13 +10,15 @@
 % \nlfvolume is book or solutions ("Solutions Manual" in the kicker, the subtitle and the spine).
 % \nlfauthor, when given, goes on the front cover and the spine.
 %
-% Two designs, drawn by book/tools/cover_art.py from one simulated PET scan (a brain phantom,
-% a sinogram with Poisson noise, an MLEM image) at 300 dpi. The book is Plate: the
-% reconstruction over an ink band (BAND, 3.45 in). The solutions manual is Inverse: the same
-% slice printed in teal and ink on paper, over a paper band (SOLUTIONS_BAND, 4.15 in). Each
-% back is the field its spine uses, with the four steps singles, coincidences, sinogram and
-% image. The type is set here, in EB Garamond and Inter, so it stays vector. The positions
-% marked "shared with cover_art.py" must match the script.
+% The Ring design (2026-12-06), drawn by book/tools/cover_art.py from one simulated PET scan (a
+% brain phantom, a sinogram with Poisson noise, an MLEM image) at 300 dpi: a detector ring at the
+% lower right that runs off the trim. Volume 1 shows the detector, the ring with lines of
+% response; Volume 2 and the whole book show the diagnosis, the reconstruction inside the ring;
+% the solutions manual is that image on paper. The two volumes side by side tell the title.
+% Each back is the field its spine uses, with the four steps singles, coincidences, sinogram
+% and image. The type is set here, in EB Garamond and Inter, so it stays vector: the title and
+% subtitle at the upper left, the author at the lower left, clear of the ring (RING_C, RING_R
+% in cover_art.py).
 %
 % KDP: bleed 0.125 in on the outer edges, text at least 0.375 in inside the trim (this file
 % keeps 0.58 in), spine text only from 80 pages, and the barcode area (2 x 1.2 in, at the
@@ -71,23 +73,30 @@
 \fi
 
 % Palette, shared with cover_art.py. bg_top and bg_bottom are the flat spine. For the book,
-% cream is the light type and gold the accent. For the solutions manual those names are the
-% Inverse ink and the Part I teal, so the same nodes print dark-on-paper.
+% cream is the light type and gold the accent, on night blue. For the solutions manual those
+% names are the night blue and the Part I teal, so the same nodes print dark on paper.
 \ifx\nlfvolume\nlfsolutions
-  \definecolor{bgtop}{HTML}{F6F1E7}
-  \definecolor{bgbottom}{HTML}{F6F1E7}
-  \definecolor{gold}{HTML}{0F766E}
-  \definecolor{cream}{HTML}{161412}
-  \definecolor{mute}{HTML}{5A4E42}
-  \def\nlfband{4.15}
+  \definecolor{bgtop}{HTML}{F3EFE6}
+  \definecolor{bgbottom}{HTML}{F3EFE6}
+  \definecolor{gold}{HTML}{137A7A}
+  \definecolor{cream}{HTML}{0D1B2A}
+  \definecolor{mute}{HTML}{4A5563}
 \else
-  \definecolor{bgtop}{HTML}{100E0C}
-  \definecolor{bgbottom}{HTML}{100E0C}
-  \definecolor{gold}{HTML}{C49A54}
-  \definecolor{cream}{HTML}{F5EFE4}
-  \definecolor{mute}{HTML}{C4B8A4}
-  \def\nlfband{3.45}
+  \definecolor{bgtop}{HTML}{0D1B2A}
+  \definecolor{bgbottom}{HTML}{0D1B2A}
+  \definecolor{gold}{HTML}{F2B84B}
+  \definecolor{cream}{HTML}{F3EFE6}
+  \definecolor{mute}{HTML}{C9CED6}
 \fi
+% The subtitle (the title page's, book/metadata.yaml) and the paperback volumes' titles
+% (book/book.txt).
+\def\nlfsubtitle{The On-the-Job Guide to Medical Imaging Software in Modern C++}
+\def\nlfvoltitle{\ifcase0\nlfbookvol\or THE SYSTEM AND THE PROCESS\or FROM DATA TO DIAGNOSIS\fi}
+% The front artwork: Volume 1 is the detector; Volume 2, the whole book and the solutions
+% manual show the image.
+\def\nlfvolone{1}
+\ifx\nlfvolume\nlfsolutions \def\nlffrontart{solutions}%
+\else\ifx\nlfbookvol\nlfvolone \def\nlffrontart{vol1}\else \def\nlffrontart{book}\fi\fi
 % The background: flat field over the whole sheet. Only the spine shows it; the panels are
 % covered by the artwork, and the back artwork is the same field.
 % TikZ fits the middle half (25bp to 75bp) of a declared shading to the path.
@@ -98,34 +107,23 @@
 % Front cover, drawn relative to the lower left corner of the front trim. The picture fills
 % everything above the band; the type sits in the band, 0.58 in inside the trim.
 \newcommand{\nlffront}{%
-  \ifx\nlfvolume\nlfsolutions
-    % Inverse: SOLUTIONS / MANUAL are the words a thumbnail can read. Sizes match
-    % book/docs/proposals/solutions-covers (94 pt and 52 pt on a 7.34 in measure).
-    \draw[gold, line width=1.75pt] (-0.125,\nlfband) -- (8.625,\nlfband);
-    \node[anchor=north west, inner sep=0, text=cream, font=\bfseries\fontsize{94}{98}\selectfont]
-      at (0.58,3.84) {SOLUTIONS};
-    \node[anchor=north west, inner sep=0, text=gold, font=\fontsize{52}{56}\selectfont]
-      at (0.58,2.42) {MANUAL};
-    \node[anchor=north west, inner sep=0, text=mute, font=\uifont\fontsize{15}{19}\selectfont]
-      at (0.58,1.58) {Companion to Detector to Diagnosis, Third Edition};
-    \node[anchor=north west, inner sep=0, text=cream, font=\fontsize{26}{30}\selectfont]
-      at (0.58,1.16) {Detector {\itshape\color{gold}to} Diagnosis};
-  \else
-    \draw[gold, line width=1.75pt] (-0.125,\nlfband) -- (8.625,\nlfband);
-    \node[anchor=north west, inner sep=0, text=gold, font=\uifont\fontsize{10}{12}\selectfont]
-      at (0.58,3.22) {\addfontfeatures{LetterSpace=90}PET DATA ACQUISITION};
-    \node[anchor=north east, inner sep=0, text=gold, font=\uifont\fontsize{10}{12}\selectfont]
-      at (7.92,3.22) {\addfontfeatures{LetterSpace=90}\ifx\nlfbookvol\nlfempty THIRD EDITION\else VOLUME \nlfbookvol\fi};
-    \node[anchor=north west, inner sep=0, text=cream, align=left,
-          font=\fontsize{52}{56}\selectfont]
-      at (0.55,2.90) {Detector\\[-2pt]{\itshape\color{gold}to }Diagnosis};
-    \node[anchor=north west, inner sep=0, text=mute, align=left,
-          font=\uifont\fontsize{15}{19}\selectfont]
-      at (0.58,1.32) {Building regulated\\medical imaging software\\in modern C++};
+  \node[anchor=north west, inner sep=0, text=gold, font=\uifont\bfseries\fontsize{10.5}{13}\selectfont]
+    at (0.70,10.30) {\addfontfeatures{LetterSpace=28}%
+      \ifx\nlfvolume\nlfsolutions SOLUTIONS MANUAL\enspace\textperiodcentered\enspace VOLUMES 1 AND 2%
+      \else\ifx\nlfbookvol\nlfempty THIRD EDITION%
+      \else VOLUME \nlfbookvol\enspace\textperiodcentered\enspace\nlfvoltitle\fi\fi};
+  \node[anchor=north west, inner sep=0, text=cream, align=left, font=\fontsize{80}{72}\selectfont]
+    at (0.66,9.86) {Detector\\{\itshape\color{gold}\fontsize{60}{72}\selectfont to} Diagnosis};
+  \node[anchor=north west, inner sep=0, text=mute, align=left, text width=5.3in,
+        font=\uifont\fontsize{17}{22.5}\selectfont]
+    at (0.70,7.66) {\raggedright\nlfsubtitle};
+  \ifx\nlfbookvol\nlfempty\else
+    \node[anchor=south west, inner sep=0, text=mute, font=\uifont\fontsize{9}{11}\selectfont]
+      at (0.70,1.00) {\addfontfeatures{LetterSpace=20}THIRD EDITION};
   \fi
   \ifx\nlfauthor\nlfempty\else
-    \node[anchor=south east, inner sep=0, text=cream, font=\uifont\fontsize{15}{18}\selectfont]
-      at (7.92,0.42) {\nlfauthor};
+    \node[anchor=south west, inner sep=0, text=cream, font=\uifont\fontsize{16}{19}\selectfont]
+      at (0.70,0.58) {\nlfauthor};
   \fi
 }
 
@@ -145,7 +143,7 @@
     compare your design with the one in the repository.}
 \else
   \newcommand{\nlfblurb}{%
-    {\fontsize{16}{20}\selectfont\color{cream} Building regulated medical imaging software in modern C++\par}
+    {\fontsize{16}{20}\selectfont\color{cream} \nlfsubtitle\par}
     \medskip
     A PET scanner turns tens of millions of detected photons per second into an image that a
     physician trusts. The software in between must keep up, lose nothing without saying so, and
@@ -231,7 +229,7 @@
     \clip (\nlffx,0) rectangle (\nlfpaperw,\nlfpaperh);
     \begin{scope}[shift={(\nlffx+\nlfoffx,\nlfy)}, scale=\nlfscale, transform shape]
       \node[anchor=south west, inner sep=0] at (-\nlfbleed,-\nlfbleed)
-        {\includegraphics[width=\fpeval{2*\nlfbleed+8.5}in, height=\fpeval{2*\nlfbleed+11}in]{\nlfassets/cover-front-\nlfvolume.jpg}};
+        {\includegraphics[width=\fpeval{2*\nlfbleed+8.5}in, height=\fpeval{2*\nlfbleed+11}in]{\nlfassets/cover-front-\nlffrontart.jpg}};
       \nlffront
     \end{scope}
   \end{scope}

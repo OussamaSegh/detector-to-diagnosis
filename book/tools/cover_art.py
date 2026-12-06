@@ -1,22 +1,24 @@
 # SPDX-License-Identifier: MIT
-"""Raster artwork of the covers (book/assets/cover.tex): the Plate design.
+"""Raster artwork of the covers (book/assets/cover.tex): the Ring design (2026-12-06).
 
 A brain phantom (an FDG-like axial slice) is forward projected into a sinogram, given Poisson
-noise and reconstructed with MLEM. The book's front is that reconstruction, edge to edge, above
-an ink band; the solutions manual is the Inverse design, the same slice printed in teal and ink
-on paper above a paper band. cover.tex sets the type. Each back is the field its spine uses
-(ink for the book, paper for the solutions), with the four steps of the pipeline.
+noise and reconstructed with MLEM. Each front shows a detector ring that runs off the trim at
+the lower right: Volume 1 (cover-front-vol1.jpg) the ring with lines of response drawn from
+the phantom's activity, the detector; Volume 2 and the whole book (cover-front-book.jpg) the
+reconstruction inside the ring, the diagnosis; the solutions manual (cover-front-solutions.jpg)
+that image on paper. cover.tex sets the type above and left of the ring. Each back is the field
+its spine uses (night blue for the book, paper for the solutions), with the four steps of the
+pipeline.
 
     python3 book/tools/cover_art.py [--out book/assets] [--dpi 300]
 
-writes cover-front-<volume>.jpg and cover-back-<volume>.jpg for volume = book and solutions.
-The output is deterministic (fixed seeds) and is committed, so building the book needs only
+writes the three fronts and cover-back-<volume>.jpg for volume = book and solutions. The
+output is deterministic (fixed seeds) and is committed, so building the book needs only
 XeLaTeX. Needs numpy, scipy and Pillow (the versions of analysis/requirements.lock).
 
 The field is flat, the same color cover.tex paints the spine, so the back panel meets the spine
 without a seam. Positions are in inches on the trimmed panel (origin at its lower left corner);
-the constants marked "shared with cover.tex" must match the ones there. The solutions band is
-taller than the book's, so SOLUTIONS and MANUAL fit.
+the constants marked "shared with cover.tex" must match the ones there.
 """
 from __future__ import annotations
 
@@ -30,33 +32,29 @@ from scipy import ndimage
 
 TRIM_W, TRIM_H, BLEED = 8.5, 11.0, 0.125
 
-# Shared with cover.tex. BAND is the book's ink band; SOLUTIONS_BAND is the Inverse paper band.
-# The back panels sit above the barcode area (x 6.25..8.25, y 0.25..1.45), which cover.tex
-# leaves empty.
-BAND = 3.45
-SOLUTIONS_BAND = 4.15
+# Shared with cover.tex. The back panels sit above the barcode area (x 6.25..8.25,
+# y 0.25..1.45), which cover.tex leaves empty.
 IMAGE_SPAN = 0.86                       # half side of a panel image, over the panel ring radius
 PANEL_Y, PANEL_S = 2.55, 1.42          # back panels: bottom edge and side
 PANEL_X = (0.75, 2.62, 4.49, 6.36)     # back panels: left edges
 
-# The book's plate: ink, gold, and the reconstruction's colors.
+# The Ring design (2026-12-06): a night-blue field, the detector's crystals in slate, lit ones
+# and lines of response in gold, the reconstruction in a heat scale from ink to cream.
 _PLATE = {
-    "bg_top": "100E0C", "bg_bottom": "100E0C",
-    "gold": "C49A54", "cream": "F5EFE4",
-    # The stops of the Plate proposal: black ground, violet, teal, gold, cream.
-    "cmap": [(0.00, "080A0E"), (0.08, "0C101C"), (0.22, "241848"), (0.40, "0E4E54"),
-             (0.58, "A87A3A"), (0.78, "ECD6B0"), (1.00, "FCF6EA")],
+    "bg_top": "0D1B2A", "bg_bottom": "0D1B2A",
+    "gold": "F2B84B", "cream": "F3EFE6", "block": "24405E",
+    "cmap": [(0.00, "0B0D1A"), (0.16, "1D1747"), (0.32, "5A1F6B"), (0.50, "A83B5A"),
+             (0.66, "E3703A"), (0.83, "F9C56B"), (1.00, "FDF4D8")],
 }
-# Inverse: paper ground, Part I teal, ink. The same lightness ordering the KDP black-ink
-# profile keeps, so the slice and the type still separate in gray.
+# The solutions manual: the same ring on paper, its crystals in sand, the image in the Part I
+# teal. The lightness order survives the KDP black-ink profile.
 _INVERSE = {
-    "bg_top": "F6F1E7", "bg_bottom": "F6F1E7",
-    "gold": "0F766E", "cream": "161412", "on_paper": True,
-    "cmap": [(0.00, "F6F1E7"), (0.20, "E8E0D0"), (0.42, "A8C4BC"), (0.62, "0F766E"),
-             (0.82, "184844"), (1.00, "161412")],
+    "bg_top": "F3EFE6", "bg_bottom": "F3EFE6",
+    "gold": "137A7A", "cream": "0D1B2A", "block": "CFC7B6", "on_paper": True,
+    "cmap": [(0.00, "06141A"), (0.25, "0B3B47"), (0.50, "137A7A"), (0.75, "5FC1A8"),
+             (1.00, "E7F5EA")],
 }
 PALETTES = {"book": _PLATE, "solutions": _INVERSE}
-BANDS = {"book": BAND, "solutions": SOLUTIONS_BAND}
 
 
 def rgb(hexstr: str) -> np.ndarray:
@@ -210,9 +208,12 @@ def place(canvas: Canvas, cx: float, cy: float, rgb_img: np.ndarray, alpha: np.n
     al = rs(alpha) / 65535.0
     x0 = round(cx * canvas.dpi) - n // 2
     y0 = canvas.h - round(cy * canvas.dpi) - n // 2
-    sub = canvas.px[y0:y0 + n, x0:x0 + n]
-    a = np.clip(al, 0, 1)[..., None]
-    canvas.px[y0:y0 + n, x0:x0 + n] = sub * (1 - a) + img * a
+    # Clipped to the canvas: the front's ring and image run off its edges.
+    ix0, iy0 = max(0, -x0), max(0, -y0)
+    ix1, iy1 = min(n, canvas.w - x0), min(n, canvas.h - y0)
+    sub = canvas.px[y0 + iy0:y0 + iy1, x0 + ix0:x0 + ix1]
+    a = np.clip(al[iy0:iy1, ix0:ix1], 0, 1)[..., None]
+    canvas.px[y0 + iy0:y0 + iy1, x0 + ix0:x0 + ix1] = sub * (1 - a) + img[iy0:iy1, ix0:ix1] * a
 
 
 def gold_ring(canvas: Canvas, cx, cy, r_in, r_out, pal, n_blocks=28, lit=None):
@@ -282,22 +283,79 @@ def disc_image(img: np.ndarray, pal, gamma: float = 0.92):
 
 # ---------------------------------------------------------------------------------------------
 
-def front(pal, data, dpi: int, path: Path, band: float = BAND):
-    """The reconstruction, full bleed, with a flat band along the bottom of the trim."""
-    _, _, recon = data
-    w_px = round((TRIM_W + 2 * BLEED) * dpi)
-    h_px = round((TRIM_H + 2 * BLEED) * dpi)
-    band_px = round((BLEED + band) * dpi)
-    n = recon.shape[0]
-    m = int(round(n * 0.14))
-    crop = plate_tone(recon[m:n - m, m:n - m])
-    colored = colormap(pal["cmap"], crop)
-    image = Image.fromarray((np.clip(colored, 0, 1) * 255 + 0.5).astype(np.uint8), mode="RGB")
-    image = image.resize((w_px, h_px - band_px), Image.Resampling.LANCZOS)
-    ink = tuple(int(pal["bg_bottom"][i:i + 2], 16) for i in (0, 2, 4))
-    canvas = Image.new("RGB", (w_px, h_px), ink)
-    canvas.paste(image, (0, 0))
-    canvas.save(path, quality=92, subsampling=0, dpi=(dpi, dpi), optimize=True)
+# The front ring, shared with cover.tex: its center and radii in inches on the trim (origin at
+# the lower left corner). It runs off the right and bottom edges; the type sits above and left.
+RING_C = (6.30, 2.50)
+RING_R = (2.74, 3.34)
+RING_BLOCKS = 72
+
+
+def crystal_ring(c: Canvas, cx: float, cy: float, pal, lit: dict, n_blocks: int = RING_BLOCKS):
+    """The detector: n_blocks blocks of three crystals, radially, with soft (anti-aliased) edges.
+    lit maps a block index to a strength in [0, 1]; a lit block is gold, its inner crystal
+    brightest."""
+    r_in, r_out = RING_R
+    X, Y = c.grid(cx, cy)
+    r = np.hypot(X, Y)
+    th = np.mod(np.arctan2(Y, X), 2 * np.pi)
+    sector = 2 * np.pi / n_blocks
+    k = np.floor(th / sector).astype(int) % n_blocks
+    px = 1.0 / c.dpi
+    # Distance (inches) from the block's angular center line, against its half width.
+    half_w = (r * sector) * 0.39
+    d_ang = np.abs((th / sector - np.floor(th / sector) - 0.5) * sector * r)
+    across = smoothstep(half_w + px, half_w - px, d_ang)
+    depth = (r_out - r_in) / 3
+    gold, block = rgb(pal["gold"]), rgb(pal["block"])
+    strength = np.vectorize(lambda i: lit.get(int(i), 0.0))(k)
+    for j in range(3):
+        r0 = r_in + j * depth
+        r1 = r0 + depth * 0.80
+        along = smoothstep(r0 - px, r0 + px, r) * smoothstep(r1 + px, r1 - px, r)
+        a = across * along
+        on = strength * (1 - 0.22 * j)
+        col = block[None, None, :] * (1 - on[..., None]) + gold[None, None, :] * on[..., None]
+        c.over(col, a * 0.95)
+
+
+def lor_lines(c: Canvas, evs, cx: float, cy: float, pal, alpha: float, width_in: float = 0.006):
+    segs = [(cx + e[0], cy + e[1], cx + e[2], cy + e[3]) for e in evs]
+    cov = c.lines(segs, width_in)
+    c.over(rgb(pal["gold"]), np.clip(cov * alpha, 0, 1))
+
+
+def lit_blocks(evs, n_blocks: int = RING_BLOCKS) -> dict:
+    lit = {}
+    for e in evs:
+        for a in (e[4], e[5]):
+            i = int(a / (2 * np.pi) * n_blocks) % n_blocks
+            lit[i] = 1.0
+    return lit
+
+
+def front(pal, data, dpi: int, path: Path, kind: str):
+    """The Ring front, with bleed on all four sides. kind is detector (Volume 1: the ring and
+    lines of response drawn from the phantom's activity), image (Volume 2 and the whole book:
+    the reconstruction inside the ring) or solutions (the image on paper)."""
+    truth, _, recon = data
+    c = Canvas(TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED, dpi, pal)
+    cx, cy = BLEED + RING_C[0], BLEED + RING_C[1]
+    rng = np.random.default_rng(62304)
+    evs = events(truth, 900, RING_R[0], rng)
+    if kind == "detector":
+        lor_lines(c, evs, cx, cy, pal, 0.10)
+        lor_lines(c, evs[:34], cx, cy, pal, 0.75)
+        crystal_ring(c, cx, cy, pal, lit_blocks(evs[:34]))
+    else:
+        d = 2 * RING_R[0] * 0.93
+        n = recon.shape[0]
+        rr = np.hypot(*np.mgrid[-1:1:n * 1j, -1:1:n * 1j])
+        col = colormap(pal["cmap"], np.clip(recon, 0, 1) ** 0.9)
+        place(c, cx, cy, col, smoothstep(0.995, 0.975, rr), d)
+        if kind == "image":
+            lor_lines(c, evs[:14], cx, cy, pal, 0.35)
+        crystal_ring(c, cx, cy, pal, lit_blocks(evs[:14]) if kind == "image" else {})
+    c.save(path)
 
 
 def back(pal, data, dpi: int, path: Path):
@@ -339,13 +397,17 @@ def main() -> None:
     ap.add_argument("--dpi", type=int, default=300)
     ap.add_argument("--volume", choices=["book", "solutions", "both"], default="both")
     args = ap.parse_args()
-    # The same scan the Plate proposal was drawn from.
-    data = scan(n=200, n_angles=180, counts=2.0e7, iters=22)
+    # A finer scan than the Plate's (2026-12-06), so the image inside the ring is sharp.
+    data = scan(n=256, n_angles=256, counts=6.0e7, iters=30)
     for vol in (["book", "solutions"] if args.volume == "both" else [args.volume]):
         pal = PALETTES[vol]
-        front(pal, data, args.dpi, args.out / f"cover-front-{vol}.jpg", BANDS[vol])
+        if vol == "book":
+            front(pal, data, args.dpi, args.out / "cover-front-book.jpg", "image")
+            front(pal, data, args.dpi, args.out / "cover-front-vol1.jpg", "detector")
+        else:
+            front(pal, data, args.dpi, args.out / "cover-front-solutions.jpg", "solutions")
         back(pal, data, args.dpi, args.out / f"cover-back-{vol}.jpg")
-        print(f"wrote {args.out}/cover-front-{vol}.jpg and cover-back-{vol}.jpg")
+        print(f"wrote the {vol} covers in {args.out}")
 
 
 if __name__ == "__main__":

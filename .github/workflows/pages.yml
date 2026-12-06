@@ -9,7 +9,11 @@
 # tags.yml ends triggers the page again. Since 3.0.0 the page also lists each print volume:
 # its full-wrap cover, its front cover as a JPEG and its print interior (book/build.sh kdp). The
 # lister and the cover cutter are main's (book/tools/site.py, front_cover.py), as the errata are,
-# because the volumes were added to the page after the release.
+# because the volumes were added to the page after the release. Since the design update of
+# 2026-12-06 (the Ring covers, the margin column on screen, the calm column in print and on the
+# Boox, the chapter cards, the subtitle "The On-the-Job Guide to Medical Imaging Software in
+# Modern C++") the page is built from main: 3.0.0 is the final release, main stays version 3.0.0
+# (tools/check_version.py), and the update changes the book's form, not MiniDAQ.
 name: pages
 on:
   push:
@@ -40,19 +44,6 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-      - name: Check out the latest release, with main's errata
-        run: |
-          tag="$(awk '/^book-v/ {t = $1} END {print t}' .github/tags.txt)"
-          if [ -n "$tag" ] && git rev-parse -q --verify "refs/tags/$tag^{commit}" > /dev/null; then
-            cp book/errata.json "$RUNNER_TEMP/errata.json"
-            cp book/tools/site.py book/tools/front_cover.py "$RUNNER_TEMP/"
-            git checkout --detach "$tag"
-            cp "$RUNNER_TEMP/errata.json" book/errata.json
-            cp "$RUNNER_TEMP/site.py" "$RUNNER_TEMP/front_cover.py" book/tools/
-            echo "The page is built from $tag ($(git rev-parse --short HEAD)), version $(cat VERSION)."
-          else
-            echo "::warning::tag $tag does not exist yet; the page is built from main ($(git rev-parse --short HEAD))"
-          fi
       - name: Install Pandoc, XeLaTeX and the fonts
         # About 300 MB. A slow mirror once took over 50 minutes for it, so the step has its own
         # limit, and a download that stalls is retried instead of waited for.
@@ -63,7 +54,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends pandoc texlive-xetex texlive-latex-extra \
             texlive-latex-recommended texlive-fonts-recommended texlive-pictures latexmk \
             texlive-plain-generic lmodern tex-gyre fonts-texgyre fonts-texgyre-math fonts-inconsolata \
-            fonts-ebgaramond fonts-inter \
+            fonts-ebgaramond fonts-inter fonts-ibm-plex fonts-sil-charis \
             graphviz librsvg2-bin poppler-utils python3-venv epubcheck
       - name: Python environment for the figures, from the lock file
         # The plots of book/figures read the measurement files with NumPy and draw them with
@@ -81,8 +72,8 @@ jobs:
         # The KDP build checks the EPUB with EPUBCheck and each interior against KDP's rules.
         run: |
           export BOOK_DATE="$(git log -1 --format=%cs)"
-          book/build.sh kdp book
-          for wrap in book/build/kdp/*-vol*-cover.pdf; do
+          book/build.sh kdp both
+          for wrap in book/build/kdp/*-cover.pdf; do
             cp "$wrap" "${wrap/-cover.pdf/-interior.pdf}" book/build/out/
             python3 book/tools/front_cover.py "$wrap" \
               "book/build/out/$(basename "${wrap%.pdf}").jpg"

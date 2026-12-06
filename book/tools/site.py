@@ -82,7 +82,7 @@ footer {{ margin-top: 40px; color: var(--muted); font-size: 0.9rem; }}
 <body>
 <main>
 <h1>Detector to Diagnosis</h1>
-<p class="sub">Building regulated medical imaging software in modern C++. Version {version}.</p>
+<p class="sub">The on-the-job guide to medical imaging software in modern C++. Version {version}.</p>
 <h2>Read online</h2>
 <ul>
 <li><a class="dl" href="read/">The book in your browser</a><p class="what">One page per chapter, with

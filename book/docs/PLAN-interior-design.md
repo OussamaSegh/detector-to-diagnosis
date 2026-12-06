@@ -558,3 +558,46 @@ branch is rebased onto main, its section on themes gets a line pointing here.
    compare), or another?
 8. **Covers**: the new covers (branch `claude/project-thread-itcwk8`) are still waiting for
    your OK; the palette follows them, so approving them first fixes the base colors.
+
+## 10. The design update of 2026-12-06 (after release 3.0.0)
+
+Status: DONE. The author reviewed three cover designs and three interiors drawn as mockups
+(project files, `neurolf-book/design-alternatives/`) and chose, on 2026-12-06: cover A, the
+ring; the margin column for the screen PDF; the calm column for the print interiors. The Boox
+PDF takes the calm column too, since its 6.18 in page has no room for a margin column. The
+subtitle became *The On-the-Job Guide to Medical Imaging Software in Modern C++* the same day.
+3.0.0 stays the final version: this changes the book's form, not MiniDAQ, and the files of
+3.0.0 are built again.
+
+**What the review found.** The two printed volumes had the same front. The print interior set
+about 105 characters a line (a 6.65 in measure at 10 pt), where 60 to 80 reads well. Five
+typefaces met on a chapter opener. A chapter opener did not say when to open the chapter.
+
+**Covers** (`book/tools/cover_art.py`, `book/assets/cover.tex`). A detector ring of 72 blocks of
+three crystals runs off the trim at the lower right, on night blue (0D1B2A) with gold (F2B84B).
+Volume 1 shows the detector: lines of response sampled from the phantom's activity, their
+crystals lit. Volume 2 and the whole book show the diagnosis: the MLEM image inside the ring.
+The solutions manual is the image in teal inside a sand ring, on paper. The title, the subtitle
+and the volume's title sit at the upper left, the author at the lower left. The back keeps its
+four steps in the new colors.
+
+**Screen PDF: the margin column** (`\dlayout` = margin). A 4.75 in text column in 11 pt Pagella,
+about 70 characters a line, with a 1.85 in column on its right (the same side on every page,
+since a screen has no binding). The column holds the chapter's card and the "Ask your team"
+notes (inline where LaTeX cannot place a note, in a box or a list). Code, tables and figures
+run across both columns, so long listings wrap less than before. Section numbers hang in the
+left margin. Faces: Pagella, Inter, Inconsolata.
+
+**Print interiors and the Boox PDF: the calm column** (`\dlayout` = calm). Charis SIL at 10 pt
+with a line spread of 1.1, IBM Plex Sans for headings and labels, IBM Plex Mono for code. The
+print measure is 5.9 in (1.35 in inside, 1.25 in outside), about 90 characters. The chapter
+opener has the chapter number large, the Part as a kicker and the title in Plex Sans. XeTeX
+kerns the plus signs of "C++", which Charis sets wide.
+
+**The chapter's card** (`book/filters/cards.lua`, `book/chapter-cards.json`). After "Why it
+matters": *Use this when* (one line per chapter, written for looking up at work), *In this
+chapter* (the numbered sections, linked) and *Read with* (two chapters, linked when they are in
+the same file). In every format: the margin on screen, a framed card in print, on the Boox and
+in the EPUB (a firm black frame, since thin tints vanish on color E Ink).
+
+**Pages.** See the release note in HANDOFF.md for the counts of this build.
