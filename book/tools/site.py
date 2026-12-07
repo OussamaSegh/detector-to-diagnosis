@@ -4,7 +4,8 @@
 
 Usage: book/tools/site.py OUT_DIR VERSION FILES...
 
-The files (EPUB, PDF and covers, built by book/build.sh) are copied into OUT_DIR, and OUT_DIR/index.html
+The files (EPUB, PDF and covers, built by book/build.sh, and the companion zip of the code,
+built by tools/companion_zip.py) are copied into OUT_DIR, and OUT_DIR/index.html
 lists them with their size and SHA-256, so a reader can check a download. OUT_DIR/errata.html
 lists the errata of book/errata.json (book/tools/errata.py)."""
 import hashlib
@@ -33,6 +34,11 @@ KINDS = [  # (suffix of the file name, label, what it is for)
      "The paperback's full wrap for 8.5 x 11 inch pages on white paper: back cover, spine and "
      "front cover with 1/8 inch bleed, the spine sized for the volume's page count, the "
      "barcode area left empty."),
+    (".zip", "MiniDAQ and the exercises (ZIP)",
+     "The code the book builds: MiniDAQ's source, its tests and build presets, and every "
+     "exercise with its starter, solution, tests and data. COMPANION.md at the top of the zip "
+     "says how to install the toolchain, build and run the tests. The same commit always gives "
+     "the same zip, byte for byte."),
     ("-interior.pdf", "Print interior (PDF)",
      "The paperback's pages as a printer takes them: no cover, black ink, and an inside margin "
      "sized for the volume's page count."),
@@ -114,7 +120,7 @@ def kind_index(name):
     """The index in KINDS of the longest suffix the name ends with."""
     matches = [(len(k[0]), i) for i, k in enumerate(KINDS) if name.endswith(k[0])]
     if not matches:
-        raise SystemExit(f"{name}: not an EPUB, PDF or cover of the book")
+        raise SystemExit(f"{name}: not an EPUB, PDF or cover of the book, nor the code zip")
     return max(matches)[1]
 
 
@@ -135,14 +141,16 @@ def main(argv):
     repo = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "OussamaSegh/detector-to-diagnosis")
     commit = os.environ.get("GITHUB_SHA", "local")[:7]
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"book": [], "volumes": [], "solutions": []}
+    groups = {"book": [], "code": [], "volumes": [], "solutions": []}
     for f in files:
         shutil.copy2(f, out / f.name)
-        group = ("solutions" if "-solutions-" in f.name
+        group = ("code" if f.name.endswith(".zip")
+                 else "solutions" if "-solutions-" in f.name
                  else "volumes" if volume_of(f.name) else "book")
         groups[group].append(f)
     sections = []
-    for group, title in (("book", "The book"), ("volumes", "The book in print, by volume"),
+    for group, title in (("book", "The book"), ("code", "The code: MiniDAQ and the exercises"),
+                         ("volumes", "The book in print, by volume"),
                          ("solutions", "The solutions manual")):
         if not groups[group]:
             continue

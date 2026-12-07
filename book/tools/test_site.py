@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 """Tests of the download page (site.py) and of the front cover cut from a wrap (front_cover.py)."""
+import hashlib
 import importlib.util
 import pathlib
 import sys
@@ -48,6 +49,31 @@ class DownloadPage(unittest.TestCase):
         self.assertEqual(sorted(heads, key=page.index), heads)
         order = [page.index(f'href="{n}"') for n in (names[3], names[2], names[1])]
         self.assertEqual(order, sorted(order), "volume 1's front, its wrap, then volume 2")
+
+    def test_the_code_zip_has_its_own_heading_after_the_book(self):
+        # The companion zip (tools/companion_zip.py) is listed under the code's heading, between
+        # the book and the print volumes, with its size and SHA-256 like every other file.
+        names = ["detector-to-diagnosis-v3.0.0.epub", "detector-to-diagnosis-companion-3.0.0.zip",
+                 "detector-to-diagnosis-vol1-v3.0.0-cover.pdf",
+                 "detector-to-diagnosis-solutions-v3.0.0.pdf"]
+        self.assertEqual(download.kind_of(names[1])[0], "MiniDAQ and the exercises (ZIP)")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = pathlib.Path(tmp) / "src"
+            src.mkdir()
+            files = []
+            for n in names:
+                (src / n).write_bytes(n.encode())
+                files.append(str(src / n))
+            out = pathlib.Path(tmp) / "site"
+            download.main(["site.py", str(out), "3.0.0", *files])
+            page = (out / "index.html").read_text()
+            self.assertTrue((out / names[1]).is_file())
+        heads = ["The book</h2>", "The code: MiniDAQ and the exercises</h2>",
+                 "The book in print, by volume</h2>", "The solutions manual</h2>"]
+        self.assertEqual(sorted(heads, key=page.index), heads)
+        code = page.index(heads[1])
+        self.assertTrue(code < page.index(f'href="{names[1]}"') < page.index(heads[2]))
+        self.assertIn(hashlib.sha256(names[1].encode()).hexdigest(), page)
 
 
 class FrontCover(unittest.TestCase):

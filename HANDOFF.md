@@ -70,6 +70,11 @@ cover per Part, navy with the cover's ring (Volume 1's for Parts 0 to V, Volume 
 on white with a grey ring in the KDP interior; `pipeline-map.tex` removed. Page counts unchanged.
 After a failed LaTeX run, delete `book/build/tex/*.fdb_latexmk`, or latexmk will not run again.
 
+Added 2026-12-07 (the author's request: the code zip on the download page): pages.yml makes
+the companion zip from the same commit of main as the book (`tools/companion_zip.py make . HEAD`,
+then `verify`), and `site.py` lists it under "The code: MiniDAQ and the exercises", between the
+book and the print volumes, with its size and SHA-256 (test `book.site`).
+
 Added 2026-12-04 (the author's request: covers for each volume, on the download page): cc43999.
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each
 volume's front (JPEG), wrap and print interior under "The book in print, by volume"; pages.yml

@@ -13,7 +13,10 @@
 # 2026-12-06 (the Ring covers, the margin column on screen, the calm column in print and on the
 # Boox, the chapter cards, the subtitle "The On-the-Job Guide to Medical Imaging Software in
 # Modern C++") the page is built from main: 3.0.0 is the final release, main stays version 3.0.0
-# (tools/check_version.py), and the update changes the book's form, not MiniDAQ.
+# (tools/check_version.py), and the update changes the book's form, not MiniDAQ. Since
+# 2026-12-07 the page also offers the companion zip of the code (MiniDAQ and the exercises,
+# tools/companion_zip.py, CR-0049), made from the same commit of main as the book; the CI job
+# `companion` checks on every push that the same commit gives the same bytes.
 name: pages
 on:
   push:
@@ -78,8 +81,12 @@ jobs:
             python3 book/tools/front_cover.py "$wrap" \
               "book/build/out/$(basename "${wrap%.pdf}").jpg"
           done
+      - name: Make the companion zip of the code, and check it
+        run: |
+          python3 tools/companion_zip.py make . HEAD book/build/out
+          python3 tools/companion_zip.py verify book/build/out/*.zip
       - name: Write the download page
-        run: python3 book/tools/site.py site "$(tr -d '[:space:]' < VERSION)" book/build/out/*.epub book/build/out/*.pdf book/build/out/*.jpg
+        run: python3 book/tools/site.py site "$(tr -d '[:space:]' < VERSION)" book/build/out/*.epub book/build/out/*.pdf book/build/out/*.jpg book/build/out/*.zip
       - name: Write the web edition from the EPUBs, and check it
         # Roadmap 2.0.0, Theme F: one page per chapter under read/, the solutions under
         # read/solutions/; the check fails on a dead link or anchor or an image without alt text.
