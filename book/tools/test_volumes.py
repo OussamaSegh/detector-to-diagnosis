@@ -82,6 +82,27 @@ class Volumes(unittest.TestCase):
         self.assertEqual(volumes.problems(v), [])
         self.assertEqual(len(v), 2)
         self.assertEqual(v[1][2][0], "src/part6/part6.md")  # Volume 2 opens with Part VI
+        h = volumes.read(lst, "hardcover")
+        self.assertEqual(volumes.problems(h), [])
+        self.assertEqual([f[0] for _, _, f in h][1:], ["src/part2/part2.md", "src/part6/part6.md"])
+        # The hardcover holds the same files in the same order as the paperback.
+        self.assertEqual([x for _, _, f in h for x in f], [x for _, _, f in v for x in f])
+        # Hardcover 3 is paperback Volume 2, under the same title.
+        self.assertEqual(h[2][1:], v[1][1:])
+
+    def test_hardcover_markers_are_their_own_set(self):
+        with tempfile.TemporaryDirectory() as d:
+            lst = self.write(d, "#volume 1: A\n#hardcover 1: H\nsrc/a.md\n#hardcover 2: I\nsrc/b.md\n"
+                                "#volume 2: B\n#hardcover 3: J\nsrc/c.md\n")
+            self.assertEqual([(n, t, f) for n, t, f in volumes.read(lst)],
+                             [(1, "A", ["src/a.md", "src/b.md"]), (2, "B", ["src/c.md"])])
+            self.assertEqual([(n, t, f) for n, t, f in volumes.read(lst, "hardcover")],
+                             [(1, "H", ["src/a.md"]), (2, "I", ["src/b.md"]), (3, "J", ["src/c.md"])])
+            tool = [sys.executable, str(HERE / "volumes.py")]
+            run = lambda *a: subprocess.run(tool + list(a), capture_output=True, text=True)
+            self.assertEqual(run("--hardcover", "count", str(lst)).stdout.strip(), "3")
+            self.assertEqual(run("title", str(lst), "2", "--hardcover").stdout.strip(), "I")
+            self.assertEqual(run("count", str(lst)).stdout.strip(), "2")
 
 
 if __name__ == "__main__":

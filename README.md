@@ -27,6 +27,21 @@ The [download page](https://oussamasegh.github.io/detector-to-diagnosis/) lists 
 - [Volume 2: Print cover (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol2-v3.0.0-cover.pdf)
 - [Volume 2: Print interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol2-v3.0.0-interior.pdf)
 
+**The hardcover, 8.25 x 11 inches, by volume**
+
+- [Volume 1: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol1-v3.0.0-cover.jpg)
+- [Volume 1: Hardcover case wrap (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol1-v3.0.0-cover.pdf)
+- [Volume 1: Hardcover interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol1-v3.0.0-interior.pdf)
+- [Volume 2: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol2-v3.0.0-cover.jpg)
+- [Volume 2: Hardcover case wrap (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol2-v3.0.0-cover.pdf)
+- [Volume 2: Hardcover interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol2-v3.0.0-interior.pdf)
+- [Volume 3: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol3-v3.0.0-cover.jpg)
+- [Volume 3: Hardcover case wrap (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol3-v3.0.0-cover.pdf)
+- [Volume 3: Hardcover interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-hardcover-vol3-v3.0.0-interior.pdf)
+- [Solutions manual: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-hardcover-v3.0.0-cover.jpg)
+- [Solutions manual: Hardcover case wrap (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-hardcover-v3.0.0-cover.pdf)
+- [Solutions manual: Hardcover interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-hardcover-v3.0.0-interior.pdf)
+
 **The solutions manual**
 
 - [EPUB](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0.epub)

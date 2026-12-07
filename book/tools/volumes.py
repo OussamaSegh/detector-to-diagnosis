@@ -24,23 +24,32 @@ top in the same way. This tool reads that list for book/build.sh:
   volumes.py check LIST                 every file in exactly one volume, every volume titled
                                         and not empty
 
+The hardcover has its own volumes, because KDP binds at most 550 pages in a hardcover (828 in a
+paperback): its markers are "#hardcover N: Title" lines in the same list, and each command reads
+them instead of the "#volume" markers when it is given --hardcover (before or after LIST):
+
+  volumes.py --hardcover count LIST     the number of hardcover volumes, and so on
+
 Exit status 0 on success, 1 on a problem, 2 on wrong usage.
 """
 import pathlib
 import re
 import sys
 
-MARKER = re.compile(r"#volume\s+(\d+):\s*(.+?)\s*")
+MARKERS = {"volume": re.compile(r"#volume\s+(\d+):\s*(.+?)\s*"),
+           "hardcover": re.compile(r"#hardcover\s+(\d+):\s*(.+?)\s*")}
 DEFINED = re.compile(r"[{ ]#([A-Za-z][\w:.-]*)")
 CHAPTER = re.compile(r"\bch(\d+)-[\w-]+\.md$")
 
 
-def read(list_path):
-    """[(number, title, [files])] in order. A list without markers is one untitled volume."""
+def read(list_path, kind="volume"):
+    """[(number, title, [files])] in order. A list without markers is one untitled volume.
+    kind is volume (the paperback's markers) or hardcover; the other kind's lines are comments."""
+    marker = MARKERS[kind]
     volumes = [[1, "", []]]
     for raw in pathlib.Path(list_path).read_text().splitlines():
         line = raw.strip()
-        m = MARKER.fullmatch(line)
+        m = marker.fullmatch(line)
         if m:
             n = int(m.group(1))
             if volumes[-1][2] or n != volumes[-1][0]:
@@ -101,11 +110,13 @@ def ids(volumes, root):
 
 
 def main(argv):
+    kind = "hardcover" if "--hardcover" in argv else "volume"
+    argv = [a for a in argv if a != "--hardcover"]
     if len(argv) < 3 or argv[1] not in ("count", "title", "files", "offset", "ids", "check"):
         print(__doc__.split("\n\n")[2], file=sys.stderr)
         return 2
     cmd, list_path = argv[1], pathlib.Path(argv[2])
-    volumes = read(list_path)
+    volumes = read(list_path, kind)
     if cmd == "check":
         bad = problems(volumes)
         for p in bad:

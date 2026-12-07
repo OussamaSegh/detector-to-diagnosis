@@ -81,6 +81,15 @@ The README's Download section links every file of the page; `book/tools/site.py 
 FILES...` writes it, and pages.yml warns when it differs from the page's files (a new download,
 such as a hardcover file, needs the README written again with the new list).
 
+Added 2026-12-07 (the author's request: a KDP hardcover next to the paperback): `book/build.sh
+hardcover both` builds the case laminate edition, 8.25 x 11 in (KDP has no 8.5 x 11 hardcover)
+and at most 550 pages a volume, so three volumes at the `#hardcover N:` markers of book.txt
+(316, 445 and 519 pages on Ubuntu 26.04; solutions 369). The case wrap and its artwork with
+0.8 in of bleed (`cover-*-hc.jpg`) are in cover.tex and cover_art.py; pages.yml builds it, the
+page and the README list it under "The hardcover". The paperback set is unchanged.
+`book/docs/kdp-listing.md` holds the KDP details (subtitle, series, description, keywords,
+categories) of every printed book and the eBook, and which file goes in which KDP field.
+
 Added 2026-12-04 (the author's request: covers for each volume, on the download page): cc43999.
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each
 volume's front (JPEG), wrap and print interior under "The book in print, by volume"; pages.yml

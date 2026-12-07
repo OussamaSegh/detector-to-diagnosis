@@ -51,6 +51,25 @@ KINDS = [  # (suffix of the file name, label, what it is for)
      "sized for the volume's page count."),
 ]
 
+# The hardcover's files (book/build.sh hardcover) carry "-hardcover-": the same kinds, its own
+# words, and a heading of their own after the paperback's.
+HARDCOVER = {
+    "-cover.jpg": ("Front cover (JPEG)", "The hardcover's front board at 300 dpi, as it shows on "
+                   "the finished book."),
+    "-cover.pdf": ("Hardcover case wrap (PDF)",
+                   "KDP's case laminate cover for 8.25 x 11 inch pages on white paper: 0.591 inch "
+                   "of wrap around the back board, the spine (sized for the volume's page count) "
+                   "and the front board, the barcode area left empty."),
+    "-interior.pdf": ("Hardcover interior (PDF)",
+                      "The hardcover's 8.25 x 11 inch pages as a printer takes them: no cover, "
+                      "black ink, and an inside margin sized for the volume's page count."),
+}
+
+
+def is_hardcover(name):
+    return "-hardcover-" in name
+
+
 # The book is printed in volumes (book/tools/volumes.py): their files carry "-volN-" and are
 # listed under their own heading, each label naming its volume.
 VOLUME = re.compile(r"-vol(\d+)-v")
@@ -132,7 +151,11 @@ def kind_index(name):
 
 
 def kind_of(name):
-    _, label, what = KINDS[kind_index(name)]
+    suffix, label, what = KINDS[kind_index(name)]
+    if is_hardcover(name) and suffix in HARDCOVER:
+        label, what = HARDCOVER[suffix]
+        if "-solutions-" in name:
+            label = f"Solutions manual: {label}"
     n = volume_of(name)
     return (f"Volume {n}: {label}" if n else label), what
 
@@ -140,13 +163,16 @@ def kind_of(name):
 # The page's address; a file the page lists is at PAGES + its name.
 PAGES = "https://oussamasegh.github.io/detector-to-diagnosis/"
 GROUPS = (("book", "The book"), ("code", "The code: MiniDAQ and the exercises"),
-          ("volumes", "The book in print, by volume"), ("solutions", "The solutions manual"))
+          ("volumes", "The book in print, by volume"),
+          ("hardcover", "The hardcover, 8.25 x 11 inches, by volume"),
+          ("solutions", "The solutions manual"))
 README_START = "<!-- downloads: written by book/tools/site.py readme, do not edit by hand -->"
 README_END = "<!-- downloads: end -->"
 
 
 def group_of(name):
     return ("code" if name.endswith(".zip")
+            else "hardcover" if is_hardcover(name)
             else "solutions" if "-solutions-" in name
             else "volumes" if volume_of(name) else "book")
 
@@ -156,7 +182,7 @@ def grouped(names):
     groups = {g: [] for g, _ in GROUPS}
     for n in names:
         groups[group_of(n)].append(n)
-    return [(title, sorted(groups[g], key=lambda n: (volume_of(n), kind_index(n))))
+    return [(title, sorted(groups[g], key=lambda n: ("-solutions-" in n, volume_of(n), kind_index(n))))
             for g, title in GROUPS if groups[g]]
 
 

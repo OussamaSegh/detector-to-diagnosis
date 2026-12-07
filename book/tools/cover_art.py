@@ -12,7 +12,9 @@ pipeline.
 
     python3 book/tools/cover_art.py [--out book/assets] [--dpi 300]
 
-writes the three fronts and cover-back-<volume>.jpg for volume = book and solutions. The
+writes the three fronts and cover-back-<volume>.jpg for volume = book and solutions. With
+--bleed 0.8 it writes the same art with 0.8 in of bleed around the 8.5 x 11 design, as
+cover-*-hc.jpg, for the hardcover, whose cover wraps 0.591 in around a larger board. The
 output is deterministic (fixed seeds) and is committed, so building the book needs only
 XeLaTeX. Needs numpy, scipy and Pillow (the versions of analysis/requirements.lock).
 
@@ -392,21 +394,26 @@ def back(pal, data, dpi: int, path: Path):
 
 
 def main() -> None:
+    global BLEED
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[1] / "assets")
     ap.add_argument("--dpi", type=int, default=300)
     ap.add_argument("--volume", choices=["book", "solutions", "both"], default="both")
+    ap.add_argument("--bleed", type=float, default=BLEED,
+                    help="inches around the design; other than 0.125, the files end in -hc")
     args = ap.parse_args()
+    hc = "" if args.bleed == BLEED else "-hc"
+    BLEED = args.bleed
     # A finer scan than the Plate's (2026-12-06), so the image inside the ring is sharp.
     data = scan(n=256, n_angles=256, counts=6.0e7, iters=30)
     for vol in (["book", "solutions"] if args.volume == "both" else [args.volume]):
         pal = PALETTES[vol]
         if vol == "book":
-            front(pal, data, args.dpi, args.out / "cover-front-book.jpg", "image")
-            front(pal, data, args.dpi, args.out / "cover-front-vol1.jpg", "detector")
+            front(pal, data, args.dpi, args.out / f"cover-front-book{hc}.jpg", "image")
+            front(pal, data, args.dpi, args.out / f"cover-front-vol1{hc}.jpg", "detector")
         else:
-            front(pal, data, args.dpi, args.out / "cover-front-solutions.jpg", "solutions")
-        back(pal, data, args.dpi, args.out / f"cover-back-{vol}.jpg")
+            front(pal, data, args.dpi, args.out / f"cover-front-solutions{hc}.jpg", "solutions")
+        back(pal, data, args.dpi, args.out / f"cover-back-{vol}{hc}.jpg")
         print(f"wrote the {vol} covers in {args.out}")
 
 
