@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | approved |
+| Status | implemented |
 | Requested | 2026-12-07, by the author, who asked why the companion zip holds files a reader does not use |
 | Source | requirement change |
 | Decision | approved, 2026-12-07, by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing at 10:33 UTC |
-| Commits | none yet |
+| Commits | 20423db |
 
 ## Description
 
