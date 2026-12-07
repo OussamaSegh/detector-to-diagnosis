@@ -3,8 +3,42 @@
 Companion repository for *Detector to Diagnosis: The On-the-Job Guide to Medical Imaging Software
 in Modern C++*.
 
-**Download the book:** the EPUB and PDF of the First Edition are on the
-[download page](https://oussamasegh.github.io/detector-to-diagnosis/).
+## Download
+
+<!-- downloads: written by book/tools/site.py readme, do not edit by hand -->
+The [download page](https://oussamasegh.github.io/detector-to-diagnosis/) lists the same files with their size and SHA-256, and the book is also [online](https://oussamasegh.github.io/detector-to-diagnosis/read/), with its [solutions manual](https://oussamasegh.github.io/detector-to-diagnosis/read/solutions/).
+
+**The book**
+
+- [EPUB](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-v3.0.0.epub)
+- [PDF](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-v3.0.0.pdf)
+- [PDF for 10.3 inch Boox (Note Air6 C, Air 5C)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-v3.0.0-boox-10in.pdf)
+
+**The code: MiniDAQ and the exercises**
+
+- [MiniDAQ and the exercises (ZIP)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-companion-3.0.0.zip)
+
+**The book in print, by volume**
+
+- [Volume 1: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol1-v3.0.0-cover.jpg)
+- [Volume 1: Print cover (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol1-v3.0.0-cover.pdf)
+- [Volume 1: Print interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol1-v3.0.0-interior.pdf)
+- [Volume 2: Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol2-v3.0.0-cover.jpg)
+- [Volume 2: Print cover (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol2-v3.0.0-cover.pdf)
+- [Volume 2: Print interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-vol2-v3.0.0-interior.pdf)
+
+**The solutions manual**
+
+- [EPUB](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0.epub)
+- [PDF](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0.pdf)
+- [PDF for 10.3 inch Boox (Note Air6 C, Air 5C)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0-boox-10in.pdf)
+- [Front cover (JPEG)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0-cover.jpg)
+- [Print cover (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0-cover.pdf)
+- [Print interior (PDF)](https://oussamasegh.github.io/detector-to-diagnosis/detector-to-diagnosis-solutions-v3.0.0-interior.pdf)
+
+<!-- downloads: end -->
+
+## What is here
 
 This repository contains:
 

@@ -77,6 +77,9 @@ book and the print volumes, with its size and SHA-256 (test `book.site`).
 The same day (CR-0056, SRS v49) the zip leaves out this file, HANDOFF.md: it is for the
 project's maintainers, not for a reader of the zip. Everything else in the zip is read by an
 exercise or a test.
+The README's Download section links every file of the page; `book/tools/site.py readme README.md
+FILES...` writes it, and pages.yml warns when it differs from the page's files (a new download,
+such as a hardcover file, needs the README written again with the new list).
 
 Added 2026-12-04 (the author's request: covers for each volume, on the download page): cc43999.
 `book/tools/front_cover.py` cuts a volume's front cover from its full wrap; `site.py` lists each

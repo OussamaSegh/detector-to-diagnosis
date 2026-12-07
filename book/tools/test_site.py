@@ -75,6 +75,28 @@ class DownloadPage(unittest.TestCase):
         self.assertTrue(code < page.index(f'href="{names[1]}"') < page.index(heads[2]))
         self.assertIn(hashlib.sha256(names[1].encode()).hexdigest(), page)
 
+    def test_the_readme_links_every_file_of_the_page_in_the_page_order(self):
+        names = ["detector-to-diagnosis-solutions-v3.0.0.epub",
+                 "detector-to-diagnosis-companion-3.0.0.zip",
+                 "detector-to-diagnosis-vol1-v3.0.0-cover.jpg",
+                 "detector-to-diagnosis-v3.0.0.pdf", "detector-to-diagnosis-v3.0.0.epub"]
+        with tempfile.TemporaryDirectory() as tmp:
+            readme = pathlib.Path(tmp) / "README.md"
+            readme.write_text(f"# Title\n\n{download.README_START}\nold\n{download.README_END}\n\nrest\n")
+            self.assertEqual(download.main(["site.py", "readme", str(readme), "--check", *names]), 1)
+            self.assertEqual(download.main(["site.py", "readme", str(readme), *names]), 0)
+            self.assertEqual(download.main(["site.py", "readme", str(readme), "--check", *names]), 0)
+            text = readme.read_text()
+            self.assertEqual(download.main(["site.py", "readme", str(readme), "--check",
+                                            *names[:-1]]), 1, "a file left out is found")
+        self.assertTrue(text.startswith("# Title\n\n") and text.endswith("\n\nrest\n"))
+        self.assertNotIn("old", text)
+        links = [download.PAGES + n for n in
+                 (names[4], names[3], names[1], names[2], names[0])]
+        order = [text.index(f"]({link})") for link in links]
+        self.assertEqual(order, sorted(order), "book, code, volumes, solutions, as on the page")
+        self.assertIn("- [MiniDAQ and the exercises (ZIP)](", text)
+
 
 class FrontCover(unittest.TestCase):
     def test_the_front_is_the_trim_at_the_right_inside_the_bleed(self):

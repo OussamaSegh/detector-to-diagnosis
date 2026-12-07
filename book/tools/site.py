@@ -7,7 +7,14 @@ Usage: book/tools/site.py OUT_DIR VERSION FILES...
 The files (EPUB, PDF and covers, built by book/build.sh, and the companion zip of the code,
 built by tools/companion_zip.py) are copied into OUT_DIR, and OUT_DIR/index.html
 lists them with their size and SHA-256, so a reader can check a download. OUT_DIR/errata.html
-lists the errata of book/errata.json (book/tools/errata.py)."""
+lists the errata of book/errata.json (book/tools/errata.py).
+
+       book/tools/site.py readme README [--check] FILES...
+
+writes, between the two markers of README (README.md at the repository's root), the same
+downloads as the page, each a link to its file on the page, so that every download is also one
+click from the repository. With --check it writes nothing and exits 1 when README's section is
+not the one these files give; the page's workflow runs it on the files it lists."""
 import hashlib
 import html
 import os
@@ -130,32 +137,89 @@ def kind_of(name):
     return (f"Volume {n}: {label}" if n else label), what
 
 
+# The page's address; a file the page lists is at PAGES + its name.
+PAGES = "https://oussamasegh.github.io/detector-to-diagnosis/"
+GROUPS = (("book", "The book"), ("code", "The code: MiniDAQ and the exercises"),
+          ("volumes", "The book in print, by volume"), ("solutions", "The solutions manual"))
+README_START = "<!-- downloads: written by book/tools/site.py readme, do not edit by hand -->"
+README_END = "<!-- downloads: end -->"
+
+
+def group_of(name):
+    return ("code" if name.endswith(".zip")
+            else "solutions" if "-solutions-" in name
+            else "volumes" if volume_of(name) else "book")
+
+
+def grouped(names):
+    """The names of each group, in the page's order, the groups in GROUPS's order."""
+    groups = {g: [] for g, _ in GROUPS}
+    for n in names:
+        groups[group_of(n)].append(n)
+    return [(title, sorted(groups[g], key=lambda n: (volume_of(n), kind_index(n))))
+            for g, title in GROUPS if groups[g]]
+
+
+def readme_section(names):
+    """The README's downloads, in Markdown: the page's headings and labels, each a link."""
+    lines = [README_START,
+             f"The [download page]({PAGES}) lists the same files with their size and SHA-256, and "
+             f"the book is also [online]({PAGES}read/), with its "
+             f"[solutions manual]({PAGES}read/solutions/).", ""]
+    for title, files in grouped(names):
+        lines.append(f"**{title}**")
+        lines.append("")
+        lines += [f"- [{kind_of(n)[0]}]({PAGES}{n})" for n in files]
+        lines.append("")
+    lines.append(README_END)
+    return "\n".join(lines)
+
+
+def write_readme(readme, names, check):
+    """Puts the section between README's markers; with check, says whether it is there."""
+    text = readme.read_text()
+    if text.count(README_START) != 1 or text.count(README_END) != 1:
+        raise SystemExit(f"{readme}: needs one {README_START!r} and one {README_END!r}")
+    head, rest = text.split(README_START)
+    _, tail = rest.split(README_END)
+    new = head + readme_section(names) + tail
+    if check:
+        if new != text:
+            print(f"{readme}: the downloads are not those of the page; run "
+                  f"book/tools/site.py readme {readme} with the page's files")
+            return 1
+        print(f"{readme}: the downloads are those of the page")
+        return 0
+    readme.write_text(new)
+    print(f"wrote the downloads of {readme}: {len(names)} files")
+    return 0
+
+
 def size(n):
     return f"{n / 1e6:.1f} MB"
 
 
 def main(argv):
+    if len(argv) >= 3 and argv[1] == "readme":
+        check = "--check" in argv[3:]
+        names = [pathlib.Path(a).name for a in argv[3:] if a != "--check"]
+        for n in names:
+            kind_index(n)
+        return write_readme(pathlib.Path(argv[2]), names, check)
     if len(argv) < 4:
         raise SystemExit(__doc__)
     out, version, files = pathlib.Path(argv[1]), argv[2], [pathlib.Path(f) for f in argv[3:]]
     repo = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "OussamaSegh/detector-to-diagnosis")
     commit = os.environ.get("GITHUB_SHA", "local")[:7]
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"book": [], "code": [], "volumes": [], "solutions": []}
+    by_name = {}
     for f in files:
         shutil.copy2(f, out / f.name)
-        group = ("code" if f.name.endswith(".zip")
-                 else "solutions" if "-solutions-" in f.name
-                 else "volumes" if volume_of(f.name) else "book")
-        groups[group].append(f)
+        by_name[f.name] = f
     sections = []
-    for group, title in (("book", "The book"), ("code", "The code: MiniDAQ and the exercises"),
-                         ("volumes", "The book in print, by volume"),
-                         ("solutions", "The solutions manual")):
-        if not groups[group]:
-            continue
+    for title, names in grouped(by_name):
         items = []
-        for f in sorted(groups[group], key=lambda p: (volume_of(p.name), kind_index(p.name))):
+        for f in (by_name[n] for n in names):
             label, what = kind_of(f.name)
             data = f.read_bytes()
             items.append(
@@ -172,4 +236,4 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    sys.exit(main(sys.argv))

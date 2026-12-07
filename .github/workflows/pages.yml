@@ -16,7 +16,8 @@
 # (tools/check_version.py), and the update changes the book's form, not MiniDAQ. Since
 # 2026-12-07 the page also offers the companion zip of the code (MiniDAQ and the exercises,
 # tools/companion_zip.py, CR-0049), made from the same commit of main as the book; the CI job
-# `companion` checks on every push that the same commit gives the same bytes.
+# `companion` checks on every push that the same commit gives the same bytes. The repository's
+# README links every file of the page (book/tools/site.py readme), and this workflow checks it.
 name: pages
 on:
   push:
@@ -87,6 +88,14 @@ jobs:
           python3 tools/companion_zip.py verify book/build/out/*.zip
       - name: Write the download page
         run: python3 book/tools/site.py site "$(tr -d '[:space:]' < VERSION)" book/build/out/*.epub book/build/out/*.pdf book/build/out/*.jpg book/build/out/*.zip
+      - name: Check that the repository's README links every file of the page
+        # book/tools/site.py readme writes the README's downloads from the same files. A file the
+        # README does not list is a warning here, not a failure, so the page still deploys; run
+        # the command the warning names and commit the README.
+        run: |
+          python3 book/tools/site.py readme README.md --check book/build/out/*.epub book/build/out/*.pdf \
+            book/build/out/*.jpg book/build/out/*.zip \
+            || echo "::warning file=README.md::The README's downloads are not the page's files; run book/tools/site.py readme README.md with them"
       - name: Write the web edition from the EPUBs, and check it
         # Roadmap 2.0.0, Theme F: one page per chapter under read/, the solutions under
         # read/solutions/; the check fails on a dead link or anchor or an image without alt text.
