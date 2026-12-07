@@ -47,6 +47,7 @@ def make_repo(root, include="", template=TEMPLATE, version="3.0.0"):
         "tools/companion/COMPANION.md": template,
         "tools/companion/include.txt": "# kept\n" + include,
         "LICENSE": "MIT\n",
+        "HANDOFF.md": "# Handoff\n",
     }
     for name, text in files.items():
         path = repo / name
@@ -113,6 +114,7 @@ class CompanionZip(unittest.TestCase):
         self.assertIn(top + "measurements/ch11/budget.json", names)
         self.assertNotIn(top + "measurements/ch11/raw.txt", names)
         self.assertFalse([n for n in names if n.startswith(top + "book/")])
+        self.assertNotIn(top + "HANDOFF.md", names)  # CR-0056
         self.assertFalse([n for n in names if "/.git" in n])
         self.assertIn(top + "exercises/ch02/e2_second/tests/data.bin", names)
         self.assertTrue(all(n.startswith(top) for n in names))
@@ -204,6 +206,7 @@ class CompanionZip(unittest.TestCase):
         cases = {
             "unsorted": (lambda e: list(reversed(e)), "not sorted"),
             "book": (with_entry("book/src/ch02.md"), "excluded"),
+            "handoff": (with_entry("HANDOFF.md"), "excluded"),
             "git": (with_entry(".git/config"), "a git directory"),
             "mode": (mode_of("minidaq/src/a.cpp", 0o100666), "not 0644 or 0755"),
             "no-readme": (lambda e: [x for x in e if not x[0].filename.endswith("COMPANION.md")],

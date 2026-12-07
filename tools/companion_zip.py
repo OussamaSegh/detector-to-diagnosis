@@ -8,8 +8,8 @@
 
 The zip holds MiniDAQ's source, the exercises (starters, solutions, tests and data), the build
 presets, the tools and the documents: every file tracked at REF, as `git archive` would take it,
-except the book's sources (`book/`) and the release evidence (`measurements/`), which are not
-needed to build and test. A file there that a test or an exercise reads is named in
+except the book's sources (`book/`), the release evidence (`measurements/`) and the project's
+internal handover note (`HANDOFF.md`, CR-0056), which are not needed to build and test. A file there that a test or an exercise reads is named in
 tools/companion/include.txt and is kept. At the root of the zip, COMPANION.md, made from
 tools/companion/COMPANION.md, says what the zip is and how to build and test it.
 
@@ -36,8 +36,9 @@ import zlib
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 NAME = "detector-to-diagnosis-companion"
-# Not needed to build and test: the book's sources and the release evidence.
-EXCLUDED = ("book/", "measurements/")
+# Not needed to build and test: the book's sources, the release evidence and the project's
+# internal handover note (CR-0056).
+EXCLUDED = ("book/", "measurements/", "HANDOFF.md")
 TEMPLATE = "tools/companion/COMPANION.md"
 INCLUDE = "tools/companion/include.txt"
 README = "COMPANION.md"

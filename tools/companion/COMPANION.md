@@ -23,7 +23,8 @@ MiniDAQ is a learning project, not a medical device. The code is under the MIT l
 | `docs/` | The architecture, the decision records and the regulatory file the book writes |
 | `hw/`, `packaging/`, `platform/` | The board's register map and firmware listing, the system units, the platform |
 
-The book's own sources and the raw measurements behind its numbers are not in the zip: they are
+The book's own sources, the raw measurements behind its numbers and the project's internal
+handover note are not in the zip: they are
 not needed to build or to do the exercises, and they are in the book's repository. The tests
 that read the repository's git history are labeled `repository`; they cannot run here and are
 left out with `-LE repository`.
