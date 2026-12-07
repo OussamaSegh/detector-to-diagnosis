@@ -44,6 +44,25 @@ KINDS = [  # (suffix of the file name, label, what it is for)
      "sized for the volume's page count."),
 ]
 
+# The hardcover's files (book/build.sh hardcover) carry "-hardcover-": the same kinds, its own
+# words, and a heading of their own after the paperback's.
+HARDCOVER = {
+    "-cover.jpg": ("Front cover (JPEG)", "The hardcover's front board at 300 dpi, as it shows on "
+                   "the finished book."),
+    "-cover.pdf": ("Hardcover case wrap (PDF)",
+                   "KDP's case laminate cover for 8.25 x 11 inch pages on white paper: 0.591 inch "
+                   "of wrap around the back board, the spine (sized for the volume's page count) "
+                   "and the front board, the barcode area left empty."),
+    "-interior.pdf": ("Hardcover interior (PDF)",
+                      "The hardcover's 8.25 x 11 inch pages as a printer takes them: no cover, "
+                      "black ink, and an inside margin sized for the volume's page count."),
+}
+
+
+def is_hardcover(name):
+    return "-hardcover-" in name
+
+
 # The book is printed in volumes (book/tools/volumes.py): their files carry "-volN-" and are
 # listed under their own heading, each label naming its volume.
 VOLUME = re.compile(r"-vol(\d+)-v")
@@ -125,7 +144,9 @@ def kind_index(name):
 
 
 def kind_of(name):
-    _, label, what = KINDS[kind_index(name)]
+    suffix, label, what = KINDS[kind_index(name)]
+    if is_hardcover(name) and suffix in HARDCOVER:
+        label, what = HARDCOVER[suffix]
     n = volume_of(name)
     return (f"Volume {n}: {label}" if n else label), what
 
@@ -141,21 +162,24 @@ def main(argv):
     repo = "https://github.com/" + os.environ.get("GITHUB_REPOSITORY", "OussamaSegh/detector-to-diagnosis")
     commit = os.environ.get("GITHUB_SHA", "local")[:7]
     out.mkdir(parents=True, exist_ok=True)
-    groups = {"book": [], "code": [], "volumes": [], "solutions": []}
+    groups = {"book": [], "code": [], "volumes": [], "hardcover": [], "solutions": []}
     for f in files:
         shutil.copy2(f, out / f.name)
         group = ("code" if f.name.endswith(".zip")
+                 else "hardcover" if is_hardcover(f.name)
                  else "solutions" if "-solutions-" in f.name
                  else "volumes" if volume_of(f.name) else "book")
         groups[group].append(f)
     sections = []
     for group, title in (("book", "The book"), ("code", "The code: MiniDAQ and the exercises"),
                          ("volumes", "The book in print, by volume"),
+                         ("hardcover", "The hardcover, 8.25 x 11 inches, by volume"),
                          ("solutions", "The solutions manual")):
         if not groups[group]:
             continue
         items = []
-        for f in sorted(groups[group], key=lambda p: (volume_of(p.name), kind_index(p.name))):
+        for f in sorted(groups[group], key=lambda p: ("-solutions-" in p.name, volume_of(p.name),
+                                                      kind_index(p.name))):
             label, what = kind_of(f.name)
             data = f.read_bytes()
             items.append(

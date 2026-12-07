@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds Detector to Diagnosis (EPUB + PDF) and the solutions manual.
-# Usage: book/build.sh [epub|pdf|all|kdp|boox|web] [book|solutions|both]
+# Usage: book/build.sh [epub|pdf|all|kdp|hardcover|boox|web] [book|solutions|both]
 #   all  the EPUB and the screen PDF (front cover on page 1), for the download page, and the
 #        covers: the front as a JPEG and the paperback's full wrap as a PDF:
 #        book/build/out/detector-to-diagnosis[-solutions]-v<VERSION>.{epub,pdf}
@@ -12,6 +12,15 @@
 #        detector-to-diagnosis-vol<N>-v<VERSION>-{interior,cover}.pdf; the EPUB stays single. The interior has no cover, black links and an inside margin sized for
 #        its page count; the cover is the full wrap (back, spine, front, bleed) with the spine
 #        width computed from that page count. EPUBCheck must pass.
+#   hardcover  the files for an Amazon KDP case laminate hardcover, 8.25 x 11 in (KDP prints
+#        no hardcover at 8.5 x 11; 2026-12-07), checked against KDP's rules:
+#        book/build/hardcover/detector-to-diagnosis-hardcover-vol<N>-v<VERSION>-{interior,cover}.pdf
+#        and detector-to-diagnosis-solutions-hardcover-v<VERSION>-{interior,cover}.pdf. A hardcover
+#        holds 75 to 550 pages, so the book is bound in the volumes of the "#hardcover N: Title"
+#        markers of book.txt (three), not the paperback's two. The interior keeps the print
+#        column's 5.9 in measure, so a page holds what the paperback's does; the cover is the
+#        case wrap: 0.591 in of wrap around boards 0.197 in wider and 0.236 in taller than the
+#        page, and a spine 0.189 in wider than the pages (book/assets/cover.tex, \nlfcase).
 #   boox the PDF for a 10.3 inch 4:3 color E Ink tablet (Onyx Boox Note Air6 C and Air 5C,
 #        Kaleido 3, 2480 x 1860), page = screen, narrow margins, colored links and bookmarks
 #        (user request, 2026-11-09; the Air6 C, 2026-12-03, has the same screen):
@@ -60,6 +69,11 @@ build="$here/build"
 out="$build/out"
 kdp="$build/kdp"
 [[ "$what" == kdp ]] && out="$kdp"
+# The hardcover: its trim, its own output folder and front cover names, and its volume markers.
+binding=paperback vflag=()
+if [[ "$what" == hardcover ]]; then
+  binding=hardcover vflag=(--hardcover) trim_w=8.25 cover_tag="-hc" out="$build/hardcover"
+fi
 mkdir -p "$out" "$build/diagrams" "$build/tex"
 
 export BOOK_REPO_ROOT="$repo"
@@ -110,6 +124,20 @@ build_cover() {
 # The name on the covers.
 cover_author() { printf '%s' "$author"; }
 
+# The volume's title on its cover (in capitals), the volumes the solutions manual serves, and
+# whether the front shows the detector (the volumes before "From Data to Diagnosis").
+voltitle=""
+cover_volume_defs() {
+  local n
+  n="$(python3 "$here/tools/volumes.py" count "$here/book.txt" "${vflag[@]}")"
+  if (( n == 2 )); then printf '\\def\\nlfsolvols{VOLUMES 1 AND 2}'; else printf '\\def\\nlfsolvols{VOLUMES 1 TO %s}' "$n"; fi
+  if [[ -n "$bookvol" ]]; then
+    printf '\\def\\nlfvoltitle{%s}' "${voltitle^^}"
+    (( bookvol < n )) && printf '\\def\\nlfdetector{1}'
+  fi
+  return 0
+}
+
 # The copyright page (src/front/copyright.md) as LaTeX, set small at the foot of the page that
 # follows the title page. $1 = metadata file, $2 = output .tex.
 copyright_tex() {
@@ -141,11 +169,12 @@ pdf_pages() { pdfinfo "$1" | awk '/^Pages:/{print $2}'; }
 # Checks a KDP interior: every page of the trim size (no bleed), every font embedded, a page count KDP
 # prints, and images of at least 300 ppi (a warning). $1 = PDF.
 check_kdp_interior() {
-  local pdf="$1" n w h
+  local pdf="$1" n w h lo=24 hi=828
+  [[ "$binding" == hardcover ]] && lo=75 hi=550
   n="$(pdf_pages "$pdf")"
   w="$(awk -v x="$trim_w" 'BEGIN { print x * 72 }')" h="$(awk -v x="$trim_h" 'BEGIN { print x * 72 }')"
-  if (( n < 24 || n > 828 )); then
-    echo "KDP: $pdf has $n pages; a $trim_w x $trim_h in paperback must have 24 to 828"; exit 1
+  if (( n < lo || n > hi )); then
+    echo "KDP: $pdf has $n pages; a $trim_w x $trim_h in $binding must have $lo to $hi"; exit 1
   fi
   if pdfinfo -f 1 -l "$n" "$pdf" | awk -v w="$w" -v h="$h" '/^Page +[0-9]+ size:/ && !($4 == w && $6 == h) {bad=1} END {exit !bad}'; then
     echo "KDP: $pdf has pages that are not $trim_w x $trim_h in:"
@@ -161,22 +190,24 @@ check_kdp_interior() {
   echo "KDP interior ok: $n pages, $trim_w x $trim_h in, all fonts embedded"
 }
 
-# The full-wrap paperback cover. $1 = book or solutions, $2 = interior page count, $3 = output.
+# The full-wrap cover: the paperback's, or the hardcover's case wrap. $1 = book or solutions,
+# $2 = interior page count, $3 = output. KDP's hardcover spine is the pages' width plus 0.189 in.
 build_wrap_cover() {
-  local vol="$1" pages="$2" pdf="$3" dir="$build/cover" spine perpage w="wrap-$1${bookvol:+-vol$bookvol}"
+  local vol="$1" pages="$2" pdf="$3" dir="$build/cover" spine perpage base=0 case=0 w="wrap-$1$cover_tag${bookvol:+-vol$bookvol}"
+  [[ "$binding" == hardcover ]] && base=0.189 case=1
   case "$paper" in
     white) perpage=0.002252 ;;
     cream) perpage=0.0025 ;;
     *) echo "BOOK_PAPER must be white or cream"; exit 1 ;;
   esac
-  spine="$(awk -v n="$pages" -v p="$perpage" 'BEGIN { printf "%.4f", n * p }')"
+  spine="$(awk -v n="$pages" -v p="$perpage" -v b="$base" 'BEGIN { printf "%.4f", n * p + b }')"
   mkdir -p "$dir"
   (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error -jobname="$w" \
-    "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfwrap{1}\def\nlfspine{$spine}\def\nlfpages{$pages}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
+    "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}$(cover_volume_defs)\def\nlfcase{$case}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfwrap{1}\def\nlfspine{$spine}\def\nlfpages{$pages}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
     >"$w.xelatex.log" 2>&1) \
     || { echo "wrap cover failed, see $dir/$w.log"; grep -n -A3 "^!" "$dir/$w.log" | head -20; exit 1; }
   cp "$dir/$w.pdf" "$pdf"
-  echo "built $pdf (full wrap for $pages pages on $paper paper: spine $spine in, $(pdfinfo "$pdf" | awk '/^Page size/{printf "%.3f x %.3f in", $3/72, $5/72}'))"
+  echo "built $pdf ($binding full wrap for $pages pages on $paper paper: spine $spine in, $(pdfinfo "$pdf" | awk '/^Page size/{printf "%.3f x %.3f in", $3/72, $5/72}'))"
   if pdffonts "$pdf" | awk 'NR > 2 && $(NF-4) != "yes" {bad=1} END {exit !bad}'; then
     echo "KDP: $pdf has fonts that are not embedded"; exit 1
   fi
@@ -246,27 +277,28 @@ build_one() {   # $1 = list file, $2 = output stem, $3 = metadata file, $4 = cov
     build_cover "$vol"
     build_pdf "$stem" "$meta" "$vol" boox "$boox_side" "$out/$stem-v$version-boox-10in.pdf" "${files[@]}"
   fi
-  if [[ "$what" == kdp ]]; then
+  if [[ "$what" == kdp || "$what" == hardcover ]]; then
     local count
     count="$(volume_count "$list" "$vol")"
+    [[ "$binding" == hardcover ]] && stem="$stem-hardcover"
     if (( count == 1 )); then
       kdp_paperback "$stem" "$meta" "$vol" "${files[@]}"
     else
       # One paperback per volume: its own title page, covers, index and page numbers; its
       # chapters keep the single book's numbers; a link to the other volume names it.
-      python3 "$here/tools/volumes.py" check "$list" >/dev/null || { python3 "$here/tools/volumes.py" check "$list"; exit 1; }
-      python3 "$here/tools/volumes.py" ids "$list" "$build/volume-ids.tsv"
+      python3 "$here/tools/volumes.py" check "$list" "${vflag[@]}" >/dev/null || { python3 "$here/tools/volumes.py" check "$list" "${vflag[@]}"; exit 1; }
+      python3 "$here/tools/volumes.py" ids "$list" "$build/volume-ids-$binding.tsv" "${vflag[@]}"
       local n vfiles title vmeta
       for (( n = 1; n <= count; n++ )); do
         vfiles=()
-        while IFS= read -r f; do vfiles+=("$here/$f"); done < <(python3 "$here/tools/volumes.py" files "$list" "$n")
-        title="$(python3 "$here/tools/volumes.py" title "$list" "$n")"
-        vmeta="$build/metadata-vol$n.yaml"
+        while IFS= read -r f; do vfiles+=("$here/$f"); done < <(python3 "$here/tools/volumes.py" files "$list" "$n" "${vflag[@]}")
+        title="$(python3 "$here/tools/volumes.py" title "$list" "$n" "${vflag[@]}")"
+        vmeta="$build/metadata-$binding-vol$n.yaml"
         { cat "$meta"; printf 'subtitle: |\n  %s\\\n  Volume %s: %s\n' \
             "$(awk -F'"' '/^subtitle:/{print $2}' "$meta")" "$n" "$title"; } \
           | awk '/^subtitle: "/ {next} {print}' > "$vmeta"
-        bookvol="$n" BOOK_VOLUME="$n" BOOK_VOLUME_IDS="$build/volume-ids.tsv" \
-          BOOK_CHAPTER_OFFSET="$(python3 "$here/tools/volumes.py" offset "$list" "$n")" \
+        bookvol="$n" voltitle="$title" BOOK_VOLUME="$n" BOOK_VOLUME_IDS="$build/volume-ids-$binding.tsv" \
+          BOOK_CHAPTER_OFFSET="$(python3 "$here/tools/volumes.py" offset "$list" "$n" "${vflag[@]}")" \
           kdp_paperback "$stem-vol$n" "$vmeta" "$vol" "${vfiles[@]}"
       done
     fi
@@ -275,7 +307,7 @@ build_one() {   # $1 = list file, $2 = output stem, $3 = metadata file, $4 = cov
 
 # The number of paperback volumes: the book's list may mark several, the solutions are one.
 volume_count() {   # $1 = list file, $2 = book or solutions
-  if [[ "$2" == book ]]; then python3 "$here/tools/volumes.py" count "$1"; else echo 1; fi
+  if [[ "$2" == book ]]; then python3 "$here/tools/volumes.py" count "$1" "${vflag[@]}"; else echo 1; fi
 }
 
 # The paperback interior and its full-wrap cover. $1 = stem, $2 = metadata, $3 = cover volume,
@@ -286,8 +318,10 @@ kdp_paperback() {
   local stem="$1" meta="$2" vol="$3"
   shift 3
   # The calm column's 5.9 in measure: 1.35 in inside (more than KDP's gutter up to 828 pages)
-  # and 1.25 in outside.
+  # and 1.25 in outside; on the hardcover's 8.25 in page, 1.25 in inside (more than KDP's
+  # gutter up to 550 pages) and 1.1 in outside.
   local margin_inner=1.35 margin_outer=1.25
+  [[ "$binding" == hardcover ]] && margin_inner=1.25 margin_outer=1.1
   local inner="$margin_inner" n need pdf="$out/$stem-v$version-interior.pdf"
   for _ in 1 2 3; do
     build_pdf "$stem" "$meta" "$vol" print "$inner" "$pdf" "$@"

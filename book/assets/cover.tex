@@ -20,6 +20,14 @@
 % subtitle at the upper left, the author at the lower left, clear of the ring (RING_C, RING_R
 % in cover_art.py).
 %
+% The hardcover (case laminate, \nlfcase=1, 8.25 x 11 in): KDP prints the cover on paper that
+% wraps a board a little larger than the page (0.197 in wider, 0.236 in taller) and folds
+% 0.591 in (15 mm) of it around the board's edges, so the sheet is wrap, back board, spine,
+% front board, wrap, and the spine is 0.189 in wider than the pages. The design, drawn for
+% 8.5 x 11, is scaled to the board's width and centered on its height; its artwork is drawn
+% with 0.8 in of bleed (cover-*-hc.jpg, cover_art.py --bleed 0.8) so it fills the wrap. Type
+% stays 0.635 in inside the board's edges and 0.4 in clear of the hinges.
+%
 % KDP: bleed 0.125 in on the outer edges, text at least 0.375 in inside the trim (this file
 % keeps 0.58 in), spine text only from 80 pages, and the barcode area (2 x 1.2 in, at the
 % lower right of the back cover next to the spine) left empty. The spine and the back are the
@@ -29,6 +37,7 @@
 \providecommand{\nlftrimw}{8.5}
 \providecommand{\nlftrimh}{11}
 \providecommand{\nlfwrap}{0}
+\providecommand{\nlfcase}{0}
 \providecommand{\nlfspine}{0}
 \providecommand{\nlfpages}{0}
 \providecommand{\nlfauthor}{}
@@ -38,11 +47,32 @@
 % 3.0.0, Theme K): it replaces the edition in the front's kicker and follows the spine's title.
 \providecommand*{\nlfbookvol}{}
 \def\nlfbleed{0.125}
+% The artwork's bleed around the 8.5 x 11 design, and the suffix of its files.
+\def\nlfartbleed{0.125}
+\def\nlfart{}
+% The panel (the trim, or the hardcover's board), the scale of the design on it, the design's
+% offset on the panel, and the back's extra shift away from the outer edge.
+\edef\nlfpanelw{\nlftrimw}
+\edef\nlfpanelh{\nlftrimh}
+\def\nlfs{1}
+\def\nlfoffy{0}
+\def\nlfbackdx{0}
+\ifnum\nlfcase=1
+  \def\nlfwrap{1}
+  \def\nlfbleed{0.591}
+  \def\nlfartbleed{0.8}
+  \def\nlfart{-hc}
+  \edef\nlfpanelw{\fpeval{\nlftrimw + 0.197}}
+  \edef\nlfpanelh{\fpeval{\nlftrimh + 0.236}}
+  \edef\nlfs{\fpeval{\nlfpanelw/8.5}}
+  \edef\nlfoffy{\fpeval{(\nlfpanelh - 11*\nlfs)/2}}
+  \def\nlfbackdx{0.07}
+\fi
 \ifnum\nlfwrap=1
-  \edef\nlfpaperw{\fpeval{2*\nlfbleed + 2*\nlftrimw + \nlfspine}}
-  \edef\nlfpaperh{\fpeval{\nlftrimh + 2*\nlfbleed}}
-  \edef\nlfbx{\nlfbleed}                                     % back trim, lower left
-  \edef\nlffx{\fpeval{\nlfbleed + \nlftrimw + \nlfspine}}   % front trim, lower left
+  \edef\nlfpaperw{\fpeval{2*\nlfbleed + 2*\nlfpanelw + \nlfspine}}
+  \edef\nlfpaperh{\fpeval{\nlfpanelh + 2*\nlfbleed}}
+  \edef\nlfbx{\nlfbleed}                                     % back panel, lower left
+  \edef\nlffx{\fpeval{\nlfbleed + \nlfpanelw + \nlfspine}}  % front panel, lower left
   \edef\nlfy{\nlfbleed}
 \else
   \def\nlfspine{0}
@@ -68,8 +98,14 @@
 \edef\nlfscale{\fpeval{\nlftrimh/11}}
 \edef\nlfoffx{\fpeval{(\nlftrimw - 8.5*\nlftrimh/11)/2}}
 \ifnum\nlfwrap=1
-  \ifdim\nlftrimw pt=8.5pt\else\errmessage{cover.tex: the full wrap is drawn for an 8.5 x 11 in trim}\fi
-  \ifdim\nlftrimh pt=11pt\else\errmessage{cover.tex: the full wrap is drawn for an 8.5 x 11 in trim}\fi
+  \edef\nlfscale{\nlfs}
+  \def\nlfoffx{0}
+  \ifnum\nlfcase=1
+    \ifdim\nlftrimw pt=8.25pt\else\errmessage{cover.tex: the hardcover is drawn for an 8.25 x 11 in trim}\fi
+  \else
+    \ifdim\nlftrimw pt=8.5pt\else\errmessage{cover.tex: the full wrap is drawn for an 8.5 x 11 in trim}\fi
+  \fi
+  \ifdim\nlftrimh pt=11pt\else\errmessage{cover.tex: the full wrap is drawn for an 11 in trim height}\fi
 \fi
 
 % Palette, shared with cover_art.py. bg_top and bg_bottom are the flat spine. For the book,
@@ -91,12 +127,17 @@
 % The subtitle (the title page's, book/metadata.yaml) and the paperback volumes' titles
 % (book/book.txt).
 \def\nlfsubtitle{The On-the-Job Guide to Medical Imaging Software in Modern C++}
-\def\nlfvoltitle{\ifcase0\nlfbookvol\or THE SYSTEM AND THE PROCESS\or FROM DATA TO DIAGNOSIS\fi}
+% build.sh gives the volume's title in capitals (\nlfvoltitle), the volumes the solutions
+% manual serves (\nlfsolvols), and \nlfdetector=1 for a volume that shows the detector.
+\providecommand{\nlfvoltitle}{\ifcase0\nlfbookvol\or THE SYSTEM AND THE PROCESS\or FROM DATA TO DIAGNOSIS\fi}
+\providecommand{\nlfsolvols}{VOLUMES 1 AND 2}
+\providecommand{\nlfdetector}{0}
 % The front artwork: Volume 1 is the detector; Volume 2, the whole book and the solutions
 % manual show the image.
 \def\nlfvolone{1}
 \ifx\nlfvolume\nlfsolutions \def\nlffrontart{solutions}%
 \else\ifx\nlfbookvol\nlfvolone \def\nlffrontart{vol1}\else \def\nlffrontart{book}\fi\fi
+\ifnum\nlfdetector=1 \ifx\nlfvolume\nlfsolutions\else \def\nlffrontart{vol1}\fi\fi
 % The background: flat field over the whole sheet. Only the spine shows it; the panels are
 % covered by the artwork, and the back artwork is the same field.
 % TikZ fits the middle half (25bp to 75bp) of a declared shading to the path.
@@ -109,7 +150,7 @@
 \newcommand{\nlffront}{%
   \node[anchor=north west, inner sep=0, text=gold, font=\uifont\bfseries\fontsize{10.5}{13}\selectfont]
     at (0.70,10.30) {\addfontfeatures{LetterSpace=28}%
-      \ifx\nlfvolume\nlfsolutions SOLUTIONS MANUAL\enspace\textperiodcentered\enspace VOLUMES 1 AND 2%
+      \ifx\nlfvolume\nlfsolutions SOLUTIONS MANUAL\enspace\textperiodcentered\enspace \nlfsolvols%
       \else\ifx\nlfbookvol\nlfempty FIRST EDITION%
       \else VOLUME \nlfbookvol\enspace\textperiodcentered\enspace\nlfvoltitle\fi\fi};
   \node[anchor=north west, inner sep=0, text=cream, align=left, font=\fontsize{80}{72}\selectfont]
@@ -194,7 +235,7 @@
   \pgfmathsetmacro{\fs}{min(24, 0.36*72*(\nlfspine-0.125))}%
   \pgfmathsetmacro{\fa}{min(12, 0.55*\fs)}%
   \pgfmathsetmacro{\fsol}{0.62*\fs}%
-  \begin{scope}[shift={(\nlfbleed+\nlftrimw+\nlfspine/2, \nlfbleed)}]
+  \begin{scope}[shift={(\nlfbleed+\nlfpanelw+\nlfspine/2, \nlfbleed+\nlfoffy)}, yscale=\nlfs]
     \draw[gold, line width=0.7pt] (0,10.55) -- (0,10.85);
     \node[rotate=-90, anchor=west, inner sep=0, text=cream,
           font=\fontsize{\fs}{\fs}\selectfont]
@@ -217,9 +258,14 @@
   \useasboundingbox (0,0) rectangle (\nlfpaperw,\nlfpaperh);
   \shade[shading=nlfbg] (0,0) rectangle (\nlfpaperw,\nlfpaperh);
   \ifnum\nlfwrap=1
-    \node[anchor=south west, inner sep=0] at (0,0)
-      {\includegraphics[width=\fpeval{\nlfbleed+\nlftrimw}in, height=\nlfpaperh in]{\nlfassets/cover-back-\nlfvolume.jpg}};
-    \begin{scope}[shift={(\nlfbx,\nlfy)}] \nlfback \end{scope}
+    \begin{scope}
+      \clip (0,0) rectangle (\nlfbx+\nlfpanelw,\nlfpaperh);
+      \begin{scope}[shift={(\nlfbx+\nlfbackdx,\nlfy+\nlfoffy)}, scale=\nlfs, transform shape]
+        \node[anchor=south west, inner sep=0] at (-\nlfartbleed,-\nlfartbleed)
+          {\includegraphics[width=\fpeval{\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-back-\nlfvolume\nlfart.jpg}};
+        \nlfback
+      \end{scope}
+    \end{scope}
     \pgfmathparse{\nlfpages >= 80 ? 1 : 0}%
     \ifnum\pgfmathresult=1 \nlfspinetext \fi
   \fi
@@ -227,9 +273,9 @@
   % spine, on the front cover alone the page cuts all four.
   \begin{scope}
     \clip (\nlffx,0) rectangle (\nlfpaperw,\nlfpaperh);
-    \begin{scope}[shift={(\nlffx+\nlfoffx,\nlfy)}, scale=\nlfscale, transform shape]
-      \node[anchor=south west, inner sep=0] at (-\nlfbleed,-\nlfbleed)
-        {\includegraphics[width=\fpeval{2*\nlfbleed+8.5}in, height=\fpeval{2*\nlfbleed+11}in]{\nlfassets/cover-front-\nlffrontart.jpg}};
+    \begin{scope}[shift={(\nlffx+\nlfoffx,\nlfy+\nlfoffy)}, scale=\nlfscale, transform shape]
+      \node[anchor=south west, inner sep=0] at (-\nlfartbleed,-\nlfartbleed)
+        {\includegraphics[width=\fpeval{2*\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-front-\nlffrontart\nlfart.jpg}};
       \nlffront
     \end{scope}
   \end{scope}

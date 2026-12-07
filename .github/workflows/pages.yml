@@ -16,7 +16,8 @@
 # (tools/check_version.py), and the update changes the book's form, not MiniDAQ. Since
 # 2026-12-07 the page also offers the companion zip of the code (MiniDAQ and the exercises,
 # tools/companion_zip.py, CR-0049), made from the same commit of main as the book; the CI job
-# `companion` checks on every push that the same commit gives the same bytes.
+# `companion` checks on every push that the same commit gives the same bytes. Since 2026-12-07
+# it also lists the KDP hardcover (book/build.sh hardcover): 8.25 x 11 in, three volumes.
 name: pages
 on:
   push:
@@ -77,6 +78,17 @@ jobs:
           export BOOK_DATE="$(git log -1 --format=%cs)"
           book/build.sh kdp both
           for wrap in book/build/kdp/*-cover.pdf; do
+            cp "$wrap" "${wrap/-cover.pdf/-interior.pdf}" book/build/out/
+            python3 book/tools/front_cover.py "$wrap" \
+              "book/build/out/$(basename "${wrap%.pdf}").jpg"
+          done
+      - name: Build the hardcover volumes, and cut each front board from its case wrap
+        # KDP's hardcover is 8.25 x 11 in and at most 550 pages, so the book is bound in three
+        # volumes (the "#hardcover" markers of book/book.txt), the solutions manual in one.
+        run: |
+          export BOOK_DATE="$(git log -1 --format=%cs)"
+          book/build.sh hardcover both
+          for wrap in book/build/hardcover/*-cover.pdf; do
             cp "$wrap" "${wrap/-cover.pdf/-interior.pdf}" book/build/out/
             python3 book/tools/front_cover.py "$wrap" \
               "book/build/out/$(basename "${wrap%.pdf}").jpg"
