@@ -14,11 +14,12 @@ the first edition. Where they differ from this section, this section is right.
 - **3.0.0 is the final version** (the author, 2026-11-24). No release follows it. Errata go in
   `book/errata.json` and show on the download page.
 - **The book** is presented to readers as the **First Edition** (the author, 2026-12-06: no
-  talk of intermediate versions in the book; internally the release is still 3.0.0): Part 0 (Chapters F1 to F7), Parts I to XII (Chapters 1 to
-  49), an afterword, Appendices A to C. `book/book.txt` gives the order and marks the two
-  printed volumes (Volume 1: Part 0 and Parts I to V; Volume 2: the rest). The EPUB, the screen
-  PDF, the web edition and the solutions manual are single. No store upload is planned (the
-  author, 2026-11-09), so there is no ISBN and no store metadata.
+  talk of intermediate versions in the book; internally the release is still 3.0.0): Part 0 (Chapters F1 to F7), Parts I to XIII (Chapters 1 to
+  51), an afterword, Appendices A to C. `book/book.txt` gives the order and marks the two
+  paperback volumes (Volume 1: Part 0 and Parts I to V; Volume 2: the rest) and the three
+  hardcover volumes. The EPUB, the screen PDF, the web edition and the solutions manual are
+  single. The KDP files and the text of each store listing are prepared
+  (`book/docs/kdp-listing.md`, 2026-12-07); nothing is uploaded and there is no ISBN yet.
 - **MiniDAQ** is C++23 on Ubuntu 26.04 (GCC 15, Clang 21): control API 4.0, configuration schema
   3.0, list-mode format MDQ-L2 (`docs/migration-3.0.md`). A 24.04 machine cannot build it; build
   in an `ubuntu:26.04` container or read CI.
@@ -97,6 +98,17 @@ builds the volumes (`book/build.sh kdp book`, EPUBCheck) and takes both tools fr
 redeployed (run 47411686397). The project folder's v3.0.0/covers/ and v3.0.0/print/ hold the
 same files, built on Ubuntu 26.04 as the page is (vol 1 647 pages, vol 2 441, solutions 310); a
 24.04 build gives a few pages more, so build print files on 26.04.
+
+Added 2026-12-14 (a review of the book on Fable, ten days after the release; no new version).
+MDQ-PR-136: Chapters 50 and 51 had no tag although the book names `ch50` and `ch51`; two lines
+in `.github/tags.txt`, on 3089203, whose workflow files are main's, so that the tags workflow
+can create them without the owner's token. After the merge, check `git ls-remote --tags origin`
+for both. Chapter 13: the index entry of IEC 81001-5-1's second edition was filed under IEC
+62304. `book/docs/kdp-listing.md`: the eBook's and hardcover Volume 3's descriptions are written
+out (they were derived from a volume's text and said "Volume 1" and "Volume 2"), and the
+AI question is answered by KDP's own definition. The book's files were not rebuilt for the
+index entry; the download page rebuilds from main. Next free: MDQ-PR-137, CR-0057, E-043,
+ADR 0051.
 
 Added 2026-12-04 (the Fable review of 3.0.0, PR #47, merged locally): corrections after the
 release, no new version. MDQ-PR-132 (CR-0054, SRS version 48: SRS-REC-011's single-precision

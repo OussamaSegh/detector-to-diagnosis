@@ -3201,6 +3201,37 @@
         "category": "tool",
         "escape": "Not an escape of a defect in the product: the check failed as written on the first commit after the tag."
       }
+    },
+    {
+      "id": "MDQ-PR-136",
+      "title": "Chapters 50 and 51 have no tag: the book names ch50 and ch51, and the repository stops at ch49",
+      "found": "2026-12-14, a review of the book ten days after release 3.0.0: git ls-remote --tags lists ch00 to ch49 and f1 to f7, and .github/tags.txt has no line for ch50 or ch51",
+      "item": "book",
+      "status": "closed",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "Part XIII (Chapters 50 and 51) was merged after the commit that received the tags of the other 3.0.0 chapters (43f27a5), and no line was added to .github/tags.txt for its two chapters. The book says otherwise in three places: \"About this edition\" names one tag per chapter up to ch51, and the milestones of Chapters 50 and 51 end with \"Tag ch50\" and \"Tag ch51\". A reader who follows \"How to use this book\" and runs git diff ch50 or git switch -c my-ch51 ch50 gets an unknown revision.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A missing git tag of the teaching repository. No product code, requirement or record is wrong; the chapters' code is on main and in the companion zip."
+      },
+      "decision": "Add the two tags, on the commit of main at the review, whose workflow files are those of main so that the tags workflow can create them. Decided 2026-12-14 in the review thread.",
+      "resolution": {
+        "change": ".github/tags.txt: lines for ch50 and ch51 on 3089203.",
+        "verification": "The tags workflow creates both tags when the change reaches main; git ls-remote --tags origin then lists ch50 and ch51."
+      },
+      "root_cause": {
+        "whys": [
+          "The tags of the 3.0.0 chapters were written in one batch, on the first commit with every chapter then planned.",
+          "Part XIII was added to the plan and merged after that batch, and its checklist had no step for the tag manifest.",
+          "No check compares the chapters of book/book.txt with the tags of the manifest, and the release checks look only at the release tag."
+        ],
+        "cause": "A manual step, one manifest line per chapter, with no check behind it, missed when a Part was added late.",
+        "category": "process",
+        "escape": "The release checks and the two reviews of 3.0.0 read the chapters and not the tag list; the review of 2026-12-14 compared the book's statement with git ls-remote."
+      }
     }
   ]
 }
