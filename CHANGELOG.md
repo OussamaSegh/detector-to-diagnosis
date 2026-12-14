@@ -13,6 +13,12 @@ version: no release follows, and no shipped code changes.
 
 ### Fixed
 
+- MDQ-PR-136 (the review of 2026-12-14): Chapters 50 and 51 had no tag, although "About this
+  edition" and both milestones name `ch50` and `ch51`. Two lines in `.github/tags.txt`.
+- Chapter 13: the index filed the second edition of IEC 81001-5-1 under IEC 62304.
+- `book/docs/kdp-listing.md`: the descriptions of the eBook and of hardcover Volume 3 are
+  written out in full; derived from a volume's text, they would have said "Volume 1" and
+  "Volume 2". The answer to KDP's question on AI follows KDP's definition.
 - MDQ-PR-132 (CR-0054): SRS-REC-011's single-precision tolerance, 2n × 2^-24, is not a worst
   case. It counts a line's additions and not the rounding of the interpolation weights; an image
   of zeros and ones exceeds it by a quarter with the released kernels

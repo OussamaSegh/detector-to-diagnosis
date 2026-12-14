@@ -4,7 +4,7 @@ The text to paste into KDP's "Details" page for each printed book and the eBook 
 Diagnosis*, First Edition. Checked on 2026-12-07 against KDP's help pages: the description holds
 at most 4000 characters, tags included, and only `<p> <br> <b> <i> <em> <u> <h4> <h5> <h6> <ul>
 <ol> <li>`; seven keyword slots of at most 50 characters; up to three categories; title and
-subtitle together under 200 characters. Every description below is under 2,600 characters.
+subtitle together under 200 characters. Every description below is under 4,000 characters; the eBook's, the longest, lists every Part.
 
 The paperback and the hardcover split the book differently (KDP binds at most 828 pages in a
 paperback and 550 in a hardcover, `book/build.sh`), so a hardcover volume is not the same book as
@@ -21,7 +21,7 @@ Fields common to every book:
 | Edition number | 1 |
 | Publishing rights | I own the copyright and I hold the necessary publishing rights |
 | Primary audience | Not sexually explicit; reading age left empty (adult, professional) |
-| AI-generated content | Yes: text and code were written with AI assistance and reviewed by the author (answer KDP's questions as they apply) |
+| AI-generated content | Yes. KDP counts text "created by an AI-based tool" as AI-generated even after substantial edits, and that is this book's text: declare the text as AI-generated. The covers and figures are drawn by the repository's scripts, not by an image generator; those scripts were written with AI too, so declaring the images as well is the answer that cannot be wrong. No translations. |
 
 ## Paperback, Volume 1 (8.5 x 11 in)
 
@@ -189,9 +189,24 @@ Categories:
 - Subtitle: `The On-the-Job Guide to Medical Imaging Software in Modern C++. Volume 3: From Data to Diagnosis`
 - Series: `Detector to Diagnosis (Hardcover)`, number 3
 - Contents: Parts VI to XIII and the appendices (Chapters 26 to 51), the same pages as paperback Volume 2
-- Description: the paperback Volume 2 description, with its last paragraph replaced by:
+
+Description (the paperback Volume 2 description, as Volume 3 of the hardcover):
 
 ```html
+<p><b>The coincidences are on disk. Now they have to become an image a physician can trust, reach the hospital, and stay safe for the years the scanner is in use.</b></p>
+<p>Volume 3 of the hardcover edition of <i>Detector to Diagnosis</i> follows the data past the acquisition. You calibrate the detector, correct the data, reconstruct the image with OSEM and measure its quality, then take MiniDAQ to its first release and through the work that comes after it: the hospital, the team, the clock, the agents and the GPU.</p>
+<h4>In this volume</h4>
+<ul>
+<li><b>Calibration, corrections and reconstruction:</b> energy and timing calibration, normalization, randoms, scatter, attenuation, dead time and decay, OSEM, a C++ projector behind a Python binding, and image quality.</li>
+<li><b>Scientific Python and the build:</b> an analysis package you can defend, and CMake and dependency management treated as an interface.</li>
+<li><b>MiniDAQ 1.0 and after:</b> the capstone, end to end, and the first 90 days of taking over an acquisition codebase.</li>
+<li><b>The hospital and the team:</b> DICOM and PACS, Git in a regulated team, and AI-assisted coding for medical device software.</li>
+<li><b>Time, flight and the years after release:</b> clock distribution, time of flight, maintenance and post-market work.</li>
+<li><b>The acquisition at scale, built with agents:</b> specifications an agent cannot misread, verifying code you did not write, interfaces, your own agent tooling, and the agent workflow under the quality system.</li>
+<li><b>Parallel computing and GPUs:</b> CPU parallelism, CUDA from zero, GPU reconstruction and deep learning for PET.</li>
+<li><b>The engineer among people:</b> writing and speaking across disciplines, and working in a small regulated team.</li>
+</ul>
+<p>Every chapter has graded exercises with acceptance tests, and every listing is compiled and tested in the companion repository. Appendices cover software architecture, a skills map and patterns for working with agents.</p>
 <p>The hardcover edition has three volumes: <i>Foundations and Modern C++</i>, <i>The Detector and the Process</i>, and <i>From Data to Diagnosis</i>.</p>
 ```
 
@@ -232,10 +247,30 @@ Categories:
 
 - Subtitle: `The On-the-Job Guide to Medical Imaging Software in Modern C++`
 - Series: none
-- Description: the paperback Volume 1 description, with the last two paragraphs replaced by:
+
+Description:
 
 ```html
-<p>This eBook is the whole book in one file: all fourteen Parts, from C++ foundations to the GPU and the team, with every chapter, exercise and index entry a link. Every listing is compiled and tested in the companion repository.</p>
+<p><b>A PET scanner turns tens of millions of detected photons per second into an image that a physician trusts.</b> The software in between must keep up, lose nothing without saying so, and show an auditor why it is safe to ship. This book teaches you to build it, and stays on your desk once you have the job.</p>
+<p>You grow MiniDAQ, a simulated PET data acquisition system, from its first strong types to a coincidence sorter, a crash-safe list-mode writer and a reconstructed image, and you learn the standards that decide what must be true of that code before it ships. Then you take it to its first release and through the work that comes after it: the hospital, the team, the clock, the agents and the GPU.</p>
+<h4>In this book</h4>
+<ul>
+<li><b>Foundations:</b> C++ from the ground up, modern C++, Linux and the toolchain, systems programming, concurrency from zero, design patterns and data structures up to lock-free queues.</li>
+<li><b>Low-latency C++:</b> C++20/23 for production code, memory and caches, lock-free pipelines, real-time Linux, profiling, architecture for a long-lived system, and safe and secure C++.</li>
+<li><b>PET physics and acquisition:</b> the physics a software engineer needs, readout electronics, coincidence sorting, count-rate performance and dead time, list-mode data and sinograms.</li>
+<li><b>Medical device standards:</b> the regulatory landscape, IEC 62304, ISO 14971, ISO 13485 and cybersecurity under IEC 81001-5-1 and the FDA, applied to real code.</li>
+<li><b>Testing and quality:</b> unit, system and hardware-in-the-loop tests, continuous integration whose results are verification records, code review, debugging and incident analysis.</li>
+<li><b>Hardware and embedded Linux:</b> talking to hardware from Linux, high-throughput networking, the FPGA interface contract, and an embedded platform with services, watchdogs and updates.</li>
+<li><b>Calibration, corrections and reconstruction:</b> energy and timing calibration, normalization, randoms, scatter, attenuation, dead time and decay, OSEM, a C++ projector behind a Python binding, and image quality.</li>
+<li><b>Scientific Python and the build:</b> an analysis package you can defend, and CMake and dependency management treated as an interface.</li>
+<li><b>MiniDAQ 1.0 and after:</b> the capstone, end to end, and the first 90 days of taking over an acquisition codebase.</li>
+<li><b>The hospital and the team:</b> DICOM and PACS, Git in a regulated team, and AI-assisted coding for medical device software.</li>
+<li><b>Time, flight and the years after release:</b> clock distribution, time of flight, maintenance and post-market work.</li>
+<li><b>The acquisition at scale, built with agents:</b> specifications an agent cannot misread, verifying code you did not write, interfaces, your own agent tooling, and the agent workflow under the quality system.</li>
+<li><b>Parallel computing and GPUs:</b> CPU parallelism, CUDA from zero, GPU reconstruction and deep learning for PET.</li>
+<li><b>The engineer among people:</b> writing and speaking across disciplines, and working in a small regulated team.</li>
+</ul>
+<p>This eBook is the whole book in one file: all fourteen Parts, from C++ foundations to the GPU and the team, with every chapter, exercise and index entry a link. Every chapter has graded exercises with acceptance tests, and every listing is compiled and tested in the companion repository.</p>
 ```
 
 - Keywords: paperback Volume 1's first five, then `PET image reconstruction OSEM` and `AI coding agents regulated software QMS`.
