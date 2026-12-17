@@ -141,6 +141,15 @@ class PrintDesign(unittest.TestCase):
         self.assertGreater(appendix, max(self.parts) + 1)
         self.assertLessEqual(appendix, steps)
 
+    def test_the_index_pages_have_their_own_running_heads(self):
+        # MDQ-PR-137: the index kept the running heads of the page before it ("Photo credits",
+        # a chapter's section); its own page style names it.
+        self.assertRegex(self.tex, r"\\apptocmd\{\\theindex\}\{\\pagestyle\{dindex\}\}")
+        style = re.search(r"\\fancypagestyle\{dindex\}\{(.*?)\n\\apptocmd", self.tex, re.S)
+        self.assertIsNotNone(style)
+        self.assertIn(r"\fancyhead[LE,RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\indexname}}",
+                      style.group(1))
+
 
 if __name__ == "__main__":
     unittest.main()

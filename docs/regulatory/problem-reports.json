@@ -3232,6 +3232,37 @@
         "category": "process",
         "escape": "The release checks and the two reviews of 3.0.0 read the chapters and not the tag list; the review of 2026-12-14 compared the book's statement with git ls-remote."
       }
+    },
+    {
+      "id": "MDQ-PR-137",
+      "title": "The index pages carry the running head of the page before the index",
+      "found": "2026-12-17, the end-to-end check of main after release 3.0.0: pdftotext of the screen PDF and the hardcover volumes built from 75bddb9 shows \"Photo credits\" over the index pages of the screen PDF and \"Chapter 7 · Safe and secure C++\" over those of hardcover Volume 1",
+      "item": "book",
+      "status": "closed",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "Every PDF of the book (screen, Boox, paperback and hardcover volumes, solutions manual) prints the index under the running heads of the last page before it: the screen PDF's 24 index pages say \"Photo credits\", a volume's index pages say the last chapter and its last section. book.cls marks the index with \\@mkboth, which does nothing under the fancy page style, and a \\markboth in the index's first column is lost by LaTeX's two-column output. A reader who opens the book at the index sees a head that names another section.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A running head of the book's PDFs. No product code, requirement, record or index entry is wrong; the index's terms and page numbers are right."
+      },
+      "decision": "Give the index its own page style whose heads say Index. No new version: the files of 3.0.0 are built again from main, as for the design update of 2026-12-06. Decided 2026-12-17 in the end-to-end check.",
+      "resolution": {
+        "change": "book/templates/book-header.tex: page style dindex, set at the start of theindex; book/tools/test_part_design.py: test_the_index_pages_have_their_own_running_heads.",
+        "verification": "Screen PDF and hardcover Volumes 1 to 3 rebuilt in an Ubuntu 26.04 container: every index page after the first is headed Index, page counts unchanged (1455, 316, 445, 519); book.part_design passes."
+      },
+      "root_cause": {
+        "whys": [
+          "The running heads were added in the print design pass of 3.0.0 with the fancy page style, which replaces book.cls's headings style.",
+          "book.cls's index sets its marks through \\@mkboth, which only the headings style defines.",
+          "The checks of the PDFs look for unresolved references, fonts and page counts, not for the text of the running heads."
+        ],
+        "cause": "A page style replaced the class's own without covering the class's index environment.",
+        "category": "design",
+        "escape": "The reviews read the chapters' pages; the index's heads were seen only by reading its pages' first lines."
+      }
     }
   ]
 }

@@ -309,6 +309,14 @@
 % found by its first letter, as in a dictionary.
 \newcommand{\dindexletter}[1]{\par\pagebreak[2]\vspace{9pt plus 3pt}%
   \noindent{\dui\bfseries\small\textcolor{partcolor}{#1}}\par\nopagebreak\vspace{2pt}}
+% The index's running heads say "Index" (MDQ-PR-137). book.cls marks the index with \@mkboth,
+% which the fancy page style leaves empty, and a \markboth in its first column is lost by
+% LaTeX's two-column output, so the index kept the heads of the page before it ("Photo credits"
+% in the screen PDF, the last chapter in a volume). Its own page style names it instead.
+\fancypagestyle{dindex}{\fancyhf{}%
+  \fancyhead[LE,RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\indexname}}%
+  \fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}}
+\apptocmd{\theindex}{\pagestyle{dindex}}{}{\PackageWarning{d2d}{index running heads not set}}
 
 % ---------------------------------------------------------------- the calm column
 % (book/docs/PLAN-interior-design.md, section 10, 2026-12-06.)

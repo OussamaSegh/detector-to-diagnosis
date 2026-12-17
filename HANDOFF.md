@@ -49,6 +49,19 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-17 (the end-to-end check of main, 75bddb9, after the hardcover and the review of
+2026-12-14): CI green on main (ci, gates, pages, kdp, cuda, codeql); `ctest -L unit` 620 of 620
+in an Ubuntu 26.04 container (the timed test, run serial, failed once while a book build loaded
+the same machine and passed 20 of 20 alone: run it on a quiet machine); agent gate PASS; the
+download page lists 28 files, EPUB, screen PDF, Boox, paperback, hardcover and the zip; no "??"
+in the screen PDF, the solutions or the hardcover volumes, EPUBCheck clean, `xrefs.py` and
+`index_terms.py` ok; no earlier book version in the text; no personal data beyond the author
+line. One fault fixed, MDQ-PR-137: the index pages had the running heads of the page before the
+index ("Photo credits", or a volume's last chapter); the index has its own page style now. The
+files of 3.0.0 are built again by pages.yml from main; no new version. The project folder's
+copies of the PDFs (v3.0.0/) are older than the page's. Next free: MDQ-PR-138, CR-0057, E-043,
+ADR 0051.
+
 Added 2026-12-06 (the author: "Do not talk about intermediate versions in the book, this is the
 edition 1"): the reader-facing text says First Edition. Edition page rewritten (no version
 table, no "for readers of" sections; it says the version numbers in chapters are MiniDAQ's),
