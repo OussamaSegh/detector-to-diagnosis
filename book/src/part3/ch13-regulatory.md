@@ -2,8 +2,7 @@
 
 ::: box-why
 Your scanner is a medical device on the European and US markets. A regulation decides its
-class. The class decides who checks the design before it is sold. The
-design must show, in documents others can read, that it is safe and does what it claims. You
+class. The class decides who checks the design before it is sold. The design must show, in documents others can read, that it is safe and does what it claims. You
 will not file submissions yourself, but your requirements, tests, change requests and problem
 reports are the evidence they are built from. This chapter gives you the map, and starts
 MiniDAQ's first regulatory documents.
@@ -12,8 +11,8 @@ MiniDAQ's first regulatory documents.
 **A day in the life.** Your faster merger halves the sorter's latency. In the review, the
 quality engineer asks three questions. Which requirements does it touch? Was the risk analysis
 checked, since the merger decides which singles are late? Must the notified body hear of it? The
-requirement IDs are in your tests. The risk owner notes that a late single is now dropped two
-milliseconds earlier, and asks for a test that the counter still sees it. The third goes to
+requirement IDs are in your tests. The risk owner notes a late single is now dropped two
+milliseconds earlier, and asks for a test that the counter sees it. The third goes to
 regulatory affairs with your impact analysis. By evening the change is approved, with one new test
 and a note on why no notification was needed.
 
