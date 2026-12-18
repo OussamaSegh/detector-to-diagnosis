@@ -827,6 +827,7 @@ Each chapter follows this template:
 The Check yourself questions live in the solutions manual (`book/solutions/<chapter>.md`).
 Writing style: `book/docs/STYLE.md` (sentences around 20 words, dated facts in tables, point
 back instead of teaching again). Applied to the whole book on 2026-12-18 (user request).
+A chapter has about 2,000 to 8,000 words of prose (before "## Exercises", code removed).
 
 Commits and pushing:
 
