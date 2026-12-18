@@ -240,9 +240,9 @@ A fair subset spreads over the whole half turn. MiniDAQ's 8 subsets of 192 views
 eighth view, 7.5 degrees apart (`mlem.subsets`). Each subset also needs its own sensitivity, over
 its own views. The full sensitivity divided by k is right only if every subset has as many views and
 the same factors, and attenuation and gaps make `m` vary by view. Exercise 28.3 measures both
-mistakes on 36 views in 5 subsets, which do not divide evenly. With interleaved subsets and their own
-sensitivities, 4 iterations came within 0.39% rms of 20 MLEM iterations. Contiguous blocks, or the
-full sensitivity over 5, each put it more than 3% away; both together, 21%.
+mistakes on 36 views in 5 subsets, which do not divide evenly. With interleaved subsets and their
+own sensitivities, 4 iterations came within 0.39% rms of 20 MLEM iterations. Contiguous blocks, or
+the full sensitivity over 5, each put it more than 3% away; both together, 21%.
 
 OSEM gives up two properties of MLEM. Its likelihood can fall between iterations. And with noisy
 data it does not in general converge to the maximum-likelihood image; it approaches it while the
@@ -304,8 +304,8 @@ them trues. The additive term `b`, 366,418 counts, is the singles randoms plus t
 the tails. `m` is the normalization times the attenuation of the water outline.
 
 Two numbers measure the image. A rod's contrast recovery coefficient,
-`CRC = (rod / background - 1) / (4 - 1)`, is 1 at the true contrast. The noise is the background's coefficient of variation (its
-standard deviation over its mean) in a region away from the rods.
+`CRC = (rod / background - 1) / (4 - 1)`, is 1 at the true contrast. The noise is the background's
+coefficient of variation (its standard deviation over its mean) in a region away from the rods.
 
 ### Contrast and noise
 
@@ -412,11 +412,11 @@ Figure [](#fig-ch28-crc) puts iterations and filters on one trade-off.
 ## Limits of this reconstruction: 2D, no TOF, no resolution model
 
 `tools/recon` is 2D, for an axially uniform object, without time of flight or a detector resolution
-model, and in numpy. A real reconstruction's next steps are fully 3D or rebinned data, time-of-flight
-kernels, resolution modeling in the system matrix, and a compiled projector on many cores or a GPU.
-They change the projector and the model, not the structure: a projector with its adjoint, an update
-with the corrections in the model, subsets that each span the views. The tests carry over, and
-Chapter 29 starts by moving the projector to C++ and running the same tests on both.
+model, and in numpy. A real reconstruction's next steps are fully 3D or rebinned data,
+time-of-flight kernels, resolution modeling in the system matrix, and a compiled projector on many
+cores or a GPU. They change the projector and the model, not the structure: a projector with its
+adjoint, an update with the corrections in the model, subsets that each span the views. The tests
+carry over, and Chapter 29 starts by moving the projector to C++ and running the same tests on both.
 
 ::: box-regulated
 - **The reconstruction makes the image.** Its output is every image, and nobody checks it pixel
@@ -515,25 +515,18 @@ within 5% with all corrections; every starter of the chapter fails. Tag `ch28`.
 
 ## Summary {.unnumbered}
 
-- The counts of each bin are Poisson with mean `m A x + b`: the system matrix for the geometry,
-  `m` for the normalization, attenuation and live fraction, `b` for the randoms and scatter.
-- Each bin has its own line. MiniDAQ's views interleave two angles, and the lines are at an
-  effective radius of 156 mm, not the 150 mm of the front faces: there the point source came out
-  3.6% too close to the axis, at 156 mm within 0.3%.
-- Joseph's projector, matrix-free, with the backprojection its exact adjoint, proven by the
-  dot-product test on every build. In numpy, 54 ms forward and 44 ms back for one 2D sinogram.
-- MLEM multiplies the image by the backprojected ratio of measured to expected counts over the
-  sensitivity. With the corrections in the model the counts stay as measured and unmeasured bins
-  take no part. Pre-corrected data biased a low-count background 2.3 times as much and turned the
-  gaps into stripes.
-- OSEM with 8 interleaved subsets, each with its own sensitivity, reaches in one iteration what
-  MLEM reaches in 8.
-- On the phantom, the contrast is reached by iteration 3 to 8 and the noise grows from 19.5% at
-  iteration 4 to 80.6% at 32. One image's CRC varies by 0.1 between realizations; the scatter
-  estimate adds about 0.08 to the largest rod's. The iterations, subsets and filter are protocol
-  settings.
-- TL-31, hazard H-13 with RC-41 and RC-42, and SRS-REC-001 to SRS-REC-003 put the reconstruction
-  under the same change control as the acquisition.
+- Each bin's counts are Poisson with mean `m A x + b`: geometry in A, normalization, attenuation and
+  live fraction in `m`, randoms and scatter in `b`.
+- Each bin has its own line, at an effective radius measured with a point source (156 mm, not the
+  front faces' 150 mm).
+- The backprojection must be the projector's exact adjoint; the dot-product test proves it on every
+  build.
+- With the corrections in the model, counts stay as measured and unmeasured bins take no part;
+  pre-corrected data biased the background and striped the gaps.
+- OSEM with 8 interleaved subsets, each with its own sensitivity, does in one iteration what MLEM
+  does in 8. Contrast settles by iteration 3 to 8 while noise keeps growing; one image's CRC varies
+  by 0.1. Iterations, subsets and filter are protocol settings.
+- TL-31, H-13 and SRS-REC-001 to SRS-REC-003 put the reconstruction under change control.
 
 ## Further reading {.unnumbered}
 

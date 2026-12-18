@@ -93,11 +93,11 @@ without the environment skips the three tests with CTest's status 77, and says w
 running them against the system's NumPy.
 
 Every locked package is SOUP of a tool: none ships in the product, but its results become evidence.
-The SOUP list's section 2 names them with the lock file as their pin. The tool list records what each
-is trusted for: the package itself (TL-33), NumPy, SciPy and Matplotlib (TL-34), pytest, mypy and
-ruff (TL-35), and Numba, used only by a measurement (TL-36). Each tool class rests on a test that
-shows the tool can fail. For TL-34 it is the dip test that must find one lost block; for TL-33, the
-test that shows least squares biased where the package's fit is not. A lock file also costs
+The SOUP list's section 2 names them with the lock file as their pin. The tool list records what
+each is trusted for: the package itself (TL-33), NumPy, SciPy and Matplotlib (TL-34), pytest, mypy
+and ruff (TL-35), and Numba, used only by a measurement (TL-36). Each tool class rests on a test
+that shows the tool can fail. For TL-34 it is the dip test that must find one lost block; for TL-33,
+the test that shows least squares biased where the package's fit is not. A lock file also costs
 maintenance: every upgrade is a change with a SOUP review, and its wheels are for one Python
 version.
 
@@ -186,12 +186,12 @@ Decoding the whole file through the map costs 3.7 GiB. The decoded fields take 2
 (the time in 64 bits, the crystals, the time difference and the energies in 32, the delayed flag in
 one), 1.8 GiB for the file. `coincidences()` holds the decoded chunks and their concatenation at
 once, which doubles it. The corrections tool's reader costs 6 GiB with its intermediate arrays. The
-chunked pass costs 179 MiB, one chunk's arrays plus the histograms, and would cost the same for a 100
-GiB run. The pair-count row is the lesson. Counting coincidences per crystal pair keeps one entry
-per distinct pair, and an extended source over the whole ring has tens of millions of them, so that
-memory grows with the run, not the chunk. The first version also merged pair counts after every
-chunk, re-sorting the growing total each time, which took minutes. Merging every sixteen chunks fixed
-the time, and `count_pairs=False` lets a pass skip them.
+chunked pass costs 179 MiB, one chunk's arrays plus the histograms, and would cost the same for a
+100 GiB run. The pair-count row is the lesson. Counting coincidences per crystal pair keeps one
+entry per distinct pair, and an extended source over the whole ring has tens of millions of them, so
+that memory grows with the run, not the chunk. The first version also merged pair counts after every
+chunk, re-sorting the growing total each time, which took minutes. Merging every sixteen chunks
+fixed the time, and `count_pairs=False` lets a pass skip them.
 
 The CRC check of the whole file takes 0.6 s from the page cache, reading every byte once in order.
 That is why `verify=True` is the default: a damaged block is an error at open, before any number is
@@ -218,8 +218,8 @@ gives the integral exactly:
 ```
 
 The difference matters when bins are not small against the peak. A 300 ps FWHM timing peak in 20 ps
-bins is fine either way; a 1.2 keV-wide feature in 1 keV bins is not. Integrating also keeps the area
-parameter in counts, so the fitted area is the number of events in the peak.
+bins is fine either way; a 1.2 keV-wide feature in 1 keV bins is not. Integrating also keeps the
+area parameter in counts, so the fitted area is the number of events in the peak.
 
 The background under the photopeak is a straight line, with a trap. Written as `b0 + b1 * x`, a line
 can go negative at one end of the range even with both parameters inside simple bounds, and a
@@ -291,22 +291,22 @@ information, the expected curvature. A step solves `I step = U`. Three details m
   needs a start near its minimum, and a background guessed from a peak's tails is not always one.
 
 That last detail came from a failure. The first version used SciPy's general minimizer L-BFGS-B on
-the deviance from a guessed start. On one histogram it stopped at a deviance per degree of freedom of
-8.5, with the peak's mean at 509.8 keV instead of 511. A general minimizer knows nothing about the
-problem. Fisher scoring uses its structure (the curvature is cheap and positive definite wherever the
-model is valid), and its convergence test means something: the deviance fall a full step predicts,
-`U . step`.
+the deviance from a guessed start. On one histogram it stopped at a deviance per degree of freedom
+of 8.5, with the peak's mean at 509.8 keV instead of 511. A general minimizer knows nothing about
+the problem. Fisher scoring uses its structure (the curvature is cheap and positive definite
+wherever the model is valid), and its convergence test means something: the deviance fall a full
+step predicts, `U . step`.
 
 A second failure taught more. On seed 2 of the five simulated QC runs below, the timing fit stopped
-with "fit cannot lower the deviance". It sat at its minimum to every visible digit, but the predicted
-fall was 8e-8 and no step lowered the deviance. The derivatives were the cause. `J` comes from
-central differences, and the first version's step was 1e-6 of the parameter's value, or of 1e-3 for
-a smaller value. The timing mean was 0.016 ps, so its step was 1.6e-8 ps, where the difference of two
-model values is mostly rounding. The mean's score changed sign with the step size, and the Newton
-step pointed uphill. The fix gives every step a floor of 1e-5 of a unit (`_step` in `fitting.py`),
-and the fit converges normally, with a predicted fall of 7e-12. A second, defensive change accepts a
-fit no step can improve when its predicted fall is already below 5e-5, far below any parameter's
-error. A stuck fit far from its minimum still raises an error.
+with "fit cannot lower the deviance". It sat at its minimum to every visible digit, but the
+predicted fall was 8e-8 and no step lowered the deviance. The derivatives were the cause. `J` comes
+from central differences, and the first version's step was 1e-6 of the parameter's value, or of 1e-3
+for a smaller value. The timing mean was 0.016 ps, so its step was 1.6e-8 ps, where the difference
+of two model values is mostly rounding. The mean's score changed sign with the step size, and the
+Newton step pointed uphill. The fix gives every step a floor of 1e-5 of a unit (`_step` in
+`fitting.py`), and the fit converges normally, with a predicted fall of 7e-12. A second, defensive
+change accepts a fit no step can improve when its predicted fall is already below 5e-5, far below
+any parameter's error. A stuck fit far from its minimum still raises an error.
 
 The regression test is that run's real timing histogram, stored in
 `analysis/tests/data/timing-seed2.json`: it fails with the old code and passes with either change. A
@@ -430,16 +430,16 @@ error, limit and verdict:
 ```
 
 Two checks are not about the detector. The prompts in the files must equal the number in the run
-record, which the server counted while writing; a lost file, or another run's record, shows here. And
-no coincidence may be out of time order. Fit quality is a check too: a deviance per degree of freedom
-above 2 says the model does not describe the peak, so its width is not a resolution.
+record, which the server counted while writing; a lost file, or another run's record, shows here.
+And no coincidence may be out of time order. Fit quality is a check too: a deviance per degree of
+freedom above 2 says the model does not describe the peak, so its width is not a resolution.
 
 `minidaq-qc RUN.run.json OUT_DIR` writes `report.json` for scripts, `report.md` for people,
 `provenance.json`, and three figures. Each figure draws the fit over its histogram with a residual
 panel below, where a fit wrong in its tails is easier to see. The exit status is `0` when every
-check passes, `1` when one fails, and `2` when the run cannot be analyzed (a damaged file, a fit that
-does not converge). In the last case it writes no report, because a report with a missing number is
-easy to misread as a pass. A morning QC script branches on the status, not on parsed text.
+check passes, `1` when one fails, and `2` when the run cannot be analyzed (a damaged file, a fit
+that does not converge). In the last case it writes no report, because a report with a missing
+number is easy to misread as a pass. A morning QC script branches on the status, not on parsed text.
 
 ### Five runs of the simulator
 
@@ -457,16 +457,16 @@ resolution at 511 keV and blurs each single's time to give pairs 300 ps FWHM:
 
 The energy resolution comes back as 11.975%, within its error of the simulator's 12%: the analysis
 measures what the detector was made to do. The five values spread by 0.020% against a reported error
-of 0.037%. Five values are too few to call that a disagreement: the sample standard deviation of five
-draws is below 0.55 of the true one about one time in eight.
+of 0.037%. Five values are too few to call that a disagreement: the sample standard deviation of
+five draws is below 0.55 of the true one about one time in eight.
 
 The CTR comes back as 303.4 ps, not 300, with errors of 0.6 ps, so the 3 ps are real. They are the
 depth of interaction. Run with `--ctr 0`, no time blur, the simulator's time differences have a
-standard deviation of 101 ps, from the photons' flight inside the crystals before they interact. Most
-of that is in long tails (the quartiles are at -14 and +14 ps), and a fit of the peak's core weighs
-tails less than a standard deviation does. So the 101 ps add 3 ps to the core's FWHM, not the 83 ps
-that adding variances would suggest. A real scanner's CTR includes the same effect, one reason it is
-wider than two small crystals' on a bench.
+standard deviation of 101 ps, from the photons' flight inside the crystals before they interact.
+Most of that is in long tails (the quartiles are at -14 and +14 ps), and a fit of the peak's core
+weighs tails less than a standard deviation does. So the 101 ps add 3 ps to the core's FWHM, not the
+83 ps that adding variances would suggest. A real scanner's CTR includes the same effect, one reason
+it is wider than two small crystals' on a bench.
 
 The timing centers average +0.46 ps, about three standard errors from zero. Half a picosecond is
 fifty times below the 25 ps limit and below anything a time calibration resolves, and its cause was
@@ -519,8 +519,8 @@ implementations on 10 million entries, one thread:
 | Numba `@njit`, after a 0.26 s compilation | 19 | 1.9 | 8.7x |
 | C++ through pybind11 | 39 | 3.8 | 4.4x |
 
-All four give the same counts, bin for bin. NumPy is ten times faster than the Python loop and four to
-nine times slower than the compiled loops: its version makes four temporary arrays of 10 million
+All four give the same counts, bin for bin. NumPy is ten times faster than the Python loop and four
+to nine times slower than the compiled loops: its version makes four temporary arrays of 10 million
 entries (an int64 copy, the bins, a mask, the keys), each a full pass through memory. The C++ is
 twice as slow as Numba, for reasons outside the language. Built as a plain module outside the
 project, the same source took 32 to 34 ms with GCC and 28 ms with Clang. LLVM, which Numba and Clang
@@ -537,9 +537,9 @@ speed cost in build, binding and dependencies?
 ## What this leaves out
 
 The package checks one run against fixed limits; trending reports over weeks is the site's QC
-program (Chapter 30's run rules). Moving the earlier tools onto `ListModeFile`, adding normalization,
-count rate and sensitivity protocols, or fitting energy and time jointly or every crystal at once
-are each changes of their own.
+program (Chapter 30's run rules). Moving the earlier tools onto `ListModeFile`, adding
+normalization, count rate and sensitivity protocols, or fitting energy and time jointly or every
+crystal at once are each changes of their own.
 
 ::: box-regulated
 - **A tool whose output is evidence.** The package is tool TL-33: QC records and acceptance results
@@ -651,27 +651,17 @@ every starter of the chapter fails. Tag `ch31`.
 
 ## Summary {.unnumbered}
 
-- Analysis whose numbers are evidence lives in a package: `src` layout, `pyproject.toml`, tests,
-  mypy in strict mode and ruff run by CTest, and a lock file of exact versions that CI rebuilds and
-  checks with `pip check`.
-- `ListModeFile` maps MDQ-L1, checks every header, CRC and sequence number at open, and views each
-  block's records in place as a structured array. A chunked pass over 1 GiB takes 179 MiB of private
-  memory; decoding the whole file takes 3.7 GiB, and the corrections tool's reader 6 GiB.
-- Models give expected counts per bin, integrated over the bin; a line is written by its two end
-  values so that bounds keep it non-negative.
+- Analysis whose numbers are evidence lives in a package with tests, strict typing, linting and a
+  lock file of exact versions that CI rebuilds.
+- `ListModeFile` checks every header, CRC and sequence number at open and views records in place; a
+  chunked pass over 1 GiB takes 179 MiB of private memory.
 - Least squares weighted by the counts underestimates a 1,000-count peak by 13% with errors too
-  small; Poisson maximum likelihood, solved by Fisher scoring with projected bounds and a least
-  squares start, is within 1%, and its pulls have a standard deviation near one.
-- Errors come from the inverse of the Fisher information; derived quantities propagate the full
-  covariance; a fit that does not converge is an error.
-- The CTR is measured on the time difference ordered by crystal; the folded `dt_ps` halves the peak.
-- The rate is tested for constancy (dispersion) and for a dip (lowest bin, Bonferroni); a lost block
-  of 160 in 1,000 is found.
-- The QC report checks a TOML protocol's limits, the prompt count and the time order, writes JSON,
-  Markdown, figures with residuals and provenance, and exits 0, 1 or 2.
-- Five simulated runs pass with 11.975% and 303.4 ps; the 3 ps are the depth of interaction.
-- A manifest of SHA-256 and an environment record make a report traceable; they do not make it
-  authentic.
+  small. Poisson maximum likelihood by Fisher scoring is within 1%, with pulls near one; derived
+  errors propagate the full covariance, and a fit that does not converge is an error.
+- The CTR is measured on the time difference ordered by crystal, not the folded `dt_ps`.
+- The rate is tested for constancy and for a dip; a lost block of 160 in 1,000 is found.
+- The QC report checks a versioned TOML protocol and exits 0, 1 or 2.
+- A manifest of SHA-256 and an environment record make a report traceable, not authentic.
 
 ## Further reading {.unnumbered}
 

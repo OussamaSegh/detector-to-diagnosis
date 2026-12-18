@@ -90,12 +90,12 @@ images are summed in thread order:
 The cost is one image per thread, 0.5 MB for four threads at 128 x 128. The gain: no thread waits,
 there is no lock, and runs with the same thread count give the same result. Between thread counts it
 differs only by rounding, since floating-point addition is not associative.
-`TheThreadsDoNotChangeTheResult` requires bit-for-bit equality for the forward projection, equal bits
-for repeated runs, and 1e-12 between one thread and four for the backprojection. Exercise 29.2 has
-you write both halves. Its starter has the two classic mistakes: chunks of `count / threads` that
-lose the remainder, and threads sharing one output. The first fails the test every time, the second
-only on some runs. ThreadSanitizer reports it on every run, which is why CI runs the library's tests
-under the `tsan` preset.
+`TheThreadsDoNotChangeTheResult` requires bit-for-bit equality for the forward projection, equal
+bits for repeated runs, and 1e-12 between one thread and four for the backprojection. Exercise 29.2
+has you write both halves. Its starter has the two classic mistakes: chunks of `count / threads`
+that lose the remainder, and threads sharing one output. The first fails the test every time, the
+second only on some runs. ThreadSanitizer reports it on every run, which is why CI runs the
+library's tests under the `tsan` preset.
 
 Figure [](#fig-ch29-threads) shows both schemes.
 
@@ -143,10 +143,10 @@ The module asks pybind11 for exactly what the C++ reads, and checks the rest its
 ```
 
 The array type is `py::array_t<double, py::array::c_style | py::array::forcecast>`. pybind11 then
-hands the function a C-contiguous float64 array: the caller's own if it is one, otherwise a converted
-copy. The shape is checked before anything is read, and the error names the expected and given
-shapes, so the caller knows which array was wrong. A list of views becomes a vector, and every view
-is checked against the geometry.
+hands the function a C-contiguous float64 array: the caller's own if it is one, otherwise a
+converted copy. The shape is checked before anything is read, and the error names the expected and
+given shapes, so the caller knows which array was wrong. A list of views becomes a vector, and every
+view is checked against the geometry.
 
 ### Exceptions and the GIL
 
@@ -283,8 +283,8 @@ never converted. It must already be a float64, C-contiguous, writeable NumPy arr
 shape; anything else is refused, with the reason, before a value is written. C-contiguous rows of a
 larger array, `rows[:32]`, are written in place. A column slice, a Fortran-ordered array, a float32
 one and a read-only one are refused. The projector reads its input while writing its output, so an
-output that overlaps the input is refused too. Exercise 29.4 builds the same rules into a function of
-its own.
+output that overlaps the input is refused too. Exercise 29.4 builds the same rules into a function
+of its own.
 
 ### What one crossing costs
 
@@ -460,27 +460,18 @@ threads; every starter of the chapter fails. Tag `ch29`.
 
 ## Summary {.unnumbered}
 
-- Measure before moving code: the projector took nearly all of the reconstruction's time, so it
-  moved, and the algorithm stayed in Python.
-- `recon/` is a C++23 library with no Python, its own tests, and weights computed on the fly. Its
-  forward and back call the same `walk`, so they are adjoint by construction.
-- The threads share the lines; the backprojection adds into an image per thread and sums them in
-  a fixed order: no race, no lock, reproducible bits for a given number of threads.
-- The pybind11 module checks every array's shape, converts other dtypes and layouts with
-  `c_style | forcecast`, translates C++ exceptions into Python ones, returns new arrays and
-  releases the GIL while it computes.
-- The numpy projector's tests run on the C++ projector, and the two agree to 4e-8 forward and
-  5e-9 back; the tolerance is 1e-6, on random data.
-- On one thread the first C++ version was as slow as NumPy; without the division per step it took
-  34 ms against 57, and 14 ms on four threads. A reconstruction of 4 iterations of 8 subsets went
-  from 1.17 s to 0.18 s.
-- `out` writes a projection into the caller's own array through the buffer protocol. It is never
-  converted, and an output that is not already a writeable, C-contiguous float64 array of the
-  right shape, or that overlaps the input, is refused before a value is written.
-- A call into the module costs about a microsecond, a conversion of a 128 x 128 image a few, and
-  an allocation less than one, against 27 ms for a projection: the boundary is cheap because each
-  call does a whole projection. A Python thread runs at 91% of its speed while the projector
-  computes and at 46% while a Python loop runs.
+- Measure before moving code: the projector took nearly all the time, so it alone moved to C++.
+- `recon/` is a C++23 library without Python. Forward and back call the same `walk`, so they are
+  adjoint by construction; the backprojection sums one image per thread in a fixed order, which
+  gives reproducible bits for a given number of threads.
+- The pybind11 module checks shapes, converts inputs with `c_style | forcecast`, turns C++
+  exceptions into Python ones, and releases the GIL while it computes.
+- The numpy projector's tests run on the C++ one; the two agree to 4e-8 forward and 5e-9 back,
+  within a tolerance of 1e-6 on random data.
+- The first C++ version was no faster than NumPy; without the division per step it took 34 ms
+  against 57, and 14 ms on four threads. Four iterations of 8 subsets went from 1.17 s to 0.18 s.
+- `out` is never converted: an output that is not already the right writeable array is refused.
+- A crossing costs about a microsecond, so each call does a whole projection.
 - pybind11 3.1.0 is SOUP and tool TL-32; SRS-REC-004 to SRS-REC-006, SRS-REC-009 and RC-43 cover
   the second implementation and its boundary.
 

@@ -54,8 +54,8 @@ leaves out of NEMA NU 2 is said at the end.
 ### A width, measured the same way every time
 
 A point's image is a few pixels wide, and reading a width off a few samples needs a rule. NEMA NU
-2's rule takes the maximum from a parabola through the highest sample and its two neighbors. It finds
-each side's crossing of the level by linear interpolation between the two samples around it:
+2's rule takes the maximum from a parabola through the highest sample and its two neighbors. It
+finds each side's crossing of the level by linear interpolation between the two samples around it:
 
 ```{.python include="tools/recon/quality.py" snippet="width"}
 ```
@@ -88,8 +88,9 @@ column tangential.
 
 NEMA NU 2 measures resolution with filtered backprojection (FBP) and no smoothing. OSEM's width of a
 point depends on iterations, subsets and counts, as the next section shows, so the point would
-measure the reconstruction, not the scanner. FBP is linear, with nothing to choose but its filter. It
-inverts the projection exactly for continuous, complete data: filter each view along s with the ramp
+measure the reconstruction, not the scanner. FBP is linear, with nothing to choose but its filter.
+It inverts the projection exactly for continuous, complete data: filter each view along s with the
+ramp
 |f|, then backproject.
 
 ```{.python include="tools/recon/fbp.py" snippet="ramp"}
@@ -98,17 +99,17 @@ inverts the projection exactly for continuous, complete data: filter each view a
 The filter is the ramp sampled in space, Kak and Slaney's discrete kernel. The ramp |f| sampled in
 frequency has a wrong zero-frequency term for a finite kernel and leaves the image with an offset.
 MiniDAQ's bins are unequally spaced in s, so `fbp` first interpolates each view onto a grid of the
-central bins' spacing, pi R / N = 1.28 mm (the arc correction). It takes each view at its mean angle,
-at most pi / 2N from each bin's own, and backprojects with Chapter 28's or 29's projector, whose
-`back` interpolates linearly. The test `test_fbp_gives_a_disc_its_value_and_a_point_its_place`
+central bins' spacing, pi R / N = 1.28 mm (the arc correction). It takes each view at its mean
+angle, at most pi / 2N from each bin's own, and backprojects with Chapter 28's or 29's projector,
+whose `back` interpolates linearly. The test `test_fbp_gives_a_disc_its_value_and_a_point_its_place`
 reconstructs a disc from exact projections within 1% of its value (0.99996, 0.6% rms inside), and a
 blob at (40, -26) mm within 0.5 mm of its place (SRS-IQ-002).
 
 ### MiniDAQ's resolution
 
 The measurement is NEMA's in 2D: a point source in air, 1 MBq for 2 s, at 10, 50 and 100 mm from the
-axis. Each is a simulator run with Chapter 27's scanner, corrected for randoms and normalization, all
-slices summed, and reconstructed by FBP at four pixel sizes (`measurements/ch30/quality.txt`,
+axis. Each is a simulator run with Chapter 27's scanner, corrected for randoms and normalization,
+all slices summed, and reconstructed by FBP at four pixel sizes (`measurements/ch30/quality.txt`,
 section 1). At the pixel size the rule allows:
 
 | Point at | Pixel | Radial FWHM | Radial FWTM | Tangential FWHM | Tangential FWTM |
@@ -122,11 +123,11 @@ section 1). At the pixel size the rule allows:
 The tangential width grows slowly, from 1.65 to 2.31 mm. The radial width grows fast, from under 1.4
 mm to 5 mm at 100 mm: the parallax error. MiniDAQ's crystals are 15 mm deep, and an oblique photon
 crosses into the next crystals before it interacts, so the line is assigned further along. The
-further from the axis, the more oblique the photons and the more the line spreads radially. The point
-at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm). The lines sit at 156 mm, the
-radius that placed a point 47 mm from the axis correctly (Chapter 28), and the more oblique photons
-from 100 mm interact at a smaller mean radius. Measuring the depth of interaction reduces both;
-MiniDAQ does not.
+further from the axis, the more oblique the photons and the more the line spreads radially. The
+point at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm). The lines sit at 156 mm,
+the radius that placed a point 47 mm from the axis correctly (Chapter 28), and the more oblique
+photons from 100 mm interact at a smaller mean radius. Measuring the depth of interaction reduces
+both; MiniDAQ does not.
 
 The center's width can be estimated from its parts (Moses, 2011), added in quadrature: half the
 crystal width, 2.45 mm / 2 = 1.23 mm, from where in its crystal the photon interacted; and
@@ -154,14 +155,14 @@ The same point at 10 mm, at four pixel sizes:
 (`measurements/ch30/quality.txt`, section 1).
 
 At 2 mm the pixel is wider than the point's image, and the width is mostly the pixel's. At 1 mm the
-third-of-FWHM rule fails too. The tangential width settles at 0.5 mm and below. The radial width near
-the axis never settles: it changes with the pixel and with where the point falls among the radial
-bins, from 0.76 to 1.35 mm. The cause is MiniDAQ's radial sampling. Its bins are 1.28 mm apart at the
-center, about the response's own width, so too few samples cross a point, and the unwindowed ramp
-filter of undersampled data rings. A real scanner's bins are also half its crystal pitch, but its
-response is wider (positron range, crystal identification), so its center is better sampled. For
-MiniDAQ, central radial resolution is a range with its conditions, not a number. At 50 mm and beyond
-the FWHMs change by at most 0.33 mm between 0.25 and 0.5 mm pixels.
+third-of-FWHM rule fails too. The tangential width settles at 0.5 mm and below. The radial width
+near the axis never settles: it changes with the pixel and with where the point falls among the
+radial bins, from 0.76 to 1.35 mm. The cause is MiniDAQ's radial sampling. Its bins are 1.28 mm
+apart at the center, about the response's own width, so too few samples cross a point, and the
+unwindowed ramp filter of undersampled data rings. A real scanner's bins are also half its crystal
+pitch, but its response is wider (positron range, crystal identification), so its center is better
+sampled. For MiniDAQ, central radial resolution is a range with its conditions, not a number. At 50
+mm and beyond the FWHMs change by at most 0.33 mm between 0.25 and 0.5 mm pixels.
 
 ### The same points by OSEM
 
@@ -183,8 +184,8 @@ OSEM's widths are not FBP's: narrower tangentially everywhere and radially at 50
 at 10 and 100 mm. A hot point in air is the easiest object for an iterative reconstruction: nothing
 around it, high counts, and only the model's own sampling (Joseph's interpolation between lines 1.28
 mm apart) as a limit. It converges in one or two iterations and then barely changes. Section 2b puts
-the points in the water, on the background's activity: the widths stay within 0.25 mm of those in air
-and converge as fast. The iterations show on small extended objects in a warm background, as the
+the points in the water, on the background's activity: the widths stay within 0.25 mm of those in
+air and converge as fast. The iterations show on small extended objects in a warm background, as the
 next section measures.
 
 So a resolution from an iterative reconstruction describes that reconstruction with those settings,
@@ -212,33 +213,34 @@ Figure [](#fig-ch30-phantoms) draws that phantom beside MiniDAQ's.
 ```{.figure #fig-ch30-phantoms src="book/figures/tikz/ch30/phantoms.tex" caption="The two phantoms of this chapter, each as a slice and a side view, not to scale. Left: a body-shaped image-quality phantom as NEMA NU 2 describes it, drawn from that description. Right: MiniDAQ's 2D phantom of Chapter 28." alt="Left: a slice shaped like a half circle on a rectangle, with six hot spheres of growing size on a ring around a gray cold cylinder in the middle, labeled six spheres, 10 to 37 mm, four times as hot as the background; a cold cylinder along the axis; warm background, water with activity. Below it, a side view with the spheres' slice as a solid line and slices either side as dashed lines. Right: a circular slice with three hot rods of different sizes and a dashed circle for the active region, and a side view with the three rods running along the axis." width="100%"}
 ```
 
-MiniDAQ's version is 2D, with Chapter 28's phantom: a water cylinder of 90 mm radius with activity in
-80 mm, and rods of 12, 8 and 5 mm radius at four times the background. The figures of merit are three
-short functions:
+MiniDAQ's version is 2D, with Chapter 28's phantom: a water cylinder of 90 mm radius with activity
+in 80 mm, and rods of 12, 8 and 5 mm radius at four times the background. The figures of merit are
+three short functions:
 
 ```{.python include="tools/recon/quality.py" snippet="roi"}
 ```
 
 The contrast recovery coefficient (CRC) is NEMA's percent contrast as a fraction: 1 at the true
 contrast, 0 when the rod is no hotter than the background. Both ratios have 1 subtracted, because
-contrast is what lies above the background. The obvious first version, the ratio of the ratios, gives
-0.25 for an image with no contrast at all.
+contrast is what lies above the background. The obvious first version, the ratio of the ratios,
+gives 0.25 for an image with no contrast at all.
 
 The background variability is the spread of the regions' means, not of the pixels. A region's mean
 averages its pixels' noise down, so the spread for one size says how well an object of that size is
-measured, and it shrinks for bigger regions. With independent 10% pixel noise, regions of 3 mm radius
-varied by 1.8% and of 6 mm by 0.92%, while the pooled pixels said 10% for both (Exercise 30.2). So
-variability is reported per size, next to that size's contrast.
+measured, and it shrinks for bigger regions. With independent 10% pixel noise, regions of 3 mm
+radius varied by 1.8% and of 6 mm by 0.92%, while the pooled pixels said 10% for both (Exercise
+30.2). So variability is reported per size, next to that size's contrast.
 
 ### Placing the background regions
 
 Where background regions go changes their means: near a rod its spill-over raises them, near the
 phantom's edge the edge lowers them. `place_background_rois` places them by a rule: on a 2 mm grid,
-inside 70 mm of the axis (10 mm from the activity's edge), the 12 mm regions at least 8 mm from every
-rod's edge and 22 mm apart, chosen from the axis outward with ties broken by angle. The same arguments
-always give the same twelve centers, and arguments that do not fit twelve are refused (SRS-IQ-003).
-Smaller regions share the centers, like NEMA's concentric regions. With no rod-free slice in
-MiniDAQ's phantom, the twelve 12 mm regions overlap by up to 2 mm; a 3D phantom has more room.
+inside 70 mm of the axis (10 mm from the activity's edge), the 12 mm regions at least 8 mm from
+every rod's edge and 22 mm apart, chosen from the axis outward with ties broken by angle. The same
+arguments always give the same twelve centers, and arguments that do not fit twelve are refused
+(SRS-IQ-003). Smaller regions share the centers, like NEMA's concentric regions. With no rod-free
+slice in MiniDAQ's phantom, the twelve 12 mm regions overlap by up to 2 mm; a 3D phantom has more
+room.
 
 Figure [](#fig-ch30-rois) shows where the rule put them.
 
@@ -271,10 +273,10 @@ mm filter costs the 5 mm rod 0.17 of contrast and saves 4.7 points of variabilit
 
 The table has no best image, only a choice. A small-lesion protocol might take more iterations and
 accept the noise; one for quantifying a large region might filter more. MiniDAQ's protocol is OSEM
-with 4 iterations of 8 subsets and a 4 mm Gaussian: the 12 mm rod at about 1, the 8 mm rod above 0.9,
-variability of a few percent. A clinical protocol is chosen by the image readers, from measurements
-like these and patient images (assumption: confirm with team who decides a reconstruction protocol
-and on what evidence).
+with 4 iterations of 8 subsets and a 4 mm Gaussian: the 12 mm rod at about 1, the 8 mm rod above
+0.9, variability of a few percent. A clinical protocol is chosen by the image readers, from
+measurements like these and patient images (assumption: confirm with team who decides a
+reconstruction protocol and on what evidence).
 
 Figure [](#fig-ch30-tradeoff) plots each rod's choices.
 
@@ -324,8 +326,8 @@ rod's region (section 5):
 : The same image's contrast recovery for five regions (`measurements/ch30/quality.txt`,
 section 5).
 
-The inner half avoids the blurred edge and reads 0.2 higher; Chapter 28 used it. A region 2 mm off, a
-one-pixel registration error, costs the 5 mm rod 0.05; 4 mm off costs a third of its contrast. The
+The inner half avoids the blurred edge and reads 0.2 higher; Chapter 28 used it. A region 2 mm off,
+a one-pixel registration error, costs the 5 mm rod 0.05; 4 mm off costs a third of its contrast. The
 hottest pixel, like the maximum value clinical quantification often reports, reads highest, because
 it picks the noise's highest draw. It is also the least repeatable: over six realizations its SD was
 0.032, 0.076 and 0.055 for the three rods, against 0.027, 0.040 and 0.024 for the rod mean. None is
@@ -352,12 +354,12 @@ the 8 mm rod's at least 0.75, and the 12 mm regions' variability at most 6%. The
 meet it with room: lowest CRCs 0.951 and 0.809, highest variability 4.1%. The limits are a design
 input, not a fit to these results; the realizations show a correct system passes by about three
 standard deviations. The method is M, measurement, and the evidence is section 4 of the measurement,
-re-run after every change to the reconstruction, its corrections or the protocol (assumption: confirm
-with team the acceptance values of your scanner's image quality specification).
+re-run after every change to the reconstruction, its corrections or the protocol (assumption:
+confirm with team the acceptance values of your scanner's image quality specification).
 
 A weekly check uses the same protocol and compares each result with limits from the acceptance
-baseline: its mean plus and minus three standard deviations, fixed when the scanner was accepted. Two
-rules matter, and Exercise 30.3 has you write both.
+baseline: its mean plus and minus three standard deviations, fixed when the scanner was accepted.
+Two rules matter, and Exercise 30.3 has you write both.
 
 - **The results under review never move the limits.** Limits computed from all results widen with
   every week of a drift, so a slow drift stays inside. In the exercise, a contrast falling 0.45 SD a
@@ -479,24 +481,17 @@ realization; every starter of the chapter fails. Tag `ch30`.
 
 ## Summary {.unnumbered}
 
-- Resolution, contrast recovery and noise trade against each other through the iterations, the
-  filter and the pixel; a figure of merit without its protocol is not a specification.
-- A width is read from a parabolic peak and linear interpolation, with pixels of at most a third
-  of it, and refused when the profile does not fall on both sides.
-- The resolution is measured by FBP with an unwindowed ramp, which has nothing to choose. MiniDAQ's
-  tangential FWHM is 1.65 to 2.31 mm from 10 to 100 mm; the radial one grows to 5 mm at 100 mm
-  from parallax; near the center it depends on the pixel and the point's position (0.76 to
-  1.35 mm), because the bins are as wide as the response.
-- OSEM's width of a point converges in one or two iterations and differs from FBP's; it describes
-  the reconstruction, not the scanner.
+- Resolution, contrast recovery and noise trade against each other through iterations, filter and
+  pixel; a figure of merit without its protocol is not a specification.
+- A width is read from a parabolic peak and linear interpolation, with pixels of at most a third of
+  it. Resolution is measured by FBP, which has nothing to choose; OSEM's width describes the
+  reconstruction, not the scanner.
+- Near the center MiniDAQ's radial resolution is a range (0.76 to 1.35 mm), because its bins are as
+  wide as its response; further out, parallax widens it to 5 mm at 100 mm.
 - Contrast recovery is (hot / background - 1) / (true ratio - 1); background variability is the
-  spread of twelve regions' means of each size, placed by a rule.
-- From iteration 2 to 16, the 5 mm rod's contrast went from 0.43 to 0.87 and its variability from
-  4.5% to 16.9%. The protocol, OSEM 4 x 8 with a 4 mm filter, gave the 12 mm rod 0.976 (SD 0.027)
-  over six realizations.
-- The region changes the number by up to 0.4, and the hottest pixel is the least repeatable choice.
-- SRS-IQ-004 sets the limits, verified by measurement; a weekly check compares with limits from a
-  fixed baseline and looks for runs.
+  spread of twelve placed regions' means per size.
+- One image is one sample, and the region changes the number by up to 0.4.
+- SRS-IQ-004 sets the limits; a weekly check compares with a fixed baseline and looks for runs.
 
 ## Further reading {.unnumbered}
 

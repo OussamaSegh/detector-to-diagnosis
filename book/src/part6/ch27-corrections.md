@@ -179,8 +179,8 @@ estimators:
 - **The delayed window.** The sorter opens a second window shifted by 100 ns, far beyond any true
   pair's time difference. Nothing true falls in it, and on average it records as many randoms as the
   prompt window. MiniDAQ's sorter has had it since Chapter 10.
-- **The singles rates.** Compute `2 tau S_a S_b / t` for every pair, with S each crystal's singles of
-  the run and t its length. No second window, and no noise of its own, since each crystal has
+- **The singles rates.** Compute `2 tau S_a S_b / t` for every pair, with S each crystal's singles
+  of the run and t its length. No second window, and no noise of its own, since each crystal has
   thousands of singles.
 
 ### The singles that were already paired
@@ -331,12 +331,12 @@ tails:
 ### The fit that ran low
 
 The first scale was a least-squares fit to the normalized data, and gave 0.78 times the true
-scatter, even in the tails. The shape was right: its tails over its interior matched the truth within
-1%. The fit was wrong. In the scanner's end slices few ring pairs contribute, and the normalization
-is a few percent of the center's. Such a bin holds 0 counts mostly and 1/n now and then. Least
-squares weighted those bins like the central ones, so the scale averaged huge values and zeros:
-unbiased in theory, badly noisy in practice. The scale is now the Poisson maximum likelihood, the
-tail counts over the counts the shape predicts there, `sum(P) / sum(n S)`. A unit test with bin
+scatter, even in the tails. The shape was right: its tails over its interior matched the truth
+within 1%. The fit was wrong. In the scanner's end slices few ring pairs contribute, and the
+normalization is a few percent of the center's. Such a bin holds 0 counts mostly and 1/n now and
+then. Least squares weighted those bins like the central ones, so the scale averaged huge values and
+zeros: unbiased in theory, badly noisy in practice. The scale is now the Poisson maximum likelihood,
+the tail counts over the counts the shape predicts there, `sum(P) / sum(n S)`. A unit test with bin
 sensitivities from 0.01 to 1 checks that its error is the Poisson error of the tail counts. Least
 squares is 1.5 times as noisy on the same data.
 
@@ -385,9 +385,10 @@ Figure [](#fig-ch27-factors) draws the live fractions against the rate, and the 
 ```
 
 The model's kind (non-paralyzable, paralyzable, or a real front end's mixture) and its tau come from
-the electronics' design and a count-rate measurement (Chapter 11). A wrong kind is right at low rates
-and wrong at high ones. Exercise 27.4 finds both from a decaying source. The record holds whole-run
-totals, so a dynamic study needs per-frame singles that MiniDAQ does not record yet (ADR 0022).
+the electronics' design and a count-rate measurement (Chapter 11). A wrong kind is right at low
+rates and wrong at high ones. Exercise 27.4 finds both from a decaying source. The record holds
+whole-run totals, so a dynamic study needs per-frame singles that MiniDAQ does not record yet (ADR
+0022).
 
 ### Decay
 
@@ -399,10 +400,10 @@ lambda T / (1 - exp(-lambda T)) for the decay during it:
 ```{.python include="tools/recon/corrections.py" snippet="decay"}
 ```
 
-For fluorine-18, half-life 109.77 minutes (NIST's value), a 10-minute frame starting 60 minutes after
-the reference gets 1.5072. Correcting to the frame's start alone gives 1.4606, 3.1% low. `expm1`
-keeps the digits for a frame much shorter than the half-life, where 1 - exp(-lambda T) subtracts two
-numbers close to 1.
+For fluorine-18, half-life 109.77 minutes (NIST's value), a 10-minute frame starting 60 minutes
+after the reference gets 1.5072. Correcting to the frame's start alone gives 1.4606, 3.1% low.
+`expm1` keeps the digits for a frame much shorter than the half-life, where 1 - exp(-lambda T)
+subtracts two numbers close to 1.
 
 ## Everything together
 
@@ -549,23 +550,15 @@ fails. Tag `ch27`.
 - Prompts are `n L (A T + S) + R`. The corrections, in order: subtract the randoms, divide by the
   normalization and the live fraction, subtract the scatter, divide by the attenuation, multiply by
   the decay factor.
-- MiniDAQ records what the acquisition alone knows: each crystal's singles in the energy window,
-  each block's singles, the windows and the window mode, the prompts and delayeds, in the run
-  record's `corrections` object. The counter's cost is not measurable on the pipeline benchmark.
-- `tools/recon` (TL-30, numpy only) reads the list mode with every check, bins it exactly as the
-  C++ histogrammer does, and computes each correction; the simulator's truth sinograms measure
-  each one.
+- MiniDAQ records what only the acquisition knows (singles per crystal and per block, the windows
+  and their mode, prompts and delayeds) in the run record's `corrections` object.
+- `tools/recon` reads the list mode with every check, bins it exactly as the C++ histogrammer does,
+  and measures each correction against the simulator's truth sinograms.
 - Randoms from the singles must leave out the singles already paired: +31.1% without, -1.8% with.
-  The delayed window was +7.1% (the kill-all bias) and much noisier per bin.
-- The component-based normalization from six 5 s scans at 10 MBq: crystal efficiencies 3.4% rms,
-  bins 1.4%. A normalization belongs to its energy window, coincidence window, window mode and
-  calibration, and the tool refuses one that does not match.
-- A Gaussian tail fit gave 2.4 times the scatter for a head's short tails; a model's shape scaled by
-  Poisson likelihood gave 1.14, and the excess is the randoms in the tails. One scale per slice was
-  42% noisy.
-- After all corrections the phantom's profile is flat within 1.9% rms, against 1.1% for the truth's
-  own noise. The models (outline, scatter shape, dead-time kind) are the residual of H-12, for the
-  validation of Chapter 30.
+- A normalization belongs to its energy window, coincidence window, window mode and calibration,
+  and the tool refuses one that does not match.
+- Tail fitting needs a model's shape, scaled by Poisson likelihood; a Gaussian gave 2.4 times the
+  scatter. The models (outline, scatter shape, dead-time kind) are H-12's residual risk.
 
 ## Further reading {.unnumbered}
 

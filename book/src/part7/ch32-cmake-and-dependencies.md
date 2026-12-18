@@ -10,8 +10,8 @@ needs: a contract, tests and versions. This chapter treats the build that way, m
 time goes, and adds the tooling that keeps new code in one style.
 :::
 
-**A day in the life.** A physicist in the reconstruction group wants to try a 3D projector variant in
-their own C++ program. They clone MiniDAQ, build it, and point their program at the build tree:
+**A day in the life.** A physicist in the reconstruction group wants to try a 3D projector variant
+in their own C++ program. They clone MiniDAQ, build it, and point their program at the build tree:
 `-I/home/them/minidaq/recon/include` and `-L/home/them/minidaq/build/release/recon`. It works. A
 month later a colleague's machine cannot build it, because the paths exist only on the first
 machine. So they copy the projector's sources into their own repository. That works too, until
@@ -31,9 +31,9 @@ do Exercise 32.1.
 Chapter 1 wrote CMake as a recipe that worked. This chapter reads it as a graph: every library and
 executable is a target, with properties that say how to compile it and how to use it. The second
 half matters for an interface. A property set with `PRIVATE` applies to the target's own sources;
-with `INTERFACE`, only to targets that link it; with `PUBLIC`, to both. These are the target's *usage
-requirements*. CMake propagates them along every `target_link_libraries` edge, transitively, as far
-as they are public.
+with `INTERFACE`, only to targets that link it; with `PUBLIC`, to both. These are the target's
+*usage requirements*. CMake propagates them along every `target_link_libraries` edge, transitively,
+as far as they are public.
 
 MiniDAQ's control library shows each kind in one call:
 
@@ -76,8 +76,8 @@ follows the core.
 ```
 
 The rule is short. State each requirement on the target that has it, with the narrowest true scope:
-private unless a header needs it. A requirement that is wrongly public is not a compiler error. It is
-a dependency every user silently takes on, and that breaks them when it changes. Exercise 32.1's
+private unless a header needs it. A requirement that is wrongly public is not a compiler error. It
+is a dependency every user silently takes on, and that breaks them when it changes. Exercise 32.1's
 starter makes the library's build definition `PULSE_CHECKED` public, and its consumer refuses to
 compile with it. A definition that changed a type's layout in a header would give the library and
 its users two types under one name, which no tool reports.
@@ -113,8 +113,8 @@ Chapter 1 introduced `CMakePresets.json`: named configurations with their genera
 and cache variables, so `cmake --preset release` configures the same build everywhere. Building and
 testing were two more commands with their own presets. MiniDAQ has nine configurations (debug,
 release, profile, clang-release, hardened, asan-ubsan, tsan, fuzz and coverage), and CI runs six of
-them on every push. To know whether a change would pass the `tsan` job, a developer had to know three
-commands and their order.
+them on every push. To know whether a change would pass the `tsan` job, a developer had to know
+three commands and their order.
 
 A workflow preset (presets file version 6, CMake 3.25) names the steps as one:
 
@@ -135,13 +135,14 @@ configuration has one. Two mistakes could break that: a test preset naming anoth
 build directory, and a later configuration without a workflow. `tools/check_presets.py` (test
 `docs.presets`, SRS-BLD-002) checks that every visible configuration has build, test and workflow
 presets of its name, that each workflow runs exactly those three in order, and that every preset the
-CI matrix names exists. Its failure test removes the `tsan` workflow and expects the error that names
-it.
+CI matrix names exists. Its failure test removes the `tsan` workflow and expects the error that
+names it.
 
 Presets inherit, so MiniDAQ does not repeat itself. A hidden preset `base` sets the generator
 (Ninja), the build directory and the shared FetchContent directory; hidden presets `gcc` and `clang`
-choose the compiler; `release` inherits `base` and `gcc` and adds its build type. Until this chapter,
-`gcc` and `clang` set the cache variable `CMAKE_CXX_COMPILER`. They now name a toolchain file each:
+choose the compiler; `release` inherits `base` and `gcc` and adds its build type. Until this
+chapter, `gcc` and `clang` set the cache variable `CMAKE_CXX_COMPILER`. They now name a toolchain
+file each:
 
 ```cmake
 # cmake/toolchains/clang.cmake
@@ -150,12 +151,12 @@ set(CMAKE_CXX_COMPILER clang++)
 ```
 
 For a native build the two are equivalent. The reason to change is the next step. A toolchain file
-is read before the first `project()` call, where CMake inspects the compiler, and it is the one place
-for what describes the target platform rather than the project. A cross toolchain file for an ARM
-acquisition computer would add `CMAKE_SYSTEM_NAME` and `CMAKE_SYSTEM_PROCESSOR`, a `CMAKE_SYSROOT`
-with the target's headers and libraries, and `CMAKE_FIND_ROOT_PATH_MODE_*` settings so that
-`find_package` searches the sysroot, never the build machine's `/usr`. With the compilers already in
-toolchain files, that build is a new file and a new preset, not a change to every preset.
+is read before the first `project()` call, where CMake inspects the compiler, and it is the one
+place for what describes the target platform rather than the project. A cross toolchain file for an
+ARM acquisition computer would add `CMAKE_SYSTEM_NAME` and `CMAKE_SYSTEM_PROCESSOR`, a
+`CMAKE_SYSROOT` with the target's headers and libraries, and `CMAKE_FIND_ROOT_PATH_MODE_*` settings
+so that `find_package` searches the sysroot, never the build machine's `/usr`. With the compilers
+already in toolchain files, that build is a new file and a new preset, not a change to every preset.
 
 The presets file is shared and reviewed. A developer's own settings (a local compiler, a ccache
 launcher, another build directory) go in `CMakeUserPresets.json`, which may inherit the project's
@@ -174,8 +175,8 @@ Figure [](#fig-ch32-presets) shows the whole set.
 The physicist in the opening story needed three things: the headers, the library, and how to use
 them (include directory, other libraries, C++ standard). The first two are files. The third is what
 a CMake package provides: a file that another project's `find_package(recon)` reads, creating an
-*imported target* `recon::projector` with the same usage requirements as in MiniDAQ's build. The user
-writes three lines:
+*imported target* `recon::projector` with the same usage requirements as in MiniDAQ's build. The
+user writes three lines:
 
 ```{.cmake include="recon/tests/consumer/CMakeLists.txt" snippet="consumer"}
 ```
@@ -296,8 +297,8 @@ shipped item lacks a review for the current minor version; the gate self-test ch
 pin and expects the failure. And `tools/make_sbom.py` writes the CycloneDX SBOM from the same pins,
 which CI scans for known vulnerabilities (Chapter 17).
 
-A package manager, Conan or vcpkg, would manage the same pins with a lock file and binary caches. For
-dozens of dependencies on several platforms it is the better tool. MiniDAQ has four pinned C++
+A package manager, Conan or vcpkg, would manage the same pins with a lock file and binary caches.
+For dozens of dependencies on several platforms it is the better tool. MiniDAQ has four pinned C++
 dependencies, all built from source with the project's flags and reviewed as SOUP. A second system
 resolving versions would add a tool to validate and a place where a version could change outside the
 SOUP list. Conan was proposed when Chapter 31 chose its tools and was not approved. ADR 0027 records
@@ -342,9 +343,10 @@ notices until a number differs. scikit-build-core is a Python build backend that
 ```
 
 `cmake.source-dir` points at the repository's top, so the same `CMakeLists.txt` files build the
-wheel. The defines switch off the tests, benchmarks and exercises, so the build fetches only pybind11
-and compiles only the projector. `build.targets` builds the one target and `install.components`
-installs the one component, which `recon/CMakeLists.txt` defines only under scikit-build-core:
+wheel. The defines switch off the tests, benchmarks and exercises, so the build fetches only
+pybind11 and compiles only the projector. `build.targets` builds the one target and
+`install.components` installs the one component, which `recon/CMakeLists.txt` defines only under
+scikit-build-core:
 
 ```cmake
 if(SKBUILD)
@@ -378,9 +380,9 @@ its analysis machines).
 Build speed shapes how a team works: a minute's rebuild after every header change is a minute not
 spent testing. Measure before changing anything. `measurements/ch32/build_times.py` configures a
 fresh build directory with the release preset, then times a clean build, a no-op build, and the
-rebuild after touching each of four files. On the book's machine with Ubuntu 24.04 (4 CPUs, GCC 13.3,
-Ninja, 4 jobs; the reference platform builds with GCC 15.2, so measure again before you rely on the
-numbers):
+rebuild after touching each of four files. On the book's machine with Ubuntu 24.04 (4 CPUs, GCC
+13.3, Ninja, 4 jobs; the reference platform builds with GCC 15.2, so measure again before you rely
+on the numbers):
 
 | Step | Time | Commands |
 |---|---|---|
@@ -393,16 +395,16 @@ numbers):
 | After touching `apps/minidaq_send.cpp` | 1.6 s | 2 |
 
 Two lines explain most of it. `expected.hpp` is included directly by 39 files and, through other
-headers, by most of the code, so touching it rebuilds more than half of everything: 84.5 s of a 156.6
-s clean build. Touching `crc32.cpp` compiles one file but runs 129 commands: the core is a static
-library, so every program and test executable that links it is relinked, 128 links in under 3 s. A
-leaf source, `minidaq_send.cpp`, compiles itself and links one program.
+headers, by most of the code, so touching it rebuilds more than half of everything: 84.5 s of a
+156.6 s clean build. Touching `crc32.cpp` compiles one file but runs 129 commands: the core is a
+static library, so every program and test executable that links it is relinked, 128 links in under 3
+s. A leaf source, `minidaq_send.cpp`, compiles itself and links one program.
 
 Ninja knows what to rebuild because the compiler tells it. CMake compiles each file with `-MD -MF`,
 the compiler writes every header it opened into a dependency file, and Ninja moves those lists into
 its log after each compile. A header is a dependency because the compiler opened it, not because a
-`CMakeLists.txt` names it. The dependency graph is exact, so the cost of an include is visible: every
-`#include` in a header is paid by every file that includes it, at every change to anything it
+`CMakeLists.txt` names it. The dependency graph is exact, so the cost of an include is visible:
+every `#include` in a header is paid by every file that includes it, at every change to anything it
 includes.
 
 The cure is physical design, an old subject (Lakos's book in Further reading is the classic). A
@@ -410,14 +412,14 @@ header includes what its declarations need and no more. A type used only by refe
 a header can be declared there (`struct Config;`) and defined where used. A large, often-changing
 header is split from the small, stable declarations most files need. Exercise 32.3 makes the change
 on a small program whose `geometry.hpp` includes `config.hpp` to hold a copy of the configuration.
-Afterwards, touching `config.hpp` compiles three files instead of eleven; the test counts them with a
-Ninja dry run (`ninja -n`).
+Afterwards, touching `config.hpp` compiles three files instead of eleven; the test counts them with
+a Ninja dry run (`ninja -n`).
 
 Other tools trade a different cost for speed: a compiler cache (ccache) reuses objects across clean
 builds and branches, precompiled headers and unity builds compile shared headers once, and a linker
-such as mold shortens links. Each changes how the product is built, which for a shipped build means a
-tool review and a reproducibility check (Chapter 20). MiniDAQ uses none yet; these measurements are
-the baseline to judge one by.
+such as mold shortens links. Each changes how the product is built, which for a shipped build means
+a tool review and a reproducibility check (Chapter 20). MiniDAQ uses none yet; these measurements
+are the baseline to judge one by.
 
 Figure [](#fig-ch32-buildtime) draws the measurement.
 
@@ -446,19 +448,19 @@ IncludeBlocks: Preserve
 
 `clang-format` would rewrite 1,883 lines in 308 of 619 C++ files, about 3.4% of the 54,616 lines
 (`measurements/ch32/format-cost.txt`, measured after release 0.7.0). Small, but spread over half the
-files, and `git blame` would show the format commit on each of those lines instead of the change that
-wrote it. A line's history is how a regulated team answers "why is this here?" (Chapter 21 used
-bisect to find a regression's commit), and a reformatting commit buries it. `IncludeBlocks: Preserve`
-was chosen for the same reason: Google's include regrouping would move 75 more lines in five more
-otherwise untouched files.
+files, and `git blame` would show the format commit on each of those lines instead of the change
+that wrote it. A line's history is how a regulated team answers "why is this here?" (Chapter 21 used
+bisect to find a regression's commit), and a reformatting commit buries it. `IncludeBlocks:
+Preserve` was chosen for the same reason: Google's include regrouping would move 75 more lines in
+five more otherwise untouched files.
 
 So `.clang-format` is checked on changed lines only (coding standard rule 1.4, ADR 0027). Git ships
 the tool: `git clang-format` runs clang-format on the lines that differ between the working tree, or
 the staged changes, and a commit. `tools/check_format.py` wraps it as a check (SRS-BLD-004). With
-`--staged` it checks what the next commit adds; with two commits, the lines that differ between them.
-It fails when clang-format would change any of those lines, and prints the fixing diff, which `git
-clang-format` applies. Untouched lines are not checked, so code is formatted as it is edited, and a
-file never edited again keeps its history.
+`--staged` it checks what the next commit adds; with two commits, the lines that differ between
+them. It fails when clang-format would change any of those lines, and prints the fixing diff, which
+`git clang-format` applies. Untouched lines are not checked, so code is formatted as it is edited,
+and a file never edited again keeps its history.
 
 The check runs in two places. The CI job `format`, the gate, runs it on the lines of the push or the
 pull request: the commit before the push and the pushed commit, or the pull request's base and head,
@@ -483,10 +485,10 @@ decorator. The hook's own test also had to build its sample address at run time:
 literal, the hook refused to commit its own test.
 
 Both tools are verified as Chapter 20 verifies tools whose output is evidence.
-`tools/test_check_format.py` and `tools/test_pre_commit.py` run them in scratch repositories with the
-project's `.clang-format`, showing each check failing on a planted fault and passing on clean input;
-an unformatted line in an untouched old file must pass. The gate self-test gained the fault `format`,
-an unformatted function added to `crc32.cpp`, which the check must catch for its reason.
+`tools/test_check_format.py` and `tools/test_pre_commit.py` run them in scratch repositories with
+the project's `.clang-format`, showing each check failing on a planted fault and passing on clean
+input; an unformatted line in an untouched old file must pass. The gate self-test gained the fault
+`format`, an unformatted function added to `crc32.cpp`, which the check must catch for its reason.
 clang-format's output differs between major versions, so its version is in the tool list (TL-37,
 18.1.3) and the static analysis job checks it.
 
@@ -517,8 +519,8 @@ counts it at the 0.7.0 effectiveness check.
 
 ## What this leaves out
 
-C++20 modules (MiniDAQ uses none and sets `CMAKE_CXX_SCAN_FOR_MODULES OFF`, because clang-tidy cannot
-read the scan's compile commands), shared-library versioning (`SOVERSION`, run paths, symbol
+C++20 modules (MiniDAQ uses none and sets `CMAKE_CXX_SCAN_FOR_MODULES OFF`, because clang-tidy
+cannot read the scan's compile commands), shared-library versioning (`SOVERSION`, run paths, symbol
 visibility) and an actual cross build are left out; the toolchain files are ready for the last. A
 package manager, a compiler cache, a faster linker and `include-what-you-use` are each a reasonable
 next step with the costs named above; `clang-tidy` is in Chapter 7.
@@ -609,29 +611,20 @@ SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
 
 ## Summary {.unnumbered}
 
-- A target's usage requirements are what it passes on: `PRIVATE` for its own sources, `INTERFACE`
-  for its users, `PUBLIC` for both. Private unless a header needs it; build settings such as
-  warnings live in `INTERFACE` libraries linked privately.
-- Generator expressions are evaluated at generation, per configuration; `BUILD_INTERFACE` and
-  `INSTALL_INTERFACE` give a target one value in the build and another once installed.
-- Every configuration has a workflow preset, the whole gate in one command; `docs.presets` keeps the
-  presets and the CI matrix consistent. Compilers come from toolchain files, where a cross build
-  adds its system, sysroot and search modes.
+- Usage requirements: `PRIVATE` for a target's own sources, `INTERFACE` for its users, `PUBLIC` for
+  both. Private unless a header needs it; warnings live in an `INTERFACE` library linked privately.
+- Generator expressions are evaluated per configuration; `BUILD_INTERFACE` and `INSTALL_INTERFACE`
+  give one value in the build and another once installed.
+- Every configuration has a workflow preset, its whole gate in one command; compilers come from
+  toolchain files.
 - `recon::projector` installs as a CMake package (export set, configuration file with
-  `find_dependency`, `SameMinorVersion` version file, component `recon_dev`); `cmake.consumer`
-  installs it into an empty prefix and builds and runs a project that uses it.
-- Dependencies are pinned by commit or archive hash, shared in one download directory, checked
-  against the SOUP list and scanned through the SBOM; platform libraries are found. No package
-  manager, for four reviewed dependencies.
-- scikit-build-core builds the projector's wheel from the main project, one target and one
-  component; `recon.wheel` tests the installed module with nothing of the build tree on the path.
-- A clean build takes 156.6 s; touching a header included by most of the code costs 84.5 s, a leaf
-  source 1.6 s. Includes in headers are paid by every includer; forward declarations and smaller
-  headers cut the cost.
-- `.clang-format` is checked on changed lines, by a pre-commit hook and the CI job `format`;
-  reformatting the tree would have rewritten 1,883 lines in 308 files and buried their history.
-- A change to the build is tested in a fresh build directory (MDQ-PR-049), and a test that starts a
-  thread waits for it to start (MDQ-PR-048).
+  `find_dependency`, version file), and `cmake.consumer` proves it from an empty prefix.
+- Dependencies are pinned by commit or archive hash and checked against the SOUP list; platform
+  libraries are found. scikit-build-core builds the wheel from the same project.
+- Includes in headers are paid by every includer: touching `expected.hpp` costs 84.5 s of a 156.6 s
+  build; forward declarations and smaller headers cut the cost.
+- `.clang-format` is checked on changed lines only, so history is not buried.
+- A change to the build is tested in a fresh build directory.
 
 ## Further reading {.unnumbered}
 

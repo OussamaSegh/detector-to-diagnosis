@@ -317,8 +317,8 @@ no third one within 4 ns of either:
 ```
 
 The problem has 18,432 unknowns and millions of equations. Its normal equations are L d = r, where L
-is the Laplacian of the graph whose nodes are the crystals and whose edges are the pairs. L_ii is the
-number of pairs crystal i is in; L_ij is minus the number of pairs of i with j. L is sparse,
+is the Laplacian of the graph whose nodes are the crystals and whose edges are the pairs. L_ii is
+the number of pairs crystal i is in; L_ij is minus the number of pairs of i with j. L is sparse,
 symmetric and positive semi-definite, which is what conjugate gradients solve. The product L x needs
 no matrix, only two `bincount`s over the pairs:
 
@@ -354,8 +354,8 @@ The simulator's truth file allows the one comparison a real calibration never ge
 : The calibration of the simulated detector (measurements/ch26/calibration.txt, section 1). Gains of 10% rms, E_sat 1500 keV, delays of 500 ps rms, a cylinder at 20 MBq for 3 s.
 
 The end rings are slightly worse and biased. The cylinder is 100 mm long in a ring 118 mm long, so
-the oblique lines to the end rings see its end asymmetrically. The bias of 10 ps is small next to the
-coincidence time resolution; a longer cylinder would remove it.
+the oblique lines to the end rings see its end asymmetrically. The bias of 10 ps is small next to
+the coincidence time resolution; a longer cylinder would remove it.
 
 ## Acceptance criteria
 
@@ -397,9 +397,9 @@ repeated that day: the same detector, a point source at the center, the same 3 s
 
 Without the partners criterion, every crystal passed. The timing residual was 129 ps, much smaller
 than the cylinder's 326 ps, because a central point gives every pair the same flight time. Yet the
-delays were 130 ps rms wrong. The reason is the graph. A central point source pairs each crystal only
-with the few crystals opposite it. The graph falls into small groups, joined only by the few pairs
-that non-collinearity and depth of interaction add. Delays within a group are well determined;
+delays were 130 ps rms wrong. The reason is the graph. A central point source pairs each crystal
+only with the few crystals opposite it. The graph falls into small groups, joined only by the few
+pairs that non-collinearity and depth of interaction add. Delays within a group are well determined;
 between groups they are not. The solver needed 740 iterations instead of 54, the sign of a nearly
 disconnected graph. The residual cannot see the error, because a constant per group explains the
 data equally well. The cylinder pairs each crystal with a fan across the ring, so no groups form.
@@ -409,8 +409,8 @@ Figure [](#fig-ch26-graph) draws the two graphs.
 ```{.figure #fig-ch26-graph src="book/figures/tikz/ch26/graph.tex" caption="The graph of pairs for three crystals of a 24-crystal ring. A centerd cylinder gives each crystal a fan of partners across the ring, which ties every delay to every other; a point source at the center gives each crystal only the crystals opposite, and the graph falls into groups." alt="Two rings of 24 crystals. Left, uniform cylinder: three crystals each joined by lines to nine crystals across the ring, forming a dense web. Right, point source: the same three crystals each joined only to the three crystals directly opposite. Notes give the measured numbers: least partners 178 and delays right to 21 ps for the cylinder; at most 13 partners, 740 iterations and delays 130 ps wrong for the point source." width="70%"}
 ```
 
-The criterion that catches it counts each crystal's distinct partners: at least 40. The cylinder gave
-at least 178, the point source at most 13. It is a criterion on the input, not the result. The
+The criterion that catches it counts each crystal's distinct partners: at least 40. The cylinder
+gave at least 178, the point source at most 13. It is a criterion on the input, not the result. The
 general lesson: a fit's quality measures say how well the model explains the data, not whether the
 data could determine the model. Exercise 26.3 has you write the connectivity check.
 
@@ -561,28 +561,17 @@ truth, and the point source is refused; every starter of the chapter fails. Tag 
 
 ## Summary {.unnumbered}
 
-- An uncalibrated crystal's energy depends on its gain and its SiPM's saturation, and its time on
-  its channel's delay. Simulated (10% gains, E_sat 1500 keV, 500 ps delays), the summed photopeak
-  sat at 435 keV, 23.0% FWHM; calibrated, 511 keV and 12.0%.
-- The table holds a quadratic energy curve and a delay per crystal, plus a scanner serial, id,
-  version, creation and expiry time and procedure, sealed by a CRC-32 over the converted
-  coefficients. At configuration the server refuses a table outside a working detector's limits,
-  damaged, foreign or expired.
-- The decode stage applies the table at no measurable cost. The sort stage holds back the spread of
-  the offsets, so no single is made late (47 late without it in the test, none with it).
-- `tools/calib` fits each photopeak (Guo's weighted log-parabola on a linear background), fits the
-  curve over 200 to 700 keV, and solves the delays by conjugate gradients on the pair graph's
-  Laplacian, with outliers set aside. Simulated: gains 0.18% rms, delays 20.9 ps rms from the
-  truth, in 29 s.
-- The acceptance criteria refuse too few counts, bad fits, implausible gains, a poor curve, too few
-  pairs, too few distinct partners, a large residual and anything the server would refuse. The
-  partners criterion catches a point source, whose delays were 130 ps rms wrong with a better
-  residual than the cylinder's.
-- Some wrong inputs pass every criterion (E_sat, the source's position); daily quality control
-  stays their control. The photopeak monitor watches each block every run; scatter puts its
-  baseline about 1% below 511 keV.
-- The procedure is a T3 tool, a wrong calibration is hazard H-11 with four controls, and every run
-  names its table.
+- A crystal's energy depends on its gain and its SiPM's saturation, its time on its channel's delay.
+  Uncalibrated, the summed photopeak sat at 435 keV and 23.0% FWHM; calibrated, 511 keV and 12.0%.
+- The table holds a quadratic energy curve and a delay per crystal, with its scanner, id, version,
+  validity and procedure, sealed by a CRC-32 over the converted values. The server refuses it at
+  configuration when out of limits, damaged, foreign or expired.
+- The sort stage holds back the spread of the offsets, so the time correction makes no single late.
+- `tools/calib` fits photopeaks with Guo's weights, the curve over 200 to 700 keV, and the delays by
+  conjugate gradients on the pair graph's Laplacian.
+- A fit's own quality cannot validate its input: the partners criterion catches the point source.
+  Some wrong inputs (E_sat, the source's position) pass everything; daily quality control and the
+  photopeak monitor remain their controls.
 
 ## Further reading {.unnumbered}
 
