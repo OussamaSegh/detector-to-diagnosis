@@ -607,6 +607,8 @@ The physics in this chapter becomes regulated content in three places.
 - **Simulated data must never look like patient data.** List-mode files written from simulations
   carry a header field that says so (Chapter 12), and never contain patient identifiers.
 
+:::
+
 ::: box-askteam
 1. What does the event word contain (time, energy, crystal or pixel, DOI), in which units? Where
    is its specification, and who owns it?

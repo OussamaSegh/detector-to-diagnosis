@@ -792,6 +792,8 @@ behavior is part of the device's intended performance.
   reported and, above a threshold, can fault a run. Whether lost coincidences can affect a
   clinical result is a hazard for the risk file (ISO 14971, Chapter 15).
 
+:::
+
 ::: box-askteam
 1. Where does our scanner sort coincidences: firmware, software, or both? Which rules does each
    part apply, and where are they specified?

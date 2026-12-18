@@ -641,6 +641,8 @@ A readout link is where data integrity, cybersecurity and SOUP meet.
   affinity, the NIC's ring sizes) belongs in the installation and verification records, not in
   someone's memory.
 
+:::
+
 ::: box-askteam
 1. Where is the specification of the event words and packets our readout sends? Which version is
    current, and who approves changes?

@@ -583,6 +583,8 @@ the data it is measured from.
   decisions. Performance claims come from measurements made as the standard prescribes, and your
   quality system says what it accepts as verification evidence for them.
 
+:::
+
 ::: box-askteam
 1. What is our dead time, per which unit (crystal, block, ASIC, board), and is it closer to
    paralyzable or non-paralyzable? How is pile-up rejected or corrected?

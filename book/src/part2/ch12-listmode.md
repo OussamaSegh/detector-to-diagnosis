@@ -745,6 +745,8 @@ The list-mode file is where the DAQ's requirements become evidence.
 - **Patient data stay inside the boundary.** Raw files carry no identity; the link to a patient
   is protected and audited, and DICOM export follows the device's conformance statement (PS3.2).
 
+:::
+
 ::: box-askteam
 1. What does our list-mode record contain, how many bytes is it, and who reads it
    (reconstruction, calibration, the analysis framework)? Is there a written specification with
