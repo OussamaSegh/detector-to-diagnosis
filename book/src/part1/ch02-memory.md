@@ -1,22 +1,19 @@
 # Memory, caches and data-oriented design {#ch02}
 
 ::: box-why
-A DAQ's C++ code processes a continuous stream of detector data as it arrives. At tens of millions
-of events per second, arithmetic is almost free and memory is everything: one cache miss to DRAM
-costs as much time as a few hundred additions. The DAQ lead is the person who decides how events are
-laid out in memory, on the wire and on disk, and those decisions are expensive to change once
-firmware, files and analysis code depend on them.
+A DAQ processes a continuous stream of detector data as it arrives. At tens of millions of events
+per second, arithmetic is almost free and memory is everything: one cache miss to DRAM costs as
+much as a few hundred additions. The DAQ lead decides how events are laid out in memory, on the
+wire and on disk. Those decisions are expensive to change once firmware, files and analysis code
+depend on them.
 :::
 
-**A day in the life.** The physics team wants to add a "pile-up flag" and a depth-of-interaction
-estimate to every single. A colleague opens a merge request that adds a `bool` and a
-`float` to the `Single` struct. The unit tests pass. You run the throughput benchmark
-before approving and see the sorter drop from 41 to 33 million singles per second. The
-struct grew from 16 to 24 bytes (the `bool` dragged in padding), so four singles per cache
-line became two and two-thirds, every stage moves 50% more bytes, and the pipeline crossed
-the point where the sorter's working set no longer fits in L2. You propose a different
-layout: keep the hot 16-byte record and store the rarely used fields in a parallel "cold"
-array. This chapter gives you the numbers to make that argument.
+**A day in the life.** The physics team wants a pile-up flag and a depth-of-interaction estimate
+on every single. A colleague's merge request adds a `bool` and a `float` to `Single`, and the
+unit tests pass. Before approving, you run the throughput benchmark: the sorter drops from 41 to
+33 million singles per second. The struct grew from 16 to 24 bytes, because the `bool` dragged in
+padding. Every stage now moves 50% more bytes, and the sorter's working set no longer fits in
+L2. You propose keeping the hot 16-byte record and a parallel "cold" array for the rare fields.
 
 **Before you start.** Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU
 cache is, and of how the standard containers store their elements (Chapter F7). Reading: about 3
@@ -26,30 +23,27 @@ hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
 
 ### The intuition
 
-A modern core can retire several instructions per cycle, but only if the data is close. Data
-lives in a hierarchy of memories, each larger and slower than the one above it. The CPU
-moves data between levels in fixed-size blocks called [cache lines]{.idx key="cache line"},
-64 bytes on every current x86-64 and most ARM server cores. When you read one byte, the
-whole 64-byte line containing it comes in. When you write one byte, the core must own the
-whole line.
+A modern core retires several instructions per cycle, but only if the data is close. Data lives
+in a hierarchy of memories, each larger and slower than the one above. The CPU moves data
+between levels in [cache lines]{.idx key="cache line"} of 64 bytes on every current x86-64 and
+most ARM server cores. Reading one byte brings in the whole line; writing one byte requires
+owning it.
 
-Everything in this chapter follows from three facts: lines are 64 bytes, each level is
-roughly three to ten times slower than the one above, and the hardware is very good at
-predicting sequential access and very bad at predicting random access.
+Everything in this chapter follows from three facts. Lines are 64 bytes. Each level is roughly
+three to ten times slower than the one above. The hardware predicts sequential access very well
+and random access very badly.
 
 ### Measure it yourself
 
-Published latency tables are a good start, but the numbers that matter are the ones on your
-machine. MiniDAQ's `bm_latency` benchmark measures load latency with a *pointer chase*:
-each node holds the address of the next one in a random cyclic order, so every load must
-wait for the previous one and the prefetchers cannot help.
+The numbers that matter are the ones on your machine. MiniDAQ's `bm_latency` benchmark measures
+load latency with a *pointer chase*: each node holds the address of the next in a random cyclic
+order, so every load waits for the previous one and the prefetchers cannot help.
 
 ```{.cpp include="benchmarks/bm_latency.cpp" snippet="chase"}
 ```
 
-On the machine used for this book (a 4 vCPU cloud VM on an Intel Xeon at 2.30 GHz,
-GCC 13.3, `-O2`, mean of three runs, reproducible with
-`build/release/benchmarks/bm_latency --benchmark_repetitions=3`):
+On the book's machine (a 4 vCPU cloud VM on an Intel Xeon at 2.30 GHz, GCC 13.3, `-O2`, mean of
+three runs, `build/release/benchmarks/bm_latency --benchmark_repetitions=3`):
 
 | Working set | Where it lives (this machine) | Measured latency per load | Cycles at 2.3 GHz |
 |---|---|---|---|
@@ -59,60 +53,54 @@ GCC 13.3, `-O2`, mean of three runs, reproducible with
 | 64 MiB | L3 slices far away, partly DRAM | 138 ns | about 320 |
 | 1 GiB | DRAM, plus TLB misses | 204 ns | about 470 |
 
-Two things stand out. First, the ratio between the fastest and slowest row is over 100.
-A loop that misses to DRAM on every event can process at most about five million events
-per second on one core, whatever its arithmetic does. Second, the L3 on this large server
-part is slow (tens of nanoseconds), because it is a big mesh shared by many cores; on a
-desktop CPU with a small L3, expect 10 to 15 ns. Your acquisition PC's numbers will differ;
-run the benchmark on it before you rely on these. Figure [](#fig-ch02-ladder) draws the table on a log scale.
+The fastest and slowest rows differ by over 100. A loop that misses to DRAM on every event
+processes at most about five million events per second on one core, whatever its arithmetic.
+The L3 of this large server part is slow, tens of nanoseconds, because it is a big mesh shared
+by many cores; a desktop CPU with a small L3 gives 10 to 15 ns. Run the benchmark on your
+acquisition PC before you rely on these. Figure [](#fig-ch02-ladder) draws the table on a log scale.
 
 ```{.figure #fig-ch02-ladder src="book/figures/plots/ch02/ladder.py" caption="Load latency by working set on the book's VM (pointer chase, mean of three runs). Each level is several times slower than the one above; from L1 to DRAM the ratio is over 100." alt="Horizontal bars on a log scale of latency per dependent load. 16 KiB in L1: 1.7 ns, about 4 cycles. 512 KiB in L2: 5.9 ns, about 13 cycles. 8 MiB in L3: 36 ns, about 83 cycles. 64 MiB in far L3 and DRAM: 138 ns, about 320 cycles. 1 GiB in DRAM with TLB misses: 204 ns, about 470 cycles." width="85%"}
 ```
 
 ### Bandwidth, prefetching and why sequential access is cheap
 
-Latency is the cost of one isolated miss. Streaming access is different: the hardware
-prefetchers see a sequential (or constant-stride) pattern and fetch lines ahead of use, and
-the core keeps many misses in flight at once. A single core can typically stream 10 to 20
-GB/s from DRAM, and a socket several times that. That is why the `Single` stream of a DAQ,
-which is mostly read sequentially, is cheap to pass through a stage, while a hash table of
-per-crystal state that is accessed randomly is expensive.
+Latency is the cost of one isolated miss. Streaming is different: the hardware prefetchers see a
+sequential or constant-stride pattern and fetch lines ahead of use, and the core keeps many
+misses in flight. One core typically streams 10 to 20 GB/s from DRAM, a socket several times
+that. So a DAQ's `Single` stream, read mostly in order, is cheap to pass through a stage. A hash
+table of per-crystal state accessed at random is expensive.
 
 Rule of thumb: **sequential bytes are cheap, random lines are expensive.** Count both when
 you design a stage.
 
 ### The TLB and huge pages
 
-Virtual addresses are translated to physical ones through page tables, and the translation
-lookaside buffer ([TLB]{.idx key="TLB (translation lookaside buffer)"}) caches recent
-translations. With 4 KiB pages, a first-level data TLB of 64 entries covers only 256 KiB.
-A random access over 1 GiB misses the TLB almost every time and pays a page walk on top of
-the cache miss, which is part of why the last row of the table above is slower than the
-one before it. Huge pages (2 MiB on x86-64) make each TLB entry cover 512 times more
-memory. Chapter 4 shows how a DAQ allocates its big ring buffers on huge pages, with
-`madvise(MADV_HUGEPAGE)` or explicitly reserved hugetlbfs pages.
+The translation lookaside buffer ([TLB]{.idx key="TLB (translation lookaside buffer)"}) caches
+recent virtual-to-physical translations from the page tables. With 4 KiB pages, a 64-entry first-level data TLB
+covers only 256 KiB. A random access over 1 GiB misses the TLB almost every time and pays a page
+walk on top of the cache miss; that is part of why the table's last row is the slowest. A huge
+page (2 MiB on x86-64) makes each TLB entry cover 512 times more memory. Chapter 4 allocates the
+big ring buffers on huge pages, with `madvise(MADV_HUGEPAGE)` or reserved hugetlbfs pages.
 
 ### Putting a stream into numbers
 
-Exercise 2.1 asks you to do this by hand; here is the template you will reuse for every
-design discussion. A brain PET scanner at high activity might produce 30 million
-singles per second (*assumption: confirm with team*; the real number depends on activity,
-geometry and thresholds).
+Exercise 2.1 does this by hand; here is the template for every design discussion. A brain PET
+scanner at high activity might produce 30 million singles per second
+(*assumption: confirm with team*; the real number depends on activity, geometry and thresholds).
 
 | Record | Bytes per single | Stream rate | Per pipeline pass (read + write) | Per hour on disk |
 |---|---|---|---|---|
 | Packed word (MDQ-P1) | 8 | 240 MB/s | 480 MB/s | 0.86 TB |
 | `minidaq::Single` | 16 | 480 MB/s | 960 MB/s | 1.7 TB |
 
-Neither rate stresses DRAM bandwidth. What stresses the system is *how* the data is
-touched: a sorter that keeps a time window of singles, a histogram with one bin per crystal
-pair, a per-crystal calibration lookup. Those have working sets, and the question is always
-"does the working set fit in L1, L2 or L3?".
+Neither rate stresses DRAM bandwidth. What stresses the system is *how* the data is touched: a
+sorter's time window, a histogram with one bin per crystal pair, a per-crystal calibration
+lookup. Each has a working set, and the question is always whether it fits in L1, L2 or L3.
 
-How many singles fit in a cache line? With 16-byte singles, four; with 8-byte packed words,
-eight. A coincidence window of 10 ns at 30 Msingles/s contains on average 0.3 singles, so the
-sorter's active window is tiny; but a sorter that merges 72 board streams keeps 72 input
-cursors and 72 partially filled buffers hot, which is where L1 starts to matter (Chapter 10).
+A cache line holds four 16-byte singles or eight 8-byte packed words. A 10 ns coincidence window
+at 30 Msingles/s holds 0.3 singles on average, so the sorter's active window is tiny. But a sorter
+that merges 72 board streams keeps 72 input cursors and 72 partly filled buffers hot, and that is
+where L1 starts to matter (Chapter 10).
 
 ::: box-mistakes
 - Quoting average throughput and ignoring that a stage's random accesses decide its speed.
@@ -125,10 +113,10 @@ cursors and 72 partially filled buffers hot, which is where L1 starts to matter 
 ### The intuition
 
 An array of structures (AoS) stores each event's fields together:
-`time crystal energy | time crystal energy | ...`. A structure of arrays (SoA) stores each
-field in its own array: `time time time ... | crystal crystal ... | energy energy ...`.
-Neither is better in general. The right layout is the one where **each pass over the data
-reads only the bytes it needs, sequentially**.
+`time crystal energy | time crystal energy | ...`. A structure of arrays (SoA) stores each field
+in its own array: `time time time ... | crystal crystal ... | energy energy ...`. Neither is
+better in general. The right layout is the one where **each pass over the data reads only the
+bytes it needs, sequentially**.
 
 ```{.dot caption="Array of structures versus structure of arrays for four singles. A pass that needs only energies (green) streams through every byte of the AoS layout but only through the energy array of the SoA layout." width="95%"}
 digraph G {
@@ -150,9 +138,8 @@ digraph G {
 
 ### Measured: summing energies over 100 million singles
 
-The benchmark `bm_layout` sums the energy of every single, once from a `std::vector<Single>`
-(16 bytes per event) and once from a separate `std::vector<float>` of energies (4 bytes per
-event):
+The benchmark `bm_layout` sums every single's energy twice: from a `std::vector<Single>` (16
+bytes per event) and from a separate `std::vector<float>` (4 bytes per event):
 
 ```{.cpp include="benchmarks/bm_layout.cpp" snippet="sum"}
 ```
@@ -166,21 +153,18 @@ Results on the book's machine (GCC 13.3, `-O2`, mean of three repetitions):
 | Gate on all fields, AoS | | 277 ms (362 M singles/s) |
 | Gate on all fields, SoA | | 161 ms (625 M singles/s) |
 
-Read the table the way you would read it in a design review:
+Read it as you would in a design review:
 
-- **In cache, layout does not matter here.** Both versions run at about 1.5 billion singles
-  per second; the loop is limited by the chain of dependent `double` additions (each add
-  must wait for the previous one; GCC will not reorder floating-point additions without
-  `-ffast-math`).
-- **From DRAM, SoA is 2.3 times faster**, because it reads 4 instead of 16 bytes per
-  event. The gap is less than 4x because at 1.2 billion singles per second the SoA loop is
-  again close to the arithmetic limit.
-- **When a pass needs every field, the advantage shrinks** but did not vanish on this
-  machine. I first assumed the SoA loop had been vectorized; `g++ -O2
-  -fopt-info-vec-optimized` showed that neither loop was. The VM does not expose hardware
-  counters, so the remaining difference is not explained here; Exercise 2.2 asks you to
-  measure it with `perf stat` on real hardware. Check an explanation with a tool before
-  you write it in a report.
+- **In cache, layout does not matter here.** Both run at about 1.5 billion singles per second.
+  The limit is the chain of dependent `double` additions: GCC will not reorder floating-point
+  additions without `-ffast-math`.
+- **From DRAM, SoA is 2.3 times faster**, because it reads 4 bytes per event instead of 16. The
+  gap is under 4x because at 1.2 billion singles per second SoA nears the arithmetic limit again.
+- **When a pass needs every field, the advantage shrinks** but did not vanish here. I first
+  assumed the SoA loop was vectorized; `g++ -O2 -fopt-info-vec-optimized` showed neither loop
+  was. The VM exposes no hardware counters, so the rest of the difference stays unexplained;
+  Exercise 2.2 measures it with `perf stat` on real hardware. Check an explanation with a tool
+  before you write it in a report.
 
 Figure [](#fig-ch02-layout) shows the two DRAM rows side by side.
 
@@ -189,11 +173,11 @@ Figure [](#fig-ch02-layout) shows the two DRAM rows side by side.
 
 ### Hot/cold splitting
 
-Real event records carry fields of very different importance. A sorter needs time, crystal
-and energy for every single; a pile-up flag or a raw ADC value is read by a calibration
-job once a week. Putting them in the same struct makes every pass pay for every field.
-Hot/cold splitting keeps the fields every pass needs in a compact struct and moves the rest
-to a parallel array indexed the same way (or drops them before the hot path entirely):
+Event records carry fields of very different importance. A sorter needs time, crystal and
+energy for every single; a calibration job reads a pile-up flag or a raw ADC value once a week.
+In one struct, every pass pays for every field. Hot/cold splitting keeps the fields every pass
+needs in a compact struct and moves the rest to a parallel array with the same index, or drops
+them before the hot path:
 
 ```cpp
 struct SingleHot { Picoseconds time; CrystalId crystal; KeV energy; };   // 16 B
@@ -204,57 +188,52 @@ std::vector<SingleCold> cold;  // same index; read only by QC and calibration
 
 ### Alignment, padding and alignas
 
-Every type has an alignment requirement, and the compiler inserts padding so that each
-member is aligned and the struct's size is a multiple of its alignment. Exercise 2.6 shows a
-status struct that wastes 19 of its 40 bytes on padding because of member order. The rule
-that fixes almost every case: **order members from largest to smallest alignment**. Verify
-with `static_assert(sizeof(T) == N)` in the header, so the next person who adds a field
-sees the consequence at compile time, as MiniDAQ does for `Single`.
+The compiler pads a struct so each member is aligned and the size is a multiple of the struct's
+alignment. Exercise 2.6 shows a status struct that wastes 19 of its 40 bytes on padding because
+of member order. One rule fixes almost every case: **order members from largest to smallest
+alignment**. Guard the size with `static_assert(sizeof(T) == N)` in the header, as MiniDAQ does
+for `Single`, so the next person who adds a field sees the cost at compile time.
 
-`alignas(N)` raises a type's or variable's alignment. You need it for three things in a
-DAQ: to put per-thread data on separate cache lines (false sharing, below), to align buffers
-for SIMD loads (Chapter 5) and to satisfy DMA or hardware requirements (Chapter 22).
+`alignas(N)` raises a type's or variable's alignment. A DAQ needs it for three things: per-thread
+data on separate cache lines (false sharing, below), buffers aligned for SIMD loads (Chapter 5),
+and DMA or hardware requirements (Chapter 22).
 
 ::: box-mistakes
 - Adding a `bool` to a hot struct without checking `sizeof`.
 - Converting to SoA for a single pass that needs every field anyway.
-- Sending a struct with padding over the network with `memcpy` (padding bytes have
-  unspecified values and the layout is ABI-specific).
+- Sending a padded struct over the network with `memcpy`: padding bytes have unspecified
+  values and the layout is ABI-specific.
 :::
 
 ## Allocation strategies: keeping the heap out of the hot path
 
 ### The intuition
 
-`new` and `delete` (and `malloc`, which they usually call) are general-purpose: they handle
-any size, any lifetime, any thread. That generality costs a lock or per-thread cache
-lookup, occasional system calls (`brk`, `mmap`) to get memory from the kernel, and page
-faults when that memory is first touched. None of it is slow on average. All of it is
-unpredictable, and the slow cases arrive exactly when the system is busiest. A real-time
-pipeline therefore allocates everything it needs at start-up and recycles it.
+`new`, `delete` and the `malloc` beneath them handle any size, any lifetime and any thread. That
+generality costs a lock or a per-thread cache lookup, occasional system calls (`brk`, `mmap`),
+and page faults on first touch. None of it is slow on average. All of it is unpredictable, and
+the slow cases come when the system is busiest. A real-time pipeline therefore allocates
+everything at start-up and recycles it.
 
 ### Three patterns
 
-**Pre-allocate and reuse.** The simplest and most common: a buffer created once, cleared
-per batch. `std::vector::clear()` keeps the capacity, so after the first batch `push_back`
-never allocates. Reserve the maximum capacity at start-up and the first batch is
-allocation-free too.
+**Pre-allocate and reuse.** A buffer created once and cleared per batch.
+`std::vector::clear()` keeps the capacity, so after the first batch `push_back` never allocates.
+Reserve the maximum at start-up and the first batch is allocation-free too.
 
-**Object pools.** A fixed array of objects plus a free list. Pipeline stages pass
-*indices* or pointers into the pool instead of allocating buffers; the last stage returns
-the buffer to the pool. Chapter 3's pipeline uses a pool of fixed-size batches that cycle
-from receiver to writer and back.
+**Object pools.** A fixed array of objects plus a free list. Stages pass *indices* or pointers
+into the pool instead of allocating; the last stage returns the buffer. Chapter 3's pipeline
+cycles a pool of fixed-size batches from receiver to writer and back.
 
 **Arenas with `std::pmr`.** The polymorphic memory resources in `<memory_resource>` (C++17)
 let standard containers allocate from a resource you choose:
 
-- `std::pmr::monotonic_buffer_resource` allocates by bumping a pointer through a buffer
-  and frees nothing until it is reset or destroyed. Perfect for "build some temporary
-  containers per batch, throw them all away at the end".
+- `std::pmr::monotonic_buffer_resource` bumps a pointer through a buffer and frees nothing until
+  reset or destroyed. Ideal for temporary containers built per batch and thrown away at its end.
 - `std::pmr::unsynchronized_pool_resource` and `synchronized_pool_resource` keep pools of
   fixed-size blocks, for many small objects with individual lifetimes.
-- `std::pmr::null_memory_resource()` throws on every allocation. As the upstream of an
-  arena, it turns "the arena was too small" into an error instead of a silent `malloc`.
+- `std::pmr::null_memory_resource()` throws on every allocation. As an arena's upstream, it
+  turns "the arena was too small" into an error instead of a silent `malloc`.
 
 Figure [](#fig-ch02-alloc) sketches the three patterns.
 
@@ -274,53 +253,46 @@ Figure [](#fig-ch02-alloc) sketches the three patterns.
 | `pmr::monotonic_buffer_resource` per batch | 1.62 ms | 165 M singles/s |
 | One reused `std::vector` (`clear()` per batch) | 1.66 ms | 159 M singles/s |
 
-The arena is about 12% faster than allocating per batch, and about the same as simply
-reusing a vector. That is an honest and useful result: glibc's allocator is very fast for a
-repetitive pattern of same-sized allocations, so the *average* cost of allocation here is
-small. The reasons to remove allocation from the hot path are about the *worst* case:
-a `malloc` that needs to call `mmap`, a first touch of a new page that costs a page fault
-(more than a microsecond), a lock contended by another thread. Chapter 4 measures those as
-tail latency. The habit to build: **allocate at start-up, recycle in the loop, and prove it
-with a test.**
+The arena is about 12% faster than allocating per batch, and about the same as reusing a vector.
+glibc's allocator is very fast for repeated same-sized allocations, so the *average* cost is
+small. The reason to remove allocation from the hot path is the *worst* case: a `malloc` that
+calls `mmap`, a first touch that page-faults (more than a microsecond), a lock contended by
+another thread. Chapter 4 measures those as tail latency. The habit: **allocate at start-up,
+recycle in the loop, and prove it with a test.**
 
 ### Proving a loop does not allocate
 
-A claim like "the decoder never allocates" belongs in a test, not a comment. MiniDAQ has a
-separate test binary that replaces the global `operator new` with a counting version and
-asserts that decoding 100,000 words performs zero allocations:
+"The decoder never allocates" belongs in a test, not a comment. A separate MiniDAQ test binary
+replaces the global `operator new` with a counting version and asserts that decoding 100,000
+words performs zero allocations:
 
 ```{.cpp include="minidaq/tests/unit/test_zero_alloc.cpp" snippet="test"}
 ```
 
-The test is not built under AddressSanitizer, which installs its own allocator. If someone
-later adds a `std::string` or a `std::vector` to the decoder's hot path, this test fails and
-names the problem.
+The test is not built under AddressSanitizer, which installs its own allocator. If someone adds
+a `std::string` or a `std::vector` to the decoder's hot path, it fails and names the problem.
 
 ::: box-mistakes
-- **Measuring the average and concluding allocation is free.** The table above says
-  allocation costs about 12% on average. The case that hurts is the rare `malloc` that calls
-  `mmap`, or a first touch that faults, and those show up only in tail latency (Chapter 4).
-- **`reserve()` in the loop instead of at start-up.** `reserve` on a fresh vector allocates;
-  doing it per batch keeps every allocation and adds a call.
+- **`reserve()` in the loop instead of at start-up.** It allocates on a fresh vector every
+  batch.
 - **Hidden allocations.** `std::string` concatenation, `std::function` holding a large
   lambda, `std::to_string`, exceptions, `std::vector` copies passed by value, and the first
   `push_back` after `shrink_to_fit` all allocate. The counting test finds them; reading the
   code often does not.
-- **An arena without a limit.** A `monotonic_buffer_resource` whose upstream is the default
-  resource falls back to `new` when its buffer is exhausted, silently. Use
-  `null_memory_resource()` as the upstream when "too small" must be an error.
+- **An arena without a limit.** With the default upstream, an exhausted
+  `monotonic_buffer_resource` silently falls back to `new`. Use `null_memory_resource()` as
+  the upstream when "too small" must be an error.
 :::
 
 ## Bit-level packing: 64-bit event words
 
 ### The intuition
 
-Front-end electronics do not send C++ structs. They send words: fixed-size groups of bits
-with fields at defined positions, chosen to fit the most information into the fewest bytes
-of link bandwidth. The DAQ decodes those words, and often stores its own output in a packed
-format as well. Getting bit positions, byte order and rollover right is a large part of the
-real DAQ work, and the bugs are subtle (a time field one bit too short works for 0.7 seconds
-and then wraps).
+Front-end electronics do not send C++ structs. They send words: fixed-size groups of bits with
+fields at defined positions, packed to save link bandwidth. The DAQ decodes them and often
+stores its own output packed too. Bit positions, byte order and rollover are a large part of
+real DAQ work, and the bugs are subtle: a time field one bit too short works for 0.7 seconds and
+then wraps.
 
 ### MiniDAQ's packed single, MDQ-P1
 
@@ -334,101 +306,96 @@ digraph G {
 ```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="layout"}
 ```
 
-The design choices, each of which you should be able to defend in a review:
+Be ready to defend each choice in a review:
 
 - **15 bits of crystal id** cover 32,768 crystals; MiniDAQ's reference scanner has 18,432.
-- **0.5 keV energy steps up to 1023.5 keV.** Detector energy resolution is around 10%
-  (about 50 keV FWHM at 511 keV), so the quantization is a hundred times finer than the
-  physics. Energies above the range saturate to the maximum code rather than wrapping
-  (which would turn a 1,100 keV event into a 76 keV one).
-- **A 38-bit time counter in 5 ps units.** This is a coarse counter of 5.12 ns ticks (a
-  195.3125 MHz clock, *assumption: confirm with team*) with a 10-bit fine interpolation, so
-  coarse and fine together form one binary counter. It wraps every
-  $2^{38} \times 5\,\text{ps} = 1.374$ s, so the decoder must reconstruct absolute time.
+- **0.5 keV energy steps up to 1023.5 keV.** Energy resolution is around 10% (about 50 keV FWHM
+  at 511 keV), so the quantization is a hundred times finer than the physics. Energies above the
+  range saturate to the maximum code. Wrapping would turn a 1,100 keV event into a 76 keV one.
+- **A 38-bit time counter in 5 ps units.** A coarse counter of 5.12 ns ticks (a 195.3125 MHz
+  clock, *assumption: confirm with team*) with a 10-bit fine interpolation forms one binary
+  counter. It wraps every $2^{38} \times 5\,\text{ps} = 1.374$ s, so the decoder must
+  reconstruct absolute time.
 
 ### Shifts and masks, not bit-fields
 
-C++ has bit-fields (`std::uint64_t crystal : 15;`), and they look like the obvious tool. Do
-not use them for formats. The order in which bit-fields are allocated within a unit, and
-whether a field may straddle units, are implementation-defined; so is the layout of the
-bytes in memory. A bit-field struct is a statement about one compiler's ABI, not a format
-specification. Shifts and masks operate on *values*, so the same code gives the same result
-on every compiler and every host:
+C++ bit-fields (`std::uint64_t crystal : 15;`) look like the obvious tool. Do not use them for
+formats. The order of bit-fields within a unit, whether a field may straddle units, and the byte
+layout in memory are all implementation-defined. A bit-field struct describes one compiler's
+ABI, not a format. Shifts and masks operate on *values*, so the same code gives the same result
+on every compiler and host:
 
 ```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="codec"}
 ```
 
-These functions are `constexpr`, so tests can check them with `static_assert`, and they
-compile to a handful of shift and AND instructions.
+These functions are `constexpr`, so tests can check them with `static_assert`, and they compile
+to a handful of shift and AND instructions.
 
 ### Byte order
 
-The value of a 64-bit word is independent of byte order; its *representation in memory or
-on the wire* is not. MiniDAQ defines all wire and file formats as little-endian, which is
-the native order of x86-64 and of ARM in its usual configuration, so the conversion is a
-no-op on every machine you will use, and the code is still correct on a big-endian host.
-The helpers from Chapter 1 do the conversion; `std::byteswap` is the C++23 standard
-version, and `std::endian::native` (C++20) tells you the host order at compile time.
+A 64-bit word's value does not depend on byte order; its *representation in memory or on the
+wire* does. MiniDAQ defines all wire and file formats as little-endian, the native order of
+x86-64 and of ARM as usually configured. The conversion is a no-op on every machine you will use,
+and the code stays correct on a big-endian host. The helpers from Chapter 1 convert;
+`std::byteswap` is the C++23 standard version, and `std::endian::native` (C++20) gives the host
+order at compile time.
 
-To reinterpret bits between types (a `float`'s bits as a `uint32_t`), use
-`std::bit_cast<std::uint32_t>(f)` (C++20): it is `constexpr`, well-defined, and compiles to
-nothing. `reinterpret_cast` between unrelated types, and type punning through a `union`,
-are undefined behavior in C++ (the union trick is allowed in C, not in C++).
+To reinterpret bits between types, such as a `float`'s bits as a `uint32_t`, use
+`std::bit_cast<std::uint32_t>(f)` (C++20). It is `constexpr`, well-defined, and compiles to
+nothing. `reinterpret_cast` between unrelated types and type punning through a `union` are
+undefined behavior in C++ (the union trick is allowed in C, not in C++).
 
 ### Rollover: getting absolute time back
 
-The decoder sees a 38-bit counter that wraps every 1.374 s. Absolute time is reconstructed
-by counting wraps: if a new value is much smaller than the last one, the counter wrapped.
-"Much smaller" needs a definition, because streams from real hardware are only
-*approximately* ordered. MiniDAQ uses half the wrap period as the threshold: a backwards
-jump of more than 0.69 s is a wrap, a smaller one is a slightly late word.
+The decoder sees a 38-bit counter that wraps every 1.374 s, and rebuilds absolute time by
+counting wraps: a value much smaller than the last one means a wrap. "Much smaller" needs a
+definition, because real hardware streams are only *approximately* ordered. MiniDAQ's threshold
+is half the wrap period: a backwards jump of more than 0.69 s is a wrap, a smaller one a
+slightly late word.
 
 ```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="unwrap"}
 ```
 
-The unit tests drive this through twenty wraps and through the nasty case of a word stamped
-just before a wrap that arrives just after it. Chapter 9 adds explicit time markers from
-the hardware, which make the reconstruction robust against long gaps (a lost burst of
-packets longer than half a period would otherwise silently shift time by 1.374 s). Figure [](#fig-ch02-rollover) shows the counter and the reconstruction.
+The unit tests drive this through twenty wraps, and through the nasty case of a word stamped
+just before a wrap that arrives just after it. A lost burst longer than half a period would
+silently shift time by 1.374 s; Chapter 9 adds explicit time markers from the hardware against
+that. Figure [](#fig-ch02-rollover) shows the counter and the reconstruction.
 
 ```{.figure #fig-ch02-rollover src="book/figures/tikz/ch02/rollover.tex" caption="A 38-bit time counter wraps every 1.374 s. Counting wraps gives absolute time back; a backwards jump of less than half a period is a late word, not a wrap." alt="A sawtooth: the 38-bit counter rises to 2 to the 38 and drops to zero at wrap 1, wrap 2 and wrap 3, every 1.374 seconds. A straight rising line through the teeth is the absolute time, wraps times 2 to the 38 plus the counter. A dot just before wrap 2 marks a word stamped before the wrap that arrives after it; a note says a backwards jump of less than 0.69 seconds is late, not a wrap." width="100%"}
 ```
 
 ### The zero-allocation decoder
 
-The decoder writes into storage the caller provides, so it never allocates, and it counts
-words it cannot use instead of throwing:
+The decoder writes into storage the caller provides, so it never allocates, and it counts words
+it cannot use instead of throwing:
 
 ```{.cpp include="minidaq/src/format/packed_single.cpp" snippet="decode"}
 ```
 
 The branch for rare crystal IDs is where Chapter 24 adds time markers; a single takes one
-comparison. On the book's machine it decodes about 260 to 320 million words per second on one core
-(`bm_decode`: 4 Mi words in 16.0 ms; 64 Ki words, which fit in L2, in 0.20 ms). At 30
+comparison. On the book's machine it decodes about 260 to 320 million words per second on one
+core (`bm_decode`: 4 Mi words in 16.0 ms; 64 Ki words, which fit in L2, in 0.20 ms). At 30
 million singles per second that is about 10% of one core, leaving the budget for sorting.
 
 ::: box-mistakes
 - Using C++ bit-fields to describe a wire format.
 - Letting an out-of-range value wrap into a field instead of saturating or rejecting it.
-- Forgetting that a narrow time field wraps, or testing only within the first wrap period.
-- `reinterpret_cast`ing a byte buffer to `std::uint64_t*`.
+- Testing a narrow time field only within its first wrap period.
 :::
 
 ## False sharing
 
 ### The intuition
 
-Cache coherence works on lines, not variables. If thread A writes variable `a` and thread B
-writes variable `b`, and `a` and `b` are in the same 64-byte line, each write forces the
-line to move from one core's cache to the other's. Logically the threads share nothing;
-physically they fight over one line. That is [false sharing]{.idx}, and it is common in
-exactly the code a DAQ lead writes: per-stage statistics counters, per-thread histograms,
-the head and tail indices of a queue.
+Cache coherence works on lines, not variables. If thread A writes `a` and thread B writes `b`,
+and both sit in one 64-byte line, each write moves the line between the two cores' caches. The
+threads share nothing logically and fight over one line physically. That is [false sharing]{.idx}. It is common in exactly the code a DAQ lead writes: per-stage statistics counters,
+per-thread histograms, a queue's head and tail indices.
 
 ### Measured
 
-`bm_false_sharing` lets two threads each increment their own atomic counter one million
-times, once with the two counters adjacent (same line) and once padded to separate lines:
+`bm_false_sharing` has two threads each increment their own atomic counter one million times,
+once with the counters adjacent (same line) and once padded to separate lines:
 
 ```{.cpp include="benchmarks/bm_false_sharing.cpp" snippet="counters"}
 ```
@@ -438,96 +405,87 @@ times, once with the two counters adjacent (same line) and once padded to separa
 | Same cache line | 6.2 ms | 36.1 ms |
 | Padded to separate lines | 5.9 ms | 5.9 ms |
 
-Same work per thread, six times slower, with no data shared at all. With more threads and
-cores on different sockets the penalty grows. Figure [](#fig-ch02-falsesharing) shows why.
+Same work per thread, six times slower, with no data shared at all. More threads, and cores on
+different sockets, make it worse. Figure [](#fig-ch02-falsesharing) shows why.
 
 ```{.figure #fig-ch02-falsesharing src="book/figures/tikz/ch02/falsesharing.tex" caption="False sharing. Two cores write two different counters that share one cache line, so the line moves between their caches on every write; padded to separate lines, each line stays in one cache." alt="Left, same line, 36.1 ms: core 0 writes counter a and core 1 writes counter b, both in one 64-byte line, and a double arrow between the cores says the line moves on every write. Right, padded, 5.9 ms: counter a and counter b each sit at the start of their own line, aligned to 64 bytes, and each line stays in one cache." width="100%"}
 ```
 
 ### Why std::hardware_destructive_interference_size exists, and why MiniDAQ does not use it
 
-C++17 added `std::hardware_destructive_interference_size` (in `<new>`) as the portable name
-for "the distance that keeps two objects from false sharing". In practice it is awkward:
-GCC provides it but warns when it is used in a header (`-Winterference-size`), because its
-value can change with `-mtune` and would then silently change struct layouts between
-translation units, an ABI hazard; Clang with libstdc++ does not provide it before Clang 19.
-MiniDAQ uses a named constant of 64 bytes and a small wrapper:
+C++17 added `std::hardware_destructive_interference_size` (in `<new>`) as the portable distance
+that prevents false sharing. In practice it is awkward. GCC warns when a header uses it
+(`-Winterference-size`): its value can change with `-mtune` and silently change struct layouts
+between translation units, an ABI hazard. Clang with libstdc++ does not provide it before Clang
+19. MiniDAQ uses a named 64-byte constant and a small wrapper:
 
 ```{.cpp include="minidaq/include/minidaq/core/cache.hpp" snippet="padding"}
 ```
 
-On x86, Intel's adjacent-line prefetcher fetches lines in pairs, so 128 bytes of separation
-is safer still when memory is not tight; Apple's M-series cores have 128-byte lines.
+On x86, Intel's adjacent-line prefetcher fetches lines in pairs, so 128 bytes of separation is
+safer when memory is not tight; Apple's M-series cores have 128-byte lines.
 
 ### How to spot it
 
-In code review: any array or struct holding mutable per-thread data, or two atomics
-written by different threads declared next to each other. In a profile: an innocent-looking
-increment or store that takes hundreds of cycles; on bare metal Linux, `perf c2c record`
-followed by `perf c2c report` lists cache lines with "HITM" (hit in another core's
-modified line) accesses and the offsets touched within each line. If two threads touch
-different offsets of the same line, you have false sharing.
+In code review: any array or struct of mutable per-thread data, or two atomics written by
+different threads declared side by side. In a profile: an innocent increment or store that takes
+hundreds of cycles. On bare-metal Linux, `perf c2c record` then `perf c2c report` lists cache
+lines with "HITM" accesses (hit in another core's modified line) and the offsets touched in
+each. Two threads at different offsets of one line means false sharing.
 
 ### Worked example: laying out per-stage counters
 
-Chapter 3's pipeline has five stages, and each counts what passes through it: items in and
-out, batches, drops, filtered items, stalls and idle polls. That is seven 64-bit counters,
-56 bytes. Each stage increments its own counters on every batch; a monitor thread reads all
-of them about once a second.
+Chapter 3's pipeline has five stages. Each counts items in and out, batches, drops, filtered
+items, stalls and idle polls: seven 64-bit counters, 56 bytes. Each stage increments its own
+counters on every batch; a monitor thread reads them all about once a second.
 
-Put the five sets of counters in a plain array and look at the addresses. Stage 0 occupies
-bytes 0 to 55, stage 1 bytes 56 to 111, stage 2 bytes 112 to 167, and so on. Bytes 56 to 63,
-stage 1's first counter, sit in the same 64-byte line as stage 0's counters; stage 2 starts
-in the line where stage 1 ends. Every pair of neighboring stages, which run on different
-cores, now writes to a shared line on every batch. The measurement above says what that
-costs: a factor of six on the increments, for data that is logically private.
+In a plain array, stage 0 occupies bytes 0 to 55, stage 1 bytes 56 to 111, stage 2 bytes 112 to
+167, and so on. Stage 1's first counter, bytes 56 to 63, shares a line with stage 0; stage 2
+starts in the line where stage 1 ends. Neighboring stages run on different cores and now write a
+shared line on every batch. The measurement above gives the cost: a factor of six on the
+increments, for data that is logically private.
 
-MiniDAQ's `StageStats` is declared `alignas(cache_line_size)`. Alignment rounds the size up
-to a multiple of the alignment, so the struct is 64 bytes, and an array of five occupies
-five lines with one stage per line. Two consequences are worth checking whenever you change
-such a struct:
+MiniDAQ's `StageStats` is `alignas(cache_line_size)`. Alignment rounds the size up to 64 bytes,
+so an array of five fills five lines, one stage per line. Check two consequences whenever you
+change such a struct:
 
-- An eighth counter still fits in 64 bytes; a ninth makes the struct 128 bytes. Nothing
-  breaks, but the memory doubles, and a `static_assert(sizeof(StageStats) == 64)` next to
-  the struct turns that into a decision someone has to make.
-- The monitor thread's reads still move each line to its core, once a second. That is
-  true sharing at a rate nobody can measure. False sharing matters when *both* sides write,
-  or one side reads, at the rate of the data.
+- An eighth counter still fits in 64 bytes; a ninth makes the struct 128 bytes. Nothing breaks,
+  but memory doubles. A `static_assert(sizeof(StageStats) == 64)` next to the struct makes that
+  a decision someone has to take.
+- The monitor's reads still move each line to its core once a second. That is true sharing at a
+  rate nobody can measure. False sharing matters when *both* sides write, or one side reads, at
+  the rate of the data.
 
-The same reasoning sets the layout of `SpscRing` in Chapter 3: the producer's index and its
-private copy of the consumer's index share one line, written only by the producer, and the
-consumer's side has its own line.
+The same reasoning sets the layout of `SpscRing` in Chapter 3. The producer's index and its
+private copy of the consumer's index share one line, written only by the producer; the consumer
+has its own line.
 
 ::: box-mistakes
-- **Padding the array, not the element.** `alignas(64)` on the array aligns its start; the
-  elements are still packed together. Align the element type.
-- **Padding everything.** A cache line per small object multiplies memory and spreads the
-  hot data of one thread over more lines. Pad only data written by different threads.
-- **Per-thread data in a `std::vector<T>` sized at run time.** The elements are contiguous;
-  if `T` is a counter or a small histogram, neighboring threads share lines. Use an aligned
-  element type, as above.
-- **Trusting the benchmark in a VM to show it.** Under a hypervisor two vCPUs may share a
-  physical core, where false sharing costs less; on bare metal with cores on different
-  sockets it costs more. Find it by reading the layout, and confirm with `perf c2c` where
-  you can.
+- **Padding the array, not the element.** `alignas(64)` on the array aligns only its start.
+  Align the element type.
+- **Padding everything.** A line per small object multiplies memory and spreads one thread's
+  hot data. Pad only data written by different threads.
+- **Per-thread data in a `std::vector<T>` sized at run time.** Neighboring elements share
+  lines. Use an aligned element type.
+- **Trusting a VM benchmark to show it.** Two vCPUs may share a physical core, where false
+  sharing costs less. Find it by reading the layout, and confirm with `perf c2c` where you can.
 :::
 
 ::: box-regulated
-Memory layout decisions become regulated artifacts in two ways.
+Memory layout decisions become regulated artifacts in three ways.
 
-- **Formats are interfaces.** MDQ-P1 is used by the decoder, the list-mode writer and the
-  Python analysis. In a 62304 project its specification is a controlled document (part of
-  the software architecture or an interface control document, Chapter 24), with a version
-  number, and every change goes through change control with an impact analysis
-  (Chapter 16). The `static_assert`s and round-trip tests are the verification evidence.
+- **Formats are interfaces.** The decoder, the list-mode writer and the Python analysis all use
+  MDQ-P1. In a 62304 project its specification is a versioned, controlled document (part of the
+  architecture or an interface control document, Chapter 24), and every change goes through
+  change control with an impact analysis (Chapter 16). The `static_assert`s and round-trip tests
+  are the verification evidence.
 - **Quantization and saturation are risk-relevant.** An energy that wraps instead of
-  saturating, or a time field that wraps without detection, would silently corrupt data
-  that feeds quantitative images. List them as potential causes in the hazard analysis
-  (Chapter 15) and point to the tests that verify the controls (saturation test,
-  multi-wrap unwrapping test).
-- **Performance claims need evidence.** If the software requirements state a throughput
-  (Chapter 14), the benchmark that demonstrates it, with machine and compiler recorded, is
-  part of the verification record.
+  saturating, or a time field that wraps undetected, silently corrupts data that feeds
+  quantitative images. List them as causes in the hazard analysis (Chapter 15) and point to the
+  tests that verify the controls (saturation, multi-wrap unwrapping).
+- **Performance claims need evidence.** If the requirements state a throughput (Chapter 14),
+  the benchmark that demonstrates it, with machine and compiler recorded, is part of the
+  verification record.
 :::
 
 ::: box-askteam
@@ -602,19 +560,16 @@ per second on your machine in a Release build. Tag `ch02`.
 
 ## Summary {.unnumbered}
 
-- Cache lines are 64 bytes; latency grows from about 1.7 ns (L1) to about 200 ns (DRAM
-  with TLB misses) on the book's machine. Measure yours with `bm_latency`.
-- Sequential bytes are cheap, random lines are expensive. Design stages around their
-  working set.
-- Choose AoS or SoA per pass: read only the bytes you need. Split hot from cold fields.
-  Guard struct sizes with `static_assert`.
-- Allocate at start-up and recycle in the loop; use pools and `std::pmr` arenas; prove it
-  with an allocation-counting test. The gain is predictability more than throughput.
-- Define wire and file formats with shifts, masks and explicit little-endian byte order,
-  never with bit-fields or `reinterpret_cast`.
-- Narrow counters wrap; reconstruct absolute time explicitly and test across many wraps.
-- False sharing makes independent counters six times slower in this chapter's benchmark;
-  pad per-thread data to its own line.
+- Cache lines are 64 bytes; latency grows from about 1.7 ns (L1) to about 200 ns (DRAM with
+  TLB misses) here. Measure yours with `bm_latency`.
+- Sequential bytes are cheap, random lines expensive. Design stages around their working set.
+- Choose AoS or SoA per pass, split hot from cold fields, and guard struct sizes with
+  `static_assert`.
+- Allocate at start-up, recycle in the loop, and prove it with an allocation-counting test.
+  The gain is predictability more than throughput.
+- Define formats with shifts, masks and explicit little-endian byte order, never bit-fields or
+  `reinterpret_cast`. Narrow counters wrap: test across many wraps.
+- Pad per-thread data to its own line; false sharing cost a factor of six here.
 - Formats and their quantization rules are controlled interfaces with risk relevance.
 
 ## Further reading {.unnumbered}
@@ -628,4 +583,3 @@ per second on your machine in a Release build. Tag `ch02`.
 - Denis Bakhvalov, *Performance Analysis and Tuning on Modern CPUs*, 2nd edition, 2024,
   free online at <https://book.easyperf.net/perf_book>. Chapters on the memory hierarchy
   and on measuring cache behavior.
-
