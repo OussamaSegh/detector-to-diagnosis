@@ -1,28 +1,23 @@
 # Image reconstruction: from sinogram to image with OSEM {#ch28}
 
 ::: box-why
-A sinogram is not a picture of the patient. Each of its bins counts the coincidences along one
-line, and the image is whatever distribution of activity explains those counts best. Finding it
-is the reconstruction, and in almost every PET scanner today it is iterative: the algorithm
-guesses an image, computes the counts it would have produced, compares them with the measured
-ones and corrects the guess, again and again. You will not write the reconstruction of a
-product as the DAQ lead. You will review it, feed it, test it and put it in the same regulated
-release as your C++. This chapter builds a small one in Python, in 2D, on MiniDAQ's simulated
-data, with the corrections of Chapter 27 inside its model. You will see an image that came out
-3.6% too small because the lines were drawn at the wrong radius, a backprojector that looked fine
-and was not the transpose of its projector, and the reason the noise of an image grows with
-every iteration while its contrast stops improving after three.
+A sinogram is not a picture of the patient. Each bin counts the coincidences along one line, and the
+image is the activity that best explains those counts. Almost every PET scanner finds it
+iteratively: guess an image, compute the counts it would produce, compare with the measured ones,
+correct the guess, repeat. As the DAQ lead you will not write the product's reconstruction, but you
+will review it, feed it, test it and release it with your C++. This chapter builds a small one in
+Python, in 2D, on MiniDAQ's data, with Chapter 27's corrections in its model. You will see an image
+3.6% too small because of a wrong radius, a backprojector that was not its projector's transpose,
+and why noise grows every iteration while contrast stops improving after three.
 :::
 
-**A day in the life.** A physicist compares the new reconstruction with a CT of the same phantom
-and finds that the hot rods near the edge of the field of view sit about 3 mm closer to the
-center than they should, while the rods near the center are where they belong. The images are
-sharp and the contrast is right, so nobody had noticed. The cause is one number: the
-reconstruction places each line of response between the front faces of its two crystals, but
-the photons are absorbed on average some millimeters inside the crystals, so the real lines are
-longer and their distance from the axis is larger. A point source placed off center gives the
-effective radius in an afternoon. The fix is a parameter, recorded with the scanner's
-calibration, and a test that fails if a point source comes out in the wrong place.
+**A day in the life.** A physicist compares the new reconstruction with a CT of the same phantom.
+The hot rods near the edge of the field of view sit about 3 mm too close to the center; those near
+the center are right. The images are sharp and the contrast is right, so nobody had noticed. The
+cause is one number. The reconstruction draws each line between the front faces of its two crystals,
+but photons are absorbed some millimeters inside, so the real lines lie further from the axis. An
+off-center point source gives the effective radius in an afternoon. The fix is a parameter, recorded
+with the scanner's calibration, and a test that fails if a point source lands in the wrong place.
 
 **Before you start.** Chapter 8 (PET physics: lines of response, attenuation), Chapter 12 (the
 sinogram and its binning), Chapter 27 (the corrections and `tools/recon`). You need Python 3 with
@@ -33,69 +28,66 @@ Milestone: 5 hours. If time is short, do Exercises 28.1 and 28.2.
 
 ### A model of the data
 
-Number the bins of a sinogram i and the pixels of the image j. A decay in pixel j is detected in
-bin i with probability `a_ij`: the matrix A, the system matrix, holds the geometry of the
-scanner. With the activity `x_j` in each pixel, the mean number of true coincidences of a perfect
-scanner in bin i is `(A x)_i`. The real scanner multiplies that by the bin's normalization, its
-attenuation and its live fraction, and adds randoms and scatter (Chapter 27). Collect the
+Number the sinogram bins i and the image pixels j. A decay in pixel j is detected in bin i with
+probability `a_ij`; the system matrix A holds the scanner's geometry. With activity `x_j` per pixel,
+a perfect scanner's mean trues in bin i are `(A x)_i`. The real scanner multiplies that by the bin's
+normalization, attenuation and live fraction, and adds randoms and scatter (Chapter 27). Collect the
 factors into `m_i` and the additions into `b_i`:
 
 $$\bar y_i = m_i \, (A x)_i + b_i$$
 
-The counts `y_i` that the scanner records are Poisson with mean `ybar_i`, independent from bin
-to bin. Reconstruction is the inverse problem: given y, m, b and A, find x.
+The recorded counts `y_i` are Poisson with mean `ybar_i`, independent between bins. Reconstruction
+is the inverse problem: given y, m, b and A, find x.
 
-Two features of this model decide everything that follows. The counts are Poisson, so a bin with
-many counts is more certain than one with few, and a good estimate weights them accordingly. And
-the corrections are part of the mean, not of the data: `y` is what was measured, and it stays
-that way.
+Two features decide everything that follows. The counts are Poisson, so a bin with many counts is
+more certain than one with few, and a good estimate weights them so. And the corrections are part
+of the mean, not the data: `y` is what was measured, and stays that way.
 
 ### Analytic or iterative
 
 Filtered backprojection inverts the line integrals of an ideal, noiseless sinogram exactly: filter
-each projection with a ramp, smear it back across the image, add the views. It is linear and
-fast, and its noise and resolution are well understood. It needs data already corrected, and it
-treats every bin as equally certain, so its images of low-count data have streaks, and the
-pre-corrected data it needs has negative bins where the randoms were subtracted.
+each projection with a ramp, smear it back across the image, add the views. It is linear and fast,
+and its noise and resolution are well understood. But it needs pre-corrected data, which has
+negative bins where randoms were subtracted. And it treats every bin as equally certain, so
+low-count images have streaks.
 
-Figure [](#fig-ch28-backprojection) builds a backprojection up from a few views. Each view smears
-its projection back along its lines; a few views make a star, many views without a filter make a
-blur that falls off as 1/r around every object, and the ramp filter is what removes the blur.
+Figure [](#fig-ch28-backprojection) builds a backprojection up from a few views. A few views make a
+star. Many views without a filter make a blur that falls off as 1/r around every object; the ramp
+filter removes it.
 
 ```{.figure #fig-ch28-backprojection src="book/figures/plots/ch28/backprojection.py" inputs="tools/recon/project.py" caption="Backprojection, view by view, with the chapter's projector: a rod and a point forward-projected over 192 views without noise, then smeared back from 1, 4, 16 and 192 views, and last from 192 ramp-filtered views. Without the filter the sum is the object blurred by 1/r; with it, the object comes back." alt="Six square images in a row on a dark background. The object: a disk upper right and a small bright point lower left. One view summed: two vertical bright bands through the two objects. Four views: a pattern of crossing bands, brightest where they meet at the objects. Sixteen views: a star of thin rays around each object. All 192 views summed: two bright spots, each with a wide halo fading outward. All 192 views ramp-filtered: a sharp disk and a sharp point on a dark background, like the object."}
 ```
 
-The iterative methods start from the model instead. Maximum-likelihood expectation maximization,
-MLEM (Shepp and Vardi, 1982; Lange and Carson, 1984), finds the image whose expected counts make
-the measured ones most probable. Its ordered-subsets version, OSEM (Hudson and Larkin, 1994),
-made it fast enough for clinical use, and it or a variant of it is the reconstruction of most
-clinical PET scanners since. This chapter builds OSEM with the corrections in the model (ADR 0023).
+Iterative methods start from the model. Maximum-likelihood expectation maximization, MLEM (Shepp and
+Vardi, 1982; Lange and Carson, 1984), finds the image whose expected counts make the measured ones
+most probable. Its ordered-subsets version, OSEM (Hudson and Larkin, 1994), made it fast enough for
+the clinic, and it or a variant reconstructs most clinical PET scanners since. This chapter builds
+OSEM with the corrections in the model (ADR 0023).
 
 ## The lines of a sinogram
 
 ### Each bin's own line
 
-The projector needs each bin's line: its normal angle `phi` and its signed distance `s` from the
-axis, so that the line is the set of points with `x cos(phi) + y sin(phi) = s`. For MiniDAQ's ring
-of N = 384 crystals at angles `(i + 1/2) 2 pi / N`, the pair of crystals (i, j) with `k = i + j +
-1` and `d = j - i` has its normal at `k pi / N` and lies at `s = R cos(d pi / N)`. Chapter 12's
-binning puts the pair in view v and radial bin `r = d - N / 2`, so `s = -R sin(pi r / N)`.
+The projector needs each bin's line: its normal angle `phi` and signed distance `s` from the axis,
+so the line is `x cos(phi) + y sin(phi) = s`. MiniDAQ's ring has N = 384 crystals at angles
+`(i + 1/2) 2 pi / N`. The pair (i, j) with `k = i + j + 1` and `d = j - i` has its normal at
+`k pi / N` and lies at `s = R cos(d pi / N)`. Chapter 12's binning puts it in view v and radial bin
+`r = d - N / 2`, so `s = -R sin(pi r / N)`.
 
-One detail is easy to miss. Within a view, k is `2v` for odd r and `2v + 1` for even r: each view
-of 192 interleaves two angles half a view apart. The sinogram header's angle is their mean. A
-projector that used it for every bin would draw each line up to `pi / (2N)`, 0.23 degrees, off,
-which is 0.4 mm at 100 mm from the axis. `bin_lines` gives every bin its own angle:
+One detail is easy to miss. Within a view, k is `2v` for odd r and `2v + 1` for even r: each of the
+192 views interleaves two angles half a view apart. The header's angle is their mean. A projector
+that used it for every bin would be up to `pi / (2N)` off, 0.23 degrees, or 0.4 mm at 100 mm from
+the axis. `bin_lines` gives every bin its own angle:
 
 ```{.python include="tools/recon/project.py" snippet="lines"}
 ```
 
 ### Where the photons interact
 
-R is the radius at which the lines meet the crystals. The obvious value is the front face, 150
-mm. But a 511 keV photon travels some millimeters into the crystal before it interacts, so the
-event is recorded deeper, and the real line runs between two points below the faces. To find
-where, `measurements/ch28/reconstruct.py` simulates a point source at (40, -25) mm in air and
-reconstructs it with the lines at two radii:
+R is the radius where lines meet the crystals. The obvious value is the front face, 150 mm. But a
+511 keV photon travels some millimeters into the crystal before it interacts, so the real line runs
+between two points below the faces. To find where, `measurements/ch28/reconstruct.py` reconstructs a
+simulated point source at (40, -25) mm in air with the lines at two radii:
 
 | Lines at radius | x found | y found | Distance from the axis, found / true |
 |---|---:|---:|---:|
@@ -105,106 +97,101 @@ reconstructs it with the lines at two radii:
 : A point source at (40, -25) mm, OSEM with 8 subsets, 10 iterations, 1 mm pixels
 (`measurements/ch28/reconstruct.txt`, section 1).
 
-With the lines at the front faces the point comes out 3.6% too close to the axis. At 156 mm it
-is within 0.3%. Everything that follows uses 156 mm. A real scanner's effective radius depends
-on its crystals and the photons' angle of incidence, and is measured the same way, with a point
-source or a set of them (assumption: confirm with team how your scanner's geometry is
-calibrated, and whether the reconstruction models the depth of interaction).
+At the front faces the point comes out 3.6% too close to the axis; at 156 mm, within 0.3%. The rest
+of the chapter uses 156 mm. A real scanner's effective radius depends on its crystals and the angle
+of incidence, and is measured the same way, with one or more point sources (assumption: confirm with
+team how your scanner's geometry is calibrated, and whether the reconstruction models the depth of
+interaction).
 
 ## A projector and its adjoint
 
 ### Joseph's method
 
-The system matrix of a 2D sinogram of 192 views and 227 bins and an image of 128 x 128 pixels has
-43,584 rows and 16,384 columns, and almost all of its entries are 0: a line crosses a few hundred
-of the pixels. A projector computes `A x` from the geometry without storing A as a matrix.
-Siddon's method (1985) computes the exact length of the line in every pixel it crosses. Joseph's
-method (1982), used here, steps through the image one column at a time (or one row, for a line
-closer to the x axis), takes the image interpolated linearly between the two nearest pixels at
-each step, and weights it by the length of the step:
+For 192 views of 227 bins and a 128 x 128 image, the system matrix has 43,584 rows and 16,384
+columns, almost all 0: a line crosses a few hundred pixels. A projector computes `A x` from the
+geometry without storing A. Siddon's method (1985) computes the exact length of the line in every
+pixel it crosses. Joseph's method (1982), used here, steps through the image one column at a time
+(or one row, for a line nearer the x axis). At each step it interpolates linearly between the two
+nearest pixels and weights by the step length:
 
 ```{.python include="tools/recon/project.py" snippet="joseph"}
 ```
 
-The weights depend only on the geometry, so the class computes them once per view and keeps
-them: 89 MB for MiniDAQ's 2D sinogram and a 128 x 128 image, built in 0.3 s. A forward
-projection then takes 54 ms and a backprojection 44 ms on the reference machine. That is fine in
-2D and much too slow in 3D, where the oblique planes multiply the lines by the number of ring
-differences; Chapter 29 moves the projector to C++. Figure [](#fig-ch28-joseph) shows the steps on a small grid.
+The weights depend only on the geometry, so the class computes them once per view and keeps them:
+89 MB for MiniDAQ's 2D sinogram and a 128 x 128 image, built in 0.3 s. A forward projection then
+takes 54 ms and a backprojection 44 ms on the reference machine. Fine in 2D, much too slow in 3D,
+where the oblique planes multiply the lines by the number of ring differences; Chapter 29 moves the
+projector to C++. Figure [](#fig-ch28-joseph) shows the steps on a small grid.
 
 ```{.figure #fig-ch28-joseph src="book/figures/tikz/ch28/joseph.tex" caption="Joseph's method on a small grid. The line takes one step per column; at each step it reads the image between the two nearest pixel centers of that column and weights it by the step's length." alt="A grid of 7 by 5 pixels with their centers as dots. A rising line crosses it; in each column a dot marks where the line passes, joined by a dotted segment to the two nearest pixel centers above and below. Notes say each step takes the interpolated image times the step length, and that back() uses the same weights in reverse." width="75%"}
 ```
 
 ### The adjoint and the dot-product test
 
-MLEM needs the projector A and its transpose `A^T`, the backprojection: the second spreads each
-bin's value back over the pixels on its line, with the weights the first used to gather them.
-The two must be exactly a matrix and its transpose. A backprojection that is close but not exact
-changes the algorithm's fixed point, so the image it converges to is not the maximum-likelihood
-image of the data, and nothing in the image says so.
+MLEM needs the projector A and its transpose `A^T`, the backprojection, which spreads each bin's
+value over the pixels on its line with the same weights. They must be exactly a matrix and its
+transpose. A nearly-right backprojection changes the fixed point: the image is no longer the
+maximum-likelihood one, and nothing in it says so.
 
-There is a test that proves it without forming the matrix. For any image x and any sinogram y,
+A test proves it without forming the matrix. For any image x and sinogram y,
 
 $$\langle A x, y \rangle = \langle x, A^T y \rangle$$
 
-and with random x and y the two sides agree to rounding only if the backprojection is the
-adjoint. `Projection.test_the_backprojector_is_the_adjoint` runs it on every build. Exercise 28.1
-asks you to write the backprojection of a simple projector that splats each pixel onto its two
-nearest bins; the adjoint gathers from the same two bins with the same weights:
+and with random x and y the sides agree to rounding only if the backprojection is the adjoint.
+`Projection.test_the_backprojector_is_the_adjoint` runs on every build. Exercise 28.1 has you write
+the backprojection of a projector that splats each pixel onto its two nearest bins; the adjoint
+gathers from the same two bins with the same weights:
 
 ```{.python include="exercises/ch28/e1_adjoint/solution/adjoint.py" snippet="back"}
 ```
 
-A backprojection that takes the nearest bin instead looks just as reasonable, and fails the test
-by 0.25%. On a disc in the middle of the image it converges to the right answer anyway, which is
-why the test exists.
+A backprojection that takes the nearest bin looks just as reasonable and fails the test by 0.25%.
+On a centered disc it converges to the right answer anyway, which is why the test exists.
 
-Two more tests pin the geometry down. A disc projects to its chords, and an off-center object
-lies on its sinusoid, `s = x0 cos(phi) + y0 sin(phi)`, in every view: a projector with its
-angles shifted by half a view, or its sign of s reversed, fails the second.
+Two more tests pin the geometry down. A disc projects to its chords. An off-center object lies on
+its sinusoid, `s = x0 cos(phi) + y0 sin(phi)`, in every view; a projector with angles shifted by
+half a view, or s reversed, fails it.
 
 ## MLEM
 
 ### The update
 
-The log-likelihood of the counts, without the terms that do not depend on x, is
+The log-likelihood of the counts, without the terms independent of x, is
 
 $$L(x) = \sum_i \big( y_i \log \bar y_i - \bar y_i \big), \qquad \bar y_i = m_i (A x)_i + b_i$$
 
-MLEM maximizes it with a multiplicative update. Each iteration computes the expected counts of
-the current image, the ratio of measured to expected in every bin, backprojects the ratio
-weighted by `m`, and divides by the sensitivity, the backprojection of `m` itself:
+MLEM maximizes it with a multiplicative update. Each iteration computes the current image's expected
+counts and the measured-to-expected ratio per bin. It backprojects the ratio weighted by `m`, and
+divides by the sensitivity, the backprojection of `m` itself:
 
 $$x_j \leftarrow \frac{x_j}{s_j} \sum_i m_i \, a_{ij} \, \frac{y_i}{\bar y_i}, \qquad s_j = \sum_i m_i \, a_{ij}$$
 
-Where the image's expected counts are too low, the ratio is above 1 and the pixels on those
-lines grow; where they are too high, they shrink. At the maximum the backprojected ratio equals
-the sensitivity and the image stops changing. The update has properties you can test. A
-non-negative image stays non-negative, because every factor is. The likelihood never decreases
-from one iteration to the next, with or without `b` (Lange and Carson derive it). And without
-the additive term, the total of the expected counts equals the measured total after every
-iteration, so MLEM neither loses nor invents counts overall.
+Where expected counts are too low, the ratio exceeds 1 and the pixels on those lines grow; where
+too high, they shrink. At the maximum the backprojected ratio equals the sensitivity and the image
+stops changing. The update has testable properties:
 
-The sensitivity is not a constant. A pixel near the edge of the field of view lies on fewer
-lines than one at the center, and a pixel whose lines cross the gaps between blocks contributes
-to fewer measured bins. In Exercise 28.1 a pixel in the corner keeps 27.8 of its 36 views'
-weight; a reconstruction that divides it by 36 takes it to 0.77 of its value in one iteration
-started from the truth, and to 0.15 after 30.
+- a non-negative image stays non-negative, because every factor is;
+- the likelihood never decreases, with or without `b` (Lange and Carson derive it);
+- without the additive term, the expected total equals the measured total after every iteration, so
+  MLEM neither loses nor invents counts.
+
+The sensitivity is not a constant. A pixel near the edge lies on fewer lines than a central one, and
+one whose lines cross block gaps reaches fewer measured bins. In Exercise 28.1 a corner pixel keeps
+27.8 of its 36 views' weight. Dividing it by 36 takes it to 0.77 of its value in one iteration from
+the truth, and to 0.15 after 30.
 
 ### The corrections in the model
 
-`tools/recon/mlem.py` implements the update for MLEM and OSEM together (OSEM in the next
-section; with one subset it is MLEM):
+`tools/recon/mlem.py` implements MLEM and OSEM together (OSEM below; with one subset it is MLEM):
 
 ```{.python include="tools/recon/mlem.py" snippet="osem"}
 ```
 
-Three places carry the corrections: the expected counts `m A x + b`, the backprojected ratio
-weighted by `m`, and the sensitivity, the backprojection of `m`. The counts `y` are never
-divided, subtracted or clipped. A bin with `m = 0`, a line that was not measured because it falls
-in a gap or belongs to a dead crystal, takes no part: its ratio is weighted by 0 and it adds
-nothing to the sensitivity. `Reconstruction.test_unmeasured_bins_take_no_part` puts 1,000 counts
-in every such bin and checks that the image does not change.
+The corrections sit in three places: the expected counts `m A x + b`, the ratio weighted by `m`,
+and the sensitivity. The counts `y` are never divided, subtracted or clipped. A bin with `m = 0` (in
+a gap, or of a dead crystal) takes no part: its ratio is weighted by 0 and it adds nothing to the
+sensitivity. `Reconstruction.test_unmeasured_bins_take_no_part` puts 1,000 counts in every such bin
+and checks that the image does not change.
 
 Figure [](#fig-ch28-loop) shows where each correction enters.
 
@@ -213,30 +200,28 @@ Figure [](#fig-ch28-loop) shows where each correction enters.
 
 ### What pre-correction costs
 
-The alternative is to correct the data first, `(y - b) / m`, and reconstruct the result with a
-plain MLEM. Exercise 28.2 does both on the same data and finds two failures.
+The alternative is to correct the data first, `(y - b) / m`, and run a plain MLEM. Exercise 28.2
+does both on the same data and finds two failures.
 
-The first is at low counts. With at most 1.3 true counts and 2 randoms per bin, `y - b` is
-negative in many bins. Clipping them to 0, which MLEM needs, raises the mean of the corrected
-sinogram: its sum came out 1.70 times the unclipped one. Over 20 noise realizations the
-pre-corrected reconstruction put the excess into the background outside the object, 2.3 times
-the background of the model-based one, and the object came out 7% low. More iterations did not
-help. The model-based reconstruction's mean over the object was within 0.7% of the truth.
+The first is at low counts. With at most 1.3 trues and 2 randoms per bin, `y - b` is often negative.
+Clipping to 0, as MLEM needs, raises the corrected sinogram's mean: its sum was 1.70 times the
+unclipped one. Over 20 noise realizations the pre-corrected reconstruction put the excess outside
+the object, at 2.3 times the model-based background, and the object came out 7% low. More iterations
+did not help. The model-based mean over the object was within 0.7% of the truth.
 
-The second is the gaps. A pre-correction can only set a bin with `m = 0` to 0, and to MLEM a 0
-is a measurement: no decay happened along that line. With every sixth radial bin unmeasured, the
-pre-corrected disc came out in stripes, with a standard deviation of 1.08 against 0.023 with the
-corrections in the model, and its likelihood went down in some iterations.
+The second is the gaps. Pre-correction can only set a bin with `m = 0` to 0, and to MLEM a 0 is a
+measurement: no decay on that line. With every sixth radial bin unmeasured, the pre-corrected disc
+came out in stripes, standard deviation 1.08 against 0.023 with the model, and its likelihood fell
+in some iterations.
 
 ## OSEM
 
 ### Subsets of the views
 
-Each MLEM iteration projects and backprojects every view once. OSEM divides the views into k
-subsets and updates the image after each subset, with the same formula restricted to the
-subset's views. One iteration still costs one projection and one backprojection of all views,
-and makes k updates instead of one. While each subset is a fair sample of the whole data, k
-updates on subsets do about as much as k MLEM iterations:
+Each MLEM iteration projects and backprojects every view once. OSEM splits the views into k subsets
+and updates the image after each, with the same formula over the subset's views. One iteration still
+costs one projection and backprojection of all views, but makes k updates. While each subset is a
+fair sample of the data, k subset updates do about as much as k MLEM iterations:
 
 | Updates | MLEM | OSEM | MLEM gain | OSEM gain | MLEM CRC | OSEM CRC |
 |---:|---:|---:|---:|---:|---:|---:|
@@ -248,24 +233,21 @@ updates on subsets do about as much as k MLEM iterations:
 to OSEM's first iteration, and the CRC of the 12 mm rod. The MLEM and OSEM columns are numbers of
 iterations (section 3 of the measurement).
 
-One OSEM iteration of 8 subsets reaches the likelihood and the contrast of 8 MLEM iterations, at
-the cost of one. The last row is what that cost buys in MLEM: one iteration, far behind.
+One OSEM iteration of 8 subsets reaches the likelihood and contrast of 8 MLEM iterations, at the
+cost of one. The last row shows what that cost buys in MLEM: one iteration, far behind.
 
-What makes a subset fair is that its views spread over the whole half turn. MiniDAQ's 8 subsets
-of 192 views each hold every eighth view, 7.5 degrees apart (`mlem.subsets`). Each subset also
-needs its own sensitivity, the backprojection of `m` over its own views: the full sensitivity
-divided by k is right only when every subset has as many views and the same factors, and
-attenuation and the gaps make `m` differ from view to view. Exercise 28.3 measures both mistakes
-on 36 views in 5 subsets, which do not divide evenly. With interleaved subsets and their own
-sensitivities, 4 iterations came within 0.39% rms of 20 MLEM iterations. Contiguous blocks of
-views, or the shortcut of the full sensitivity over 5, each put it more than 3% away, and both
-together 21%.
+A fair subset spreads over the whole half turn. MiniDAQ's 8 subsets of 192 views each hold every
+eighth view, 7.5 degrees apart (`mlem.subsets`). Each subset also needs its own sensitivity, over
+its own views. The full sensitivity divided by k is right only if every subset has as many views and
+the same factors, and attenuation and gaps make `m` vary by view. Exercise 28.3 measures both
+mistakes on 36 views in 5 subsets, which do not divide evenly. With interleaved subsets and their
+own sensitivities, 4 iterations came within 0.39% rms of 20 MLEM iterations. Contiguous blocks, or
+the full sensitivity over 5, each put it more than 3% away; both together, 21%.
 
-OSEM gives up two properties of MLEM. Its likelihood can fall from one iteration to the next,
-and with noisy data it does not in general converge to the maximum-likelihood image but
-approaches it while the subsets are many enough to be fast and few enough to be fair. The number
-of subsets is therefore a setting of the reconstruction like the number of iterations, and is
-validated with it.
+OSEM gives up two properties of MLEM. Its likelihood can fall between iterations. And with noisy
+data it does not in general converge to the maximum-likelihood image; it approaches it while the
+subsets are many enough to be fast and few enough to be fair. So the number of subsets is a
+reconstruction setting like the number of iterations, validated with it.
 
 Figure [](#fig-ch28-subsets) shows what interleaved subsets look like.
 
@@ -274,9 +256,9 @@ Figure [](#fig-ch28-subsets) shows what interleaved subsets look like.
 
 ### How many subsets
 
-If k subsets of fair size do the work of k MLEM iterations, why not take as many subsets as there
-are views? The measurement ran OSEM on the phantom of the next section with 1 (MLEM), 2, 4, 8, 16,
-32 and 64 subsets of the 192 views, every k-th view in each:
+If k fair subsets do the work of k MLEM iterations, why not one subset per view? The measurement ran
+OSEM on the phantom of the next section with 1 (MLEM), 2, 4, 8, 16, 32 and 64 interleaved subsets of
+the 192 views:
 
 | Subsets | Views | Updates | Iterations | Log-likelihood | Noise | CRC 12 mm | CRC 5 mm |
 |---:|---:|---:|---:|---:|---:|---:|---:|
@@ -294,40 +276,36 @@ relative to the first iteration of 8 subsets, the background noise (CoV), and th
 (`measurements/ch28/reconstruct.txt`, section 6, which also has 2 and 4 subsets and the tables at
 equal iterations and at equal noise).
 
-Up to 16 subsets, the image depends on the number of updates and not on how they were made: after
-32 updates every row has 19.5 to 19.7% noise and a CRC of 1.23 to 1.24, and the likelihood differs
-by 6 out of the 4,000 gained. Subsets of 12 views are still fair. At 32 subsets of 6 views the rows
-start to part: more noise for less likelihood. At 64 subsets of 3 views each update follows its
-three views too closely, and after the 64 updates of a single pass the image is 984 below MLEM in
-likelihood with 5 points more noise: it no longer follows MLEM toward the maximum-likelihood
-image.
+Up to 16 subsets the image depends on the number of updates, not how they were made. After 32
+updates every row has 19.5 to 19.7% noise and a CRC of 1.23 to 1.24, and the likelihoods differ by 6
+out of the 4,000 gained. Subsets of 12 views are still fair. At 32 subsets of 6 views the rows part:
+more noise for less likelihood. At 64 subsets of 3 views each update follows its views too closely.
+After one pass of 64 updates the image is 984 below MLEM in likelihood with 5 points more noise: it
+no longer follows MLEM.
 
-At the same noise the subsets change nothing either: the first iteration of each k that reaches the
+At equal noise the subsets change nothing either. The first iteration of each k that reaches the
 19.5% of 4 iterations of 8 subsets has a CRC of 1.22 to 1.24 for the 12 mm rod and 0.87 to 0.90 for
-the 5 mm rod, from MLEM to 32 subsets. What subsets buy is time. One pass over the views costs the
-same whatever k, so the 32 updates took 32 passes as MLEM, 4 with 8 subsets and 2 with 16. What
-they cost is granularity: with k subsets the reconstruction can stop only every k updates, and with
-64 the first place to stop is already at 39% noise. MiniDAQ's 8 subsets stop every 8 updates,
-finely enough to choose 4 iterations, and are well within the range where the subsets are fair.
-Exercise 28.4 makes that choice from a noise target.
+the 5 mm rod, from MLEM to 32 subsets. Subsets buy time: one pass costs the same whatever k, so 32
+updates took 32 passes as MLEM, 4 with 8 subsets and 2 with 16. They cost granularity: the
+reconstruction can stop only every k updates, and with 64 the first stop is already at 39% noise.
+MiniDAQ's 8 subsets stop finely enough to choose 4 iterations, well within the fair range. Exercise
+28.4 makes that choice from a noise target.
 
 ## A phantom, iteration by iteration
 
 ### The data
 
-`measurements/ch28` reconstructs a phantom on MiniDAQ's simulated scanner, with the
-normalization and the background of Chapter 27: a cylinder of activity of radius 80 mm in water
-of radius 90 mm, 20 MBq for 5 s, and three hot rods of radius 12, 8 and 5 mm at four times the
-background's concentration. Each rod is simulated as a run of its own and added to the
-background, so that the truth of each is known. The 2D sinogram is slices 20 to 74 summed, the
-part of the axial field where the object is uniform along the axis: 1,044,524 prompts, of which
-684,140 trues, and an additive term `b` of 366,418 counts from the randoms of the singles and the
-scatter scaled to the tails. `m` is the normalization times the attenuation of the water outline.
+`measurements/ch28` reconstructs a phantom on MiniDAQ's simulated scanner, with Chapter 27's
+normalization and background. The phantom is an active cylinder of radius 80 mm in water of radius
+90 mm, 20 MBq for 5 s, with three hot rods of radius 12, 8 and 5 mm at four times the background
+concentration. Each rod is simulated as its own run and added, so each truth is known. The 2D
+sinogram sums slices 20 to 74, where the object is axially uniform: 1,044,524 prompts, 684,140 of
+them trues. The additive term `b`, 366,418 counts, is the singles randoms plus the scatter scaled to
+the tails. `m` is the normalization times the attenuation of the water outline.
 
-Two numbers measure the image. The contrast recovery coefficient of a rod,
-`CRC = (rod / background - 1) / (4 - 1)`, is 1 when the image has the true contrast. The noise is
-the coefficient of variation of the background, its standard deviation over its mean, in a region
-away from the rods.
+Two numbers measure the image. A rod's contrast recovery coefficient,
+`CRC = (rod / background - 1) / (4 - 1)`, is 1 at the true contrast. The noise is the background's
+coefficient of variation (its standard deviation over its mean) in a region away from the rods.
 
 ### Contrast and noise
 
@@ -343,13 +321,12 @@ away from the rods.
 
 : OSEM with 8 subsets on the phantom (`measurements/ch28/reconstruct.txt`, section 2).
 
-The large rods reach their contrast by iteration 3, the smallest by iteration 8. After that the
-contrast stops changing and the noise keeps growing: four times as much at iteration 32 as at
-iteration 4. This is the character of MLEM on noisy data. The early iterations recover the low
-spatial frequencies, the shape of the object, and the later ones the high frequencies, which in
-noisy data are mostly noise; the maximum-likelihood image of noisy counts is itself very noisy.
-In practice the reconstruction is stopped early, at a number of iterations chosen for the task,
-and often followed by a smoothing filter.
+The large rods reach their contrast by iteration 3, the smallest by iteration 8. Then contrast stops
+changing and noise keeps growing: four times as much at iteration 32 as at 4. This is MLEM on noisy
+data. Early iterations recover the low spatial frequencies, the object's shape; later ones the high
+frequencies, which in noisy data are mostly noise. The maximum-likelihood image of noisy counts is
+itself very noisy. So reconstruction stops early, at an iteration count chosen for the task, often
+followed by a smoothing filter.
 
 Figure [](#fig-ch28-montage) shows the same behavior in images.
 
@@ -358,8 +335,8 @@ Figure [](#fig-ch28-montage) shows the same behavior in images.
 
 ### How certain is one image?
 
-The CRCs above 1 look like a fault: an image should not have more contrast than the object. The
-measurement checked two things before believing them.
+CRCs above 1 look like a fault: an image should not exceed the object's contrast. The measurement
+checked two things before believing them.
 
 | Realization | Background noise | CRC 12 mm | CRC 8 mm | CRC 5 mm |
 |---|---:|---:|---:|---:|
@@ -371,22 +348,19 @@ measurement checked two things before believing them.
 : Two independent realizations of the phantom at iteration 4, and their trues alone (section 2b
 of the measurement).
 
-A second, independent realization of the same phantom gives 1.11, 0.99 and 1.03 at iteration 4
-where the first gives 1.24, 1.27 and 0.87: a single image's CRC varies by about 0.1 from one noise
-realization to the next. And the trues alone, without randoms or scatter or any estimate of
-them, give the 12 mm rod a CRC 0.09 and 0.08 lower in the two realizations: that is the scatter
-estimate of Chapter 27, 14% high, which takes a little too much out of the background and raises
-the contrast. For the smaller rods, with fewer counts, the difference is within the noise of a
-realization. The
+A second, independent realization gives 1.11, 0.99 and 1.03 at iteration 4 where the first gives
+1.24, 1.27 and 0.87: one image's CRC varies by about 0.1 between noise realizations. And the trues
+alone, with no randoms, scatter or estimates of them, give the 12 mm rod a CRC 0.09 and 0.08 lower.
+That is Chapter 27's scatter estimate, 14% high: it takes a little too much from the background and
+raises the contrast. For the smaller rods the difference is within one realization's noise. The
 algorithm itself recovers the contrast of noiseless data (`test_noiseless_data_give_the_object`).
-One image is one sample. A claim about contrast or noise needs several realizations, or several
-acquisitions of a phantom, which is what Chapter 30 does.
+One image is one sample. A claim about contrast or noise needs several realizations or phantom
+acquisitions, which is what Chapter 30 does.
 
 ### The model without each correction
 
-What each term of `m` and `b` does to the image shows when it is left out. The table gives the
-background's mean in rings around the axis, each over the mean of the four rings, so that a flat
-image gives 1.000 everywhere:
+Leaving each term of `m` and `b` out shows what it does. The table gives the background's mean in
+rings around the axis, each over the mean of the four rings, so a flat image gives 1.000:
 
 | Model | 0 to 10 mm | 20 to 30 mm | 40 to 50 mm | 60 to 70 mm | CRC 12 mm |
 |---|---:|---:|---:|---:|---:|
@@ -398,12 +372,11 @@ image gives 1.000 everywhere:
 
 : The background's profile after 4 iterations of 8 subsets (section 4 of the measurement).
 
-Without attenuation the center of a uniform cylinder comes out at 0.66 and the edge at 1.62, the
-classic picture of an uncorrected PET image: the lines through the center cross the most water.
-Without scatter the center is too high and the contrast too low, because the scattered counts
-fill in the space between the rods. Without the normalization the profile tilts by about 16%,
-following the geometric factors of Chapter 27. With all corrections the background is flat
-within 4% from the center to 70 mm.
+Without attenuation the cylinder's center comes out at 0.66 and its edge at 1.62, the classic
+uncorrected PET image: central lines cross the most water. Without scatter the center is too high
+and the contrast too low, as scattered counts fill the space between the rods. Without the
+normalization the profile tilts by about 16%, following Chapter 27's geometric factors. With all
+corrections the background is flat within 4% from the center to 70 mm.
 
 Figure [](#fig-ch28-model) draws the rows of the table.
 
@@ -412,7 +385,7 @@ Figure [](#fig-ch28-model) draws the rows of the table.
 
 ### When to stop, and a filter
 
-A Gaussian post-filter trades the noise for resolution:
+A Gaussian post-filter trades noise for resolution:
 
 | Image | Background noise | CRC 12 mm | CRC 8 mm | CRC 5 mm |
 |---|---:|---:|---:|---:|
@@ -424,14 +397,12 @@ A Gaussian post-filter trades the noise for resolution:
 
 : A Gaussian post-filter (section 5 of the measurement).
 
-A 4 mm filter halves the noise at iteration 4 and costs the smallest rod 0.12 of its CRC. Running
-to iteration 32 with the same filter keeps the small rod's 0.86, at 23.4% noise, more than twice
-that of iteration 4. Which
-combination is right depends on what the image is for, the size of the lesions it must show and
-the noise a reader accepts. It is not a software decision: the number of iterations, the subsets
-and the filter are protocol settings, set and validated with the image-quality measurements of
-Chapter 30 (assumption: confirm with team who owns the reconstruction protocols and how a change
-to one is validated).
+A 4 mm filter halves the noise at iteration 4 and costs the smallest rod 0.12 of its CRC. Running to
+iteration 32 with the same filter keeps the small rod's 0.86, at 23.4% noise, more than twice that
+of iteration 4. The right combination depends on the image's purpose, the lesion sizes it must show
+and the noise a reader accepts. It is not a software decision: iterations, subsets and filter are
+protocol settings, set and validated with Chapter 30's image-quality measurements (assumption:
+confirm with team who owns the reconstruction protocols and how a change to one is validated).
 
 Figure [](#fig-ch28-crc) puts iterations and filters on one trade-off.
 
@@ -440,14 +411,12 @@ Figure [](#fig-ch28-crc) puts iterations and filters on one trade-off.
 
 ## Limits of this reconstruction: 2D, no TOF, no resolution model
 
-The reconstruction in `tools/recon` is 2D, of an object uniform along the axis, without time of
-flight, without a model of the detector's resolution, and in numpy. Each of those is a real
-reconstruction's next step: fully 3D or rebinned data, time-of-flight kernels along each line,
-resolution modeling in the system matrix, and a projector in a compiled language on many cores or
-a GPU. They change the projector and the model, not the structure: a projector with its adjoint,
-an update with the corrections in the model, subsets that each span the views. The tests
-transfer with them, and Chapter 29 starts by moving the projector to C++ and running the same
-tests on both.
+`tools/recon` is 2D, for an axially uniform object, without time of flight or a detector resolution
+model, and in numpy. A real reconstruction's next steps are fully 3D or rebinned data,
+time-of-flight kernels, resolution modeling in the system matrix, and a compiled projector on many
+cores or a GPU. They change the projector and the model, not the structure: a projector with its
+adjoint, an update with the corrections in the model, subsets that each span the views. The tests
+carry over, and Chapter 29 starts by moving the projector to C++ and running the same tests on both.
 
 ::: box-regulated
 - **The reconstruction makes the image.** Its output is every image, and nobody checks it pixel
@@ -546,25 +515,18 @@ within 5% with all corrections; every starter of the chapter fails. Tag `ch28`.
 
 ## Summary {.unnumbered}
 
-- The counts of each bin are Poisson with mean `m A x + b`: the system matrix for the geometry,
-  `m` for the normalization, attenuation and live fraction, `b` for the randoms and scatter.
-- Each bin has its own line. MiniDAQ's views interleave two angles, and the lines are at an
-  effective radius of 156 mm, not the 150 mm of the front faces: there the point source came out
-  3.6% too close to the axis, at 156 mm within 0.3%.
-- Joseph's projector, matrix-free, with the backprojection its exact adjoint, proven by the
-  dot-product test on every build. In numpy, 54 ms forward and 44 ms back for one 2D sinogram.
-- MLEM multiplies the image by the backprojected ratio of measured to expected counts over the
-  sensitivity. With the corrections in the model the counts stay as measured and unmeasured bins
-  take no part. Pre-corrected data biased a low-count background 2.3 times as much and turned the
-  gaps into stripes.
-- OSEM with 8 interleaved subsets, each with its own sensitivity, reaches in one iteration what
-  MLEM reaches in 8.
-- On the phantom, the contrast is reached by iteration 3 to 8 and the noise grows from 19.5% at
-  iteration 4 to 80.6% at 32. One image's CRC varies by 0.1 between realizations; the scatter
-  estimate adds about 0.08 to the largest rod's. The iterations, subsets and filter are protocol
-  settings.
-- TL-31, hazard H-13 with RC-41 and RC-42, and SRS-REC-001 to SRS-REC-003 put the reconstruction
-  under the same change control as the acquisition.
+- Each bin's counts are Poisson with mean `m A x + b`: geometry in A, normalization, attenuation and
+  live fraction in `m`, randoms and scatter in `b`.
+- Each bin has its own line, at an effective radius measured with a point source (156 mm, not the
+  front faces' 150 mm).
+- The backprojection must be the projector's exact adjoint; the dot-product test proves it on every
+  build.
+- With the corrections in the model, counts stay as measured and unmeasured bins take no part;
+  pre-corrected data biased the background and striped the gaps.
+- OSEM with 8 interleaved subsets, each with its own sensitivity, does in one iteration what MLEM
+  does in 8. Contrast settles by iteration 3 to 8 while noise keeps growing; one image's CRC varies
+  by 0.1. Iterations, subsets and filter are protocol settings.
+- TL-31, H-13 and SRS-REC-001 to SRS-REC-003 put the reconstruction under change control.
 
 ## Further reading {.unnumbered}
 

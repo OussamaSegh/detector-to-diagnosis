@@ -2,29 +2,22 @@
 
 ::: box-why
 Every number in a PET image starts as an energy code and a time stamp from one crystal, and no two
-crystals report them alike. One crystal's SiPM gives 10% more charge than its neighbor's, every
-SiPM's response bends at high energies as its cells run out, and every timing channel has its own
-cable and electronics delay. Uncalibrated, the energy window keeps a different share of each
-crystal's events and the coincidence window misses true pairs, and nothing reports an error.
-Calibration is where the physicists' procedure and the DAQ software meet: a table of numbers per
-crystal, made from a calibration acquisition, applied to every single, and trusted by every image
-until the next one. This chapter builds all three parts: the table and its checks in the server,
-the correction in the pipeline, and the procedure that makes the table, with the acceptance
-criteria that decide whether it may be used. You will also see a calibration that passes every
-criterion and is still wrong, which is why the criteria are a design problem of their own.
+crystals report them alike. Gains differ by 10%, SiPMs saturate at high energies, and every timing
+channel has its own delay. Uncalibrated, the energy window keeps a different share of each
+crystal's events and the coincidence window misses true pairs, and nothing reports an error. This
+chapter builds the calibration table and its checks in the server, the correction in the pipeline,
+and the procedure that makes the table, with its acceptance criteria. It also shows a calibration
+that passes every criterion and is still wrong.
 :::
 
 **A day in the life.** On Wednesday a physicist brings you two calibration tables of the same
-scanner, made a week apart, and a question: the second one was made after a detector block was
-replaced, and since then the images of the daily quality-control phantom have a faint ring. The
-tables look alike, 18,432 rows of numbers each. You diff them: the replaced block's gains changed,
-as they should, but so did the delays of every crystal in the ring, by up to 300 ps. The
-calibration log shows why. The technician could not find the cylinder phantom and used a point
-source at the center instead, and the procedure, which then checked only photopeak counts and the
-timing residual, accepted the result: the residual was even smaller than usual. By Friday the
-procedure refuses a source that pairs each crystal with too few others, the server refuses a table
-that is damaged, made for another scanner or expired, and the run record of every acquisition says
-which table it used, so the physicist can list the runs that the bad table touched.
+scanner, made a week apart. The second was made after a detector block was replaced, and since then
+the daily quality-control images have a faint ring. Each table has 18,432 rows. You diff them: the
+replaced block's gains changed, as they should, but so did the delays of every crystal in the ring,
+by up to 300 ps. The log shows why. The technician could not find the cylinder phantom and used a
+point source at the center. The procedure checked only photopeak counts and the timing residual,
+and the residual was even smaller than usual. By Friday the procedure refuses that source, the
+server refuses a damaged, foreign or expired table, and every run record names its table.
 
 **Before you start.** Chapter 8 (PET physics: photopeak, Compton scatter, time of flight), Chapter
 10 (the coincidence sorter), Chapter 12 (the list-mode file and its run record), Chapter 15 (risk
@@ -38,54 +31,49 @@ Milestone: 6 hours. If time is short, do Exercises 26.1 and 26.3.
 
 The front-end board of Chapter 9 sends, for each single, a crystal number, an 11-bit energy code
 and a time stamp in units of 5 ps. MiniDAQ took the energy as the code times 0.5 keV and the time
-as the board sent it, which is right only for an ideal detector. A real one differs from crystal to
-crystal in three ways.
+as sent. That is right only for an ideal detector. A real one differs from crystal to crystal in
+three ways.
 
-- **Gain.** The light a crystal makes per keV, the fraction that reaches its SiPM, the SiPM's
-  photon detection efficiency and its overvoltage (Chapter 22) all vary. The charge per keV, and so
-  the code, varies by about 10% between crystals of one scanner (assumption: confirm with team for
-  your detectors).
-- **Saturation.** A SiPM has a fixed number of cells, and a cell that has fired cannot fire again
-  within the pulse. As more photons arrive, more of them hit cells that already fired, and the
-  response bends: for a SiPM of N cells and n photons detected, the cells fired are about
-  N (1 - exp(-n / N)). In energy terms the response is S(E) = E_sat (1 - exp(-E / E_sat)), with
-  E_sat a property of the sensor and the crystal, measured once on the bench. With E_sat = 1500
-  keV, a 511 keV photon gives the response of a 433 keV one in a linear detector, 15% low.
-- **Delay.** The time from the photon's interaction to the time stamp differs per channel: the
-  SiPM, the trace on the board, the ASIC's input stage and its time-to-digital converter. Hundreds
-  of picoseconds between channels are normal before calibration, and the coincidence time
-  resolution the scanner is specified for is a few hundred picoseconds (Chapter 8).
+- **Gain.** The crystal's light per keV, the share that reaches the SiPM, the SiPM's photon
+  detection efficiency and its overvoltage (Chapter 22) all vary. The code per keV varies by about
+  10% between crystals of one scanner (assumption: confirm with team for your detectors).
+- **Saturation.** A SiPM has a fixed number of cells, and a fired cell cannot fire again within the
+  pulse. As more photons arrive, more hit cells that already fired, and the response bends. For N
+  cells and n photons detected, about N (1 - exp(-n / N)) cells fire. In energy terms, S(E) = E_sat
+  (1 - exp(-E / E_sat)), with E_sat measured once on the bench. With E_sat = 1500 keV, a 511 keV
+  photon reads like a 433 keV one, 15% low.
+- **Delay.** The time from interaction to time stamp differs per channel: the SiPM, the board
+  trace, the ASIC's input stage and its time-to-digital converter. Hundreds of picoseconds between
+  channels are normal before calibration. The specified coincidence time resolution is a few
+  hundred picoseconds (Chapter 8).
 
-The crystal number is a calibration too, made before any of these. In many blocks the light of
-one crystal spreads over several SiPMs (Chapter 8 draws a block), and the board computes a
-position from their signals. A flood, a uniform irradiation of the block, histogrammed by that
-position shows one blob per crystal, but not on a regular grid, and a lookup table maps every
-position to its crystal. MiniDAQ's boards do this themselves and send the crystal number;
-Exercise 26.2 builds the table, and Figure [](#fig-ch26-flood) shows what its solution finds.
+The crystal number is a calibration too, made first. In many blocks one crystal's light spreads
+over several SiPMs (Chapter 8), and the board computes a position from their signals. A flood (a
+uniform irradiation of the block) histogrammed by position shows one blob per crystal, on an
+irregular grid. A lookup table maps every position to its crystal. MiniDAQ's boards do this
+themselves; Exercise 26.2 builds the table, and Figure [](#fig-ch26-flood) shows its solution.
 
 ```{.figure #fig-ch26-flood src="book/figures/plots/ch26/floodmap.py" inputs="exercises/ch26/e2_flood_map" caption="The flood map of a 16 by 16 block, drawn with the exercise's solution on a synthetic flood (seed 26). The light sharing compresses the edge crystals and bends the rows; the peaks still come in order, and the lookup table assigns every pixel to its nearest peak." alt="Three square images of the same flood on a dark background, a grid of 16 by 16 bright blobs, closer together near the edges and with rows that sag slightly. Middle: a dot on each blob and white lines joining the dots row by row, each line following its slightly curved row. Right: thin white boundaries between the blobs, the lookup table's regions, one cell around each blob, narrower near the edges." width="100%"}
 ```
 
 `minidaq_sim` simulates all three since this chapter. With `--gain-spread 0.1 --saturation 1500
 --time-skew 500` every crystal gets its own gain (10% rms, kept within 0.6 to 1.6), the SiPM
-saturates with an E_sat of 1500 keV, and every channel gets its own delay (500 ps rms, kept within
-4 ns). `--crystal-truth FILE.csv` writes what a calibration should find: each crystal's gain, its
-delay and the saturation energy, which no real detector would tell you.
+saturates at an E_sat of 1500 keV, and every channel gets its own delay (500 ps rms, kept within 4
+ns). `--crystal-truth FILE.csv` writes what a calibration should find: each crystal's gain and
+delay, and the saturation energy.
 
-Figure [](#fig-ch26-saturation) draws the curve, and the next section comes back to its inverse.
+Figure [](#fig-ch26-saturation) draws the curve; the next section returns to its inverse.
 
 ```{.figure #fig-ch26-saturation src="book/figures/plots/ch26/saturation.py" caption="The SiPM's saturation with E_sat = 1500 keV (left), and how far a quadratic fitted to its inverse is from the exact inverse (right). Fitted on 200 to 700 keV it stays within 0.44% there; fitted down to 100 keV it is 1.5% off at the low end." alt="Left: response against deposited energy, a straight dashed line for a linear detector and a curve bending below it, with 511 keV reading as 433, 15% low. Right: the error of the quadratic in percent against energy, a solid curve for a fit on 200 to 700 keV within about plus or minus 0.4%, and a dashed curve for a fit on 100 to 700 keV reaching 1.5% at 100 keV; the energy window is shaded." width="100%"}
 ```
 
 ### What it does to the data
 
-On the simulated detector, the summed energy spectrum of all crystals has its photopeak at 435 keV
-instead of 511, and 23.0% FWHM wide instead of the 12.0% of a calibrated detector
-(`measurements/ch26/calibration.txt`). The energy window of 435 to 585 keV that MiniDAQ's sorter
-uses (Chapter 10) then cuts through the middle of most crystals' photopeaks, and keeps a share of
-each crystal's events that depends on that crystal's gain: a crystal with a high gain keeps all of
-its photopeak, one with a low gain keeps half. The image gets the pattern of the gains, which a
-normalization (Chapter 27) can partly correct, and the scatter fraction becomes position-dependent,
+On the simulated detector, the summed spectrum has its photopeak at 435 keV instead of 511, and is
+23.0% FWHM wide instead of 12.0% (`measurements/ch26/calibration.txt`). MiniDAQ's energy window of
+435 to 585 keV (Chapter 10) then cuts through most crystals' photopeaks. A high-gain crystal keeps
+all of its photopeak, a low-gain one keeps half. The image gets the pattern of the gains, which a
+normalization (Chapter 27) can partly correct. The scatter fraction becomes position-dependent,
 which it cannot.
 
 Figure [](#fig-ch26-spectra) shows the effect crystal by crystal and summed.
@@ -94,10 +82,9 @@ Figure [](#fig-ch26-spectra) shows the effect crystal by crystal and summed.
 ```
 
 The delays do the same to time. Two crystals whose delays differ by 1 ns see their true
-coincidences 1 ns off center in the coincidence window; with a narrow window some of them fall
-outside, and the time-of-flight information that localizes each annihilation along its line of
-response (Chapter 8) is wrong by 15 cm for every nanosecond. The data stream itself has a problem
-too, which the next section handles: a time correction reorders the singles.
+coincidences 1 ns off center, and a narrow window loses some of them. The time of flight (Chapter
+8) is wrong by 15 cm for every nanosecond. The data stream has a problem too, handled below: a time
+correction reorders the singles.
 
 ## The calibration table
 
@@ -108,20 +95,17 @@ MiniDAQ's table holds four numbers per crystal:
 ```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="crystal"}
 ```
 
-The energy is a quadratic in the board's code c, E = a + b c + q c^2; the time is the reported
-time minus the offset. The identity table (a = 0, b = 0.5 keV, q = 0, offset 0) changes nothing,
-and is what a server without a calibration uses. The table also records which scanner it was made
-for, its id and version, when it was made and until when it is valid, the detector temperature
-during the calibration acquisition, and the procedure that made it.
+The energy is a quadratic in the board's code c, E = a + b c + q c^2; the time is the reported time
+minus the offset. The identity table (a = 0, b = 0.5 keV, q = 0, offset 0) changes nothing; a server
+without a calibration uses it. The table also records its scanner, id and version, when it was made
+and until when it is valid, the detector temperature, and the procedure that made it.
 
-Why a quadratic and not a lookup table of 2,048 energies per crystal? The lookup table would be
-exact and 150 MB; three coefficients per crystal fit in 300 kB, are easy to check against the
-limits of a working detector, and make a wrong curve visible. The price is accuracy: the exact
-inverse of the saturation, E = -E_sat ln(1 - S / E_sat), is not a quadratic. Fitted over 200 to 700
-keV, the range of the energy window and the scatter just below it, a quadratic is within 0.44% of
-it for every crystal of the simulated detector; fitted down to 100 keV it would be 1.5% off
-somewhere. A calibration's model is a design decision with a range of validity, and the range
-belongs in the documentation (ADR 0021).
+Why a quadratic and not a lookup table of 2,048 energies per crystal? The lookup table is exact but
+150 MB. Three coefficients per crystal fit in 300 kB, are easy to check, and make a wrong curve
+visible. The price is accuracy: the exact inverse of the saturation, E = -E_sat ln(1 - S / E_sat),
+is not a quadratic. Fitted over 200 to 700 keV (the window and the scatter just below it), the
+quadratic is within 0.44% for every simulated crystal. Fitted down to 100 keV it would be 1.5% off
+somewhere. A model has a range of validity, and the range belongs in the documentation (ADR 0021).
 
 Applying the table to a single is three multiplications, two additions and a subtraction:
 
@@ -130,31 +114,30 @@ Applying the table to a single is three multiplications, two additions and a sub
 
 ### The limits of a working detector
 
-A table is a file, and a file can be wrong in ways its reader must refuse. `CalibrationTable::make`
-checks every entry against limits that no working detector exceeds, and refuses the whole table if
-one entry fails:
+A table is a file, and its reader must refuse a wrong one. `CalibrationTable::make` checks every
+entry against limits no working detector exceeds, and refuses the whole table if one fails:
 
 ```{.cpp include="minidaq/src/processing/calibration.cpp" snippet="check"}
 ```
 
-The limits are deliberately loose. They are not the procedure's acceptance criteria, which are
-tighter and come later in the chapter; they bound what the server will ever apply, whoever made the
-table. One of them was wrong in the first version, and the end-to-end measurement found it: the
-curvature was bounded at 40% of the linear term at the top code in both directions. A saturating
-SiPM bends the curve up, and for a crystal of gain 0.6 behind a SiPM with an E_sat of 1500 keV the
-quadratic term at code 2,047 is 1.15 times the linear one. The first table the procedure wrote was
-refused by the server for every one of its 18,432 crystals. The limit is now 0.4 down and 1.5 up,
-the procedure checks the server's limits itself before it writes, and a test of each side checks
-that both have the same limits.
+The limits are deliberately loose. They are not the procedure's tighter acceptance criteria; they
+bound what the server will ever apply, whoever made the table. One limit was wrong at first, and the
+end-to-end measurement found it. The curvature was bounded at 40% of the linear term at the top
+code, both ways. But a saturating SiPM bends the curve up: for gain 0.6 and E_sat 1500 keV, the
+quadratic term at code 2,047 is 1.15 times the linear one. The server refused the procedure's first
+table for all 18,432 crystals. The limit is now 0.4 down and 1.5 up. The procedure checks the
+server's limits before it writes, and a test on each side checks that both agree.
 
 ### The file and its integrity
 
 The table is a JSON document of about 1 MB, specified in `docs/formats/calibration.md`: the
 identification, the number of crystals, three arrays of energy coefficients, one array of offsets,
-and a CRC-32. The reader is strict in the way Chapter 17 asked of every input: every key is
-required, an unknown key is an error, every number must fit its type (a coefficient beyond the
-range of a float or an offset beyond 32 bits is refused, not rounded), and the first five bad
-values of each array are named with their index.
+and a CRC-32. The reader is strict, as Chapter 17 asks of every input:
+
+- every key is required, and an unknown key is an error;
+- every number must fit its type: a coefficient beyond a float's range or an offset beyond 32 bits
+  is refused, not rounded;
+- the first five bad values of each array are named with their index.
 
 Figure [](#fig-ch26-table) puts the parts of the file together.
 
@@ -167,19 +150,16 @@ and an integer, little-endian:
 ```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="canonical"}
 ```
 
-Computing it after the conversion matters. A writer and a reader that rounded a decimal number to a
-float differently would produce different coefficients from the same file, and a CRC over the text
-would not notice. A CRC over the converted values does, and the procedure writes each coefficient as
-the decimal number that is exactly its float value, so that the conversion is exact in every
-reader. A CRC is not a signature: it detects damage and editing by hand, and anyone who can write
-the file can also write a matching CRC. The table's authenticity rests on the permissions of the
-configuration directory, as the configuration's own does. ADR 0021 records why a signature was not
-chosen (it would need a signing key at every site that calibrates), and why SHA-256 was not either:
-the configuration layer does not use OpenSSL (Chapter 14, layers). Release 1.3.0 added the
-signature as an option a site switches on: `tools/calib --sign` signs the table, and a server
-started with `--calibration-keys` checks the signature before it parses the table, through a
-function the server hands to the service, so the configuration layer still knows nothing of
-OpenSSL (Chapter 25, ADR 0034).
+Computing it after the conversion matters. Two readers that round a decimal to a float differently
+get different coefficients from one file, and a CRC over the text would not notice. The procedure
+also writes each coefficient as the decimal that is exactly its float value, so every reader
+converts it exactly. A CRC is not a signature: it detects damage and hand edits, but anyone who can
+write the file can write a matching CRC. Authenticity rests on the permissions of the configuration
+directory. ADR 0021 records why neither a signature (a signing key at every site) nor SHA-256 (the
+configuration layer does not use OpenSSL, Chapter 14) was chosen. Release 1.3.0 added the signature
+as an option: `tools/calib --sign` signs the table, and a server started with `--calibration-keys`
+checks it before parsing. The server hands the check to the service as a function, so the
+configuration layer still knows nothing of OpenSSL (Chapter 25, ADR 0034).
 
 ### Which table, for which scanner, until when
 
@@ -190,60 +170,57 @@ The acquisition configuration names the table and the scanner it must belong to 
                  "scanner_serial": "MDQ-REF-0001", "drift_tolerance_percent": 2.0 }
 ```
 
-The path is relative to the server's data root, `/var/lib/minidaq` under the shipped unit: since
-release 3.0.0 a client may name no file outside it (CR-0048, Chapter 17). The location does not
-make a table trustworthy, since the server's own user can write there; the checks below and, with
-`--calibration-keys`, the signature do.
+The path is relative to the server's data root, `/var/lib/minidaq` under the shipped unit; since
+release 3.0.0 a client may name no file outside it (CR-0048, Chapter 17). The location does not make
+a table trustworthy, since the server's own user can write there. The checks below do, and the
+signature with `--calibration-keys`.
 
-The service reads and checks the table when the acquisition is configured, not when a run starts,
-so that an operator learns about a bad table before the patient is on the bed:
+The service checks the table when the acquisition is configured, not when a run starts. The operator
+learns about a bad table before the patient is on the bed:
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="configure-calibration"}
 ```
 
-A table copied from another scanner is the most likely wrong table there is: two scanners of one
-model have files that look alike, and a service engineer with a USB stick has both. The serial
-check makes it a configuration error. The expiry makes a calibration that nobody renewed a
-configuration error too, on the day it expires and not when someone notices the images. The
-measurement configured `minidaq_server` with the table the procedure wrote, once with the right
-serial and once with another one:
+A table copied from another scanner is the most likely wrong table. Two scanners of one model have
+similar files, and a service engineer with a USB stick has both. The serial check makes that a
+configuration error. The expiry does the same for a calibration nobody renewed, on the day it
+expires. The measurement configured `minidaq_server` with the procedure's table, once with the right
+serial and once with another:
 
 ```{.text include="measurements/ch26/calibration.txt" from="## 4." to="## 5."}
 ```
 
-The status (control API 2.4) names the table in use, and so does the run record and the metadata of
-every list-mode file (SRS-CAL-005). That is the traceability of the day in the life: given a table
-found wrong, the runs it touched are a search over the run records.
+The status (control API 2.4), the run record and every list-mode file's metadata name the table in
+use (SRS-CAL-005). That is the traceability of the day in the life: the runs a bad table touched are
+a search over the run records.
 
 ## Applying the table in the pipeline
 
 ### The decode stage
 
-The correction belongs where the singles are decoded, before anything uses their energy or their
-time. MiniDAQ's decode stage applies the table to each batch right after decoding it, and only when
-the table is not the identity:
+The correction belongs where singles are decoded, before anything uses their energy or time.
+MiniDAQ's decode stage applies the table to each batch right after decoding it, unless the table is
+the identity:
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode"}
 ```
 
 Its cost was not measurable: the pipeline benchmark of Chapter 5 (BM_Pipeline/4096/64) ran at about
 30 M singles/s with and without a table. A few multiplications per single are nothing next to the
-memory traffic of moving it between stages.
+memory traffic between stages.
 
 ### A time correction reorders the singles
 
-The sort stage orders the singles of each batch by time, and the sorter downstream relies on the
-stream being ordered across batches too (Chapter 10). The board delivers its singles in the order of
-its time stamps. After the correction subtracts each crystal's own offset, that order is gone: a
-single reported at 1,000 ps by a crystal with an offset of -300 ps is corrected to 1,300 ps, and a
-single reported at 1,100 ps by a crystal with an offset of +400 ps is corrected to 700 ps. The
-second single arrives later and belongs earlier. If the first was already in an earlier batch that
-the sort stage passed on, the second one is late, and the sorter counts it and loses its
+The sort stage orders each batch by time, and the sorter relies on order across batches too
+(Chapter 10). The board delivers singles in time-stamp order, but the correction breaks it. A single
+reported at 1,000 ps by a crystal with an offset of -300 ps becomes 1,300 ps. A single reported at
+1,100 ps with an offset of +400 ps becomes 700 ps. The second arrives later and belongs earlier. If
+the first already left in an earlier batch, the second is late: the sorter counts it and loses its
 coincidences.
 
 The bound is the spread of the offsets: a single can come out at most (largest offset minus smallest
-offset) earlier than one already seen. The sort stage holds back the singles that are within that
-spread of the newest one, and sends them with the next batch:
+offset) earlier than one already seen. The sort stage holds back the singles within that spread of
+the newest one, and sends them with the next batch:
 
 Figure [](#fig-ch26-reorder) shows the two singles of the example and the hold-back.
 
@@ -253,14 +230,13 @@ Figure [](#fig-ch26-reorder) shows the two singles of the example and the hold-b
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="sort-hold"}
 ```
 
-The comment at the top is the proof, and it is worth reading twice: every single already seen has a
-corrected time of at most the newest reported time minus the smallest offset; every later one has
-at least the newest reported time minus the largest offset; so a held single older than the newest
-corrected time minus the spread can no longer be preceded, and may go. A pipeline test,
-`CalibratesEverySingleAndTheCorrectionMakesNoneLate`, runs a table whose offsets span 600 ps
-through the pipeline: without the hold-back, 47 of its singles came out late; with it, none. For the
-simulated detector the spread is 4,077 ps, the `time_spread_ps` of the table in the status. Without
-a table the hold-back is zero, and the stage is what it was.
+The comment at the top is the proof; read it twice. Every single already seen has a corrected time
+of at most the newest reported time minus the smallest offset. Every later one has at least the
+newest reported time minus the largest offset. So a held single older than the newest corrected time
+minus the spread can no longer be preceded, and may go. The pipeline test
+`CalibratesEverySingleAndTheCorrectionMakesNoneLate` runs a table whose offsets span 600 ps: without
+the hold-back, 47 singles came out late; with it, none. The simulated detector's spread is 4,077 ps,
+the `time_spread_ps` in the status. Without a table the hold-back is zero.
 
 ## Making the table: the procedure
 
@@ -274,15 +250,14 @@ python3 -m tools.calib SINGLES.words --out CAL-0002.json --report report.json \
     --id CAL-0002 --version 2 --serial MDQ-REF-0001 --e-sat 1500
 ```
 
-and writes the table, or refuses to and says why. The acquisition is a uniform cylinder of activity
-centered in the ring, without anything around it to scatter in. The simulation used `minidaq_sim
---source cylinder --phantom 0` at 20 MBq for 3 s: 29 million singles, of which every crystal had at
-least 809 in its photopeak. On a real scanner the source is a few MBq and the acquisition takes
-minutes; the number of singles per crystal is what matters.
+and writes the table, or refuses and says why. The source is a uniform cylinder of activity centered
+in the ring, with nothing around it to scatter in. The simulation used `minidaq_sim --source
+cylinder --phantom 0` at 20 MBq for 3 s: 29 million singles, at least 809 in each crystal's
+photopeak. A real scanner uses a few MBq for minutes; what matters is the singles per crystal.
 
-Why a cylinder? The energy calibration needs any source of 511 keV photons that reaches every
-crystal. The timing calibration needs more, as the section on delays shows. The procedure has four
-steps: each crystal's photopeak, its energy curve, the delays, and the acceptance criteria.
+Why a cylinder? The energy calibration needs any 511 keV source that reaches every crystal; the
+timing calibration needs more, as the section on delays shows. The procedure has four steps: each
+crystal's photopeak, its energy curve, the delays, and the acceptance criteria.
 
 Figure [](#fig-ch26-procedure) is the order of the steps.
 
@@ -292,52 +267,48 @@ Figure [](#fig-ch26-procedure) is the order of the steps.
 ### Photopeaks
 
 Each crystal's spectrum is a histogram of its codes, 4 codes per bin. Its photopeak is a Gaussian on
-a background: below it the Compton continuum and any scatter, above it pile-up. The procedure fits
-all 18,432 crystals at once, with array operations:
+a background: the Compton continuum and scatter below, pile-up above. The procedure fits all 18,432
+crystals at once, with array operations:
 
 ```{.python include="tools/calib/energy.py" snippet="peak"}
 ```
 
-Three choices in it are worth knowing because each was wrong once, in Exercise 26.1 or in the first
-version of this code.
+Three choices in it were each wrong once, in Exercise 26.1 or in the first version of this code.
 
-- **The background bands.** The background is a straight line through two bands of the spectrum on
-  either side of the peak. Bands just outside the fitted window (2 to 2.5 sigma) still hold the
-  peak's own tails, 13% of its height at 2 sigma, and made sigma 11.5% too small. At 3 to 3.5 sigma
-  the Gaussian is down to 1%.
-- **Guo's weights.** A Gaussian is a parabola in the logarithm, so a linear least-squares fit of a
-  parabola to the logarithm of the counts gives its center and width without starting values or
-  iteration. Unweighted, it gives the noisy logarithms of the small counts in the tails as much say
-  as the peak; Guo's weights, the counts squared, give each point the say its counts deserve.
-- **Half a bin.** Bin k holds codes 4k to 4k + 3, so its center is code 4k + 1.5. Forgetting that
-  is a bias of 0.15% in every gain, the size of the whole calibration's error.
+- **The background bands.** The background is a straight line through two bands on either side of
+  the peak. Bands at 2 to 2.5 sigma still hold the peak's tails (13% of its height at 2 sigma) and
+  made sigma 11.5% too small. At 3 to 3.5 sigma the Gaussian is down to 1%.
+- **Guo's weights.** A Gaussian is a parabola in the logarithm, so a linear least-squares fit to the
+  log of the counts gives center and width with no starting values or iteration. Unweighted, the
+  noisy logs of the small tail counts weigh as much as the peak. Guo's weights, the counts squared,
+  fix that.
+- **Half a bin.** Bin k holds codes 4k to 4k + 3, so its center is code 4k + 1.5. Forgetting it is a
+  bias of 0.15% in every gain, the size of the whole calibration's error.
 
-The gain follows from the photopeak's code: the code a linear detector of gain 1 would give for 511
-keV is S(511) / 0.5 keV, and the crystal's gain is its photopeak's code divided by that.
+The gain follows from the photopeak's code. A linear detector of gain 1 gives code S(511) / 0.5 keV
+for 511 keV; the crystal's gain is its photopeak's code divided by that.
 
 ### The energy curve
 
-With each crystal's gain g, its code for an energy E is c = g S(E) / 0.5 keV, and the curve the
-server needs is the inverse. The procedure fits the quadratic to the exact inverse over 200 to 700
-keV, batched over all crystals:
+With gain g, a crystal's code for energy E is c = g S(E) / 0.5 keV, and the server needs the
+inverse. The procedure fits the quadratic to the exact inverse over 200 to 700 keV, batched over all
+crystals:
 
 ```{.python include="tools/calib/energy.py" snippet="curve"}
 ```
 
-`worst` is how far the quadratic is from the exact inverse anywhere in the range, which an
-acceptance criterion bounds at 1%; on the simulated detector it was at most 0.44%. Note what the fit
-assumes: that E_sat is the sensor's, given on the command line from a bench measurement. A wrong
-E_sat gives a curve that fits the wrong inverse perfectly. No criterion of this procedure can see
-that, and the section on what the criteria cannot see comes back to it.
+`worst` is the largest distance from the exact inverse in the range. An acceptance criterion bounds
+it at 1%; on the simulated detector it was at most 0.44%. The fit assumes E_sat is right, given on
+the command line from a bench measurement. A wrong E_sat gives a curve that fits the wrong inverse
+perfectly, and no criterion can see it (see "What the criteria cannot see").
 
 ### Delays by least squares
 
-A pair of singles from one annihilation, seen by crystals i and j, has a time difference t_i - t_j =
-(d_i - d_j) + (the difference of the two photons' flight times) + noise. For a uniform cylinder
-centered in the ring, the activity along each line between two crystals is symmetric about the
-line's midpoint, so the flight times' difference is zero on average, and the delays are the
-least-squares solution of t_i - t_j = d_i - d_j over all pairs, up to a constant that no coincidence
-can see.
+A pair from one annihilation, seen by crystals i and j, has t_i - t_j = (d_i - d_j) + (the
+difference of the two flight times) + noise. For a centered uniform cylinder, the activity along
+each line is symmetric about its midpoint, so the flight-time difference averages zero. The delays
+are then the least-squares solution of t_i - t_j = d_i - d_j over all pairs, up to a constant no
+coincidence can see.
 
 The pairs come from the calibrated singles: two singles in the energy window closer than 4 ns, with
 no third one within 4 ns of either:
@@ -345,31 +316,31 @@ no third one within 4 ns of either:
 ```{.python include="tools/calib/timing.py" snippet="pairs"}
 ```
 
-The least-squares problem has 18,432 unknowns and millions of equations. Its normal equations are
-L d = r, where L is the Laplacian of the graph whose nodes are the crystals and whose edges are the
-pairs: L_ii is the number of pairs crystal i is in, L_ij is minus the number of pairs of i with j.
-L is sparse, symmetric and positive semi-definite, which is exactly what conjugate gradients solve,
-and the product L x needs no matrix at all, only two `bincount`s over the pairs:
+The problem has 18,432 unknowns and millions of equations. Its normal equations are L d = r, where L
+is the Laplacian of the graph whose nodes are the crystals and whose edges are the pairs. L_ii is
+the number of pairs crystal i is in; L_ij is minus the number of pairs of i with j. L is sparse,
+symmetric and positive semi-definite, which is what conjugate gradients solve. The product L x needs
+no matrix, only two `bincount`s over the pairs:
 
 ```{.python include="tools/calib/timing.py" snippet="solve"}
 ```
 
 On 2.7 million pairs the solver took 54 iterations and a few seconds. Some pairs are random
-coincidences, two photons of different annihilations whose time difference is anything within the
-window; they pull every delay toward zero. The procedure solves, sets aside the pairs whose residual
-is beyond four robust standard deviations, and solves again until the set no longer changes:
+coincidences, whose time difference is anything within the window; they pull every delay toward
+zero. The procedure solves, sets aside pairs beyond four robust standard deviations, and solves
+again until the set stops changing:
 
 ```{.python include="tools/calib/timing.py" snippet="trim"}
 ```
 
-It set aside 177,407 of the 2,730,558 pairs, 6.5%. The residual of the rest, 326 ps rms, is the
-coincidence time resolution (300 ps FWHM, 127 ps rms, in the simulation) and the cylinder's own
-spread of flight times (an annihilation 80 mm from a line's midpoint arrives 530 ps earlier at one
-end than at the other), together.
+It set aside 177,407 of the 2,730,558 pairs, 6.5%. The rest have a residual of 326 ps rms. That is
+the coincidence time resolution (300 ps FWHM, 127 ps rms, in the simulation) plus the cylinder's
+spread of flight times: an annihilation 80 mm from a line's midpoint arrives 530 ps earlier at one
+end.
 
 ### Results against the truth
 
-The simulator's truth file makes the one comparison a real calibration never gets:
+The simulator's truth file allows the one comparison a real calibration never gets:
 
 | Quantity | Result |
 |---|---|
@@ -382,27 +353,30 @@ The simulator's truth file makes the one comparison a real calibration never get
 
 : The calibration of the simulated detector (measurements/ch26/calibration.txt, section 1). Gains of 10% rms, E_sat 1500 keV, delays of 500 ps rms, a cylinder at 20 MBq for 3 s.
 
-The end rings are slightly worse and slightly biased: the cylinder is 100 mm long in a ring 118 mm
-long, so the oblique lines that reach the end rings see the cylinder's end asymmetrically, and their
-mean flight-time difference is not quite zero. The bias of 10 ps is small next to the coincidence
-time resolution; a longer cylinder would remove it.
+The end rings are slightly worse and biased. The cylinder is 100 mm long in a ring 118 mm long, so
+the oblique lines to the end rings see its end asymmetrically. The bias of 10 ps is small next to
+the coincidence time resolution; a longer cylinder would remove it.
 
 ## Acceptance criteria
 
 ### What the procedure checks
 
-A calibration procedure that always writes a table is a tool that makes product data without a
-check. MiniDAQ's writes a table only when every crystal passes every criterion:
+A procedure that always writes a table makes product data without a check. MiniDAQ's writes a table
+only when every crystal passes every criterion:
 
 ```{.python include="tools/calib/__main__.py" snippet="criteria"}
 ```
 
-Each criterion bounds what one step can get wrong, and each comes with its reason: the counts bound
-the photopeak's statistical error, the width and gain bounds catch a fit that found something other
-than the photopeak, the curve error bounds the model, the pairs bound each delay's statistical
-error, the residual bounds what the delays did not explain. The values are this book's (assumption:
-confirm with team, against your scanner's specification). Then the server's own limits, so that the
-procedure never writes a table the server would refuse:
+Each criterion bounds what one step can get wrong:
+
+- the counts bound the photopeak's statistical error;
+- the width and gain bounds catch a fit that found something other than the photopeak;
+- the curve error bounds the model;
+- the pairs bound each delay's statistical error;
+- the residual bounds what the delays did not explain.
+
+The values are this book's (assumption: confirm with team, against your scanner's specification).
+Then come the server's own limits, so the procedure never writes a table the server would refuse:
 
 ```{.python include="tools/calib/table.py" snippet="limits"}
 ```
@@ -415,23 +389,20 @@ exits with status 1. A 0.5 s acquisition, a sixth of the needed singles, gave:
 
 ### The calibration that passed and was wrong
 
-The criteria above, without the one on partners, are what the day in the life's procedure had. The
-measurement repeated that day: the same detector, a point source at the center instead of the
-cylinder, the same 3 s.
+The day in the life's procedure had the criteria above except the one on partners. The measurement
+repeated that day: the same detector, a point source at the center, the same 3 s.
 
 ```{.text include="measurements/ch26/calibration.txt" from="## 2." to="## 3."}
 ```
 
-Without the partners criterion, every crystal passed: enough counts, good fits, and a timing
-residual of 129 ps, much smaller than the cylinder's 326 ps, because a point at the center gives
-every pair the same flight time. The delays were 130 ps rms wrong. The reason is the graph. A point
-source at the center pairs each crystal with the few crystals opposite it and with no others: the
-graph of pairs falls into small groups, joined to each other only by the few pairs that the photons'
-non-collinearity and the depth of interaction add. Each group's delays are well determined relative
-to each other and badly relative to every other group's; the solver needed 740 iterations instead of
-54, the sign of a nearly disconnected graph, and the residual cannot see the error, because a
-constant per group explains the data equally well. The cylinder pairs each crystal with a fan of
-crystals across the ring, and the groups cannot form.
+Without the partners criterion, every crystal passed. The timing residual was 129 ps, much smaller
+than the cylinder's 326 ps, because a central point gives every pair the same flight time. Yet the
+delays were 130 ps rms wrong. The reason is the graph. A central point source pairs each crystal
+only with the few crystals opposite it. The graph falls into small groups, joined only by the few
+pairs that non-collinearity and depth of interaction add. Delays within a group are well determined;
+between groups they are not. The solver needed 740 iterations instead of 54, the sign of a nearly
+disconnected graph. The residual cannot see the error, because a constant per group explains the
+data equally well. The cylinder pairs each crystal with a fan across the ring, so no groups form.
 
 Figure [](#fig-ch26-graph) draws the two graphs.
 
@@ -439,54 +410,50 @@ Figure [](#fig-ch26-graph) draws the two graphs.
 ```
 
 The criterion that catches it counts each crystal's distinct partners: at least 40. The cylinder
-gave at least 178, the point source at most 13. It is a criterion on the input, not on the result,
-and that is the general lesson: a fit's own quality measures say how well the model explains the
-data, not whether the data could determine the model. Exercise 26.3 makes you write the connectivity
-check itself.
+gave at least 178, the point source at most 13. It is a criterion on the input, not the result. The
+general lesson: a fit's quality measures say how well the model explains the data, not whether the
+data could determine the model. Exercise 26.3 has you write the connectivity check.
 
 ### What the criteria cannot see
 
 Some inputs make a table that passes everything and is wrong:
 
-- **E_sat.** The saturation energy is given on the command line. A wrong one gives curves that put
-  each photopeak at 511 keV and every other energy off: the scatter below the photopeak, and so the
-  scatter correction of Chapter 27, comes out wrong. A second line at another energy sees it, which
-  is what Exercise 26.4 does with the 307 keV line of the crystals' own lutetium.
-- **The source's position.** A cylinder 20 mm off center gives the lines that pass near the offset a
-  mean flight-time difference of up to 133 ps, which the solution absorbs into the delays as a
-  pattern around the ring (Exercise 26.3). The residual is no larger.
+- **E_sat.** A wrong saturation energy puts each photopeak at 511 keV and every other energy off.
+  The scatter below the photopeak, and so Chapter 27's scatter correction, comes out wrong. A second
+  line at another energy sees it: Exercise 26.4 uses the 307 keV line of the crystals' own lutetium.
+- **The source's position.** A cylinder 20 mm off center gives lines near the offset a mean
+  flight-time difference of up to 133 ps. The solution absorbs it into the delays as a pattern
+  around the ring (Exercise 26.3), and the residual is no larger.
 - **A detector that changed during the acquisition**, warming up for example, gives tables that fit
   its average.
 
-These are why the hazard of a wrong calibration (H-11) keeps a residual risk: the daily quality
-control with a phantom is the control for them (assumption: confirm with team). They are also why a
-calibration procedure belongs under the same change control as the software: the source, its holder
-and its position are part of the procedure, and a procedure document with a version is what the
-table's `procedure` field names.
+So the hazard of a wrong calibration (H-11) keeps a residual risk, and daily quality control with a
+phantom is its control (assumption: confirm with team). It is also why the procedure belongs under
+change control like the software. The source, its holder and its position are part of the
+procedure, and the table's `procedure` field names a versioned procedure document.
 
 ## Watching the calibration during a run
 
-A table is right when it is made and drifts afterwards: a block's temperature changes (Chapter 22
-compensates the bias, not perfectly), a board is replaced, a SiPM ages. The server checks the table
-against the data it calibrates, every run. The decode stage records each calibrated single between
-430 and 590 keV in a per-block counter:
+A table is right when made and drifts afterwards: a block's temperature changes (Chapter 22
+compensates the bias, not perfectly), a board is replaced, a SiPM ages. So the server checks the
+table against the data, every run. The decode stage counts each calibrated single between 430 and
+590 keV per block:
 
 ```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="monitor"}
 ```
 
-and the status reports each block's count and mean energy, and the blocks whose mean is further from
-511 keV than the tolerance, once they have 1,000 singles to say so:
+and the status reports each block's count and mean energy. Once a block has 1,000 singles, it is
+flagged if its mean is further from 511 keV than the tolerance:
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="calibration-status"}
 ```
 
-The mean of a window is not the photopeak's center: the scatter under the photopeak pulls it down.
-With a 90 mm water phantom around the cylinder, a patient's worth of scatter, the mean was 506.5
-keV, 0.9% below 511 (section 5 of the measurement). A tolerance of 2% leaves about 1% for a real
-drift before a patient scan is flagged, and a flagged block is a reason to look, not a fault: the
-run goes on, and the operator and the physicist decide (assumption: confirm with team how a drift
-alarm is handled). A drift that the monitor names in the daily quality control, with a known
-phantom, is a reason to recalibrate.
+The window mean is not the photopeak's center: scatter under the photopeak pulls it down. With a 90
+mm water phantom around the cylinder (a patient's worth of scatter) the mean was 506.5 keV, 0.9%
+below 511 (section 5 of the measurement). A 2% tolerance leaves about 1% for real drift. A flagged
+block is a reason to look, not a fault: the run goes on, and the operator and physicist decide
+(assumption: confirm with team how a drift alarm is handled). A drift flagged in daily quality
+control, with a known phantom, is a reason to recalibrate.
 
 ::: box-regulated
 - **The procedure is a tool that makes part of the product.** IEC 62304 expects you to plan the
@@ -518,13 +485,13 @@ phantom, is a reason to recalibrate.
   pipeline can reorder its output. Bound the reordering and hold back by the bound.
 - **A CRC over the text.** Two readers that round differently get different coefficients from one
   file. Seal the values as the reader converts them.
-- **Checking the table only in the tool.** The server must check what it applies, whoever made it,
-  with limits of its own; and the tool must check the server's limits, or the first real table is
-  refused in the field.
+- **Checking the table only in the tool.** The server must check what it applies, with limits of
+  its own; and the tool must check the server's limits, or the first real table is refused in the
+  field.
 - **Calibrating with the wrong source.** Write the source, its holder and its position into the
   procedure, and add a criterion that notices when it was not followed.
-- **A run that does not say which table it used.** Without it, a table found wrong cannot be traced
-  to the scans it affected.
+- **A run that does not say which table it used.** Then a table found wrong cannot be traced to the
+  scans it affected.
 :::
 
 ::: box-askteam
@@ -594,29 +561,17 @@ truth, and the point source is refused; every starter of the chapter fails. Tag 
 
 ## Summary {.unnumbered}
 
-- An uncalibrated crystal's energy code depends on its gain and its SiPM's saturation, and its time
-  on its channel's delay. On the simulated detector (10% gains, E_sat 1500 keV, 500 ps delays) the
-  summed photopeak sat at 435 keV and was 23.0% FWHM wide; calibrated, 511 keV and 12.0%.
-- MiniDAQ's table holds a quadratic energy curve and a delay per crystal, a scanner serial, an id,
-  a version, a creation and an expiry time and a procedure, sealed by a CRC-32 over the converted
-  coefficients. The server refuses a table outside the limits of a working detector, damaged,
-  foreign or expired, at configuration.
-- The decode stage applies the table at no measurable cost; the sort stage holds back the spread of
-  the offsets, so the time correction makes no single late (47 late without it in the test, none
-  with it).
-- The procedure `tools/calib` fits each crystal's photopeak (Guo's weighted log-parabola on a linear
-  background), fits the curve over 200 to 700 keV, and solves the delays by conjugate gradients on
-  the Laplacian of the pair graph with outliers set aside. On the simulated detector: gains 0.18%
-  rms, delays 20.9 ps rms from the truth, in 29 s.
-- The acceptance criteria refuse too few counts, bad fits, implausible gains, a poor curve, too few
-  pairs, too few distinct partners, a large residual and anything the server would refuse, and name
-  every failing crystal. The partners criterion catches a point source, whose delays were 130 ps
-  rms wrong while its residual looked better than the cylinder's.
-- Some wrong inputs pass every criterion (E_sat, the source's position); the daily quality control
-  stays a control for them. The photopeak monitor watches each block during every run; scatter puts
-  its baseline about 1% below 511 keV.
-- The procedure is a T3 tool with its qualification, a wrong calibration is hazard H-11 with four
-  controls, and every run names its table.
+- A crystal's energy depends on its gain and its SiPM's saturation, its time on its channel's delay.
+  Uncalibrated, the summed photopeak sat at 435 keV and 23.0% FWHM; calibrated, 511 keV and 12.0%.
+- The table holds a quadratic energy curve and a delay per crystal, with its scanner, id, version,
+  validity and procedure, sealed by a CRC-32 over the converted values. The server refuses it at
+  configuration when out of limits, damaged, foreign or expired.
+- The sort stage holds back the spread of the offsets, so the time correction makes no single late.
+- `tools/calib` fits photopeaks with Guo's weights, the curve over 200 to 700 keV, and the delays by
+  conjugate gradients on the pair graph's Laplacian.
+- A fit's own quality cannot validate its input: the partners criterion catches the point source.
+  Some wrong inputs (E_sat, the source's position) pass everything; daily quality control and the
+  photopeak monitor remain their controls.
 
 ## Further reading {.unnumbered}
 
@@ -632,4 +587,3 @@ truth, and the point source is refused; every starter of the chapter fails. Tag 
 - M. Fiedler, "Algebraic connectivity of graphs", *Czechoslovak Mathematical Journal* 23(2), 1973:
   the eigenvalue of the Laplacian that says how nearly a graph falls apart, which is what the point
   source did.
-
