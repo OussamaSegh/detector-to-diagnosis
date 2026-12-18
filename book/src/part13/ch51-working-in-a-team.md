@@ -1,27 +1,21 @@
 # Working in a small regulated team {#ch51}
 
 ::: box-why
-A medical device software team is usually small: a handful of engineers, a lead, and around them
-a physicist, a firmware engineer, a test engineer, quality and regulatory specialists, someone
-from the clinical side. Each person holds part of the system that nobody else holds, every
-decision leaves a record, and a release waits for all of them. In such a team, how you estimate,
-how you take part in a meeting, how you review and are reviewed, and how you disagree decide how
-much of your work reaches a patient, and how soon. None of it is a talent. It is a set of habits,
-most of them learnable in a few months, and the quality system gives some of them a structure
-that other teams lack. This chapter teaches them to an engineer, not to a manager, and ends where
-an engineer starts to become a technical lead.
+A medical device software team is usually small: a few engineers and a lead, surrounded by a
+physicist, firmware and test engineers, quality and regulatory specialists, and someone clinical.
+Each holds part of the system nobody else holds, every decision leaves a record, and a release
+waits for all of them. How you estimate, meet, review and disagree decides how much of your work
+reaches a patient, and how soon. These are learnable habits, taught here to an engineer, up to
+where a technical lead begins.
 :::
 
-**A day in the life.** An engineer is asked how long the fix of a problem report will take. The
-code is clear to them: about two days. They say "two days". Three weeks later the fix is merged.
-The code did take two days. The change request, its impact analysis and the risk review took
-four; the requirement's new test needed the bench, which was booked for a week; the review found
-that a second item read the same counter, which meant another change; and the release record
-needed the evidence again. Nobody had lied and nobody had been slow. The lead, who had told the
-product manager "next week" on the strength of "two days", learned about the slip in the third
-week, from the board of tickets. What was missing was not effort but three habits: an estimate
-from the team's history rather than from the code, the parts of a regulated change named in it,
-and a status that said "At risk" in the first week instead of nothing.
+**A day in the life.** An engineer is asked how long a fix will take. The code is clear: about two
+days, so they say "two days". The fix merges three weeks later. The code did take two days. The
+change request and risk review took four; the new test needed the bench, booked for a week; the
+review found a second item reading the same counter; the release record needed the evidence again.
+The lead, who had promised "next week", learned of the slip in the third week, from the ticket
+board. Missing were an estimate from history, the parts of a regulated change, and an early "At
+risk".
 
 **Before you start.** Chapter 16 (change control, problem reports), Chapter 21 (review), Chapter 34
 (the first 90 days), Chapter 36 (the team's workflow) and Chapter 50 (writing). Reading: about 2.5
@@ -29,199 +23,194 @@ hours. Exercises: 4 hours. Milestone: 1 hour. If time is short, do Exercise 51.1
 
 ## The shape of a small medtech team
 
-The roles in a scanner's software team are fewer than the people, so most people hold several.
-A typical team, and what each role needs from an engineer (assumption: confirm with team; the
-roles and their names differ between companies, and the quality system's procedures say who may
-approve what):
+A scanner's software team has more roles than people, so most people hold several. A typical team,
+and what each role needs from an engineer (assumption: confirm with team; roles and names differ
+between companies, and the quality system's procedures say who may approve what):
 
-- **The software lead** plans the work, approves changes under the development plan, and answers
-  for the software in audits. Needs: no surprises, early warning, and decisions prepared so that
-  they can be taken quickly.
-- **The system engineer or architect** owns the requirements across hardware and software. Needs:
-  changes described by their effect on requirements and interfaces.
-- **The physicist** owns the meaning of the numbers (Chapter 50). Needs: data, and questions
-  before values change.
-- **The firmware and hardware engineers** own the other side of every interface. Needs: the bytes,
-  the times, the versions.
-- **The test or verification engineer** owns the evidence that requirements are met. Needs:
-  testable requirements and testable code, and time on the bench planned.
-- **The quality and regulatory specialists** own the processes and the submissions. Needs: changes
-  described by what they affect, early.
-- **The product manager and the clinical specialist** own what the product is for. Needs: honest
-  dates and scope, and the effect of a defect on the user.
+| Role | Owns | Needs from you |
+|---|---|---|
+| Software lead | The plan, change approval under the development plan, the software in audits | No surprises, early warning, decisions prepared to be taken quickly |
+| System engineer or architect | Requirements across hardware and software | Changes described by their effect on requirements and interfaces |
+| Physicist | The meaning of the numbers (Chapter 50) | Data, and questions before values change |
+| Firmware and hardware engineers | The other side of every interface | The bytes, the times, the versions |
+| Test or verification engineer | The evidence that requirements are met | Testable requirements and code, bench time planned |
+| Quality and regulatory specialists | The processes and the submissions | Changes described by what they affect, early |
+| Product manager, clinical specialist | What the product is for | Honest dates and scope, a defect's effect on the user |
 
-In a team of eight, one person may be the software lead and the architect, another the test
-engineer and the person who runs the releases. Knowing which hat someone is wearing when they ask
-you something tells you what they need.
+In a team of eight, one person may be lead and architect, another test engineer and release
+runner. Knowing which hat someone wears when they ask you something tells you what they need.
 
 ## Working with your lead
 
-A lead is responsible for the team's results and cannot see most of the work. The habits that make
-that easy are simple, and they matter more in the first year than any technical skill.
+A lead answers for results they cannot see most of. In the first year, these simple habits matter
+more than any technical skill.
 
-**Agree what done means before you start.** For a task in a regulated team, done usually includes
-the change request, the tests that name their requirements, the documents that change with the
-code, the review, and the evidence for the release record. Ask: "done means merged with its CR
-and the trace updated, or also through the release checks?" The answer changes the estimate.
+**Agree what done means before you start.** In a regulated team, done usually includes the change
+request, tests that name their requirements, documents that change with the code, the review, and
+the release evidence. Ask: "done means merged with its CR and the trace updated, or also through the
+release checks?" The answer changes the estimate.
 
 **No surprises.** Bad news early is a decision the lead can still make; bad news late is a problem
-the lead has to explain. Say "At risk" the day you know (Chapter 50), with what would bring the
-work back on track.
+the lead must explain. Say "At risk" the day you know (Chapter 50), with what would bring the work
+back on track.
 
-**Bring problems with options.** "The bench is booked until the 12th" is a problem; "The bench is
+**Bring problems with options.** "The bench is booked until the 12th" is a problem. "The bench is
 booked until the 12th. I can test on the simulator now and on the bench on the 12th, which keeps
 the date with one risk, or wait and slip by a week. I suggest the first" is a decision the lead can
-take in one minute.
+take in a minute.
 
-**Time-box being stuck.** A new engineer often struggles alone for days with something a
-colleague could explain in ten minutes, to avoid looking slow. Agree a rule with your lead, such
-as: after two hours without progress, ask. Asking with what you tried and what you think is wrong
-is not weakness; it is the cheapest way the team has to move.
+**Time-box being stuck.** New engineers often struggle alone for days, to avoid looking slow, with
+something a colleague could explain in ten minutes. Agree a rule with your lead, such as asking
+after two hours without progress. Asking with what you tried and what you suspect is not weakness;
+it is the cheapest way the team has to move.
 
-**Use the one-to-one meeting for your agenda.** Many leads hold a regular one-to-one meeting with
-each engineer. It is your meeting more than theirs: bring the decisions you need, the risks you
-see, the feedback you want ("was my design note clear enough for the review?"), and the work you
-would like to do next. A specific question gets specific feedback; "any feedback for me?" usually
-gets "all good".
+**Use the one-to-one meeting for your agenda.** Many leads hold a regular one-to-one with each
+engineer. It is your meeting more than theirs. Bring the decisions you need, the risks you see, the
+feedback you want ("was my design note clear enough for the review?"), and the work you would like
+next. A specific question gets specific feedback; "any feedback for me?" usually gets "all good".
 
-**Make the lead's commitments safe.** Your lead repeats your estimates to others. Give them in a
-form that survives being repeated: a range, its assumptions, and what would change it.
+**Make the lead's commitments safe.** Your lead repeats your estimates. Give them in a form that
+survives repeating: a range, its assumptions, and what would change it.
 
 ## Estimates, commitments and plans
 
-Three things are often confused, and most planning trouble comes from the confusion (McConnell,
-in the further reading):
+Most planning trouble comes from confusing three things (McConnell, in the further reading):
 
 - An **estimate** is a prediction: how long the work will probably take, with its uncertainty.
 - A **target** is what someone wants: the release date the product manager would like.
 - A **commitment** is a promise: what the team agrees to deliver, by when.
 
-An engineer gives estimates. A commitment is agreed with the lead after the estimate is known, and
-if the target is earlier than the estimate allows, the conversation is about scope, people or
-risk, not about a smaller estimate.
+An engineer gives estimates. A commitment is agreed with the lead once the estimate is known. If
+the target is earlier than the estimate allows, the conversation is about scope, people or risk,
+not a smaller estimate.
 
-**Estimate from history, not from the code.** The planning fallacy is the well-documented habit
-of estimating a task from its own details and ignoring how long similar tasks took (Kahneman and
+**Estimate from history, not from the code.** The planning fallacy is the well-documented habit of
+estimating a task from its own details while ignoring how long similar tasks took (Kahneman and
 Tversky; Flyvbjerg's reference class forecasting, in the further reading). The cure is the team's
-own record: for past tasks, the ratio of the actual to the estimate. Scale a new estimate by the
-median ratio for a likely duration, and by a high quantile for one you can commit to. Exercise 51.1
-does it.
+record of actual over estimated time for past tasks. Scale a new estimate by the median ratio for
+a likely duration, and by a high quantile for one you can commit to. Exercise 51.1 does it.
 
 ```{.python include="exercises/ch51/e1_estimates/solution/estimate.py" snippet="quantile"}
 ```
 
-**Do not add worst cases.** Several tasks rarely all overrun at once. The 80th percentile of a
-total is less than the sum of the tasks' 80th percentiles, and the way to compute it is to
-simulate: draw an overrun for each task from the history, add, repeat, and read the quantile of
-the totals. With the history of Exercise 51.1, ten tasks estimated at 27 days in all have a likely
-total of 43.5 days and an 80th percentile of 49; adding the tasks' own 80th percentiles gives 54.
-The difference is the padding nobody needed. The simulation assumes the tasks overrun
-independently, which a shared cause, such as a bench that is booked or a reviewer who is away,
-breaks; name those causes next to the estimate.
+**Do not add worst cases.** Several tasks rarely all overrun at once, so the 80th percentile of a
+total is less than the sum of the tasks' 80th percentiles. Compute it by simulation: draw an
+overrun for each task from the history, add, repeat, and read the quantile of the totals. With
+Exercise 51.1's history, ten tasks estimated at 27 days have a likely total of 43.5 days and an
+80th percentile of 49. Adding the tasks' own 80th percentiles gives 54: padding nobody needed. The
+simulation assumes independent overruns. A shared cause breaks that, such as a booked bench or an
+absent reviewer; name those causes next to the estimate.
 
 ```{.python include="exercises/ch51/e1_estimates/solution/estimate.py" snippet="total"}
 ```
 
-**Name the parts of a regulated change.** The code is often the smallest part. A change request
-and its impact analysis, the risk review, the tests with their requirement tags, the documents
-that change with the code, the review and its rework, the release evidence, and the waiting: for
-a bench, a reviewer, a decision. Estimate them separately, and keep their history separately; the
-ratio for the documents is usually the most surprising.
+**Name the parts of a regulated change.** The code is often the smallest part. The others:
 
-**Re-estimate, and say so.** An estimate made before the work starts is the least informed one the
-team will have. When you learn something that changes it, say so the same day, with the new range.
+- the change request and its impact analysis;
+- the risk review;
+- the tests with their requirement tags;
+- the documents that change with the code;
+- the review and its rework;
+- the release evidence;
+- the waiting, for a bench, a reviewer or a decision.
+
+Estimate them separately and keep their history separately. The documents' ratio is usually the
+most surprising.
+
+**Re-estimate, and say so.** The estimate before the work starts is the least informed the team
+will have. When you learn something that changes it, say so the same day, with the new range.
 
 ## Meetings that decide
 
-Meetings cost the time of everyone in them, and a small team cannot afford many. A meeting earns
-its cost when it decides something that could not be decided in writing, or when people need to
-hear each other to agree.
+A meeting earns its cost when it decides something writing could not, or when people must hear
+each other to agree.
 
 - **Purpose and agenda in advance.** "Decide whether a node loss stops the run" is a purpose;
-  "discuss node loss" is not. A pre-read, a design note of Chapter 50, lets the meeting start at
-  the decision instead of at the explanation.
-- **Decisions with reasons, actions with owners and dates.** A decision without its reason is
-  taken again when someone new asks why; an action without an owner is done by nobody. A decision
-  that changes is a new decision that supersedes the old one, never an edit of it, so that the team
-  can always say what was in force when. Exercise 51.2 checks a log of meeting notes for those
-  three failures.
+  "discuss node loss" is not. A pre-read, such as a Chapter 50 design note, lets the meeting start
+  at the decision instead of at the explanation.
+- **Decisions with reasons, actions with owners and dates.** A decision without a reason is taken
+  again when someone new asks why. An action without an owner is done by nobody. A changed
+  decision is a new one that supersedes the old, never an edit, so the team can always say what
+  was in force when. Exercise 51.2 checks meeting notes for these three failures.
 
 ```{.python include="exercises/ch51/e2_decision_log/solution/decisions.py" snippet="check"}
 ```
 
-- **The daily stand-up is for blockers.** A round of reports of yesterday's work is a status update
-  read aloud. Ask instead: what is blocked, what is at risk, who needs whom today.
+- **The daily stand-up is for blockers.** A round of yesterday's work is a status update read
+  aloud. Ask instead: what is blocked, what is at risk, who needs whom today.
 - **A design review is a quality record.** ISO 13485 asks for design and development reviews with
-  representatives of the functions concerned, and records of their results and actions (clause
-  7.3.5; Chapter 16). A team meeting that discusses a design is not one unless the procedure says
-  it is. Know which meetings are records, and treat their minutes as such.
-- **What belongs elsewhere.** A decision that is expensive to undo, or that changes a requirement,
-  an interface, a format, a risk control or a class, goes to a decision record or a change request
-  (Chapters 6 and 16); the meeting's note points to it.
+  representatives of the functions concerned, and records of results and actions (clause 7.3.5;
+  Chapter 16). A meeting that discusses a design is not one unless the procedure says so. Know
+  which meetings are records, and treat their minutes as such.
+- **What belongs elsewhere.** A decision expensive to undo, or one that changes a requirement, an
+  interface, a format, a risk control or a class, goes to a decision record or a change request
+  (Chapters 6 and 16). The meeting's note points to it.
 
 ## Giving and receiving review
 
-Chapter 21 taught what to look for in a change and how to write a finding: one problem, one place,
-a severity, what you observed and why it matters. The people side of review is as important, and
-it runs both ways.
+Chapter 21 taught what to look for in a change and how to write a finding. The people side of
+review matters as much, and it runs both ways.
 
-**As a reviewer.** Review soon: a change that waits two days for review blocks its author and
-grows stale against the main branch. Comment on the code, never the author: "this loop reads `n`
-without the lock" rather than "you forgot the lock". Say why for every blocking finding, with the
-requirement, the checklist item or the problem report it rests on; a blocker without a reason is
-an order. Leave out the words that tell the author they should not have needed the comment
-("just", "obviously", "simply"): they add no information and they make the next review harder.
-Ask real questions with a question mark, and let the author decide the minor findings. Say what
-is good, specifically, when it is: a reviewer who only ever finds faults teaches authors to hide
-their changes. Exercise 51.3 checks review comments for these failures.
+**As a reviewer.** Review soon: a change waiting two days blocks its author and goes stale against
+main. Then:
+
+- Comment on the code, never the author: "this loop reads `n` without the lock", not "you forgot
+  the lock".
+- Give a reason for every blocking finding: the requirement, checklist item or problem report it
+  rests on. A blocker without a reason is an order.
+- Leave out words that say the author should not have needed the comment ("just", "obviously",
+  "simply"). They add nothing and make the next review harder.
+- Ask real questions with a question mark, and let the author decide the minor findings.
+- Say what is good, specifically, when it is. A reviewer who only finds faults teaches authors to
+  hide their changes.
+
+Exercise 51.3 checks review comments for these failures.
 
 ```{.python include="exercises/ch51/e3_review_comments/solution/review.py" snippet="check"}
 ```
 
-**As an author.** Make the review easy: a small change with one purpose, a description that says
-what and why (Chapter 21), the tests that fail without it. Read each comment as information about
-the code, not a judgment of you; thank the reviewer, and answer with a fix or a reason. If you
-disagree, say why once, with evidence, and offer a way to settle it. If a comment is unclear, ask
-what would satisfy the reviewer. And review your own diff before anyone else does: half of the
-comments a reviewer would write, you can.
+**As an author.** Make the review easy: a small change with one purpose, a description of what and
+why (Chapter 21), and tests that fail without it. Read each comment as information about the code,
+not a judgment of you. Thank the reviewer, and answer with a fix or a reason. If you disagree, say
+why once, with evidence, and offer a way to settle it. If a comment is unclear, ask what would
+satisfy the reviewer. And review your own diff first: you can write half the comments yourself.
 
-**Review across seniority.** A new engineer's review of a senior engineer's change is worth as much
-as the other way round, and in a regulated team it is a record either way. Review the code, not
-the author's reputation. A lead who asks a newcomer to review their change, and acts on the
-comments, teaches the team more about review than any checklist.
+**Review across seniority.** A new engineer's review of a senior's change is worth as much as the
+reverse, and in a regulated team it is a record either way. Review the code, not the author's
+reputation. A lead who asks a newcomer to review their change, and acts on the comments, teaches
+more about review than any checklist.
 
 ## Disagreement
 
-Engineers disagree, and a team that never does is either very lucky or not saying what it thinks.
-Disagreement is useful when it is about evidence and ends in a decision.
+A team that never disagrees is lucky or silent. Disagreement helps when it is about evidence and
+ends in a decision.
 
-**Disagree on evidence.** State what you think, why, and what would change your mind. Often the
-two positions rest on different assumptions about the data, the load or the user, and naming the
+**Disagree on evidence.** State what you think, why, and what would change your mind. Often the two
+positions rest on different assumptions about the data, the load or the user. Naming the
 assumption turns an argument into a measurement.
 
-**Escalate together.** When two people cannot agree, write both options down together, each in
-its best form, and take them to the person who decides. That is not a defeat; it is how decisions
-are made in a team, and a decider who receives both options from both people can decide quickly.
+**Escalate together.** When two people cannot agree, write both options down together, each in its
+best form, and take them to the person who decides. That is not a defeat; it is how a team decides,
+and a decider who gets both options from both people decides quickly.
 
-**Disagree and commit.** Once a decision is taken by the person who may take it, carry it out
-fully, even if you argued against it. Reopening it in every meeting, or carrying it out half-heartedly
-to be proven right, costs the team more than the decision you disliked. If new evidence appears,
-bring it, as evidence, to the person who decided.
+**Disagree and commit.** Once the person entitled to decide has decided, carry the decision out
+fully, even if you argued against it. Reopening it in every meeting, or carrying it out
+half-heartedly to be proven right, costs more than the decision you disliked. New evidence goes, as
+evidence, to the person who decided.
 
 **The exception: safety.** A concern that a change may harm a patient or an operator is not settled
-by seniority, by a deadline or by a vote. If you believe a change creates a hazard or weakens a
-risk control, do not commit to it quietly. Write it down: a problem report, or a question in the
-change request's risk section, addressed to the risk manager, who owns the risk file (Chapter 15).
-The quality system exists in part so that such a concern is recorded, evaluated and answered in
-writing; using it is part of the job, not a breach of loyalty. In return, raise it as a concern
-with your reasons, not as an accusation, and accept the evaluation when it is made, recorded and
-reasoned, even if it is not yours.
+by seniority, a deadline or a vote. If you believe a change creates a hazard or weakens a risk
+control, do not commit to it quietly. Write it down: a problem report, or a question in the change
+request's risk section, addressed to the risk manager, who owns the risk file (Chapter 15). The
+quality system exists partly so that such concerns are recorded, evaluated and answered in writing.
+Using it is part of the job, not disloyalty. In return, raise it as a concern with reasons, not an
+accusation. Accept the evaluation when it is made, recorded and reasoned, even if it is not yours.
 
-**Psychological safety.** Teams in which people can raise problems without fear find more of them
-(Edmondson, in the further reading), and in a medical device team the problems people do not raise
-are the ones that reach patients. An engineer contributes to that every day: by thanking the person
-who found a defect in their code, by not blaming in problem reports (Chapter 21), and by asking the
-question everyone else was too embarrassed to ask.
+**Psychological safety.** Teams where people can raise problems without fear find more of them
+(Edmondson, in the further reading). In a medical device team, the problems nobody raises are the
+ones that reach patients. An engineer contributes daily: by thanking whoever found a defect in their
+code, by not blaming in problem reports (Chapter 21), and by asking the question everyone else was
+too embarrassed to ask.
 
 ::: box-mistakes
 - **"Two days" from the code alone**, without the change request, the tests, the documents, the
@@ -238,67 +227,64 @@ question everyone else was too embarrassed to ask.
 
 ## Knowledge in a small team
 
-In a team of five, it is common for an item to be understood by one person: the author of the
-sorter, the person who wrote the update tool, the one engineer who has debugged the readout link on
-the bench. The *bus factor* of an item is the fewest people who would have to leave before nobody
-knew it; in a small team it is often one, and for some items it is the most serious risk the
-team has.
+In a team of five, an item is often understood by one person: the sorter's author, whoever wrote
+the update tool, the one engineer who has debugged the readout link on the bench. An item's *bus
+factor* is the fewest people who would have to leave before nobody knew it. In a small team it is
+often one, and for some items that is the team's most serious risk.
 
-The history shows where. Exercise 51.4 counts, for each software item, the commits of each author,
-once per commit and item, leaving out mass commits and joining a person's aliases, and lists the
-items one person carries.
+The history shows where. Exercise 51.4 counts each author's commits per software item, once per
+commit and item, leaving out mass commits and joining a person's aliases. It lists the items one
+person carries.
 
 ```{.python include="exercises/ch51/e4_knowledge_map/solution/knowledge.py" snippet="shares"}
 ```
 
-Run on MiniDAQ's own history, the map shows two names, the author's and the coding assistant's,
-and a reader might conclude that every item is shared. It is not: an assistant keeps no knowledge
-between sessions, so what it wrote is known by the person who directed and reviewed it, and by the
-records. Map the assistant to that person and the map says what is true of a project with one
-author: every item has a bus factor of one, and the project's insurance is its documents, its
-tests and `HANDOFF.md` (Chapter 34). In a team, the remedies are ordinary and they work: a second
-engineer as the author of the item's next changes with its owner as reviewer, the owner's
-ten-minute description of the item (Chapter 34), and a problem report taken end to end by someone
-new.
+On MiniDAQ's own history the map shows two names, the author's and the coding assistant's, which
+suggests every item is shared. It is not. An assistant keeps no knowledge between sessions, so what
+it wrote is known by the person who directed and reviewed it, and by the records. Map the assistant
+to that person and the map tells the truth of a one-author project: every item has a bus factor of
+one. The project's insurance is its documents, its tests and `HANDOFF.md` (Chapter 34). In a team,
+ordinary remedies work:
 
-A map of commits is a poor measure of people. It does not see review, design, mentoring, the
-debugging that ended in a one-line fix, or the person who keeps the release records. Use it to
-find where knowledge is thin, never to rank colleagues.
+- a second engineer authors the item's next changes, with its owner as reviewer;
+- the owner gives a ten-minute description of the item (Chapter 34);
+- someone new takes a problem report end to end.
+
+A commit map misses review, design, mentoring, debugging that ended in a one-line fix, and the
+release records. Use it to find thin knowledge, never to rank colleagues.
 
 ## Toward technical lead
 
-Many engineers in a scanner team become, after some years, its technical lead: the person who
-owns the technical direction of the software, with or without people reporting to them. The roles
-differ between companies (assumption: confirm with team; in some, the software lead of the
-quality system is a manager, in others a senior engineer), but what changes on the way is similar.
+Many engineers in a scanner team become its technical lead after some years: the owner of the
+software's technical direction, with or without reports. The roles differ between companies
+(assumption: confirm with team; in some, the quality system's software lead is a manager, in others
+a senior engineer). What changes on the way is similar.
 
-**From code to system.** A lead's work is judged by the system's results and the team's, not by
-their own commits. Much of their time goes to decisions, reviews, plans and other people's
-questions. Engineers who become leads often find this hard; it helps to see the decisions and the
-reviews as the work, not as interruptions of it.
+**From code to system.** A lead is judged by the system's and the team's results, not their own
+commits. Decisions, reviews, plans and other people's questions are the work, not interruptions.
 
-**Deciding, and writing decisions down.** A lead decides more often and with less information than
-an engineer, and is responsible for the decisions being recorded: a decision record for an
-architecture choice (Chapter 6), a change request for a change to the product, a note for the
-rest. The writing habits of Chapter 50 become the lead's main tool.
+**Deciding, and writing decisions down.** A lead decides more often, with less information, and is
+responsible for the decisions being recorded: a decision record for an architecture choice (Chapter
+6), a change request for a product change, a note for the rest. Chapter 50's writing habits become
+the lead's main tool.
 
 **Multiplying others.** A lead's best result is a team that does not need them for routine
-decisions: reviews that find defects without them, newcomers who take over an item in 90 days,
-knowledge spread so that no item has a bus factor of one.
+decisions. Reviews find defects without them, newcomers take over an item in 90 days, and no item
+has a bus factor of one.
 
-**Planning and risk.** A lead turns estimates into plans and keeps the risks to the plan in view:
-the bench, the reviewers, the release checks, the dependencies on firmware and on the physicists.
+**Planning and risk.** A lead turns estimates into plans and keeps the risks in view: the bench, the
+reviewers, the release checks, the dependencies on firmware and on the physicists.
 
-**In a regulated team, the lead is often the face of the software in audits**, approves changes
-under the development plan, and owns parts of it. That is a reason to learn the quality system
-well before it is your job.
+**In a regulated team, the lead is often the face of the software in audits.** They approve changes
+under the development plan and own parts of it. Learn the quality system well before it is your
+job.
 
-W. Larson's book on staff engineers describes several shapes of the role, from the technical lead
-of one team to the architect and the person who solves the hardest problems; C. Fournier's
-describes the path through management. Both are in the further reading.
+W. Larson's book on staff engineers describes several shapes of the role, from a team's technical
+lead to the architect and the solver of the hardest problems. C. Fournier's describes the path
+through management. Both are in the further reading.
 
-The first steps can be taken as an engineer, in roughly this order, and each leaves something a
-lead would recognize:
+The first steps can be taken as an engineer, roughly in this order. Each leaves something a lead
+would recognize:
 
 1. Own an item (Chapter 34): be the person who can answer for it.
 2. Run a release, or a large part of one, and fix what was hard about it.
@@ -307,16 +293,15 @@ lead would recognize:
 5. Write the plan, with its estimates and risks, for a piece of work larger than your own.
 
 ::: box-regulated
-- **Roles and authorities.** The development plan names who approves changes, who reviews and
-  who releases (IEC 62304 clause 5.1; Chapter 14), and the quality system names who may sign
-  (ISO 13485 clause 5.5.1). A lead's approval is a role in a procedure, not an opinion; an
-  engineer should know who holds each role before they need it.
-- **Competence and training.** ISO 13485 asks that the competence of people who affect product
-  quality be determined, and training be provided and recorded (clause 6.2; Chapter 34). Reviewing
-  a newcomer's first changes, and recording what they learned, is part of that.
-- **Design reviews.** Reviews at planned stages, with representatives of the functions concerned,
-  and records of their results and actions (ISO 13485 clause 7.3.5). Know which meetings are
-  design reviews.
+- **Roles and authorities.** The development plan names who approves, reviews and releases (IEC
+  62304 clause 5.1; Chapter 14), and the quality system names who may sign (ISO 13485 clause
+  5.5.1). A lead's approval is a role in a procedure, not an opinion. Know who holds each role
+  before you need it.
+- **Competence and training.** ISO 13485 clause 6.2 asks that competence be determined and
+  training provided and recorded (Chapter 34). Reviewing a newcomer's first changes, and recording
+  what they learned, is part of that.
+- **Design reviews.** Planned, with the functions concerned, and recorded with results and actions
+  (ISO 13485 clause 7.3.5). Know which meetings are design reviews.
 - **Dissent on safety.** A concern about a hazard is recorded and evaluated through problem reports
   and the risk management process (ISO 14971, Chapter 15), whoever raised it.
 - **Records of this chapter.** The code review checklist, version 5: the labels of a finding with
@@ -339,12 +324,9 @@ lead would recognize:
 
 ## What this leaves out
 
-Managing people: hiring, performance reviews, compensation, and the legal and ethical duties of a
-manager. Remote and distributed teams, and teams across cultures and languages, where many of
-these habits need more care, not less. Project management methods (Scrum, Kanban, stage-gate) and
-how a quality system fits them, which depend on the company (assumption: confirm with team). And
-career ladders, which differ in every company. The further reading has good starting points for
-each.
+Managing people, distributed and cross-cultural teams, project management methods and how a
+quality system fits them, and career ladders are left out. They depend on the company
+(assumption: confirm with team). The further reading has starting points for each.
 
 ## Exercises {.unnumbered}
 
@@ -389,27 +371,26 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
 
 ## Summary {.unnumbered}
 
-- A small medical device team has more roles than people; know who wears which hat, and what each
+- A small medical device team has more roles than people; know who wears which hat and what each
   role needs from you.
 - With a lead: agree what done means, bring bad news early with options, time-box being stuck, and
   use the one-to-one for your agenda.
-- An estimate is a range from the team's history; a commitment is agreed after it. The total of
-  several tasks is simulated, not added from worst cases; with Exercise 51.1's history, 27 days of
-  estimates have a likely 43.5 and an 80th percentile of 49, against 54 from the tasks' own. A
-  regulated change has parts beyond the code; estimate them, and re-estimate aloud.
+- An estimate is a range from the team's history; a commitment is agreed after it.
+- Simulate a total instead of adding worst cases: 27 days of estimates gave a likely 43.5 and an
+  80th percentile of 49, against 54 from the tasks' own.
+- A regulated change has parts beyond the code; estimate them, and re-estimate aloud.
 - A meeting earns its cost by deciding. Decisions have reasons, actions have owners and dates, a
   changed decision supersedes the old one, and design reviews are records.
-- Review the code, not the author: a reason for every blocker, no belittling words, real
-  questions, specific praise. As an author, make the change small and clear, and answer comments
-  with fixes or reasons.
-- Disagree on evidence, escalate together, and commit once decided; a safety concern is the
+- Review the code, not the author: a reason for every blocker, no belittling words, real questions,
+  specific praise. As an author, keep the change small and answer with fixes or reasons.
+- Disagree on evidence, escalate together, and commit once decided. A safety concern is the
   exception, recorded as a problem report for the risk manager.
-- Knowledge one person holds is a risk; the history shows where, and pairing, the item's short
-  description and a problem report taken end to end spread it. A coding assistant holds no
-  knowledge between sessions.
-- The way to technical lead goes from code to system, through decisions written down, others
-  multiplied, plans and risks; owning an item, running a release, leading a design review and
-  bringing a newcomer through 90 days are the first steps.
+- Knowledge held by one person is a risk. The history shows where; pairing, a short description and
+  problem reports taken end to end spread it. A coding assistant holds no knowledge between
+  sessions.
+- The way to technical lead runs from code to system: decisions written down, others multiplied,
+  plans and risks. Owning an item, running a release, leading a design review and bringing a
+  newcomer through 90 days are the first steps.
 
 ## Further reading {.unnumbered}
 
@@ -420,4 +401,7 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
   *Project Management Journal* 37(3), 2006, on reference class forecasting.
 - A. C. Edmondson, *The Fearless Organization*, Wiley, 2018, on psychological safety.
 - D. Stone and S. Heen, *Thanks for the Feedback*, Viking, 2014, on receiving feedback.
+- W. Larson, *Staff Engineer: Leadership Beyond the Management Track*, 2021, on the shapes of the
+  technical lead's role.
+- C. Fournier, *The Manager's Path*, O'Reilly, 2017, on the path through management.
 

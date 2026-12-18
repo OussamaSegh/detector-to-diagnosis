@@ -2,26 +2,18 @@
 
 ::: box-why
 A scanner is built by people who do not share a vocabulary. A physicist hears "dead time" as a
-model with parameters; a clinical applications specialist hears it as a reason the images of a
-busy morning look different; a quality engineer hears a word that may need a risk assessment; a
-firmware engineer hears a counter in a register. The software engineer sits in the middle of all
-of them, because the software is where their decisions meet. Most of what an engineer does that
-others see is written: a status update, a problem report, a change request, a review, a design
-note, an answer to a question asked in a corridor and remembered for a year. This chapter is
-about writing and speaking so that each of those readers can act on what you said, and about the
-few places where a careless word in a medical device team does real harm.
+model; a clinical specialist hears it as why a busy morning's images look different; a quality
+engineer hears a possible risk assessment. The software engineer sits where their decisions meet,
+and most of that work is written. This chapter is about writing and speaking so each reader can
+act on what you said, and about where a careless word does real harm.
 :::
 
-**A day in the life.** An engineer finishes the analysis of a count-rate problem: above about
-400 kcps the dead-time model underestimates the losses by a few percent. A clinical applications
-specialist, preparing a visit to a site that scans many patients in the morning, asks whether
-this matters. The engineer answers in the team's chat: "DT model saturates >400k, recon
-unaffected, fix in next RC." The specialist reads "unaffected" and tells the site there is
-nothing to worry about. The physicist reads the same line a week later and asks why nobody told
-the site that uptake values on the busiest scans may be a few percent low: the reconstruction
-runs, but it uses the model's correction. Every word of the engineer's line was true to the
-engineer. It said nothing about the images, which is what the specialist needed, and it used
-three abbreviations that meant something different to each reader.
+**A day in the life.** Above about 400 kcps, the dead-time model underestimates losses by a few
+percent. A clinical applications specialist, preparing a visit to a busy site, asks whether this
+matters. The engineer answers in chat: "DT model saturates >400k, recon unaffected, fix in next
+RC." The specialist reads "unaffected" and tells the site not to worry. A week later the physicist
+asks why nobody told the site that uptake values on the busiest scans may be a few percent low.
+Every word was true to the engineer, and said nothing about the images.
 
 **Before you start.** Chapter 13 (the regulatory landscape and vigilance), Chapter 15 (risk),
 Chapter 16 (problem reports and change control), Chapter 21 (review and root cause analysis) and
@@ -30,10 +22,9 @@ If time is short, do Exercise 50.4.
 
 ## Who reads what you write
 
-A message has a reader before it has a style. The same fact, "the dead-time model underestimates
-losses above 400 kcps", is a different message to each of the people who read it, because each
-of them decides something different with it. The table lists the readers an engineer on a
-scanner's acquisition software writes for most often.
+A message has a reader before it has a style. "The dead-time model underestimates losses above
+400 kcps" is a different message to each reader, because each decides something different with it.
+The table lists the readers an acquisition software engineer writes for most often.
 
 | Reader | What they decide with it | What they need from you | Words that mislead them |
 |---|---|---|---|
@@ -45,26 +36,22 @@ scanner's acquisition software writes for most often.
 | Lead or manager | Priorities, dates, who works on what | The state, the risk to dates, what you need and by when | A long history of the work before the point |
 | Auditor | Whether the process was followed | The record: who, what, when, why, with evidence | Anything not in the record |
 
-Two habits follow from the table. Before you write, name the reader and the decision; if there
-are several readers with different decisions, write several messages, or one message with a first
-line for each. And use the words of the reader's discipline in the reader's meaning: to a
-physicist, "accurate" and "precise" are different claims; to a regulatory specialist, "verified"
-and "validated" are different activities (Chapter 14); to a clinician, "artifact" is something
-in the image, not a build output.
+Two habits follow. First, name the reader and the decision before you write. Readers with different
+decisions get separate messages, or one message with a first line for each. Second, use each
+discipline's words in its own meaning. To a physicist, "accurate" and "precise" are different
+claims. To a regulatory specialist, "verified" and "validated" are different activities (Chapter
+14). To a clinician, an "artifact" is in the image, not a build output.
 
-The second habit is harder than it looks, because an engineer's own vocabulary feels like plain
-language from inside. A test that helps: read the message as the reader would if they had not
-been in the last month of your work. Every abbreviation you would have to explain, every internal
-name (`acquisition_service`, the sorter, MDQ-L2), every "it" whose referent is in your head, is a
-place the reader stops or, worse, guesses.
+Your own vocabulary feels like plain language, so test it: read the message as someone who missed
+the last month of your work. Every abbreviation, internal name (`acquisition_service`, the sorter,
+MDQ-L2) or "it" whose referent is in your head is where the reader stops or, worse, guesses.
 
 ## The bottom line first
 
-Readers stop early. A lead reads the first line of fifty messages a day, a specialist reads a
-reply on a phone between two patients, an auditor reads the summary of a record before deciding
-whether to read the rest. So the first line carries the outcome, and the rest supports it: the
-practice the military calls BLUF (bottom line up front) and consultants call the pyramid
-principle (Minto, in the further reading).
+Readers stop early. A lead reads the first line of fifty messages a day. A specialist reads a reply
+on a phone between two patients. An auditor reads a record's summary before deciding to read on.
+So the first line carries the outcome and the rest supports it. The military calls this BLUF
+(bottom line up front); consultants call it the pyramid principle (Minto, in the further reading).
 
 For anything that reports progress, the outcome is a state. MiniDAQ's status updates, and this
 chapter's exercises, use four:
@@ -74,136 +61,131 @@ chapter's exercises, use four:
 - **At risk:** a date, a scope or a quality target may not hold.
 - **Blocked:** the work cannot continue without something from someone else.
 
-An At risk or Blocked state comes with an ask: who, what, by when. "Ask: the physics lead, 30
-minutes to review the model's input, by 2026-11-26." Without the ask, a status update reports a
-problem and leaves the reader to guess what to do about it; with it, the reader can act on the
-first two lines.
+At risk and Blocked come with an ask: who, what, by when. "Ask: the physics lead, 30 minutes to
+review the model's input, by 2026-11-26." Without it, the reader learns of a problem and must guess
+what to do. With it, they can act on the first two lines.
 
-The same rule holds for a question you ask. "Can I ask you something about the sorter?" makes the
-reader wait; "Is a multiples policy of 'take all good' still what the physicists want for
-MDQ-L2 files? It decides whether I change the reader this week" lets them answer in one line, or
-say who can.
+The same rule holds for a question. "Can I ask you something about the sorter?" makes the reader
+wait. "Is a multiples policy of 'take all good' still what the physicists want for MDQ-L2 files?
+It decides whether I change the reader this week" can be answered in one line, or passed on.
 
-And it holds for bad news, where it is hardest. The temptation is to explain first, so that the
-reader meets the bad news already understanding it. The reader does not want to understand yet;
-they want to know how bad it is. "At risk: the release candidate will be a week late" first, and
-the explanation after it.
+It holds hardest for bad news. The temptation is to explain first, so the reader meets the news
+already understanding it. The reader wants to know how bad it is first. "At risk: the release
+candidate will be a week late", and the explanation after.
 
 ## Numbers people decide with
 
-In a scanner team, numbers carry most of the decisions: count rates, losses, latencies, resolution,
-recovery coefficients, dates. A number written carelessly makes a claim its writer did not mean.
+Numbers carry most of a scanner team's decisions, and a careless number makes a claim its writer
+did not mean.
 
-**A measured number has an uncertainty.** "412.6371 kcps" claims six significant digits; the
-measurement behind it, a few runs on one machine, supports two or three. Write the uncertainty,
-and round both by one rule. The rule of the Particle Data Group, which most physicists know, is a
-good one: take the uncertainty's leading three digits; from 100 to 354, keep two significant
-digits; from 355 to 949, keep one; from 950 to 999, round up to the next power of ten and keep
-two. Then round the value to the same decimal place. So `412.6 ± 8.2 kcps` is written
-`413 ± 8 kcps`, and `2.3149 ± 0.0123 %` is `2.315 ± 0.012 %`. Exercise 50.1 implements the rule.
+**A measured number has an uncertainty.** "412.6371 kcps" claims six significant digits; a few runs
+on one machine support two or three. Write the uncertainty, and round both by one rule. The
+Particle Data Group's rule, known to most physicists, is a good one:
+
+1. Take the uncertainty's leading three digits.
+2. From 100 to 354, keep two significant digits; from 355 to 949, keep one; from 950 to 999, round
+   up to the next power of ten and keep two.
+3. Round the value to the same decimal place.
+
+So `412.6 ± 8.2 kcps` is written `413 ± 8 kcps`, and `2.3149 ± 0.0123 %` is `2.315 ± 0.012 %`.
+Exercise 50.1 implements the rule.
 
 ```{.python include="exercises/ch50/e1_uncertainty/solution/measured.py" snippet="round"}
 ```
 
 **A difference has the uncertainty of both numbers.** Two independent measurements a ± σ~a~ and
-b ± σ~b~ differ by b − a, with an uncertainty of √(σ~a~² + σ~b~²), not σ~a~ + σ~b~ and not the
-larger of the two. A difference smaller than about twice its uncertainty cannot be told from
-none. Say so: "the new sorter's loss, 0.4 ± 0.4 %, is not distinguishable from the old one's,
-1.21 ± 0.35 %, with two runs each" is a result, and it tells the reader what more runs would buy.
-"The new sorter loses 0.8 % fewer coincidences" is a claim the data do not make. Not
-distinguishable is not the same as equal; to claim "the same within 0.1 %", the uncertainty of the
-difference must be well below 0.1 %.
+b ± σ~b~ differ by b − a, with an uncertainty of √(σ~a~² + σ~b~²): not the sum, not the larger. A
+difference below about twice its uncertainty cannot be told from none. Say so. "The new sorter's
+loss, 0.4 ± 0.4 %, is not distinguishable from the old one's, 1.21 ± 0.35 %, with two runs each"
+is a result, and tells the reader what more runs would buy. "The new sorter loses 0.8 % fewer
+coincidences" is a claim the data do not make. Not distinguishable is not equal either: to claim
+"the same within 0.1 %", the difference's uncertainty must be well below 0.1 %.
 
-**Units and kinds of change.** A loss that goes from 2 % to 3 % has risen by one percentage point,
-and by 50 %. Say which. Write the unit every time, and the conditions: "at 400 kcps, on the
-reference machine, 10 runs of 60 s" is part of the number. A measured number in this book has a
-file under `measurements/` (MDQ-PR-068); in a status update, a link to that file is
-worth more than a digit.
+**Units and kinds of change.** A loss from 2 % to 3 % rose by one percentage point, and by 50 %.
+Say which. Write the unit every time, and the conditions: "at 400 kcps, on the reference machine,
+10 runs of 60 s" is part of the number. Every measured number in this book has a file under
+`measurements/` (MDQ-PR-068). In a status update, a link to that file is worth more than a digit.
 
-**Dates and times.** A message is read later than it is written, sometimes much later, so
-"tomorrow", "next week" and "end of day" are wrong for most of their readers. Write the date,
-`2026-11-27`, in the ISO form that sorts and that no country misreads. Write a time with its
-zone, or in UTC: a team that spans sites, a log in UTC and a note in local time put the effect
-before its cause (Exercise 50.2).
+**Dates and times.** A message is read later than it is written, so "tomorrow", "next week" and
+"end of day" are wrong for most readers. Write the date as `2026-11-27`, the ISO form that sorts
+and that no country misreads. Write a time with its zone, or in UTC. A team across sites, a log in
+UTC and a note in local time put the effect before its cause (Exercise 50.2).
 
 ## Talking with physicists
 
-A physicist on a scanner team owns the meaning of most of the numbers the software uses: the
-energy window, the coincidence window, the multiples policy, the dead-time model, the calibration.
-Chapter 34 gave the rule for the code: when a value looks arbitrary, ask before changing it, and
-record the answer next to it. The conversation has its own habits.
+A scanner team's physicist owns the meaning of most numbers the software uses: the energy window,
+the coincidence window, the multiples policy, the dead-time model, the calibration. Chapter 34 gave
+the rule for the code: ask before changing a value that looks arbitrary, and record the answer next
+to it. The conversation has its own habits:
 
-- **Ask for the meaning, not only the value.** "Why 435 to 585 keV?" is a better question than
-  "is 435 right?", because the answer tells you what else depends on it.
+- **Ask for the meaning, not only the value.** "Why 435 to 585 keV?" beats "is 435 right?",
+  because the answer tells you what else depends on it.
 - **Bring the data.** A plot, a run's counters, the file. "The randoms fraction looks high" is an
   opinion; "the delayed window counts 31 % of the prompts at 400 kcps, in run 412, against 24 % in
   the model" is something a physicist can check in a minute.
-- **Say what would change your mind.** In a disagreement about a model, the useful question is
-  what measurement would settle it. Often the answer is a run nobody has made yet, and the
-  disagreement becomes a plan.
+- **Say what would change your mind.** In a disagreement about a model, ask what measurement would
+  settle it. Often it is a run nobody has made yet, and the disagreement becomes a plan.
 - **Do not round away their uncertainty.** If the physicist says "0.8 ± 0.5", the status update
   does not say "about 1".
 
 ## Talking with clinicians and application specialists
 
-The people closest to the patient rarely need to know how the software works. They need to know
-what it does to the images, to the workflow, and to what they can promise a site. Three rules
-cover most of it.
+The people closest to the patient need the software's effect on the images, the workflow, and
+what they can promise a site, not how it works. Three rules cover most of it.
 
 **Translate to the image and the workflow.** "The dead-time model underestimates losses above
-400 kcps" becomes "on scans started at high activity, for example soon after injection on a busy
-day, the image's values may be a few percent low; the image looks the same." If you do not know
-the effect on the image, say so: "we do not yet know whether this changes the images; we will
-know by 2026-12-04."
+400 kcps" becomes "on scans started at high activity, such as soon after injection on a busy day,
+the image's values may be a few percent low; the image looks the same." If you do not know the
+effect, say so: "we do not yet know whether this changes the images; we will know by 2026-12-04."
 
-**Do not judge clinical impact alone.** Whether a few percent matters for a diagnosis is a
-clinical and risk question, not a software one. MiniDAQ's intended use excludes quantitative
-decisions taken from a number on the image (CR-0051), and that statement is exactly the kind a
-specialist needs and must not have to infer. Route the question to the people who own it: the risk
-manager, the clinical or product specialist, and, through them, the risk file (Chapter 15).
+**Do not judge clinical impact alone.** Whether a few percent matters for a diagnosis is a clinical
+and risk question. MiniDAQ's intended use excludes quantitative decisions taken from a number on
+the image (CR-0051). A specialist needs exactly that kind of statement, and must not have to infer
+it. Route the question to its owners: the risk manager, the clinical or product specialist, and
+through them the risk file (Chapter 15).
 
-**Promise only what the process will deliver.** "It will be fixed in the next release" commits
-the team to a scope and a date, and a clinician may repeat it to a site. Say what is planned and
-by whom it is decided: "a fix is planned for the next release; the software lead decides its
-scope in the release planning on 2026-12-08."
+**Promise only what the process will deliver.** "It will be fixed in the next release" commits the
+team to a scope and a date, and a clinician may repeat it to a site. Say what is planned and who
+decides: "a fix is planned for the next release; the software lead decides its scope in the
+release planning on 2026-12-08."
 
 ## Talking with quality and regulatory specialists
 
-Quality engineers and regulatory affairs specialists are sometimes treated as an obstacle at the
-end of the work. In a good team they are the people who keep a change from becoming a recall,
-and they need the same thing everyone else does: a clear statement of what changed and why.
+In a good team, quality and regulatory specialists keep a change from becoming a recall. They need
+a clear statement of what changed and why, in words that have defined meanings in their standards:
 
-The words matter more with them than with anyone, because many words have defined meanings in
-their standards. "Verified" means objective evidence that the requirements are met (Chapter 14);
-"validated" means the device meets the user's needs; "released" means a decision recorded under a
-procedure; "safety relevant" is the outcome of an evaluation (Chapter 16). Use these words only in
-their defined sense, and use plain words otherwise ("I ran it once on my machine").
+- "Verified" means objective evidence that the requirements are met (Chapter 14).
+- "Validated" means the device meets the user's needs.
+- "Released" means a decision recorded under a procedure.
+- "Safety relevant" is the outcome of an evaluation (Chapter 16).
 
-The most expensive phrase in a regulated team is "just a small change". The size of a change in
-lines says nothing about its effect: a one-character change to a comparison can change which
-coincidences exist (Chapter 10). Describe a change by what it affects (items, interfaces,
-formats, risk controls, the intended use), and let the change control procedure decide whether
-it is small. A regulatory specialist asked "is this a significant change for the CE certificate?"
-can answer only from that description (Chapter 13).
+Use these words only in their defined sense, and plain words otherwise ("I ran it once on my
+machine").
+
+The most expensive phrase in a regulated team is "just a small change". Lines changed say nothing
+about effect: a one-character change to a comparison can change which coincidences exist (Chapter
+10). Describe a change by what it affects: items, interfaces, formats, risk controls, the intended
+use. Let change control decide whether it is small. A regulatory specialist asked "is this a
+significant change for the CE certificate?" can answer only from that description (Chapter 13).
 
 ## Talking with hardware and firmware engineers
 
-Chapter 34 covered the habits: learn the interface before the implementation, look at the same
-data together, and ask for time on a test bench early. In writing, the rule is to give the bytes,
-not your summary of them. "The board sends garbage after a link reset" starts an argument; "after
-the link reset at 08:12:30.250 UTC, the first three packets have sequence numbers 0, 0, 1 and a
-CRC that does not match (hex dump attached; firmware 2.4.1, server 3.0.0-dev at 0f0122d)" starts
-a search. Times with their zone, versions on both sides, and a way to reproduce it are what a
-firmware engineer needs to look at their side without first proving that the fault is not yours.
+Chapter 34 covered the habits: learn the interface first, look at the same data together, and ask
+for bench time early. In writing, give the bytes, not your summary. "The board sends garbage after
+a link reset" starts an argument. "After the link reset at 08:12:30.250 UTC, the first three
+packets have sequence numbers 0, 0, 1 and a CRC that does not match (hex dump attached; firmware
+2.4.1, server 3.0.0-dev at 0f0122d)" starts a search. Times with their zone, versions on both
+sides, and a way to reproduce it let a firmware engineer look at their side without first proving
+the fault is not yours.
 
 ## The documents an engineer writes
 
-An individual contributor writes more documents than code reviews suggest. Each has a reader and
-a shape, and the shape is what lets a reader find what they need without reading everything.
+An engineer writes more documents than code reviews suggest. Each has a reader and a shape that
+lets the reader find what they need without reading everything.
 
 ### A design note
 
-Before a change that others will build on, a page or two that a reviewer can read in ten minutes:
+Before a change that others will build on, write a page or two a reviewer can read in ten minutes:
 
 1. **The problem**, in two or three sentences, with the requirement or the problem report it
    comes from.
@@ -215,33 +197,34 @@ Before a change that others will build on, a page or two that a reviewer can rea
    make another option better.
 5. **What is not decided**, so that the reviewers do not assume it is.
 
-A design note that settles a decision that is expensive to undo becomes an architecture decision
-record (Chapter 6); one that changes a requirement, an interface or a format goes with a change
-request. The note is where the thinking happens, the record is where the decision lives.
+A note that settles a decision expensive to undo becomes an architecture decision record (Chapter
+6). One that changes a requirement, an interface or a format goes with a change request. The note
+is where the thinking happens; the record is where the decision lives.
 
 ### A change request a person can decide on
 
 MiniDAQ's change requests (Chapter 16) have an impact analysis with a section for every kind of
-effect. That makes them complete, and long. The person who approves reads the top first, so a
-change request starts with a summary of four sentences: what changes, why, what it risks, and what
-is asked, of whom and by when ("approve the changed requirement and its test, by 2026-12-05"). The
-impact analysis
-below it is for the reviewer who checks it, and every "none" in it has its reason.
+effect: complete, and long. The approver reads the top first. So a change request starts with four
+sentences: what changes, why, what it risks, and what is asked, of whom, by when ("approve the
+changed requirement and its test, by 2026-12-05"). The impact analysis below is for the reviewer
+who checks it, and every "none" in it has its reason.
 
 ### A problem report and an incident report
 
 A problem report (Chapter 16) states what was observed, its effect, and the evaluation of that
-effect, in that order. The habit that matters is the one Chapter 21 called "not a person": a
-problem report describes the system, never the people. "The release checks ended early with
-status 0" is a fact about a script; "someone forgot to check the log" is a judgment about a
-person, and it ends the analysis where it should begin (MDQ-PR-029).
+effect, in that order. It describes the system, never the people: Chapter 21's "not a person".
+"The release checks ended early with status 0" is a fact about a script. "Someone forgot to check
+the log" judges a person, and ends the analysis where it should begin (MDQ-PR-029).
 
-An incident report, written after something went wrong in operation, adds a timeline, and the
-timeline is where incident reports most often fail. Its entries come from clocks that disagree:
-the server logs in UTC, a front-end board's console in local time and a few seconds fast, the
-operator's notes in local time on paper. Exercise 50.2 builds the merge: every entry converted to
-UTC, a known clock error corrected, an entry whose time zone is unknown reported rather than
-guessed, and gaps in the record shown.
+An incident report, written after a failure in operation, adds a timeline, where incident reports
+most often fail. Its entries come from clocks that disagree: the server logs in UTC, a front-end
+board's console in local time and a few seconds fast, the operator's paper notes in local time.
+Exercise 50.2 builds the merge:
+
+- every entry converted to UTC;
+- a known clock error corrected;
+- an entry with an unknown time zone reported, not guessed;
+- gaps in the record shown.
 
 ```{.python include="exercises/ch50/e2_incident_timeline/solution/timeline.py" snippet="instant"}
 ```
@@ -249,26 +232,25 @@ guessed, and gaps in the record shown.
 Then write the report in layers. First the facts, each with its source: "At 08:12:30 UTC the board
 on port 3 reported its link down (board console, corrected for a clock 3 s ahead)". Then the
 interpretation, marked as such: "We believe the link went down first and the node loss followed,
-because ...". Then what is not known. Facts, interpretation and opinion in separate paragraphs let
-a reader disagree with the interpretation without doubting the facts.
+because ...". Then what is not known. Separate paragraphs let a reader disagree with the
+interpretation without doubting the facts.
 
-An internal incident report is not a regulatory report. Whether an event is a serious incident
-that the manufacturer must report to the authorities, and by when, is decided under the
-vigilance procedure (Chapter 13), by the people the procedure names. The engineer's report is one
-of its inputs, which is one more reason to keep it factual, dated and free of speculation about
-harm.
+An internal incident report is not a regulatory report. Whether an event is a serious incident to
+report to the authorities, and by when, is decided under the vigilance procedure (Chapter 13), by
+the people it names. The engineer's report is one input, one more reason to keep it factual, dated
+and free of speculation about harm.
 
 ### A status update
 
-The four states, the ask, absolute dates, defined abbreviations: Exercise 50.3 checks the form of
-a status update against those rules.
+The four states, the ask, absolute dates, defined abbreviations: Exercise 50.3 checks a status
+update's form against those rules.
 
 ```{.python include="exercises/ch50/e3_status_update/solution/status.py" snippet="check"}
 ```
 
-A check of the form cannot tell whether the update is true, or whether it leaves out the one
-thing its reader most needs. It removes the mistakes that make an update useless, and it shows
-the writer the rules every time.
+A check of the form cannot tell whether the update is true, or whether it leaves out what its
+reader most needs. It removes the mistakes that make an update useless, and shows the writer the
+rules every time.
 
 ::: box-mistakes
 - **The history before the point.** Three paragraphs of what was tried before the one line of
@@ -287,64 +269,63 @@ the writer the rules every time.
 
 ## Speaking
 
-Much of what an engineer says is said once and remembered longer than anyone expects: a reply in
-a design review, a demonstration to a visiting physicist, an answer in a corridor. A few habits
-make spoken words safe to remember.
+A reply in a design review or an answer in a corridor is said once and remembered for a year. A
+few habits make spoken words safe to remember.
 
-**Prepare the one sentence.** Before a design review or a demonstration, write the sentence you
-want the room to leave with. If you cannot, the meeting is early.
+**Prepare the one sentence.** Before a review or a demonstration, write the sentence you want the
+room to leave with. If you cannot, the meeting is early.
 
-**Show the data, then the conclusion.** A plot on a screen lets a physicist disagree with you on
-the spot, which is cheaper than a week later.
+**Show the data, then the conclusion.** A plot on screen lets a physicist disagree on the spot,
+which is cheaper than a week later.
 
 **Say "I don't know" with a date.** "I don't know; I will find out and write to you by Thursday
-2026-11-26" is the most credible thing a new engineer can say. Guessing in a review is how a guess
-becomes a requirement.
+2026-11-26" is the most credible thing a new engineer can say. A guess in a review becomes a
+requirement.
 
-**Write it down afterwards.** A decision taken in a conversation exists for the people who were
-there, as each of them remembers it. Two lines in the team's channel or the meeting notes,
-"Agreed with the physics lead: the energy window stays 435 to 585 keV for MDQ-L2; reason: ...",
-make it the team's (Chapter 51 takes this further).
+**Write it down afterwards.** A decision taken in conversation exists only as each person present
+remembers it. Two lines in the team's channel or notes make it the team's: "Agreed with the physics
+lead: the energy window stays 435 to 585 keV for MDQ-L2; reason: ..." (Chapter 51 takes this
+further).
 
 ## When the writer is a tool
 
 More and more of what a team reads is written by code: a CI summary, a release status, a
-dashboard, and now an agent's summary of its own change (Chapter 37). A status written by a tool
-needs the same review as code, for a different question: not "is the code correct?" but "what
-will the reader believe, and is it true?".
+dashboard, an agent's summary of its own change (Chapter 37). A tool's status needs the same review
+as code, for a different question: what will the reader believe, and is it true?
 
-MiniDAQ's own history has the failure in several forms. A performance gate passed over
-benchmarks that had not run (MDQ-PR-023). The release checks once ended after their fourth step
-with status 0, and nothing said that the gate, the system tests and the fuzzing never ran
-(MDQ-PR-029). A stress run passed although a test failed in it (MDQ-PR-032). A release record
-named a soak of 30 minutes, from its template, next to evidence of 100 (MDQ-PR-089). Each tool
-wrote a well-formed message. Each message was wrong in the direction that reassures, which is the
-direction nobody checks.
+MiniDAQ's history has the failure in several forms:
 
-Exercise 50.4 is an audit of such a tool: an agent's function that writes the status of a release
-candidate for the release meeting. Its own test passes. The corrected version distinguishes three
-outcomes, not two: a check that did not run is not a pass.
+- A performance gate passed over benchmarks that had not run (MDQ-PR-023).
+- The release checks once ended after their fourth step with status 0, and nothing said that the
+  gate, the system tests and the fuzzing never ran (MDQ-PR-029).
+- A stress run passed although a test failed in it (MDQ-PR-032).
+- A release record named a soak of 30 minutes, from its template, next to evidence of 100
+  (MDQ-PR-089).
+
+Each tool wrote a well-formed message. Each was wrong in the reassuring direction, the one nobody
+checks.
+
+Exercise 50.4 audits such a tool: an agent's function that writes a release candidate's status for
+the release meeting. Its own test passes. The corrected version has three outcomes, not two: a
+check that did not run is not a pass.
 
 ```{.python include="exercises/ch50/e4_audit_release_summary/solution/summary.py" snippet="summary"}
 ```
 
 ::: box-regulated
-- **Records are written for a reader who was not there.** ISO 13485 asks that records remain
-  legible, readily identifiable and retrievable (clause 4.2.5), and an auditor reads them years
-  later. The habits of this chapter (dates, sources, facts before interpretation, no undefined
-  abbreviations) are what make a record usable when its writer has left. The data-integrity
-  principles that regulators summarize as ALCOA (attributable, legible, contemporaneous,
-  original, accurate) say the same of records in general (FDA data-integrity guidance, in the
-  further reading).
+- **Records are written for a reader who was not there.** ISO 13485 clause 4.2.5 asks that
+  records remain legible, identifiable and retrievable, and an auditor reads them years later.
+  Dates, sources, facts before interpretation and defined abbreviations keep a record usable after
+  its writer has left. The data-integrity principles regulators call ALCOA (attributable, legible,
+  contemporaneous, original, accurate) say the same (FDA data-integrity guidance).
 - **Words with defined meanings.** Verified, validated, released, safety relevant, serious
-  incident: each has a definition in a standard or a regulation (Chapters 13, 14 and 16). Use
-  them in that sense only.
-- **Incidents and vigilance.** An engineer's incident report is an input to the manufacturer's
-  vigilance and complaint procedures, which decide what is reported to the authorities and when
-  (Chapter 13; assumption: confirm with team who writes and who approves those reports).
-- **Clinical claims.** Statements about the effect of a defect on diagnosis or treatment belong
-  to the people and documents that own the intended use and the risk file (CR-0051, Chapter 15),
-  not to a status update.
+  incident: each is defined in a standard or regulation (Chapters 13, 14 and 16). Use them in that
+  sense only.
+- **Incidents and vigilance.** An engineer's incident report is an input to the vigilance and
+  complaint procedures, which decide what is reported and when (Chapter 13; assumption: confirm with
+  team who writes and who approves those reports).
+- **Clinical claims.** A defect's effect on diagnosis or treatment belongs to the owners of the
+  intended use and the risk file (CR-0051, Chapter 15), not to a status update.
 - **Records of this chapter.** `docs/writing-guide.md` (the shapes of a status update, a design
   note, a change request's summary and an incident report), indexed in the design file.
 :::
@@ -365,13 +346,10 @@ outcomes, not two: a check that did not run is not a pass.
 
 ## What this leaves out
 
-Writing in another language than your own, which many engineers in international teams do every
-day and which makes every rule above more important; presenting to large audiences and to
-customers; writing for publication, such as a conference paper with the physicists; user-facing
-documentation and labeling, which are controlled documents with their own procedures and
-usability requirements (IEC 62366-1). And the cultures of teams, which differ in how direct a
-message may be: the rules here are about clarity, and a team's habits decide the tone. J. M.
-Williams and J. Bizup's book on style is the best single guide to sentences.
+Writing in a second language, presenting to large audiences, writing for publication, and labeling
+(controlled documents under IEC 62366-1) are left out. So are team cultures: the rules here are
+about clarity, and a team's habits decide the tone. J. M. Williams and J. Bizup's book on style is
+the best single guide to sentences.
 
 ## Exercises {.unnumbered}
 
@@ -416,26 +394,24 @@ of the chapter fails its tests. Tag `ch50`.
 
 ## Summary {.unnumbered}
 
-- Name the reader and the decision before you write. Physicists, clinicians, quality and
-  regulatory specialists, hardware engineers, field engineers, leads and auditors each decide
-  something different with the same fact.
-- Put the outcome first. A status update starts with Done, On track, At risk or Blocked, and an At
-  risk or Blocked update has an ask: who, what, by when.
-- A measured number has an uncertainty, rounded by one rule, and the value is rounded to its
-  place; a difference has the uncertainty of both, in quadrature, and "not distinguishable" is a
-  result. Dates are absolute and times have their zone.
-- With physicists, ask for meanings and bring the data; with clinicians, translate to the image
-  and the workflow, and leave clinical impact to the people who own it; with quality and
-  regulatory specialists, use defined words in their defined sense and describe a change by what
-  it affects; with hardware engineers, give the bytes, the times and the versions.
-- A design note has the problem, the constraints, at least two options, a recommendation and what
-  would change it; a change request starts with a summary a person can decide on; a problem report
-  describes the system, not people; an incident report builds its timeline in UTC from sources
-  with known offsets, then separates facts, interpretation and what is not known.
+- Name the reader and the decision before you write. Each discipline decides something different
+  with the same fact.
+- Put the outcome first. A status update starts with Done, On track, At risk or Blocked; At risk
+  and Blocked carry an ask: who, what, by when.
+- A measured number has an uncertainty, rounded by one rule, with the value rounded to match. A
+  difference has both uncertainties in quadrature, and "not distinguishable" is a result.
+- Dates are absolute, and times have their zone.
+- Physicists: ask for meanings, bring the data. Clinicians: translate to the image and workflow,
+  and leave clinical impact to its owners. Quality and regulatory: defined words in their defined
+  sense, and a change described by what it affects. Hardware: the bytes, the times, the versions.
+- A design note has the problem, constraints, two options or more, a recommendation and what would
+  change it. A change request opens with a decidable summary. A problem report describes the
+  system, not people. An incident report builds a UTC timeline from sources, then separates facts,
+  interpretation and the unknown.
 - Spoken words are remembered: prepare the one sentence, show the data, say "I don't know" with a
   date, and write decisions down.
-- A status written by a tool or an agent is reviewed for what its reader will believe. MiniDAQ's
-  history has four such tools that reassured wrongly; a check that did not run is not a pass.
+- Review a tool's or agent's status for what its reader will believe. A check that did not run is
+  not a pass.
 
 ## Further reading {.unnumbered}
 
