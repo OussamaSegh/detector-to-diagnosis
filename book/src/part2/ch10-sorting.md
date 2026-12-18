@@ -47,9 +47,9 @@ single has passed the front end's threshold, but not yet the sorter's energy win
 The rules are:
 
 - A **coincidence window** τ: two singles are candidates if their times differ by at most τ.
-  MiniDAQ uses 4 ns, inclusive: exactly 4,000 ps apart is a pair, 4,001 is not. (assumption:
-  confirm with team the window your scanner uses; with a coincidence time resolution of a few
-  hundred picoseconds, a few nanoseconds is typical.)
+  MiniDAQ uses 4 ns, inclusive: exactly 4,000 ps apart is a pair, 4,001 is not.
+  (assumption: confirm with team the window your scanner uses; with a coincidence time
+  resolution of a few hundred picoseconds, a few nanoseconds is typical.)
 - An **energy window**, applied to each single before it takes part: 435 to 585 keV in MiniDAQ's
   default (assumption: confirm with team), 76 and 74 keV either side of the photopeak. Chapter
   8's counter used 435 to 650 keV; the tighter upper edge also rejects singles in which two
@@ -388,8 +388,9 @@ al., the Dataflow Model). Two refinements make it work for a DAQ.
 **Time markers.** A board that sees no photons sends no singles, so its latest time stops, the
 watermark stops with it, and the merger holds everything. Readout firmware sends periodic time
 markers (or empty packets with a time stamp) for this reason. MiniDAQ's merger accepts them with
-`advance(board, t)`: a promise that nothing earlier than t will follow. (assumption: confirm
-with team whether your scanner's readout sends time markers, and how often.)
+`advance(board, t)`: a promise that nothing earlier than t will follow.
+(assumption: confirm with team whether your scanner's readout sends time markers, and how
+often.)
 
 **A bound on the wait.** A board whose link failed would hold the whole scanner back forever.
 `max_skew` bounds the wait: the watermark never lags the most advanced board by more than
@@ -660,10 +661,10 @@ changes.
 ### The target
 
 How fast must the sorter be? A clinical PET scanner can produce tens of millions of singles per
-second at high activity; your scanner's peak depends on its geometry and activities (assumption:
-confirm with team). This chapter's target is 30 M singles per second on one core, with bounded
-latency. As always, the target comes from the system; Chapter 11's count-rate curves derive the
-real number.
+second at high activity; your scanner's peak depends on its geometry and activities
+(assumption: confirm with team). This chapter's target is 30 M singles per second on one core,
+with bounded latency. As always, the target comes from the system; Chapter 11's count-rate
+curves derive the real number.
 
 ### The measurements
 

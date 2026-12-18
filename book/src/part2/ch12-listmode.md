@@ -311,10 +311,10 @@ also come back about 3.6% closer to the axis (Exercise 12.2). A shift would be t
 radius; this is a scale. The histogrammer places lines between the crystals' front faces, at R =
 150 mm. But the simulator records each photon at the depth where it interacted, 5.9 mm deep on
 average, for an effective radius of about 156 mm. Real scanners have the same effect, and their
-geometry files give an effective radius that includes the mean depth of interaction (assumption:
-confirm with team what radius your scanner's reconstruction uses). MiniDAQ keeps the front-face
-radius and records it in the sinogram's header, which makes the bias visible rather than hidden.
-Exercise 12.2 asks you to quantify it.
+geometry files give an effective radius that includes the mean depth of interaction
+(assumption: confirm with team what radius your scanner's reconstruction uses). MiniDAQ keeps
+the front-face radius and records it in the sinogram's header, which makes the bias visible
+rather than hidden. Exercise 12.2 asks you to quantify it.
 
 ### Why keep list mode at all?
 
@@ -691,8 +691,8 @@ weight (0010,1030), the dose and the injection time, decay corrected. An error i
 DAQ's times reaches every SUV computed from the images; that is why Chapter 8 insisted on a
 trustworthy acquisition start time. MiniDAQ records `created_utc` from the DAQ computer's clock
 when the sink opens. A production system must also relate the acquisition clock to UTC, for
-example with a time-mark tag at a known UTC time from a synchronized clock (assumption: confirm
-with team how your scanner ties its acquisition clock to UTC).
+example with a time-mark tag at a known UTC time from a synchronized clock
+(assumption: confirm with team how your scanner ties its acquisition clock to UTC).
 
 ### Where raw data fits
 
