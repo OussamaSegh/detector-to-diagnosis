@@ -813,18 +813,20 @@ Style:
 
 Each chapter follows this template:
 
-1. box-why, a day-in-the-life opening, learning objectives, and prerequisites with time.
+1. box-why, a day-in-the-life opening, and one "**Before you start.**" paragraph (what the
+   reader needs and the time it takes).
 2. Sections that go from intuition to a worked example, with box-mistakes, box-regulated and
    box-askteam.
-3. Exercises (E/M/H), each with Goal, Starter, Acceptance and Time. Every starter must fail
-   its acceptance test, never hang. Every solution must pass.
+3. Exercises (E/M/H), one short entry each: title, goal, time and the exercise folder, which
+   holds the starter, the acceptance tests and the hints. Every starter must fail its acceptance
+   test, never hang. Every solution must pass.
 4. A MiniDAQ milestone with a definition of done.
-5. Check yourself.
-6. A summary of at most 10 bullets.
-7. Real references.
+5. A summary of at most 10 bullets.
+6. Up to four further-reading items, plus any the text cites.
 
-A chapter has 5,000 to 9,000 words of prose. Count the prose before "## Exercises", with code
-blocks removed.
+The Check yourself questions live in the solutions manual (`book/solutions/<chapter>.md`).
+Writing style: `book/docs/STYLE.md` (sentences around 20 words, dated facts in tables, point
+back instead of teaching again). Applied to the whole book on 2026-12-18 (user request).
 
 Commits and pushing:
 
