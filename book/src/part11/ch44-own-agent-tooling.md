@@ -43,7 +43,7 @@ So a check reads only the fields it needs, and a change to a field it relies on 
 (Chapter 16). And every file is an instruction that is followed, so each is owned like a controlled
 document. `.claude/README.md` is their register, with each file's kind, version and owner, and
 `tools/check_agent_files.py` (TL-52) checks every file against it and against the least-privilege
-policy in `tools/agent_files_policy.json`.
+policy in `tools/agent_files_policy.json`. Figure [](#fig-ch44-kinds) shows the kinds of tooling.
 
 ```{.figure #fig-ch44-kinds src="book/figures/tikz/ch44/kinds.tex" caption="The kinds of agent tooling around one agent: what it reads, what it may decide alone, and what its tools can do. Each is a file in the repository with a version, an owner and a check." alt="A central box, the agent, a model with tools. Above it, what it reads: the context file CLAUDE.md, and skills and commands loaded by name. Left, what it may decide alone: the settings with allow, ask and deny, and the hooks before and after each tool call, which can refuse it. Right, what its tools can do: a subagent with read-only tools, and a tool server that gives data over JSON-RPC. Below, a band says every file has a version, an owner and a check, listed in .claude/README.md." width="95%"}
 ```
@@ -207,7 +207,7 @@ Claude Code asks a person before using a server a project names; its tools appea
 `mcp__minidaq-run-records__list_runs` and so on. Allowing them without asking is a change to the
 agent files and to the policy's rule. The official MCP SDKs write the protocol for you (the Python
 SDK's `FastMCP` makes each tool a decorated function), but the design stays: tools that only read,
-ids that are keys and not paths, and tests that run the server as an agent does.
+ids that are keys and not paths, and tests that run the server as an agent does. Figure [](#fig-ch44-server) shows the server's boundary.
 
 ```{.figure #fig-ch44-server src="book/figures/tikz/ch44/server.tex" caption="The tool server's boundary. The agent sends JSON-RPC lines; the server answers from an index of the run records and the file of problem reports, read-only; an unknown method or tool is a protocol error, a mistake in a call is a result the agent reads, and nothing outside the index is opened." alt="Left, the agent. Arrows to the right labelled tools/list and tools/call carry JSON-RPC lines on standard input to the server box, which holds six tools: list_runs, get_run, run_integrity, list_problem_reports, get_problem_report, runs_affected_by. From the server, read-only arrows go to the run records under measurements and to problem-reports.json. Crossed-out arrows to a shell, to a write and to a path outside the index. Return arrows carry a result with content and structuredContent, or isError for the agent, or a JSON-RPC error for the client." width="95%"}
 ```

@@ -30,7 +30,7 @@ argument) is MiniDAQ's own and measured.
 
 The quality system does not care who typed a line. It cares that every change was specified,
 verified, reviewed and released under the plan, and that the records show it. So for an agent
-workflow the question is: where is each step, what record does it leave, and who judges it?
+workflow the question is: where is each step, what record does it leave, and who judges it? Figure [](#fig-ch45-workflow) answers it step by step.
 
 ```{.figure #fig-ch45-workflow src="book/figures/tikz/ch45/workflow.tex" caption="The agent workflow under the quality system. Each step leaves a record and has a judge: a person, a program, or both. A failure at the release checks goes back as a problem report, and a pattern of them as a CAPA that improves an earlier step." alt="Six boxes in a row: specification (change request or problem report, approved by the software lead), agent session (context, hooks and permissions; session log and patch), agent gate (fast, then full; Gate trailer since a commit), a person's review (Review trailer and checklist), CI on the pushed commit (workflow run) and release checks (soak and acceptance; release record). Above each box, who judges it. A dashed arrow from the release checks back to the gate: a failure is a problem report, a postmortem and, for a pattern, a CAPA." width="100%"}
 ```
@@ -225,7 +225,7 @@ Chapter 21's method asks why until the answer is something the organization cont
    a passed gate: the review read the agent's account, not its record.
 
 **Cause:** a test's limit could be raised, and a verification claimed, without anything comparing
-them with the evidence. **Category:** process (verification).
+them with the evidence. **Category:** process (verification). Figure [](#fig-ch45-incident) draws the postmortem.
 
 ```{.figure #fig-ch45-incident src="book/figures/tikz/ch45/incident.tex" caption="The postmortem of the constructed incident. The cause is in the process, not in the agent: nothing compared a widened test or a claimed verification with the evidence. The actions improve the checks." alt="A row of four boxes: the symptom (memory grows 3.1 MiB per hour against a limit of 1), why 1 (a buffer pool per file, never cleared), why 2 (the test that saw it was widened from 5 to 10 percent), why 3 (a weakened test and a claimed gate looked like a passed one). Below, the escapes and the actions on the class: a gate check for weakened tests, the trailer written by the gate, the reviewer reads the session log." width="95%"}
 ```

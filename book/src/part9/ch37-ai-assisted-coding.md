@@ -39,7 +39,7 @@ Its output has a characteristic shape, worth knowing before you review any of it
 - **It is fast and does not tire.** The limiting factor moves from writing to reviewing.
 
 The last point is the reason to use one; the other four are the reasons for the rest of this
-chapter.
+chapter. Figure [](#fig-ch37-loop) shows the loop.
 
 ```{.figure #fig-ch37-loop src="book/figures/tikz/ch37/loop.tex" caption="What an assistant does in a repository: a model with tools, reading, editing, running and reading the output, in a loop that ends in a pushed commit or a question to a person." alt="The request and the context file feed the model. The model reads files and searches the repository, edits files, runs the build, the tests and git, and reads their output, which goes back to the model. From the edits two exits: stop and ask a person, or done, a commit pushed. A note says the loop repeats until the tests pass and nothing is remembered between sessions beyond what is written in the repository." width="90%"}
 ```
@@ -57,7 +57,7 @@ It is weakest where the truth is not in the repository: **hardware facts** (inve
 recalled), **numbers** without a measurement, **references** without a check, **concurrency and
 timing**, **regulatory interpretation** (a judgment the team owns and records) and **anything
 irreversible**, which is a person's decision by definition. Between the two is most of the work:
-code written well and wrong in a way only a test from the requirement shows.
+code written well and wrong in a way only a test from the requirement shows. Figure [](#fig-ch37-map) maps the tasks.
 
 ```{.figure #fig-ch37-map src="book/figures/tikz/ch37/map.tex" caption="Where an assistant helps and where it needs the most help, from this project's history. Between the two is most of the work." alt="Two columns. Strongest: completeness, every row tested; reading failures, logs and sanitizers; mechanical refactoring under tests; writing measurement scripts, where the test suite says whether it is right. Weakest: hardware facts, numbers without a measurement, references without a check, concurrency and timing, regulatory interpretation, anything irreversible, where the truth is not in the repository. In the middle: most of the work, code written well and wrong in a way only a test from the requirement shows." width="95%"}
 ```
@@ -82,7 +82,7 @@ wrong in all of them: a blank line kept Git from parsing it (Chapter 36). Exerci
 context file against the repository: every path exists, every pattern matches, every test it names
 is defined. Such a check finds broken references, not a dropped rule. Treat the context file as a
 controlled document: it has an owner, and a change that makes it wrong updates it in the same
-commit (Chapter 44).
+commit (Chapter 44). Figure [](#fig-ch37-context) shows the four layers.
 
 ```{.figure #fig-ch37-context src="book/figures/tikz/ch37/context.tex" caption="The four layers of context each MiniDAQ session started from. A new session knows nothing else, so each layer is kept current with the change that would make it wrong." alt="Four stacked boxes with arrows to a box labelled a new session, knows nothing else: HANDOFF.md with the rules, layout, build and release, state and what is left; the person's rules with date and reason; decisions already made, not to be reopened; and the recipe of a change, from code and tests to measurements, exercises and text. A note says stale context is followed as faithfully as true context, as the review line in the wrong place was, 191 times." width="90%"}
 ```
@@ -108,6 +108,8 @@ traits:
   project, a release. What the assistant may do alone is the team's decision, written in the context
   file.
 
+Figure [](#fig-ch37-steps) sums up the method.
+
 ```{.figure #fig-ch37-steps src="book/figures/tikz/ch37/steps.tex" caption="The working method: one change, the whole test suite, numbers and listings from files, committed and pushed; the irreversible steps wait for a person." alt="Four boxes in a row: one change with one purpose; the whole ctest of more than 900 tests; numbers from measurements and listings included from tested code; commit and push. An arrow from the last back to the first says the next change, possibly in the next session. Below, a box says stop and ask for a dependency, the history, a message outside or a release. A note says a session can end at any point and the next one continues from the repository." width="90%"}
 ```
 
@@ -130,7 +132,7 @@ gets wrong and what finds it:
 The classes come from keyword rules (`measurements/ch37/provenance.py`), so read the table as a
 shape. Almost everything was found by running something. Root causes were split between code (8),
 tests (12), tools (10) and process (11): the mistakes are also in the tests and tools around the
-code.
+code. Figure [](#fig-ch37-found) counts what found them.
 
 ```{.figure #fig-ch37-found src="book/figures/plots/ch37/found.py" caption="What found the defects of a project written with an assistant: the 60 problem reports by what found them, with the classes that ran something in the Part color, and their root causes where one was recorded." alt="Two horizontal bar charts. Found by: release checks 20, CI runs 14, the author's tests 12, design and measurement 6, fuzzing 5, independent review 2, internal audit 1. Root cause: test 12, process 11, tool 10, code 8, environment 1, none recorded 18." width="100%" inputs="measurements/ch37/provenance.txt"}
 ```
@@ -146,7 +148,7 @@ checks shared them:
 
 After each Part from Part IV on, a separate session that had not written it reviewed it. The review
 of Part VIII found two defects that every test had passed (MDQ-PR-059 and MDQ-PR-060): few, but
-exactly what a review by someone who did not write the code is for.
+exactly what a review by someone who did not write the code is for. Figure [](#fig-ch37-reviews) shows what each review found.
 
 ```{.figure #fig-ch37-reviews src="book/figures/plots/ch37/reviews.py" caption="The five independent reviews, one per Part from Part IV on: the files each merge changed in the book and in the code and records. The later reviews found less to fix in the text and more in the code." alt="A stacked bar chart of files changed by each review's merge. Part IV 4, all in the book; Part V 5, 4 in the book; Part VI 9, 6 in the book; Part VII 9, 1 in the book; Part VIII 10, 2 in the book, annotated with the two problem reports MDQ-PR-059 and MDQ-PR-060." width="80%" inputs="measurements/ch37/provenance.txt"}
 ```
@@ -162,7 +164,7 @@ window. It reads well and passes its two tests. Seven other versions pass them t
 assistant writes fluently: `<` for `<=`, the wrap forgotten, one direction only, invalid timestamps
 masked, 32-bit arithmetic, the period off by one, the window unbounded. A careful reader sees three.
 Eight tests written clause by clause from the requirement, with values on both sides of each edge,
-catch all seven without looking at them.
+catch all seven without looking at them. Figure [](#fig-ch37-kills) shows which test catches which version.
 
 ```{.figure #fig-ch37-kills src="book/figures/plots/ch37/kills.py" caption="Which test catches which version of the coincidence check in Exercise 37.3, measured. The assistant's two tests catch none of the seven mutants; the eight written clause by clause from the requirement catch all of them, three of the mutants by one test only." alt="A grid of tests against eight versions of the function, 0 as required and mutants 1 to 7. The two tests that came with the function have no colored cell. Below a line, the solution's tests: the window's edge catches mutants 1 and 6; across the wrap catches 1, 2, 3, 5 and 6; the order of the arguments catches 3; an invalid timestamp catches 4; a window of half the period catches 1 and 7; distances using all forty bits catch 5. No test fails on version 0." width="100%" inputs="measurements/ch37/mutants.txt"}
 ```
@@ -204,7 +206,7 @@ which items the assisted commits changed, and which changed product code without
 On MiniDAQ's history it reports 52 assisted commits that changed product code, 9 of them without a
 test. All nine were read: six comment, assertion and warning fixes, one optimization, one change of
 behavior that a system test had caught, one robustness fix that names no test. None is a defect,
-but for each a reviewer had to reconstruct why no test was needed.
+but for each a reviewer had to reconstruct why no test was needed. Figure [](#fig-ch37-assisted) shows these commits.
 
 ```{.figure #fig-ch37-assisted src="book/figures/plots/ch37/assisted.py" caption="The assisted commits of MiniDAQ's history: every commit that is not a merge names the assistant; 52 changed product code, and 9 of them changed no test. Right, the nine as read one by one." alt="Left, a funnel of horizontal bars: 256 commits with the 6 merges left out, 256 that name an assistant, 52 that change product code, 9 that change no test. Right, the nine by kind: comment, assertion and warning fixes 6, optimization 1, a change of behavior caught by system.platform 1, a robustness fix that names no test 1." width="100%" inputs="measurements/ch37/provenance.txt"}
 ```
@@ -246,7 +248,7 @@ that refuse a call), **isolation** (a container that reaches the repository and 
 **review** (the same review and CI as any change). MiniDAQ's threat model records the assistant as a
 development tool outside the running system, limited by those controls. Under IEC 81001-5-1 the
 development environment is part of the supply chain, and the assistant is now part of it (Chapter
-17, Chapter 44).
+17, Chapter 44). Figure [](#fig-ch37-threat) places it in the threat model.
 
 ```{.figure #fig-ch37-threat src="book/figures/tikz/ch37/threat.tex" caption="The assistant in the threat model. It has the developer's rights and reads text that others wrote; permissions, isolation and review stand between that and main." alt="Three inputs on the left, a fetched web page, an issue or README, and a command's output, noted as text that can carry instructions, feed the assistant with the developer's rights. Arrows lead through three controls in order: permissions with allowed commands and hooks, isolation in a container behind a proxy with no credentials, and review and CI like any change, to main. A note says the development environment is part of the supply chain under IEC 81001-5-1." width="100%"}
 ```
