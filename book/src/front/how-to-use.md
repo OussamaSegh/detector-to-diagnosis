@@ -40,80 +40,54 @@ applies to your system.
 
 ## Choosing your path {.unnumbered}
 
-If the book is with you on the job rather than in a course, start from the task in front of you:
-[Find it fast](#find-it-fast), before this page, names the sections to open for the common
-situations of the work, and the index at the end lists the terms.
+On the job, start from the task in front of you: [Find it fast](#find-it-fast), before this page,
+names the sections to open for the common situations of the work, and the index lists the terms.
 
-The time estimates add up to a lot of work, more than most readers will do in one pass. Two
-paths through each chapter help:
+Read in order, each chapter offers two paths. **The core path** is the reading and the milestone:
+enough to follow the next chapters and keep MiniDAQ complete. **The full path** adds every exercise,
+in the order the chapter lists them; the ones marked H and the extras can wait.
 
-- **The core path** is the reading and the milestone. It is what you need to follow the next
-  chapters and to keep MiniDAQ complete.
-- **The full path** adds every exercise. Do the exercises in the order the chapter lists them;
-  several chapters say which ones to keep when time is short, and the ones marked H and the
-  extras can wait.
+Three Parts can be taken out of order:
 
-The Parts are printed in the order MiniDAQ grew, and three of them can be taken out of that
-order:
+- **Part 0** is the on-ramp; each chapter ends where a chapter of Part I starts. If you use C++,
+  Linux and threads every day, answer a chapter's Check yourself questions (in the solutions
+  manual), skip it if you can, and come back when a prerequisite sends you.
+- **Part XI** continues Chapter 37. It needs Chapters 10, 12, 23 and 36 and Parts III and IV, not
+  Parts VI, VIII or X.
+- **Part XII** continues Part VI. Chapters 46 to 48 need Chapters 3, 5, 28, 29 and 32; Chapter 49
+  needs Chapters 28, 30 and 31.
 
-- **Part 0** is the on-ramp. Each of its chapters ends where a chapter of Part I starts. If you
-  use C++, Linux and threads every day, answer a chapter's Check yourself questions (in the solutions manual) and skip the
-  chapter when you can; start at Chapter 1 and come back when a prerequisite sends you.
-- **Part XI** continues Chapter 37. It needs the sorter and the list mode (Chapters 10 and 12),
-  Parts III and IV, and Chapters 23 and 36; it does not need Part VI, Part VIII or Part X.
-- **Part XII** continues the reconstruction of Part VI. Chapters 46 to 48 need Chapters 3, 5,
-  28, 29 and 32, and Chapter 48 needs Chapter 39 for its section on list mode; Chapter 49 needs
-  Chapters 28, 30 and 31. None of them needs Part XI.
-
-Parts XI and XII, and Appendix C with them, go beyond what a typical data acquisition or C++
-role asks for in its first year: a team's own agent tooling under a quality system (Chapters 44
-and 45, Appendix C), GPU programming (Chapters 47 and 48) and deep learning (Chapter 49). If
-your time is short, they can wait until the work calls for them. The parts of them that apply
-to most teams are Chapters 41 to 43 (requirements that are hard to misread, verifying code you
-did not write, deciding an interface before it is built) and Chapter 46 (OpenMP with
-reproducible results).
-
-If you read selectively, protect Parts I and II and Chapter 14 (IEC 62304): together they are
-the data acquisition system, its C++ and the regulated life cycle that every other chapter
-builds on. Keep a list of the exercises you skip. A real system you work on later is often the
-best reason to come back to one.
+Parts XI and XII and Appendix C go beyond a typical first year: a team's own agent tooling, GPU
+programming and deep learning. The parts most teams use are Chapters 41 to 43 and 46. If you read
+selectively, protect Parts I and II and Chapter 14: every other chapter builds on them.
 
 A day or two after you read a chapter, answer its Check yourself questions in the solutions
-manual from memory, and keep a short learning log: the numbers you measured on your own machine,
-the questions you could not answer, and what to revisit. The manual has model answers for Part 0,
-Chapters 1 to 17 and Chapters 50 and 51; for the other chapters, the chapter's summary gathers the
-points the questions ask for.
+manual from memory, and keep a short learning log: the numbers you measured, the questions you
+could not answer, what to revisit. The manual has model answers for Part 0, Chapters 1 to 17 and
+Chapters 50 and 51; for the others, the chapter's summary gathers the points the questions ask for.
 
 ### A second path: by skill {.unnumbered}
 
-The chapters follow the system, from the detector to the archive. You can also read the book by
-the skills it trains: the nine skills of an engineer whose team uses AI agents, such as
-specifying, reviewing code you did not write, reasoning about risk and working with the people
-around the code. Appendix B, the skills
-map, links each skill to its chapters, exercises and records. Read by skill in this order, each
-step resting on the one before; the skill's number is its number in Appendix B, which lists the
-skills in another order:
+You can also read by the nine skills of an engineer whose team uses AI agents. Appendix B, the
+skills map, links each skill to its chapters, exercises and records, and ends with a
+self-assessment. In this order, each step resting on the one before (the numbers are Appendix B's):
 
-1. **Domain and foundations** (skill 8): Chapters 8, 1 to 3 and 10, and the chapters of Part 0 you
-   need. You cannot judge a coincidence window or a lock-free queue you do not understand.
+1. **Domain and foundations** (skill 8): Chapters 8, 1 to 3 and 10, and the Part 0 chapters you
+   need.
 2. **Specify** (skill 1): Chapters 14, 18 and 41, then 33's acceptance.
-3. **Review and verify** (skill 2): Chapters 21, 37 and 42, and the audit exercises, marked A, of every
-   Part: in each, you receive a change as an agent proposed it, with its specification and
-   its session, and write the tests that reject it and accept the corrected change. These
-   sessions were written for the book and are frozen in the repository, so that every reader
-   audits the same change; none is the log of a particular agent. The defects are real: in
-   Parts I to X each one is taken from MiniDAQ's own problem reports.
+3. **Review and verify** (skill 2): Chapters 21, 37 and 42, and the audit exercises, marked A.
 4. **Risk and safety** (skill 4): Chapters 15, 17 and 42.
 5. **Architecture and interfaces** (skill 3): Chapters 6 and 43, and Appendix A.
 6. **Tools under the quality system** (skill 5): Chapters 16, 20 and 45.
 7. **Debug and measure** (skill 6): Chapters 5, 21 and 23.
 8. **Agent workflows** (skill 7): Chapters 37, 36, 44 and 45, and Appendix C.
-9. **Communicate and work in a team** (skill 9): Chapters 50 and 51, then 34 and 21 again with them in
-   mind.
+9. **Communicate and work in a team** (skill 9): Chapters 50 and 51, then 34 and 21 again.
 
-On this path, do the audit exercises even when time is short: they take an hour or less each,
-and they train the judgment the rest of the work depends on. Appendix B ends with a
-self-assessment to tell you where to go back.
+Each audit exercise gives you a change as an agent proposed it, with its specification and session,
+and asks for the tests that reject it and accept the corrected change. The sessions were written for
+the book and frozen in the repository, so every reader audits the same change; in Parts I to X each
+defect comes from MiniDAQ's own problem reports. On this path, do them even when time is short: an
+hour each, and they train the judgment the rest of the work depends on.
 
 ## The companion repository {.unnumbered}
 
