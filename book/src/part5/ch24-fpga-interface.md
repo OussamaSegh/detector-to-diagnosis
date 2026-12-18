@@ -27,29 +27,10 @@ written down that it existed. By the end of the week there is a stop sequence th
 every board to report its FIFO empty, a check that refuses boards with firmware older than 1.2,
 and a twelve-page interface control document that both leads have signed.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what an FPGA is made of, how firmware is built and verified, and why that makes
-   firmware changes slower and more expensive than software changes.
-2. Read a small SystemVerilog module and its timing diagram, and model it cycle by cycle in C++ to
-   check it against its specification.
-3. Recognize a valid/ready handshake and back-pressure, and check a recorded trace against the
-   handshake's rules.
-4. Explain metastability and why a multi-bit value crosses a clock domain in Gray code or through
-   a FIFO, and read a counter wider than a register without tearing it.
-5. Size a FIFO from its rates and bursts, and sequence a run's start and stop so that every event a
-   board took is inside the run.
-6. Write an interface control document with a firmware team, check firmware compatibility at run
-   time, and decide which functions belong in firmware and which in software.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 9 (the readout link), Chapter 15 (the fault tree of H-01), Chapter 22 (registers and the
-slow control) and Chapter 23 (the receive path). No prior knowledge of hardware description
-languages is needed. Reading: about 3 hours. Exercises: 3 to 4 hours. Milestone: 4 hours. If time
-is short, do Exercises 24.3 and 24.4.
+**Before you start.** Chapter 9 (the readout link), Chapter 15 (the fault tree of H-01), Chapter 22
+(registers and the slow control) and Chapter 23 (the receive path). No prior knowledge of hardware
+description languages is needed. Reading: about 3 hours. Exercises: 3 to 4 hours. Milestone: 4
+hours. If time is short, do Exercises 24.3 and 24.4.
 
 ## What an FPGA is, for a software engineer
 
@@ -623,34 +604,23 @@ Applied to MiniDAQ's board:
 ## Exercises {.unnumbered}
 
 **Exercise 24.1 (M): Check a valid/ready handshake.** *Goal:* from a recorded stream, count the
-transfers, stalls and idle cycles and the longest back-pressure, and report every violation of
-the handshake's rules 2 and 3 with its cycle. *Starter:*
-`exercises/ch24/e1_handshake/starter/handshake.cpp`. *Acceptance:* `tests/test_handshake.cpp`
-passes: back-to-back words, ready without valid, a valid dropped before its transfer, data that
-changed while waiting, and the longest stall. Then answer in `NOTES.md` why one trace cannot show a
-breach of rule 4. *Time:* 45 minutes.
+transfers, stalls and idle cycles and the longest back-pressure, and report every violation of the
+handshake's rules 2 and 3 with its cycle. *Time:* 45 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch24/e1_handshake/`.
 
 **Exercise 24.2 (E): Gray code across clock domains.** *Goal:* encode and decode Gray code, count
-the bits that change, and compute how many words the read side of an asynchronous FIFO may read
-from a synchronized write pointer. *Starter:* `exercises/ch24/e2_gray_code/starter/gray_code.cpp`.
-*Acceptance:* `tests/test_gray_code.cpp` passes: one bit per step also at the wrap, a torn sample
-that is the old or the new value, and wrapped pointers. Then answer in `NOTES.md` why a pointer
-that arrives late is harmless. *Time:* 30 minutes.
+the bits that change, and compute how many words the read side of an asynchronous FIFO may read from
+a synchronized write pointer. *Time:* 30 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch24/e2_gray_code/`.
 
 **Exercise 24.3 (M): The board's output FIFO, cycle by cycle.** *Goal:* model
-`hw/rtl/feb_out_fifo.sv` in C++, edge by edge, and compute the time to fill, the drain time and
-the depth for a burst. *Starter:* `exercises/ch24/e3_out_fifo/starter/out_fifo.cpp`.
-*Acceptance:* `tests/test_out_fifo.cpp` passes: refusal when full also while the link takes a
-word, nothing while the triggers are off, set wins over clear, 20,000 cycles of random traffic
-against a plain model, and this chapter's numbers. Then answer in `NOTES.md` why the board drops
-the new event rather than the oldest word. *Time:* 60 minutes.
+`hw/rtl/feb_out_fifo.sv` in C++, edge by edge, and compute the time to fill, the drain time and the
+depth for a burst. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch24/e3_out_fifo/`.
 
-**Exercise 24.4 (M): A counter wider than a register.** *Goal:* read a 64-bit counter exposed as
-two 32-bit registers while it keeps counting, without ever returning a torn value. *Starter:*
-`exercises/ch24/e4_split_counter/starter/split_counter.cpp`. *Acceptance:*
-`tests/test_split_counter.cpp` passes: a carry during the read at six moments, a high half that
-never holds still, and failed reads. Then answer in `NOTES.md` how firmware can remove the problem
-and what the ICD must then say. *Time:* 45 minutes.
+**Exercise 24.4 (M): A counter wider than a register.** *Goal:* read a 64-bit counter exposed as two
+32-bit registers while it keeps counting, without ever returning a torn value. *Time:* 45 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch24/e4_split_counter/`.
 
 ## MiniDAQ milestone: the boards' firmware under contract {.unnumbered}
 
@@ -680,32 +650,6 @@ an integrity verdict that counts the boards' own losses. **Start:** tag `ch23`. 
 **Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
 nothing; the trace matrix shows SRS-HW-011 to SRS-HW-015 tested; the measurement judges every run
 correctly; every starter of the chapter fails. Tag `ch24`.
-
-## Check yourself {.unnumbered}
-
-1. Name four kinds of blocks an FPGA is made of, and say which of them holds state.
-2. Why can a firmware design pass every simulation and still fail on the chip? Which step is
-   supposed to catch that?
-3. In `always_ff`, what does a right-hand side read: the value before the edge or after it? What
-   would change in the FIFO if `push` used the count after the pop?
-4. State the four rules of a valid/ready handshake. Which one prevents deadlock, and why can no
-   single trace prove it was followed?
-5. Why must the board's output FIFO drop events instead of pushing back, while MiniDAQ's pipeline
-   may push back?
-6. A two-flip-flop synchronizer makes a bit safe to read. Why does it not make a 13-bit binary
-   pointer safe, and what does Gray code change?
-7. A 64-bit counter at 100 MHz is read as two 32-bit registers, low then high, once. How far off
-   can the result be, how often, and how do you fix it in software and in firmware?
-8. Events arrive at 40,000 words per second and the link sends 30,000. How long until a 4,096-word
-   FIFO overflows, and how long does it take to drain once full?
-9. Why does the slow control refuse to call a board drained in the cycle that switched its
-   triggers off, even when that cycle read `fifo_empty` as 1?
-10. A stop with boards took about 120 ms in this chapter's measurement and one without took about
-    15 ms. Where do the extra 100 ms come from, and how would you cut them if you had to?
-11. Why are the supported firmware versions compiled into MiniDAQ instead of being read from the
-    hardware description?
-12. The physicists want the energy window applied on the boards to cut the link's rate. Which
-    criteria decide whether it belongs in firmware, and what changes in the ICD if it moves there?
 
 ## Summary {.unnumbered}
 
@@ -742,14 +686,4 @@ correctly; every starter of the chapter fails. Tag `ch24`.
   SystemVerilog", SNUG Boston 2008: synchronizers, multi-bit crossings and how to verify them.
 - R. Ginosar, "Metastability and Synchronizers: A Tutorial", *IEEE Design & Test of Computers*
   28(5), 2011: the failure rate of a synchronizer, with the formula.
-- S. L. Harris and D. M. Harris, *Digital Design and Computer Architecture*, RISC-V edition,
-  Morgan Kaufmann, 2021: an introduction to digital logic and SystemVerilog for programmers.
-- IEEE Std 1800, *SystemVerilog: Unified Hardware Design, Specification, and Verification
-  Language*: the language reference.
-- AMD, *UltraFast Design Methodology Guide for FPGAs and SoCs* (UG949): how a vendor recommends
-  structuring, constraining and closing timing on a design; useful to understand what the firmware
-  team spends its time on.
-- NASA, *Systems Engineering Handbook*, NASA/SP-2016-6105 Rev2, 2016: section 6.3 on interface
-  management and interface control documents.
-- The Icarus Verilog and Verilator projects (steveicarus.github.io/iverilog, verilator.org): open
-  source simulators for reading and running small designs such as `hw/rtl/feb_out_fifo.sv`.
+

@@ -23,27 +23,8 @@ crashes once, during a long run, inside `pop`, on a pointer that looks like free
 queue was the paper's algorithm, written correctly; the paper assumed a garbage collector, and
 C++ has none. You will audit that change in Exercise F7.4.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Estimate the cost of an algorithm with big-O and with the cache, and measure both.
-2. Explain how the standard containers are built (growth, invalidation, buckets, trees), and pick
-   one for a job by measurement.
-3. Use flat maps, small-buffer vectors, intrusive lists, circular buffers and bitsets where the
-   standard containers do not fit.
-4. Write a binary heap and a k-way merge of time-ordered streams, and test it against a model.
-5. Use arenas, pools and `std::pmr` to keep a hot loop free of allocations, and prove it in a
-   test.
-6. Write a compare-and-swap loop, show the ABA problem, fix it with a tag, and explain why memory
-   reclamation (hazard pointers, epochs) is the hard part of lock-free code.
-7. Test concurrent structures with stress tests, ThreadSanitizer, forced schedules and a
-   sequential model.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters F1, F2 and F5: templates, containers, threads, mutexes and atomics. Reading: about 3
-hours 30 minutes. Exercises: 4 hours 15 minutes. Reading MiniDAQ: 1 hour.
+**Before you start.** Chapters F1, F2 and F5: templates, containers, threads, mutexes and atomics.
+Reading: about 3 hours 30 minutes. Exercises: 4 hours 15 minutes. Reading MiniDAQ: 1 hour.
 
 ## Cost models
 
@@ -405,27 +386,24 @@ The queue of the opening scene, its `pop`:
 
 ## Exercises {.unnumbered}
 
-**Exercise F7.1 (E): The k-way merge, with a heap and a property test.** *Goal:* replace an O(n
-k) merge that stops when one stream ends by a heap with one entry per stream, and keep equal
-times in stream order. *Starter:* `exercises/f7/e1_kway_merge/`. *Acceptance:*
-`tests/test_kway_merge.cpp`, including 300 random inputs checked against a model. *Time:* 45
-minutes.
+**Exercise F7.1 (E): The k-way merge, with a heap and a property test.** *Goal:* replace an O(n k)
+merge that stops when one stream ends by a heap with one entry per stream, and keep equal times in
+stream order. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f7/e1_kway_merge/`.
 
-**Exercise F7.2 (M): An arena, and a hot loop that does not allocate.** *Goal:* make an arena
-align its allocations, serve a `std::pmr::vector` from it, and show that 1,000 batches call
-`operator new` zero times. *Starter:* `exercises/f7/e2_arena/`. *Acceptance:*
-`tests/test_arena.cpp`. *Time:* 60 minutes.
+**Exercise F7.2 (M): An arena, and a hot loop that does not allocate.** *Goal:* make an arena align
+its allocations, serve a `std::pmr::vector` from it, and show that 1,000 batches call `operator new`
+zero times. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f7/e2_arena/`.
 
-**Exercise F7.3 (M): A Treiber stack, with ABA shown and then fixed.** *Goal:* play the ABA
-schedule through a test hook, then fix it with a tagged head. *Starter:*
-`exercises/f7/e3_treiber_aba/`. *Acceptance:* `tests/test_index_stack.cpp`, including four
-threads under ThreadSanitizer. *Time:* 60 minutes.
+**Exercise F7.3 (M): A Treiber stack, with ABA shown and then fixed.** *Goal:* play the ABA schedule
+through a test hook, then fix it with a tagged head. *Time:* 60 minutes. The starter, the acceptance
+tests and the hints are in `exercises/f7/e3_treiber_aba/`.
 
-**Exercise F7.4 (A): A lock-free queue that frees a node another thread still reads.** *Goal:*
-audit a recorded Michael-Scott queue that frees the old head right after unlinking it, write the
-findings in `REVIEW.md`, and fix it with hazard pointers. *Starter:*
-`exercises/f7/e4_audit_reclamation/` (`CHANGE.md` holds the change). *Acceptance:*
-`tests/test_ms_queue.cpp`. *Time:* 90 minutes.
+**Exercise F7.4 (A): A lock-free queue that frees a node another thread still reads.** *Goal:* audit
+a recorded Michael-Scott queue that frees the old head right after unlinking it, write the findings
+in `REVIEW.md`, and fix it with hazard pointers. *Time:* 90 minutes. The starter, the acceptance
+tests and the hints are in `exercises/f7/e4_audit_reclamation/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -446,26 +424,6 @@ findings in `REVIEW.md`, and fix it with hazard pointers. *Starter:*
 
 Then read Chapter 3's account of the rings' memory orders, and Chapter 10's of the merger's
 watermark.
-
-## Check yourself {.unnumbered}
-
-1. Why can an O(n) scan beat an O(log n) tree search?
-2. What does "O(1) amortized" promise for `push_back`, and what does it not?
-3. Which operations invalidate references into a `std::vector`, a `std::deque` and a `std::map`?
-4. When does an `std::unordered_map` rehash, and how do you keep it from rehashing during a run?
-5. When is a flat map better than `std::map`, and when worse?
-6. Where are a node's children in an array heap, and what does `std::greater<>` change in a
-   `std::priority_queue`?
-7. What does the k-way merge cost per single, and what makes its result independent of arrival
-   order?
-8. When does an arena fit, and when a pool?
-9. How can a test prove that a loop does not allocate?
-10. What is the difference between lock-free and wait-free?
-11. Describe the ABA schedule of a Treiber stack, and how a tag defeats it.
-12. Why does a lock-free structure in C++ need a memory reclamation scheme, and what do hazard
-    pointers and epochs each trade?
-13. Why must a seqlock's fields be atomic, even though a torn copy is thrown away?
-14. Name four ways to test a concurrent structure, and what each one misses.
 
 ## Summary {.unnumbered}
 
@@ -492,11 +450,4 @@ watermark.
   Concurrent Queue Algorithms", PODC 1996. The queue of Exercise F7.4.
 - Maged M. Michael, "Hazard Pointers: Safe Memory Reclamation for Lock-Free Objects", IEEE
   Transactions on Parallel and Distributed Systems 15(6), 2004.
-- Paul E. McKenney, *Is Parallel Programming Hard, And, If So, What Can You Do About It?*, free
-  online. RCU, seqlocks and the memory model, from the Linux kernel's maintainer of RCU.
 
-```{=latex}
-\setcounter{chapter}{0}
-\renewcommand{\thechapter}{\arabic{chapter}}
-\renewcommand{\theHchapter}{\arabic{chapter}}
-```

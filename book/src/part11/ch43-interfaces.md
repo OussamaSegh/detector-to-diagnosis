@@ -23,26 +23,9 @@ a client written against it will rely on whichever behaviour it happened to see.
 the change, writes down what an event stream guarantees and which thread may take which lock, gets
 it reviewed as an ADR, and only then asks for the code again. The second change is shorter.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Tell an interface decision from an implementation decision, and say which must be made by a
-   person before code is written.
-2. Specify an event stream: its schema, its sequence numbers, its order relative to responses, and
-   what a slow subscriber costs.
-3. Decide a lock order for a fault path and state the rules that keep it, so that a reviewer can
-   check a change against them.
-4. Make a new major version refuse old clients clearly, with a message that names the way to
-   migrate, and test the refusal.
-5. Write a migration note that a client's maintainer can follow without reading the code.
-6. Check that a change is compatible by comparing the interface before and after, and check a
-   lock order by running the code under recording locks.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 6 (architecture, ADRs and the control API), Chapter 3 (concurrency), Chapter 21 (review),
-F5 (concurrency and locks) and F6 (the observer pattern), and Chapters 41 and 42. Reading: about 3 hours. Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises
+**Before you start.** Chapter 6 (architecture, ADRs and the control API), Chapter 3 (concurrency),
+Chapter 21 (review), F5 (concurrency and locks) and F6 (the observer pattern), and Chapters 41 and
+42. Reading: about 3 hours. Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises
 43.2 and 43.4.
 
 ## What is expensive to undo
@@ -339,34 +322,21 @@ verify for every interleaving of a small program.
 
 **Exercise 43.1 (E): The guarantees as a checker.** *Goal:* check the lines one client received
 against the guarantees of ADR 0047: sequence numbers, responses after their events, the verdict
-before the state, lost events announced. *Starter:* `exercises/ch43/e1_event_order/starter/order.py`,
-which checks only that the sequence numbers increase. *Acceptance:* `tests/test_order.py` passes: a
-correct stream of one run passes, and each guarantee broken alone is reported at its line.
-*Time:* 1 hour.
+before the state, lost events announced. *Time:* 1 hour. The starter, the acceptance tests and the
+hints are in `exercises/ch43/e1_event_order/`.
 
 **Exercise 43.2 (E): A refusal that keeps old clients safe.** *Goal:* write the version check of
-control API 4.0 and its refusal, with the code, the request's id and the migration note.
-*Starter:* `exercises/ch43/e2_version_refusal/starter/version.py`, which accepts any version that
-starts with `"4"`. *Acceptance:* `tests/test_version.py` passes: 4.0 and later minor versions are
-served; a 3.x client, a request without a version, and forms such as `"40.0"`, `"4"`, `"4.0 "`,
-`"4.01"` and the number `4.0` are refused. *Time:* 1 hour.
+control API 4.0 and its refusal, with the code, the request's id and the migration note. *Time:* 1
+hour. The starter, the acceptance tests and the hints are in `exercises/ch43/e2_version_refusal/`.
 
 **Exercise 43.3 (M): A lock order checked from a trace.** *Goal:* check a recorded trace of lock
-operations against the declared order and find the cycles across threads that can deadlock.
-*Starter:* `exercises/ch43/e3_lock_order/starter/locks.py`, which ignores releases and looks for a
-reversed pair within one thread only. *Acceptance:* `tests/test_locks.py` passes: the fault path in
-the declared order is clean; a publish under a subscription's lock that then takes the bus's lock
-is a violation; two threads in opposite orders at different times are a cycle; a lock released
-before the next is taken makes no edge; a cycle of three locks over three threads. *Time:* 2 hours.
+operations against the declared order and find the cycles across threads that can deadlock. *Time:*
+2 hours. The starter, the acceptance tests and the hints are in `exercises/ch43/e3_lock_order/`.
 
-**Exercise 43.4 (A): A compatible change that is not.** *Goal:* audit a recorded agent change to
-API 4.0 that claims to be compatible and to keep the lock order: compare the interface before and
-after, apply the version rule, and run the changed code under recording locks. *Starter:*
-`exercises/ch43/e4_audit_api_change/starter/audit.py`, which compares the status's member names
-only, accepts any new version, and records the locks of code the change did not touch.
-*Acceptance:* `tests/test_audit.py` passes: the changes of both versions, a changed type, the
-version rule, the lock order of the running code, and the findings. Then write the review.
-*Time:* 2 hours.
+**Exercise 43.4 (A): A compatible change that is not.** *Goal:* audit a recorded agent change to API
+4.0 that claims to be compatible and to keep the lock order: compare the interface before and after,
+apply the version rule, and run the changed code under recording locks. *Time:* 2 hours. The
+starter, the acceptance tests and the hints are in `exercises/ch43/e4_audit_api_change/`.
 
 ## MiniDAQ milestone: pushed events on a decided interface {.unnumbered}
 
@@ -390,21 +360,6 @@ and the lock order were decided in an ADR before the code.
 and the protocol's version tests pass, also under ThreadSanitizer; a 3.x request is refused with the
 migration note; MDQ-PR-006 is closed with its evidence; every starter of the chapter fails; the gate
 passes. Tag `ch43`.
-
-## Check yourself {.unnumbered}
-
-1. Which three kinds of decision in this chapter are expensive to undo, and why can none be seen in
-   one change?
-2. Why should a person decide them before an agent writes code against them?
-3. What were the rejected options of ADR 0047, and what was wrong with each?
-4. How does guarantee 2 prevent an event from falling between the snapshot and the first event?
-5. Why must a response be written after the events its command caused?
-6. What is the lock order of the fault path, and which three rules keep it checkable?
-7. How does the fault bell remove the poll's delay without taking the service's mutex on a port's
-   thread?
-8. Why is a 3.x client refused rather than answered, and what does the refusal contain?
-9. Why is a rename a breaking change, and why does it look like a tidy-up in a diff?
-10. Which three checks of Exercise 43.4 need no judgment of the agent's intent?
 
 ## Summary {.unnumbered}
 
@@ -430,4 +385,4 @@ passes. Tag `ch43`.
   evolution) and 11 (stream processing).
 - Semantic Versioning 2.0.0, <https://semver.org>.
 - The ThreadSanitizer documentation of the Clang project, on lock-order inversion reports.
-- CR-0044, ADR 0047, `docs/formats/control-api.md` and `docs/migration-3.0.md` in the repository.
+

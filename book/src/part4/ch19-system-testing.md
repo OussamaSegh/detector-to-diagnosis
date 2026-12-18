@@ -27,32 +27,11 @@ specifications together leave the order of two singles with equal times to chanc
 five lines. The problem report, the new requirement, the property that would have found it and
 the paragraph for the review take the rest of the day, and they are what the reviewer asks about.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Name the test levels of a DAQ from unit to hardware in the loop, say what each can find that
-   the one below cannot, and choose the lowest level that shows a given defect.
-2. Write system tests that run the shipped programs in their own processes, through their real
-   interfaces, in parallel and without fixed sleeps, and that fail rather than skip when a
-   program is missing.
-3. Compare a run with golden data exactly where the output must be reproducible, and
-   statistically where it is random: exact tests of two Poisson rates, chi-square tests of
-   histograms, a stated significance level, negative controls and the power of a comparison.
-4. Test a readout path with a simulated board that damages its stream on purpose, and account
-   for every packet; record a stream and replay it as a test.
-5. Design a soak test: what only time shows, how to sample it, and how to judge a trend against
-   noise.
-6. Write a system test plan and generate a test report from the run that it records, and explain
-   what IEC 62304 expects of integration and system testing.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (the pipeline and its batches), Chapter 6 (the control API and the state machine), Chapter
-9 (the readout link and its sequence numbers), Chapter 10 (the coincidence sorter), Chapter 17 (TLS
-and tokens) and Chapter 18 (unit tests, properties and coverage). The system tests are in Python
-with the standard library only. Reading: about 3 hours. Exercises: 8 to 10 hours. Milestone: 5
-hours. If time is short, do Exercises 19.1 to 19.3 and leave the extras.
+**Before you start.** Chapter 3 (the pipeline and its batches), Chapter 6 (the control API and the
+state machine), Chapter 9 (the readout link and its sequence numbers), Chapter 10 (the coincidence
+sorter), Chapter 17 (TLS and tokens) and Chapter 18 (unit tests, properties and coverage). The
+system tests are in Python with the standard library only. Reading: about 3 hours. Exercises: 8 to
+10 hours. Milestone: 5 hours. If time is short, do Exercises 19.1 to 19.3 and leave the extras.
 
 ## Test levels
 
@@ -674,46 +653,29 @@ What the regulated setting adds to this chapter's examples:
 ## Exercises {.unnumbered}
 
 **Exercise 19.1 (E): Account for every packet.** *Goal:* write the accounting identities of a
-damaged readout stream: what `minidaq_send` reports it did, against what the server's link
-counters say happened. *Starter:* `exercises/ch19/e1_link_accounting/` (checks one identity of
-eight; `tests/recorded.json` holds four real runs). *Acceptance:* every recorded run passes, and
-each corrupted counter is named by the identity it breaks. Then answer in `NOTES.md` why a
-delayed packet can appear in two counters, and which identity would break if the server dropped
-a datagram it had received. *Time:* 45 minutes.
+damaged readout stream: what `minidaq_send` reports it did, against what the server's link counters
+say happened. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch19/e1_link_accounting/`.
 
-**Exercise 19.2 (M): What the golden comparison can see.** *Goal:* compute the smallest change of
-a rate that MiniDAQ's comparison with golden data finds with 90% power, check it by simulation,
-and report it for the golden run. *Starter:* `exercises/ch19/e2_golden_power/` (a formula that
-ignores the power, a simulation to write). *Acceptance:* `tests/test_power.py` passes: a
-hand-computed case, calibration at no difference, agreement of formula and simulation within 3
-percentage points, and the report of `golden/seed1.json`. Then answer in `NOTES.md` what the
-report says about the delayed comparison and how you would make it see a 5% change. *Time:* 90
-minutes.
+**Exercise 19.2 (M): What the golden comparison can see.** *Goal:* compute the smallest change of a
+rate that MiniDAQ's comparison with golden data finds with 90% power, check it by simulation, and
+report it for the golden run. *Time:* 90 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch19/e2_golden_power/`.
 
 **Exercise 19.3 (M): Reading a soak test.** *Goal:* turn the samples of a soak run into a verdict:
 memory growth and latency drift after the warm-up, judged against noise; counters that go down;
-stalls; losses; faults; and runs too short to judge. *Starter:* `exercises/ch19/e3_soak_analysis/`
-(reads `samples.csv`, checks only losses). *Acceptance:* `tests/test_soak_analysis.py` passes:
-steady and noisy runs pass, and each kind of problem is found and named. Then answer in
-`NOTES.md` what a single late allocation does to your verdict, and what would tell a step from a
-leak. *Time:* 90 minutes.
+stalls; losses; faults; and runs too short to judge. *Time:* 90 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch19/e3_soak_analysis/`.
 
 **Exercise 19.4 (M, extra): The test that finds an integration defect.** *Goal:* write tests of a
-batcher and a pairer put together that each of five seeded mistakes fails; four are in how the
-units work across batch boundaries. *Starter:* `exercises/ch19/e4_batching_test/` (one
-hand-worked example; the subject's comment is its specification). *Acceptance:* `original`
-passes and `mutant_1` to `mutant_5` each fail. Then answer in `NOTES.md` which mutants a
-metamorphic relation caught, which needed an expected answer, and what your stream generator
-needed for each. *Time:* 2 hours.
+batcher and a pairer put together that each of five seeded mistakes fails; four are in how the units
+work across batch boundaries. *Time:* 2 hours. The starter, the acceptance tests and the hints are
+in `exercises/ch19/e4_batching_test/`.
 
-**Exercise 19.5 (H, extra): Record a readout link and replay it.** *Goal:* write a tool that
-records the datagrams a board sends and replays them with the recorded timing, and show with it
-that two replays of a damaged stream into `minidaq_server` give identical runs. *Starter:*
-`exercises/ch19/e5_udp_replay/` (the command line and the capture format; recording, reading and
-replaying are to do). *Acceptance:* `tests/test_udp_replay.py` passes: the format, refusal of
-damaged captures, timing at speeds 0, 1 and 2, a complete recording of `minidaq_send`, and two
-replays with equal link counters, sorter counters and records. Then answer in `NOTES.md` what a
-replay reproduces and when two replays would differ. *Time:* 3 hours.
+**Exercise 19.5 (H, extra): Record a readout link and replay it.** *Goal:* write a tool that records
+the datagrams a board sends and replays them with the recorded timing, and show with it that two
+replays of a damaged stream into `minidaq_server` give identical runs. *Time:* 3 hours. The starter,
+the acceptance tests and the hints are in `exercises/ch19/e5_udp_replay/`.
 
 ## MiniDAQ milestone: system tests, golden data, a soak and a signed report {.unnumbered}
 
@@ -749,28 +711,6 @@ static analysis reports nothing; the system test report of the release build has
 names the clean commit; the soak passes; MDQ-PR-015, MDQ-PR-017, MDQ-PR-018 and MDQ-PR-019 are
 closed with their evidence; every starter of the chapter fails. Tag `ch19`.
 
-## Check yourself {.unnumbered}
-
-1. Name the test levels of a DAQ and one defect that each finds and the level below cannot.
-2. A system test fails. What do you do once you have found the cause, besides fixing it?
-3. Why does MiniDAQ's harness fail, rather than skip, when a program is missing?
-4. How does a system test wait for a server to start without a fixed sleep, and how does it
-   find the server's port?
-5. What is a negative control? Give the two that MiniDAQ's system tests use.
-6. When is an exact comparison with golden data right, and when a statistical one?
-7. Explain MDQ-PR-017: why did each unit meet its specification, why did no unit test find it,
-   and what was added besides the fix?
-8. How do you test that two Poisson counts have the same rate? Why is the exact test
-   conservative?
-9. Four comparisons at a significance level of `0.001`: how often does a correct build fail?
-   What would twenty comparisons at `0.05` do?
-10. A comparison with a few thousand counts passes. What can you conclude, and what not?
-11. What does a soak test find that a one-second test cannot? How do you tell a leak from noise?
-12. A replay of a recorded stream gives a different run each time. Where do you look first?
-13. What does a hardware-in-the-loop bench add to the system tests, and why does it run less
-    often?
-14. What makes a test report evidence? Who signs it, and what does the signature mean?
-
 ## Summary {.unnumbered}
 
 - Test levels reach different places: units, units together, programs together, the system with
@@ -805,19 +745,7 @@ closed with their evidence; every starter of the chapter fails. Tag `ch19`.
 - Steve Freeman and Nat Pryce, *Growing Object-Oriented Software, Guided by Tests*,
   Addison-Wesley, 2009. End-to-end tests that start the real system, and how to keep them fast
   and reliable.
-- Martin Fowler, "TestPyramid", martinfowler.com, 2012. Why most tests belong at the lower
-  levels.
-- Tsong Yueh Chen and others, "Metamorphic Testing: A Review of Challenges and Opportunities",
-  *ACM Computing Surveys* 51(1), 2018. Testing without an oracle, as Exercise 19.4 does with
-  batch sizes.
-- K. Krishnamoorthy and Jessica Thomson, "A more powerful test for comparing two Poisson means",
-  *Journal of Statistical Planning and Inference* 119(1), 2004. The conditional test used here,
-  its conservativeness, and an alternative.
 - William G. Cochran, "Some Methods for Strengthening the Common χ² Tests", *Biometrics* 10(4),
   1954. Where the rule of at least five expected counts per cell comes from, and when it can be
   relaxed.
-- Michael T. Nygard, *Release It! Design and Deploy Production-Ready Software*, 2nd edition,
-  Pragmatic Bookshelf, 2018. The failures that appear only after long running, and the patterns
-  that contain them.
-- Python documentation, `unittest`, `subprocess` and `ssl` modules, docs.python.org. The
-  standard library the system tests are built on.
+

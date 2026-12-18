@@ -27,29 +27,10 @@ split at all. By ten o'clock the physicist has the frames and you have a bug rep
 the UPS. The lesson of this chapter: design the file for the day the power fails and for the
 question nobody has asked yet.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Design a compact, versioned list-mode format: choose the fields and their bit widths,
-   protect headers and blocks with checksums, and write the rules that let the format grow
-   without breaking old readers.
-2. Convert list-mode data into sinograms with the scanner's geometry, including the
-   Michelogram, single-slice rebinning (SSRB) and time-of-flight (TOF) bins, and explain
-   what a sinogram throws away.
-3. Compare custom binary files, HDF5, Interfile and the conventions of STIR and CASToR for
-   storing PET data and its metadata, and justify a choice in an architecture decision.
-4. Make a writer sustain the sorter's output rate on a real disk with a documented fsync
-   policy, survive a crash with at most a stated loss, and recover after one.
-5. Explain the DICOM objects of PET and where raw data and patient identity sit relative to
-   them.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (the pipeline and its writer stage), Chapter 8 (lines of response, trues and randoms),
-Chapter 10 (the sorter and its delayed window) and Chapter 11 (the throughput budget). Exercise 12.2
-and the figures use Python with matplotlib. Reading: about 3 hours. Exercises: 15 hours. Milestone:
-5 hours.
+**Before you start.** Chapter 3 (the pipeline and its writer stage), Chapter 8 (lines of response,
+trues and randoms), Chapter 10 (the sorter and its delayed window) and Chapter 11 (the throughput
+budget). Exercise 12.2 and the figures use Python with matplotlib. Reading: about 3 hours.
+Exercises: 15 hours. Milestone: 5 hours.
 
 ## Designing a list-mode record
 
@@ -814,61 +795,30 @@ The list-mode file is where the DAQ's requirements become evidence.
 
 ## Exercises {.unnumbered}
 
-**Exercise 12.1 (M): A list-mode writer with versioning and block CRCs.** *Goal:* write and
-read MDQ-L1 files from the specification alone, with a versioned header with its own CRC,
-blocks protected by a payload CRC and a header CRC, and a reader that detects one corrupted
-byte and skips exactly the damaged block. *Starter:* `exercises/ch12/e1_listmode_writer/` (a
-CRC over the wrong bytes, time offsets from the wrong record, a reader that refuses files it
-should read, and records believed without a check). *Acceptance:*
-`tests/test_listmode_writer.cpp` passes: 2,000 coincidences over 20 ms come back exactly;
-MiniDAQ's reader reads your file with no issue and your reader reads MiniDAQ's; for 20 random
-bit flips in the payload of every block, exactly that block is reported and every other record
-returned; minor version 7 is read, while major version 2 and a flipped metadata bit are
-refused. Then flip a bit in a block header and explain in `NOTES.md` why a reader can skip a
-damaged payload but must search past a damaged header. *Time:* 3 hours.
+**Exercise 12.1 (M): A list-mode writer with versioning and block CRCs.** *Goal:* write and read
+MDQ-L1 files from the specification alone, with a versioned header with its own CRC, blocks
+protected by a payload CRC and a header CRC, and a reader that detects one corrupted byte and skips
+exactly the damaged block. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch12/e1_listmode_writer/`.
 
-**Exercise 12.2 (M): From list mode to a sinogram, in Python.** *Goal:* histogram a list-mode
-file into a 2D sinogram of 192 views and 227 radial bins, look at it, and get the point source
-back from its sinusoid. *Starter:* `exercises/ch12/e2_sinogram/` (pure Python; the view past
-180 degrees, the delayeds counted as prompts, and arc-corrected radial positions). *Acceptance:*
-`tests/test_sino2d.py` passes: all 73,536 lines of a ring in different bins, at their true
-distances; the 6,155 prompts of `point_source.mdql`, and not its 12 delayeds, binned exactly as
-`minidaq_listmode sino` bins them; the fitted source within 2.5 mm of (40, −25) mm. Then fit
-sources at five radii and explain in `NOTES.md` whether the error is a shift or a scale and what
-in the detector model causes it. *Time:* 2 hours.
+**Exercise 12.2 (M): From list mode to a sinogram, in Python.** *Goal:* histogram a list-mode file
+into a 2D sinogram of 192 views and 227 radial bins, look at it, and get the point source back from
+its sinusoid. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch12/e2_sinogram/`.
 
 **Exercise 12.3 (H): A writer that keeps up with the sorter.** *Goal:* make a list-mode writer
-sustain the sorter's rate on a disk whose fsync is slow, without giving up durability, and
-document the fsync policy you would ship. *Starter:* `exercises/ch12/e3_writer_rate/` (a correct
-sink that writes and fsyncs every block on the caller's thread). *Acceptance:*
-`tests/test_fast_sink.cpp` passes on a simulated disk (20 µs per write, 20 ms per fsync):
-500,000 coincidences in batches with `write()` costing at most 0.5 s more than encoding alone
-and no more than two calls as slow as an fsync, the file exactly the input; for a trickle of
-data, fewer than one fsync per three blocks and every byte covered by an fsync within 100 ms
-plus one fsync plus 100 ms; a full disk reported as a fault, with nothing hanging. Then measure
-your disk with `writer_throughput` for each policy and write your choice in `NOTES.md`. *Time:*
-6 hours.
+sustain the sorter's rate on a disk whose fsync is slow, without giving up durability, and document
+the fsync policy you would ship. *Time:* 6 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch12/e3_writer_rate/`.
 
-**Exercise 12.4 (E, extra): What the CRC can promise.** *Goal:* write the CRC-32 bit by bit and
-with a table until it matches zlib, then measure what it detects and see what it does not.
-*Starter:* `exercises/ch12/e4_crc/` (Python; a start value of 0, no final XOR, and the
-polynomial written for a register that shifts the other way). *Acceptance:* `tests/test_mdq_crc.py`
-passes: the check value 0xCBF43926 and agreement with `zlib.crc32`, also in pieces; the affine
-property; every burst of up to 32 bits detected; no undetected two-bit error in 1 KiB, counted
-in seconds although there are 33.5 million pairs; a 33-bit error shaped like the generator
-missed. Then forge a message with a chosen CRC and explain in `NOTES.md` what that means for
-tamper detection. *Time:* 1.5 hours.
+**Exercise 12.4 (E, extra): What the CRC can promise.** *Goal:* write the CRC-32 bit by bit and with
+a table until it matches zlib, then measure what it detects and see what it does not. *Time:* 1.5
+hours. The starter, the acceptance tests and the hints are in `exercises/ch12/e4_crc/`.
 
 **Exercise 12.5 (M, extra): After the crash.** *Goal:* write the tool that puts a directory of
-list-mode files back in order after a crash, keeping every intact record and refusing what a
-crash cannot explain. *Starter:* `exercises/ch12/e5_recovery/` (Python; a last block trusted by
-its header alone, a closing block appended after the torn tail, and a missing segment not
-noticed). *Acceptance:* `tests/test_recover.py` passes: a clean run left alone; a torn last
-block cut and the run closed, idempotently; a block of the right length with zeroed records not
-trusted; a closed but unrenamed file renamed once; a torn header removed; a missing segment, two
-partial files and a damaged complete file reported with nothing changed; a dry run that changes
-nothing. Then kill a real writer, recover its directory, and explain in `NOTES.md` which bytes
-truncation destroys and when that would not be safe. *Time:* 2.5 hours.
+list-mode files back in order after a crash, keeping every intact record and refusing what a crash
+cannot explain. *Time:* 2.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch12/e5_recovery/`.
 
 ## MiniDAQ milestone: a list-mode writer and a sinogram histogrammer {.unnumbered}
 
@@ -903,33 +853,6 @@ file the C++ writer writes and the C++ reader reads the Python writer's file; th
 recovers every written record in 20 of 20 trials; the writer's sustained rate with fsync on the
 target disk exceeds the sorter's output at its limit; each measurement is regenerated by one
 command whose header names the machine. Tag `ch12`.
-
-## Check yourself {.unnumbered}
-
-1. Why keep list-mode data at all if sinograms are smaller? Name three analyses that need it.
-2. What metadata must travel with every acquisition, and why in the file rather than next to
-   it?
-3. Why does MDQ-L1 store a 32-bit time offset per record and a 64-bit base time per block? What
-   does that cost at low rates?
-4. A reader finds a block whose header CRC is right and whose payload CRC is wrong. What does it
-   do, and what does it do if the header CRC is wrong instead?
-5. Which changes to MDQ-L1 raise the minor version, and which the major version? Why must a
-   reader check the version before the sizes?
-6. What does the fold at 180 degrees do to a line's view and to the sign of its radial
-   position? What goes wrong in the sinogram if the sign is not flipped?
-7. Why are MiniDAQ's radial bins not evenly spaced, and what is arc correction?
-8. What is the Michelogram, what does SSRB do with it, and what does SSRB lose?
-9. A delayed coincidence has a time difference of 100,250 ps with a 100 ns delay. Which TOF value
-   does the histogrammer bin, and why?
-10. Why is `.mdql.part` renamed to `.mdql` only after an fsync, and why is the directory synced
-    after the rename?
-11. The writer reaches 38 M coincidences per second without fsync on a short run and 19 M with
-    fsync on a long one. Which number describes the disk, and why?
-12. Why must a failed fsync fault the run instead of being retried?
-13. A CRC detects every two-bit error in a block. Why is it still not a guard against
-    tampering?
-14. Where is the patient-data boundary for a PET scanner, and which side of it are MDQ-L1 files
-    on?
 
 ## Summary {.unnumbered}
 
@@ -966,19 +889,4 @@ command whose header names the machine. Tag `ch12`.
 - T. S. Pillai and others, "All file systems are not created equal: on the complexity of
   crafting crash-consistent applications", *Proceedings of the 11th USENIX Symposium on
   Operating Systems Design and Implementation (OSDI)*, 2014.
-- The Linux manual pages fsync(2), rename(2) and renameat2(2); and the PostgreSQL wiki page
-  "Fsync Errors" on the 2018 fsync failure handling.
-- M. E. Daube-Witherspoon and G. Muehllehner, "Treatment of axial data in three-dimensional
-  PET", *Journal of Nuclear Medicine* 28 (1987) 1717–1724: single-slice rebinning.
-- K. Thielemans and others, "STIR: software for tomographic image reconstruction release 2",
-  *Physics in Medicine and Biology* 57 (2012) 867–883.
-- T. Merlin and others, "CASToR: a generic data organization and processing code framework for
-  multi-modal and multi-dimensional tomographic reconstruction", *Physics in Medicine and
-  Biology* 63 (2018) 185005.
-- A. Todd-Pokropek, T. D. Cradduck and F. Deconinck, "A file format for the exchange of nuclear
-  medicine image data: a specification of Interfile version 3.3", *Nuclear Medicine
-  Communications* 13 (1992) 673–699.
-- The HDF Group, *HDF5 User's Guide*, and the documentation of single-writer multiple-reader
-  (SWMR) mode.
-- NEMA, *Digital Imaging and Communications in Medicine (DICOM)*, PS3.3 Information Object
-  Definitions (the PET Image, Enhanced PET Image and Raw Data IODs) and PS3.2 Conformance.
+

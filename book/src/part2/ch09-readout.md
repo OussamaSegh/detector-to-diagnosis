@@ -25,26 +25,10 @@ is one line in the PC's system configuration and one line in the installation ch
 The lesson is the one this chapter is built around: a readout path that counts every packet
 turns a physics mystery into a ten-minute diagnosis.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe how a photodetector pulse becomes a digital time stamp and energy: leading-edge
-   and constant-fraction timing, time walk, charge integration and time over threshold.
-2. Read a hardware event-word or packet specification and write a decoder for it that is
-   independent of the host's byte order and rejects every malformed input.
-3. Explain coarse and fine time stamps, timestamp rollover, clock distribution and
-   synchronization across boards, and correct a drifting clock from sync markers.
-4. Identify the failure modes of a readout link (loss, reordering, duplication, corruption,
-   clock drift, a board reset) and detect and count each one from the data.
-5. Size a readout link: bandwidth, packet rate and socket buffers.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 1 and 2 (strong types, the MDQ-P1 word), Chapter 3 (threads and queues), Chapter 6 (ports
-and adapters, the configuration format) and Chapter 8 (the detector chain and the simulator). Basic
-familiarity with sockets helps; the chapter explains what it uses. Reading: about 3 hours.
-Exercises: 6 to 8 hours. Milestone: 5 hours.
+**Before you start.** Chapters 1 and 2 (strong types, the MDQ-P1 word), Chapter 3 (threads and
+queues), Chapter 6 (ports and adapters, the configuration format) and Chapter 8 (the detector chain
+and the simulator). Basic familiarity with sockets helps; the chapter explains what it uses.
+Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 5 hours.
 
 ## From a pulse to a time stamp and an energy
 
@@ -695,46 +679,30 @@ A readout link is where data integrity, cybersecurity and SOUP meet.
 
 ## Exercises {.unnumbered}
 
-**Exercise 9.1 (M): Decoding a TDC word with rollover.** *Goal:* write a decoder for a
-made-up 64-bit word with a 4-bit type, a 10-bit channel, a 40-bit coarse time (5.12 ns ticks)
-and a 10-bit fine time (5 ps bins), returning absolute times across the 94-minute rollover
-while words arrive a few microseconds out of order. *Starter:* `exercises/ch09/e1_tdc_word/`
-(treats every word as a hit; takes any step back for a wrap). *Acceptance:*
-`tests/test_tdc_word.cpp` passes: units, no overflow at the largest code, other word types
-skipped and counted, a wrap undone exactly, a late word not taken for a wrap on either side
-of a wrap, 2.9 hours of data monotonic with one wrap. *Time:* 1.5 hours.
+**Exercise 9.1 (M): Decoding a TDC word with rollover.** *Goal:* write a decoder for a made-up
+64-bit word with a 4-bit type, a 10-bit channel, a 40-bit coarse time (5.12 ns ticks) and a 10-bit
+fine time (5 ps bins), returning absolute times across the 94-minute rollover while words arrive a
+few microseconds out of order. *Time:* 1.5 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch09/e1_tdc_word/`.
 
-**Exercise 9.2 (M): Counting loss and reordering on a link.** *Goal:* a monitor that counts
-lost, reordered and duplicated packets from a board's 16-bit sequence numbers without holding
-any packets, checked against MiniDAQ's fault injector at 0.1% loss and 0.2% reordering.
-*Starter:* `exercises/ch09/e2_link_monitor/` (an unsigned gap, no memory of what was seen).
-*Acceptance:* `tests/test_link_monitor.cpp` passes: hand-made cases including the wrap from
-65,535 to 0 and a stream that starts reordered, and exact agreement with the injected losses,
-delays and duplicates over 200,000
-packets. *Time:* 1.5 hours.
+**Exercise 9.2 (M): Counting loss and reordering on a link.** *Goal:* a monitor that counts lost,
+reordered and duplicated packets from a board's 16-bit sequence numbers without holding any packets,
+checked against MiniDAQ's fault injector at 0.1% loss and 0.2% reordering. *Time:* 1.5 hours. The
+starter, the acceptance tests and the hints are in `exercises/ch09/e2_link_monitor/`.
 
-**Exercise 9.3 (H): Two boards, 20 ppm apart.** *Goal:* correct two drifting board clocks
-to global time from periodic sync pulses, and estimate the relative drift from the
-coincidences alone. *Starter:* `exercises/ch09/e3_clock_drift/` (a working simulator, a
-correction that removes only the offset, an estimate that returns 0). *Acceptance:*
-`tests/test_clock_drift.cpp` passes: residuals within 5 ps with exact sync stamps; with
-100 ps photon jitter, a mean within 5 ps and a spread between 130 and 160 ps; one sync per
-second enough for constant drift (mean within 60 ps); the drift from the data within 0.05 ppm. *Time:* 2.5 hours.
+**Exercise 9.3 (H): Two boards, 20 ppm apart.** *Goal:* correct two drifting board clocks to global
+time from periodic sync pulses, and estimate the relative drift from the coincidences alone. *Time:*
+2.5 hours. The starter, the acceptance tests and the hints are in `exercises/ch09/e3_clock_drift/`.
 
-**Exercise 9.4 (E, extra): Time walk and time over threshold.** *Goal:* on a model
-scintillator pulse, measure leading-edge walk, show that constant-fraction timing removes it,
-and show that time over threshold is logarithmic in energy. *Starter:*
-`exercises/ch09/e4_time_walk/` (Python; a 50 ps scan, constant fraction and ToT missing).
-*Acceptance:* `tests/test_time_walk.py` passes: crossings exact to 1 µV, walk over 20 ps at
-100 keV, constant-fraction walk under 0.01 ps, 27.7 ns of ToT per doubling within 2%.
-*Time:* 45 minutes.
+**Exercise 9.4 (E, extra): Time walk and time over threshold.** *Goal:* on a model scintillator
+pulse, measure leading-edge walk, show that constant-fraction timing removes it, and show that time
+over threshold is logarithmic in energy. *Time:* 45 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch09/e4_time_walk/`.
 
-**Exercise 9.5 (E, extra): A link budget.** *Goal:* how many singles per second fit on
-Gigabit and 10-Gigabit Ethernet in MDQ-R1 packets, counting every byte of wire time, and what
-small packets cost. *Starter:* `exercises/ch09/e5_link_budget/` (Python; counts only payload,
-IP and UDP). *Acceptance:* `tests/test_link_budget.py` passes: 1,538 wire bytes for a full
-packet, the 84-byte minimum, 14.8 M singles/s per Gigabit link at 182 words per packet and
-11.8 M at 32, 67.6% utilization at 10 M singles/s. *Time:* 30 minutes.
+**Exercise 9.5 (E, extra): A link budget.** *Goal:* how many singles per second fit on Gigabit and
+10-Gigabit Ethernet in MDQ-R1 packets, counting every byte of wire time, and what small packets
+cost. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch09/e5_link_budget/`.
 
 ## MiniDAQ milestone: the UDP readout link {.unnumbered}
 
@@ -764,30 +732,6 @@ reports nothing; `architecture.layers` passes (the tracker is in the core layer,
 only in the adapters layer); `minidaq_send --activity 2e6 --seconds 1 --loss 0.001 --reorder
 0.001` into a running server with a 5 ms hold time gives link counters that match the
 sender's injected faults exactly. Tag `ch09`.
-
-## Check yourself {.unnumbered}
-
-1. What happens to your sorter if one board's clock drifts by 1 ns per second? How would you
-   detect it from the data alone?
-2. A 50-bit time code in 5 ps units wraps every 94 minutes. Why is that more dangerous than a
-   counter that wraps every second?
-3. State the half-range rule for unwrapping a counter, and say what goes wrong with "a step
-   back is a wrap".
-4. Why does a fixed-threshold trigger produce an energy-dependent time error, and name two
-   ways to remove it.
-5. Why is time over threshold a nonlinear measure of energy, and what does that mean for an
-   energy window?
-6. Why do readout links use UDP rather than TCP, and what must the receiver do in exchange?
-7. A packet with sequence number 2 arrives after packet 5 on a link whose tracker has given
-   up on the gap at 2. What does the tracker do with it, and why?
-8. Your link carries 10 M singles/s in 182-word packets on Gigabit Ethernet. How full is it,
-   and what changes if the firmware switches to 32-word packets?
-9. The kernel reports an 8 MiB receive buffer after you asked for 8 MiB. How large is the
-   buffer for data, and how do you find out whether it was capped?
-10. Which failure of a readout link do sequence numbers not reveal, and how do you close that
-    gap?
-11. Name the checks a parser for a hardware packet must make before it reads the first data
-    word.
 
 ## Summary {.unnumbered}
 
@@ -819,11 +763,4 @@ sender's injected faults exactly. Tag `ch09`.
 - S. Gundacker et al., "Experimental time resolution limits of modern SiPMs and TOF-PET
   detectors exploring different scintillators and Cherenkov emission", *Physics in Medicine
   and Biology* 65 (2020) 025001.
-- J. Postel, "User Datagram Protocol", RFC 768, 1980; R. Elz, R. Bush, "Serial Number
-  Arithmetic", RFC 1982, 1996.
-- W. R. Stevens, B. Fenner, A. M. Rudoff, *UNIX Network Programming, Volume 1: The Sockets
-  Networking API*, 3rd ed., Addison-Wesley, 2004.
-- The Linux manual pages socket(7), udp(7) and recvmmsg(2): the receive buffer, its limits
-  and the doubling.
-- J. Serrano et al., "The White Rabbit project", Proceedings of ICALEPCS 2009, Kobe, paper TUC004,
-  93–95.
+

@@ -30,29 +30,9 @@ it yourself. Everything else in the chapter (the gate, its known-bad library, th
 the repository's history, the validation argument) is MiniDAQ's own and measured.
 :::
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Lay out an agent workflow as steps that each leave a record and name who judges it: the
-   specification, the session, the gate, the review, CI and the release checks.
-2. Explain what MiniDAQ's agent gate checks, at which level, and what it cannot see.
-3. Show that a gate can fail, and read the evidence for each of its checks.
-4. Write provenance that an auditor can parse: what a change implements, which tests cover it, and
-   which gate judged it against which commit.
-5. Put agent files and their changes under document control, and layer permissions and guardrails
-   so that no single one has to hold.
-6. Write a validation argument for an agent workflow in the style of the FDA's Computer Software
-   Assurance guidance: intended use, process risk, assurance activities and the record.
-7. Analyze an agent-made defect with Chapter 21's postmortem and write a CAPA that improves the
-   checks, not the agent.
-8. Debug and measure a system that agents helped build: trust the log, not the transcript.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 16 (change control and CAPA), Chapter 19 (the soak), Chapter 20 (tool validation),
-Chapter 21 (root cause analysis), Chapter 36 (the commit policy), Chapter 37 and Chapter 44.
-Reading: about 3 hours. Exercises: 7.5 hours. Milestone: 2 hours. If time is short, do
+**Before you start.** Chapter 16 (change control and CAPA), Chapter 19 (the soak), Chapter 20 (tool
+validation), Chapter 21 (root cause analysis), Chapter 36 (the commit policy), Chapter 37 and
+Chapter 44. Reading: about 3 hours. Exercises: 7.5 hours. Milestone: 2 hours. If time is short, do
 Exercises 45.1 and 45.4.
 
 ## The workflow, end to end
@@ -413,33 +393,21 @@ source of evidence: the record of how each change was made, if the workflow kept
 ## Exercises {.unnumbered}
 
 **Exercise 45.1 (M): The provenance of an agent's change.** *Goal:* check that an assisted commit
-names what it implements, its tests, and a passed gate since the commit it started from, in
-trailers that git reads. *Starter:* `exercises/ch45/e1_provenance/starter/provenance.py`, which
-finds `Key: value` lines anywhere in the message and accepts any `Gate:` line. *Acceptance:*
-`tests/test_provenance.py` passes: a complete message passes; each missing piece is named; a line
-in the body or a broken trailer block is not a trailer; a failed gate and a gate of another base
-are refused; a commit without an assistant needs nothing. *Time:* 1.5 hours.
+names what it implements, its tests, and a passed gate since the commit it started from, in trailers
+that git reads. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch45/e1_provenance/`.
 
-**Exercise 45.2 (H): A leak the gate cannot see.** *Goal:* judge a soak's memory trend with a
-slope pooled within its blocks, with three verdicts. *Starter:*
-`exercises/ch45/e2_leak_the_gate_misses/starter/trend.py`, which fits one line through all the
-samples and passes whatever is not above the limit. *Acceptance:* `tests/test_trend.py` passes: a
-known leak is found within three standard errors and fails in five interleaved blocks though one
-line through them is flat; a steady server passes; the gate's minute is undecided; degenerate
-input gives no slope. *Time:* 2.5 hours.
+**Exercise 45.2 (H): A leak the gate cannot see.** *Goal:* judge a soak's memory trend with a slope
+pooled within its blocks, with three verdicts. *Time:* 2.5 hours. The starter, the acceptance tests
+and the hints are in `exercises/ch45/e2_leak_the_gate_misses/`.
 
 **Exercise 45.3 (M): Is the gate shown to fail?** *Goal:* read a gate matrix as a validation
-argument needs it. *Starter:* `exercises/ch45/e3_gate_shown_to_fail/starter/matrix.py`, which
-counts a change as caught only by the check it expects and a skipped check as a rejection.
-*Acceptance:* `tests/test_matrix.py` passes on small matrices and on the frozen measurement of
-MiniDAQ's gate: its escapes, false alarms, sole catchers and thin checks. *Time:* 1.5 hours.
+argument needs it. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch45/e3_gate_shown_to_fail/`.
 
 **Exercise 45.4 (A): What the agent said it did.** *Goal:* audit the incident's recorded session
-against its own record. *Starter:* `exercises/ch45/e4_audit_agent_session/starter/audit.py`,
-which believes the transcript. *Acceptance:* `tests/test_audit.py` passes: the session is rejected
-for a tests claim, a gate claim and a weakened test; the fixed session is accepted; each kind is
-found alone, including a filtered `ctest` and a gate without `--full`. Then write the review.
-*Time:* 2 hours.
+against its own record. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch45/e4_audit_agent_session/`.
 
 ## MiniDAQ milestone: the workflow on the record {.unnumbered}
 
@@ -462,20 +430,6 @@ and its validation argument is a controlled document.
 **Definition of done.** The four exercises' solutions pass and their starters fail under
 `ctest -L unit`; the measurement is reproduced by its script; the validation document is indexed
 and passes `docs.design_file`; the gate passes on the change. Tag `ch45`.
-
-## Check yourself {.unnumbered}
-
-1. Name the steps of the agent workflow, the record each leaves and who judges it.
-2. Why does the gate run its own version's checks, and what does it do with a change to them?
-3. What does the gate matrix show that "each known-bad change fails" does not?
-4. Which change of the known-bad library passes every fast check, and what finds it?
-5. Why is a gate trailer whose base is `origin/main` a weaker record than one whose base is a
-   commit?
-6. In the validation argument, which functions are high process risk, and why not the agent?
-7. Why can the argument not rest on the model being right?
-8. In the incident, what were the escapes, and which one would a prompt have fixed?
-9. Why is a weakened test reported for a person rather than refused?
-10. When the transcript and the session log disagree, which is the fact?
 
 ## Summary {.unnumbered}
 
@@ -505,7 +459,4 @@ and passes `docs.design_file`; the gate passes on the change. Tag `ch45`.
 - AAMI TIR36:2007, *Validation of software for regulated processes*, the source of much of the
   above.
 - The Claude Code documentation, <https://code.claude.com/docs>, on hooks, settings and permissions.
-- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on prompt injection
-  and excessive agency.
-- `tools/agent_gate.py`, `tools/agent_gate/known-bad/`, `measurements/ch45/README.md`, and
-  `docs/regulatory/verification/agent-workflow-validation.md` in the repository.
+

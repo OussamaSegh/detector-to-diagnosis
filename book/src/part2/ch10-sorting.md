@@ -24,26 +24,9 @@ protocol, and add a test that sorts a recorded stream with each policy and check
 against stored values. The lesson of this chapter: a sorter is a set of documented
 choices, and each one is tested.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Implement a time-sorted sliding-window coincidence sorter in streaming C++ that gives
-   the same result however its input is cut into chunks.
-2. Handle multiples with documented policies (kill all, take all goods, take the winner of
-   goods, keep if only one is good) and explain what each does to trues and randoms.
-3. Estimate randoms with a delayed window and from the singles rates, and check both
-   against the simulator's ground truth.
-4. Merge the streams of many boards that arrive partly out of order, with a watermark and a
-   bound on how long to wait.
-5. Reach a throughput target on one core, such as 30 M singles per second, with bounded
-   latency, and parallelize by time slices without losing or doubling a coincidence.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (threads), Chapter 5 (benchmarks and profiling), Chapter 8 (the physics of trues, scatters
-and randoms, the simulator and its truth counter) and Chapter 9 (time stamps and board clocks).
-Reading: about 3.5 hours. Exercises: 12 to 16 hours. Milestone: 6 hours.
+**Before you start.** Chapter 3 (threads), Chapter 5 (benchmarks and profiling), Chapter 8 (the
+physics of trues, scatters and randoms, the simulator and its truth counter) and Chapter 9 (time
+stamps and board clocks). Reading: about 3.5 hours. Exercises: 12 to 16 hours. Milestone: 6 hours.
 
 ## The problem
 
@@ -870,78 +853,36 @@ behavior is part of the device's intended performance.
 
 ## Exercises {.unnumbered}
 
-**Exercise 10.1 (M): A reference sorter, checked against the truth.** *Goal:* the
-simplest correct sorter (fixed windows, multiples discarded, an energy window), returning
-coincidences as indices into the input so that each can be classified as a true, a scatter
-or a random from the simulator's truth. *Starter:* `exercises/ch10/e1_reference_sorter/`
-(pairs each single with the next one if it is close enough; no energy window; a third single
-forms another pair; everything is a true). *Acceptance:* `tests/test_reference_sorter.cpp`
-passes: an inclusive window, nothing from a window of three, the next window opened by the
-single after a window, no part for a single outside the energy window; at 10 MBq for 50 ms,
-trues, scatters and randoms equal to the Chapter 8 truth counter exactly, and pairs exactly
-those of MiniDAQ's `CoincidenceSorter`. The test asks for exact agreement, not "within
-0.5%", and the README explains why. *Time:* 2 hours.
+**Exercise 10.1 (M): A reference sorter, checked against the truth.** *Goal:* the simplest correct
+sorter (fixed windows, multiples discarded, an energy window), returning coincidences as indices
+into the input so that each can be classified as a true, a scatter or a random from the simulator's
+truth. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch10/e1_reference_sorter/`.
 
-**Exercise 10.2 (M): Multiples policies.** *Goal:* implement the four policies as one
-function that resolves one window, then measure what each does to the trues and randoms from
-1 to 40 MBq and choose one for a brain scanner in one paragraph. *Starter:*
-`exercises/ch10/e2_multiples_policies/` (kill all is right; every other policy keeps every
-pair without checking that it is good; `driver.cpp` is provided). *Acceptance:*
-`tests/test_policies.cpp` passes: one window by hand for each policy, the energy winner, the
-tie rule and the case with no good pair; on 5 and 30 MBq data with a sector cut and a 120 mm
-field of view, exactly the coincidences of `CoincidenceSorter` for every policy; the policies
-ordered by what they keep. Then plot trues per second and the randoms fraction against
-activity, one line per policy, from `minidaq_sim` or `measurements/ch10/validation.txt`.
-*Time:* 2.5 hours.
+**Exercise 10.2 (M): Multiples policies.** *Goal:* implement the four policies as one function that
+resolves one window, then measure what each does to the trues and randoms from 1 to 40 MBq and
+choose one for a brain scanner in one paragraph. *Time:* 2.5 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch10/e2_multiples_policies/`.
 
 **Exercise 10.3 (H): A parallel sorter that loses and doubles nothing.** *Goal:* split a
-time-ordered stream into slices, sort each on its own thread with `CoincidenceSorter`, join
-the results into exactly the serial result, and write down why the cut rule is correct.
-*Starter:* `exercises/ch10/e3_parallel_slices/` (equal-size pieces sorted separately).
-*Acceptance:* `tests/test_parallel_sorter.cpp` passes: on 10 ms at 30 MBq, with kill all and
-take all goods, 1, 2, 3, 4 and 7 threads give the serial result, delayed coincidences
-included; on a dense synthetic stream with rejected singles between accepted ones, 4 threads
-give the serial result and every cut falls at a gap wider than the window between accepted
-singles; a pair straddling the nominal middle with a delayed partner in the second half is
-found once. Half a page: the rule, why it is correct, and what happens without gaps.
-*Time:* 4 hours.
+time-ordered stream into slices, sort each on its own thread with `CoincidenceSorter`, join the
+results into exactly the serial result, and write down why the cut rule is correct. *Time:* 4 hours.
+The starter, the acceptance tests and the hints are in `exercises/ch10/e3_parallel_slices/`.
 
-**Exercise 10.4 (H): Reach the throughput target.** *Goal:* make a correct, slow sorter at
-least twice as fast and fast enough for 30 M singles per second inside the energy window on one
-core, without changing a single coincidence, and write a one-page performance report.
-*Starter:* `exercises/ch10/e4_fast_sorter/` (a `std::deque`, two vectors per window, a
-`std::function` per coincidence, `cos` and `sin` per pair, `std::hypot` and a division for the
-field of view). *Acceptance:* `tests/test_fast_sorter.cpp` passes: for all four policies, with
-and without the delayed window, with a 120 mm field of view and random chunks, exactly the
-coincidences of `CoincidenceSorter`; `FastSorter.FastEnough` (release builds without
-sanitizers) measures at least 1.9 times the baseline, a margin below the goal for a busy
-machine, best of seven interleaved runs; the 30 M singles per second is checked only when you
-set `EX_MIN_SINGLES_PER_S=30e6` on a quiet machine, because an absolute rate fails a correct
-solution on a busy one (`EX_MIN_SPEEDUP` overrides the ratio when you have measured a reason).
-The report: machine, compiler and flags, the profile before with numbers,
-each change and what it bought, the result with its spread, what you would try next. *Time:* 4
-hours plus the report.
+**Exercise 10.4 (H): Reach the throughput target.** *Goal:* make a correct, slow sorter at least
+twice as fast and fast enough for 30 M singles per second inside the energy window on one core,
+without changing a single coincidence, and write a one-page performance report. *Time:* 4 hours plus
+the report. The starter, the acceptance tests and the hints are in `exercises/ch10/e4_fast_sorter/`.
 
-**Exercise 10.5 (M, extra): Merge by time slices, and measure it against the heap.**
-*Goal:* a slice merger whose output is identical to `StreamMerger`'s, ties included, and a
-measurement of the two for 4, 24 and 72 boards with a sentence on what each costs in
-latency. *Starter:* `exercises/ch10/e5_slice_merge/` (a single on a slice edge is taken
-twice, the last partial slice is lost, and `std::sort` reorders equal singles).
-*Acceptance:* `tests/test_slice_merge.cpp` passes: for 1, 4, 24 and 72 boards and slices
-from 1 ns to 10 µs, with frequent ties and singles on slice edges, exactly the heap merger's
-output; singles on the edges, an empty board, a last single alone in its slice. Report the
-medians of `ch10_e5_slice_merge_solution_bench --benchmark_repetitions=5`. *Time:* 2 hours.
+**Exercise 10.5 (M, extra): Merge by time slices, and measure it against the heap.** *Goal:* a slice
+merger whose output is identical to `StreamMerger`'s, ties included, and a measurement of the two
+for 4, 24 and 72 boards with a sentence on what each costs in latency. *Time:* 2 hours. The starter,
+the acceptance tests and the hints are in `exercises/ch10/e5_slice_merge/`.
 
-**Exercise 10.6 (E, extra): Randoms from the singles rates.** *Goal:* derive R = 2τS~1~S~2~
-and check it on simulated streams, with independent singles only and with true pairs
-added, where it must agree with the delayed-window count. *Starter:*
-`exercises/ch10/e6_randoms_estimate/` (Python; τS~1~S~2~, and a counter that only looks for
-detector 2 after detector 1). *Acceptance:* `tests/test_randoms.py` passes: 8,000 randoms
-per second for 1 M singles per second in each detector and 4 ns; a hand-made case in both
-directions; on 0.5 s of Poisson streams at 1 M and 0.8 M per second, prompt and delayed
-counts within four standard deviations of 2τS~1~S~2~; with 200,000 true pairs per second
-added, prompts minus delayed equal to the trues and the delayed count in agreement with the
-singles-based estimate. *Time:* 1 hour.
+**Exercise 10.6 (E, extra): Randoms from the singles rates.** *Goal:* derive R = 2τS~1~S~2~ and
+check it on simulated streams, with independent singles only and with true pairs added, where it
+must agree with the delayed-window count. *Time:* 1 hour. The starter, the acceptance tests and the
+hints are in `exercises/ch10/e6_randoms_estimate/`.
 
 ## MiniDAQ milestone: the coincidence sorter {.unnumbered}
 
@@ -976,31 +917,6 @@ sorter finds exactly its prompts; the validation table is regenerated by one com
 benchmark shows more than 30 M singles per second inside the energy window with the delayed
 window on; the fuzz campaign finds nothing in ten minutes. Tag `ch10`.
 
-## Check yourself {.unnumbered}
-
-1. Why must singles be time-sorted before windowing?
-2. What breaks if data from one board arrives 10 µs late? Answer for a merger that may wait
-   100 µs, one that may wait 5 µs, and no merger at all.
-3. Give a stream of four singles on which fixed and per-single windows find different
-   pairs.
-4. Why does a window of three singles contain at most one true pair, and what does that
-   imply for take all goods at high activity?
-5. Why does keep if only one good behave exactly like kill all when there is no geometry
-   cut?
-6. Derive R = 2τS~1~S~2~. Where does the factor 2 come from, given that the sorter opens its
-   window only after a single?
-7. With kill all, why does the delayed-window estimate read high at 40 MBq?
-8. A pair of crystals 96 positions apart on a 150 mm ring: does its line of response pass a
-   120 mm field-of-view cut? How far apart must two crystals be to pass?
-9. What does the watermark of a merger guarantee, and why must it wait until every board has
-   reported at least once?
-10. Why is a gap wider than the window between accepted singles a safe place to cut a fixed-
-    window stream for parallel sorting, and why must the gap be measured after the energy
-    gate?
-11. Your sorter's counters do not add up after a run, but the coincidences match the
-    reference. What do you conclude?
-12. Name two advantages of sorting in software and one of sorting in firmware.
-
 ## Summary {.unnumbered}
 
 - A sorter pairs singles in time order within a window τ; it can only work in one pass with
@@ -1034,15 +950,4 @@ window on; the fuzz campaign finds nothing in ten minutes. Tag `ch10`.
   Elsevier Saunders, 2012: the chapters on PET coincidence detection and randoms.
 - D. L. Bailey, D. W. Townsend, P. E. Valk and M. N. Maisey (eds.), *Positron Emission
   Tomography: Basic Sciences*, Springer, 2005.
-- D. Brasse et al., "Correction methods for random coincidences in fully 3D whole-body PET:
-  impact on data and image quality", *Journal of Nuclear Medicine* 46(5) (2005) 859–867.
-- T. Merlin et al., "CASToR: a generic data organization and processing code framework for
-  multi-modal and multi-dimensional tomographic reconstruction", *Physics in Medicine and
-  Biology* 63 (2018) 185005; and K. Thielemans et al., "STIR: software for tomographic image
-  reconstruction release 2", *Physics in Medicine and Biology* 57 (2012) 867–883: their
-  documentation describes list-mode conventions for prompts and delayed events.
-- D. E. Knuth, *The Art of Computer Programming, Volume 3: Sorting and Searching*, 2nd ed.,
-  Addison-Wesley, 1998: merging and priority queues.
-- T. Akidau et al., "The Dataflow Model: a practical approach to balancing correctness,
-  latency, and cost in massive-scale, unbounded, out-of-order data processing",
-  *Proceedings of the VLDB Endowment* 8(12) (2015) 1792–1803: watermarks.
+

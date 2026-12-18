@@ -28,30 +28,11 @@ CI job checks it against vulnerability databases every night. The questionnaire'
 documents instead of promises, and the next scan of the demo unit finds a port that answers only to
 a TLS 1.3 handshake.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain how a security risk becomes a safety risk, what IEC 81001-5-1 adds to IEC 62304, and what
-   the FDA's premarket cybersecurity guidance, section 524B of the FD&C Act and the EU MDR expect of
-   a manufacturer.
-2. Threat-model a software system: draw a data flow diagram with trust boundaries, analyze each
-   element with STRIDE, and use an attack tree to find what is left once the controls are in place.
-3. Turn threats into security requirements and implement the common controls in C++: bearer tokens
-   stored as hashes, roles that fail closed, TLS 1.3 with certificate verification, and secure
-   defaults.
-4. Verify security controls with tests that reproduce the attack, fuzzing with a security property,
-   static analysis and independent penetration testing, and link them to the risk file.
-5. Produce an SBOM that a scanner can match, triage the findings of a vulnerability scan in VEX
-   states, and describe coordinated vulnerability disclosure.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 6 (the control API and its protocol), Chapter 7 (fuzzing, static analysis and the SBOM),
-Chapter 14 (software items and SOUP) and Chapter 15 (the risk file and H-08). The code uses OpenSSL
-3; you do not need to know it beforehand. The exercises are in Python and C++. Reading: about 3
-hours. Exercises: 7 to 9 hours. Milestone: 4 hours. If time is short, do Exercises 17.1 to 17.3 and
-leave the extras.
+**Before you start.** Chapter 6 (the control API and its protocol), Chapter 7 (fuzzing, static
+analysis and the SBOM), Chapter 14 (software items and SOUP) and Chapter 15 (the risk file and
+H-08). The code uses OpenSSL 3; you do not need to know it beforehand. The exercises are in Python
+and C++. Reading: about 3 hours. Exercises: 7 to 9 hours. Milestone: 4 hours. If time is short, do
+Exercises 17.1 to 17.3 and leave the extras.
 
 ## Security in the medical device life cycle
 
@@ -829,59 +810,29 @@ What the regulated setting adds to this chapter's examples:
 for a read-only status page that the scanner room's display can show (`GET /status` over HTTPS);
 model its threats with STRIDE before anyone writes it, and finish the checker that keeps such a
 model honest. The exercise applies threat modeling to the next interface, since the control API's
-own model is the worked example. *Starter:* `exercises/ch17/e1_threat_model/` (the
-diagram check of `tools/check_threats.py` with TODOs for coverage and status rules, a draft with two
-threats, one of them wrong, and the proposed requirements DASH-001 to DASH-008). *Acceptance:*
-`tests/test_threats.py` passes: the checker reports missing categories, mitigations without proposed
-requirements, environment threats without an assumption and accepted threats without a reason; your
-model passes it, has at least 10 threats, and mitigates elevation through the page, disclosure on
-the wire, spoofing of the display and denial of service by slow clients with the right requirements.
-Then answer in `NOTES.md` which requirement you would drop, which is missing, and whether the page
-is worth its threats. *Time:* 2 hours.
+own model is the worked example. *Time:* 2 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch17/e1_threat_model/`.
 
 **Exercise 17.2 (M): A token store that fails closed.** *Goal:* write the core of MiniDAQ's
 authentication yourself, the role of each command and a store of token digests, without OpenSSL; the
-TLS part is the chapter's worked example. *Starter:*
-`exercises/ch17/e2_token_roles/` (works for the happy path and has the four classic defects of
-access control code: it fails open for unknown commands, gives an unknown role a real one, accepts
-malformed and duplicate entries, and compares with `==` and an early return). *Acceptance:*
-`tests/test_access.cpp` passes: unknown commands and near misses need the operator role; the parser
-refuses empty files, unknown roles, malformed digests, extra fields and duplicates with the line
-number; `check()` calls the comparison once per entry for every token and refuses malformed tokens
-before hashing them. Then answer in `NOTES.md` why the tests count comparisons instead of measuring
-time, and what that does not prove. *Time:* 90 minutes.
+TLS part is the chapter's worked example. *Time:* 90 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch17/e2_token_roles/`.
 
 **Exercise 17.3 (E): Triage a vulnerability scan.** *Goal:* the CI job reported six findings for
 MiniDAQ's SBOM, with made-up identifiers; decide each one in VEX states, and finish the rules that
 check decisions. The scan itself runs in the CI job of this chapter; the exercise is the decisions
-that follow it. *Starter:* `exercises/ch17/e3_vuln_triage/` (the triage tool as a module without the
-rules for `not_affected`, `exploitable` and `in_triage`, the scan report and the advisories).
-*Acceptance:* `tests/test_triage.py` passes: justifications, responses and fix dates are required
-where the rules say; your decisions cover every finding, mark the TLS server and host name defects
-exploitable, the DTLS defect not reachable and GoogleTest's not present, and say why the SAX defect
-does not reach MiniDAQ. Then answer in `NOTES.md` what you would check before signing the decision
-on the critical finding. *Time:* 1 hour.
+that follow it. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch17/e3_vuln_triage/`.
 
 **Exercise 17.4 (M, extra): Compute what an attack tree says.** *Goal:* write the evaluator that
 finds the minimal attacks left once a tree's leaves are marked, and the controls whose failure alone
 opens an attack; check it against the threat model's tree, then draw your own for changing a scan's
-data unnoticed. *Starter:* `exercises/ch17/e4_attack_tree/` (TODOs for the evaluator, the threat
-model's tree as JSON, and the root of your tree). *Acceptance:* `tests/test_attack_tree.py` passes:
-OR and AND nodes and minimization are right; on the threat model's tree, filling the disk is the
-only attack left with every control and assumption, the operator's account appears without the
-assumptions, and the critical requirements are found; your tree has at least five leaves, names
-SRS-LMF-006 and a site assumption, is closed with every control and open without the assumptions.
-Then answer in `NOTES.md` whether a disk that anyone can fill is a security or a safety problem.
-*Time:* 2 hours.
+data unnoticed. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch17/e4_attack_tree/`.
 
 **Exercise 17.5 (H, extra): Secure defaults for IPv4 and IPv6.** *Goal:* write the start-up check of
-SRS-SEC-005 for IPv4 and IPv6, where "loopback" has more spellings than `127.0.0.1`. *Starter:*
-`exercises/ch17/e5_secure_bind/` (recognizes loopback by its text, accepts `localhost`, and lets TLS
-stand in for authentication). *Acceptance:* `tests/test_bind_check.cpp` passes: all of
-`127.0.0.0/8`, `::1` in any spelling and IPv4-mapped loopback are loopback; wildcards, names, text
-with spaces or a NUL byte and anything not exactly numeric are not; beyond loopback both tokens and
-TLS are required and `--no-auth` is refused. Then answer in `NOTES.md` why accepting `localhost` is
-a defect. *Time:* 2 hours.
+SRS-SEC-005 for IPv4 and IPv6, where "loopback" has more spellings than `127.0.0.1`. *Time:* 2
+hours. The starter, the acceptance tests and the hints are in `exercises/ch17/e5_secure_bind/`.
 
 ## MiniDAQ milestone: threat model, security requirements, authenticated control API {.unnumbered}
 
@@ -913,30 +864,6 @@ only one of its category for an element; the server refuses to bind `0.0.0.0` wi
 tokens; a `stop` without an operator token never stops a running scan; the token never appears in
 the relay's capture or the audit trail; the CI vulnerability scan runs and every finding has a
 decision. Tag `ch17`.
-
-## Check yourself {.unnumbered}
-
-1. How does a security risk become a safety risk? Answer with H-08's sequence of events.
-2. What must the SBOM contain, and why does MiniDAQ's record the Ubuntu package version of OpenSSL
-   rather than the upstream version?
-3. Name the four kinds of element in a data flow diagram and the STRIDE categories that apply to
-   each.
-4. Why does the server store hashes of tokens, and why is SHA-256 enough here when passwords need a
-   slow hash?
-5. What does "fail closed" mean for `required_role()`, and what would have happened with the
-   opposite default?
-6. Why must the client verify the server's certificate before it sends its token? What does an
-   unverified TLS connection protect against, and what not?
-7. Why did the control API's major version change to 2.0 instead of 1.2?
-8. Why was `minidaq_ctl` reclassified from class A to class B?
-9. A scanner reports a critical vulnerability in a library you use. Which questions do you answer
-   before you mark it `not_affected`, and which justification do you choose if the code is in the
-   library but MiniDAQ never calls it?
-10. What does section 524B of the FD&C Act require of a manufacturer of a cyber device?
-11. Which threats in MiniDAQ's threat model rely on the site, and how does the risk file make sure
-    the site is told?
-12. Why is a fuzzer that only looks for crashes a weak security test, and what property does
-    MiniDAQ's protocol fuzzer check now?
 
 ## Summary {.unnumbered}
 
@@ -970,25 +897,4 @@ decision. Tag `ch17`.
 - IEC 81001-5-1:2021/ISH1:2025, interpretation sheet 1 of IEC 81001-5-1, December 2025.
 - U.S. Food and Drug Administration, Recognized Consensus Standards database, accessdata.fda.gov:
   IEC 81001-5-1, recognition number 13-122, entered 19 December 2022.
-- Federal Food, Drug, and Cosmetic Act, section 524B, *Ensuring cybersecurity of devices*, added by
-  the Consolidated Appropriations Act, 2023.
-- Medical Device Coordination Group, MDCG 2019-16 rev. 1, *Guidance on Cybersecurity for medical
-  devices* (July 2020; still the current revision at the time of writing).
-- MITRE and MDIC, *Playbook for Threat Modeling Medical Devices* (2021).
-- Adam Shostack, *Threat Modeling: Designing for Security*, Wiley, 2014.
-- ANSI/AAMI SW96:2023, *Standard for medical device security: Security risk management for device
-  manufacturers* (FDA recognition number 13-131, October 2023).
-- AAMI TIR57:2016, *Principles for medical device security: Risk management*, and AAMI
-  TIR97:2019, *Principles for medical device security: Postmarket risk management for device
-  manufacturers*.
-- IEC TR 60601-4-5:2021, *Medical electrical equipment: Part 4-5: Guidance and interpretation:
-  Safety-related technical security specifications*.
-- Regulation (EU) 2024/2847 (the Cyber Resilience Act), Article 2(2), and Directive (EU)
-  2022/2555 (NIS2), Annexes I and II, on EUR-Lex.
-- NTIA, *The Minimum Elements for a Software Bill of Materials (SBOM)*, July 2021, and CISA and
-  partners, *2026 Minimum Elements for a Software Bill of Materials (SBOM)*, July 2026.
-- ISO/IEC 29147:2018, *Vulnerability disclosure*, and ISO/IEC 30111:2019, *Vulnerability handling
-  processes*.
-- OWASP CycloneDX, *Vulnerability Exploitability Exchange (VEX)*, in the CycloneDX 1.5
-  specification, which MiniDAQ writes; the current version at the time of writing was 1.7
-  (October 2025), and 1.6 is also ECMA-424.
+

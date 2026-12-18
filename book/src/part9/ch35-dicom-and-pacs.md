@@ -21,31 +21,10 @@ one with the earlier time. A small lesion in the lower slices is not in it. The 
 each line of its code said. The export had no notion that sending the same image twice should
 give the archive the same image, not two.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what DICOM defines (information objects, services, encodings, files and the network)
-   and where an export fits among the hospital's systems.
-2. Encode a DICOM data set by hand: tags, value representations, lengths, padding and order, and
-   write a DICOM file with its meta information.
-3. Build a PET Image series from a reconstructed image, with the attributes its modules require
-   and the values a viewer needs to compute activity and position.
-4. Store pixel values so that every reader gets them back within a known error, and place every
-   pixel in the patient's coordinate system.
-5. Choose identifiers so that a repeated export is the same series and a new reconstruction is a
-   new one.
-6. Send images with C-STORE over a DICOM association, and keep them until the archive has said it
-   stored them.
-7. Test an implementation of a standard against independent implementations, and know what such a
-   test can and cannot show.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 12 (the list-mode file and its run record), Chapter 15 (hazards and risk controls),
-Chapters 28 and 30 (the reconstructed image and its figures of merit) and Chapter 33 (the chain
-end to end, whose phantom image this chapter exports). Some Python and numpy. Reading: about 3
-hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 35.2.
+**Before you start.** Chapter 12 (the list-mode file and its run record), Chapter 15 (hazards and
+risk controls), Chapters 28 and 30 (the reconstructed image and its figures of merit) and Chapter 33
+(the chain end to end, whose phantom image this chapter exports). Some Python and numpy. Reading:
+about 3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 35.2.
 
 ## What leaves the scanner, and where it goes
 
@@ -541,37 +520,20 @@ suggests.
 ## Exercises {.unnumbered}
 
 **Exercise 35.1 (E): A number a reader gets back.** *Goal:* write a slice's rescale slope as a
-Decimal String and store its values so that a reader gets each back within half a slope.
-*Starter:* `exercises/ch35/e1_decimal_string/starter/ds.py`, which writes six decimals and divides
-by the slope it computed. *Acceptance:* `tests/test_ds.py` passes: every DS at most 16 characters
-and within 5e-10 of its value, a slope of 1.4e-7 not zero, NaN and infinity refused; every stored
-value times the written slope within half of it; an empty plane with a slope of 1. *Time:* 1
-hour.
+Decimal String and store its values so that a reader gets each back within half a slope. *Time:* 1
+hour. The starter, the acceptance tests and the hints are in `exercises/ch35/e1_decimal_string/`.
 
-**Exercise 35.2 (M): Where is this pixel in the patient?** *Goal:* compute Image Position,
-Image Orientation and Pixel Spacing for an exported slice, for head first and feet first.
-*Starter:* `exercises/ch35/e2_image_plane/starter/plane.py`, which does not flip the rows, writes
-Pixel Spacing in the wrong order and treats every position as head first. *Acceptance:*
-`tests/test_plane.py` passes: an off-axis pixel at its LPS position for HFS and FFS with square and
-non-square pixels; row spacing first; two perpendicular unit vectors with the columns to the back;
-an unknown position refused. *Time:* 2 hours.
+**Exercise 35.2 (M): Where is this pixel in the patient?** *Goal:* compute Image Position, Image
+Orientation and Pixel Spacing for an exported slice, for head first and feet first. *Time:* 2 hours.
+The starter, the acceptance tests and the hints are in `exercises/ch35/e2_image_plane/`.
 
 **Exercise 35.3 (H): Messages out of fragments.** *Goal:* reassemble DIMSE messages from P-DATA-TF
-PDUs, as an archive does. *Starter:* `exercises/ch35/e3_pdata/starter/pdata.py`, which reads one
-PDV per PDU and takes every fragment as complete. *Acceptance:* `tests/test_pdata.py` passes: a
-message in one PDU, a data set across many, a command in two fragments, several PDVs in one PDU,
-an echo then a store; a wrong PDU type, a PDV that does not fit, another context, fragments out of
-order and input that ends mid-message all refused. *Time:* 3 hours.
+PDUs, as an archive does. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch35/e3_pdata/`.
 
 **Exercise 35.4 (M): UIDs that are valid, and derived UIDs that cannot collide.** *Goal:* check a
 UID's syntax, write a UUID under 2.25, and derive UIDs that no two different lists of parts share.
-*Starter:* `exercises/ch35/e4_uids/starter/uids.py`, which checks only the first character, writes
-the UUID in hexadecimal and joins the parts with dots. *Acceptance:* `tests/test_uids.py` passes:
-the invalid UIDs refused (a trailing newline among them), the example of X.667, the same parts
-giving the same UID and every list of up to three short parts a different one, 500 distinct slices,
-and parts whose text is not exact refused. Then answer in `NOTES.md` what a pattern anchored with
-`$` accepts, when the separator of `tools/dicom/uid.py` is ambiguous, and why MiniDAQ cannot change
-its encoding. *Time:* 1 hour.
+*Time:* 1 hour. The starter, the acceptance tests and the hints are in `exercises/ch35/e4_uids/`.
 
 ## MiniDAQ milestone: the image reaches the archive {.unnumbered}
 
@@ -593,27 +555,6 @@ filed under a patient or study the order did not name. **Start:** tag `ch34`. **
 `MINIDAQ_DICOM_ORACLE_REQUIRED=1` and they cannot run; `docs.trace`, `docs.risk`, `docs.baseline`
 (the seven requirements named by CR-0022) and the lock audit pass; every starter of the chapter
 fails. Tag `ch35`.
-
-## Check yourself {.unnumbered}
-
-1. What is the difference between an IOD, a module, a SOP class and a transfer syntax?
-2. Which VRs get a 4-byte length in Explicit VR Little Endian, and why does Implicit VR need a
-   dictionary to be read?
-3. Why does the writer refuse a value that is too long instead of truncating it?
-4. What does a DS hold, and why compute the stored values with the slope as written?
-5. Why a slope per slice? What did one slope for the volume cost on the measurement's volume?
-6. What are types 1, 2 and 3 of an attribute? Give an example of each from the PET Image object.
-7. How does a gantry position become a patient position for HFS and FFS, and why are the rows
-   written top down?
-8. Which test data hide geometry defects, and which expose them?
-9. Why does the export derive its UIDs from the content? What would random UIDs do in the day in
-   the life?
-10. What is a presentation context, and what does the archive's maximum PDU length limit?
-11. Which C-STORE statuses take an instance out of the outbox, which keep it, and which set it
-    apart?
-12. What did TCP_NODELAY change, and why?
-13. What can a test against pydicom and pynetdicom show, and what can it not?
-14. What would make the export class C in a scanner, and what could keep it class B?
 
 ## Summary {.unnumbered}
 
@@ -650,9 +591,4 @@ fails. Tag `ch35`.
 - IHE International, *IHE Radiology Technical Framework*, volume 1, the Scheduled Workflow
   profile, <https://www.ihe.net>.
 - ITU-T Recommendation X.667, on UUIDs and their use as object identifiers under 2.25.
-- J. Nagle, RFC 896, "Congestion Control in IP/TCP Internetworks", 1984; R. Braden (ed.), RFC
-  1122, "Requirements for Internet Hosts: Communication Layers", 1989, on delayed acknowledgments.
-- The pydicom and pynetdicom documentation, <https://pydicom.github.io>.
-- IEC 81001-5-1:2021, *Health software and health IT systems safety, effectiveness and security:
-  activities in the product life cycle*.
-- ADR 0030 and CR-0022 in the repository; `measurements/ch35/README.md`.
+

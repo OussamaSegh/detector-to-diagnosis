@@ -23,28 +23,11 @@ laptop: an acquisition belongs to the service, and a disconnect is only a line i
 trail. That same audit trail holds the complete effective configuration of every `configure`
 command, with who sent it and when.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Separate hardware access, processing and control into layers with rules a tool can check,
-   and apply dependency inversion so that every hardware dependency can be simulated in a test.
-2. Implement an acquisition state machine (idle, configured, running, stopping, fault) as one
-   table, make illegal commands harmless, and keep it correct under concurrent events.
-3. Design schema-validated, versioned configuration files whose errors tell the user exactly
-   what is wrong and where.
-4. Design a stable, versioned control API (configure, start, stop, status), compare gRPC,
-   REST, ZeroMQ and a plain line protocol, and decide what happens when a client disconnects.
-5. Add logging, telemetry and an audit trail that do not touch the hot path, record
-   decisions as architecture decision records, and write an architecture description of the
-   kind an IEC 62304 process asks for.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 1 to 5, in particular the pipeline and its counters (Chapter 3) and the latency histograms
-(Chapter 4). The patterns at the level of the code, such as strategy, observer and type erasure,
-are in Chapter F6. You need Graphviz (`dot`) for the diagrams and `nc` (netcat) to talk to the server by
-hand. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone: 4 hours.
+**Before you start.** Chapters 1 to 5, in particular the pipeline and its counters (Chapter 3) and
+the latency histograms (Chapter 4). The patterns at the level of the code, such as strategy,
+observer and type erasure, are in Chapter F6. You need Graphviz (`dot`) for the diagrams and `nc`
+(netcat) to talk to the server by hand. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone:
+4 hours.
 
 MiniDAQ grows a second library in this chapter. `minidaq_core` keeps the hot path: types,
 formats, the pipeline, histograms, real-time settings and the simulator. The new
@@ -700,48 +683,29 @@ Architecture is where software design meets the regulatory file, and auditors re
 
 ## Exercises {.unnumbered}
 
-**Exercise 6.1 (E): Draw the MiniDAQ component diagram and its acquisition state machine.**
-*Goal:* the two diagrams a newcomer needs, as Graphviz files that a test compares with the
-code. *Starter:* `exercises/ch06/e1_diagrams/` (two incomplete `.dot` files). *Acceptance:*
-`tests/test_diagrams.py` passes: the state edges equal `docs/architecture/acquisition-states.json`;
-at least 12 components, each with a layer class, every layer present, the important components
-named; every edge goes to a layer its source may use (the rule in `layers.json`); no isolated
-component; both files render with `dot`. *Time:* 90 minutes.
+**Exercise 6.1 (E): Draw the MiniDAQ component diagram and its acquisition state machine.** *Goal:*
+the two diagrams a newcomer needs, as Graphviz files that a test compares with the code. *Time:* 90
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch06/e1_diagrams/`.
 
-**Exercise 6.2 (M): Implement the state machine with illegal-transition tests.** *Goal:* a
-state machine built from a written specification that adds a calibrating state to MiniDAQ's,
-correct for all 42 state/event pairs and under concurrent events. *Starter:*
-`exercises/ch06/e2_state_machine/`. *Acceptance:* `tests/test_state_machine.cpp` passes: every
-pair against an independent copy of the specification; illegal events change nothing and give
-the exact message; listener calls once per transition, in order; a listener that reads the
-state does not deadlock (watchdog); 4 threads sending 80,000 random events leave one consistent
-history. Run it under `tsan` too. *Time:* 2 hours.
+**Exercise 6.2 (M): Implement the state machine with illegal-transition tests.** *Goal:* a state
+machine built from a written specification that adds a calibrating state to MiniDAQ's, correct for
+all 42 state/event pairs and under concurrent events. *Time:* 2 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch06/e2_state_machine/`.
 
-**Exercise 6.3 (M): Write three ADRs: queue choice, file format, control protocol.** *Goal:*
-three decision records in the format of ADR 0001, and a linter that keeps every future record in
-that format. *Starter:* `exercises/ch06/e3_adrs/` (Python, with 0001 in `starter/adr/`).
-*Acceptance:* `tests/test_adr_lint.py` passes: the linter accepts a good record and reports each
-kind of defect (file name, title and number, date, status, missing, empty or misordered
-sections, fewer than two options, missing consequences, numbering gaps and duplicates,
-"Superseded by" a missing record); your three records pass the linter and their titles cover the
-three topics. *Time:* 3 hours.
+**Exercise 6.3 (M): Write three ADRs: queue choice, file format, control protocol.** *Goal:* three
+decision records in the format of ADR 0001, and a linter that keeps every future record in that
+format. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch06/e3_adrs/`.
 
-**Exercise 6.4 (M, extra): Framing a binary protocol.** *Goal:* a reader for length-prefixed
-frames that survives every chunking of the stream, refuses hostile lengths from the header
-alone, and costs time linear in the bytes received. *Starter:*
-`exercises/ch06/e4_frame_reader/`. *Acceptance:* `tests/test_frame_reader.cpp` passes:
-big-endian encoding, one byte at a time, many and empty frames per read, 2,000 random frames
-through random chunk sizes, too-large lengths including 0xFFFFFFFF, and 1,000,000 frames in
-one read taking less than 8 times as long as 250,000. *Time:* 2 hours.
+**Exercise 6.4 (M, extra): Framing a binary protocol.** *Goal:* a reader for length-prefixed frames
+that survives every chunking of the stream, refuses hostile lengths from the header alone, and costs
+time linear in the bytes received. *Time:* 2 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch06/e4_frame_reader/`.
 
-**Exercise 6.5 (H, extra): Inject faults through the detector port.** *Goal:* an adapter that
-wraps any `DetectorPort` and makes it fail like real readout (link down, corrupted words, a
-stall, out-of-order data), and end-to-end tests of MiniDAQ's reaction with the real service.
-*Starter:* `exercises/ch06/e5_fault_injection/`. *Acceptance:*
-`tests/test_fault_injection.cpp` passes: a clean run completes; link down faults the run with
-your message and needs a reset; exactly the corrupted words are filtered by decode; a 60 ms
-stall loses nothing and shows as at least 50 ms of end-to-end latency; reordered data faults the
-run as out of time order. *Time:* 3 hours.
+**Exercise 6.5 (H, extra): Inject faults through the detector port.** *Goal:* an adapter that wraps
+any `DetectorPort` and makes it fail like real readout (link down, corrupted words, a stall,
+out-of-order data), and end-to-end tests of MiniDAQ's reaction with the real service. *Time:* 3
+hours. The starter, the acceptance tests and the hints are in `exercises/ch06/e5_fault_injection/`.
 
 ## MiniDAQ milestone: control API, state machine and architecture document v1 {.unnumbered}
 
@@ -783,34 +747,6 @@ configure minidaq/configs/short-run.json`, `minidaq_ctl start` and `minidaq_ctl 
 configuration with a misspelled key is rejected with a suggestion. Every ADR passes the Exercise
 6.3 linter. Tag `ch06`.
 
-## Check yourself {.unnumbered}
-
-1. Which component would you simulate to test the sorter without hardware? What exactly would
-   the simulation have to provide, and what would you assert?
-2. What happens to an acquisition if the control client disconnects? Why is that a design
-   decision, and how would you implement the opposite behavior safely if a risk analysis
-   required it?
-3. State the dependency rule. Which arrow in MiniDAQ's component diagram does dependency
-   inversion turn around, and what does that buy in testing?
-4. Why does the acquisition state machine have no `reset` from running and no way out of fault
-   except `reset`? What would go wrong with each of those transitions?
-5. A listener called under the state machine's lock reads the state. Describe the deadlock, and
-   explain how the ticket scheme avoids it while keeping listener calls in order.
-6. Why are unknown keys errors in a configuration file but ignored in a control request? Give
-   the failure each rule prevents.
-7. A program that reads configuration schema 1.0 receives a 1.1 file. What does it do, and why
-   not "ignore what you do not understand"? What kind of change requires 2.0?
-8. Why is the cumulative latency histogram never reset, and how does `status` still report the
-   last second?
-9. Name three things that make the audit trail useful in an investigation, and two things it
-   still lacks before it could serve as a regulated record.
-10. What are the sections of an ADR, and which two carry the most value? Why is ADR 0007
-    "Proposed"?
-11. What does MiniDAQ's architecture description claim about segregation, and what does it
-    explicitly not claim? Why does that distinction matter in a regulated product?
-12. Compare gRPC and newline-delimited JSON over TCP for a control API on one PC and for an
-    operator console on another computer.
-
 ## Summary {.unnumbered}
 
 - Architecture is about dependencies. MiniDAQ has four layers (core, application, adapters,
@@ -845,11 +781,4 @@ configuration with a misspelled key is rejected with a suggestion. Every ADR pas
 - Michael Nygard, "Documenting Architecture Decisions", 2011,
   <https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions>, and the
   community collection at <https://adr.github.io/>.
-- Martin Kleppmann, *Designing Data-Intensive Applications*, O'Reilly, 2017, chapter 4
-  ("Encoding and Evolution"): forward and backward compatibility of data formats and APIs.
-- JSON Schema, draft 2020-12, <https://json-schema.org/specification>; RFC 6901, JSON
-  Pointer; JSON Lines, <https://jsonlines.org/>.
-- gRPC documentation, <https://grpc.io/docs/>; Pieter Hintjens, *ZeroMQ: Messaging for Many
-  Applications*, O'Reilly, 2013, and the guide at <https://zguide.zeromq.org/>.
-- Erich Gamma, Richard Helm, Ralph Johnson and John Vlissides, *Design Patterns*,
-  Addison-Wesley, 1994: the State and Decorator patterns (Exercise 6.5's adapter is a decorator).
+

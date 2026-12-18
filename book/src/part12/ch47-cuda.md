@@ -20,28 +20,10 @@ physicist reruns one reconstruction and gets a different image. The code had a r
 the older card happened to hide it, and the test compared one total, where a wrong block can be
 compensated by nothing but luck.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe what a GPU is built for and how it differs from a CPU: multiprocessors, warps, latency
-   hidden by many threads, and a memory of its own.
-2. Write and launch a CUDA kernel, move data between the host and the device, and check every error
-   the runtime can report.
-3. Choose between global, shared, constant and register memory for a kernel's data, and reduce its
-   traffic with a tile in shared memory.
-4. Use atomics and privatization correctly, and synchronize the threads of a block without relying
-   on how a warp is scheduled.
-5. Overlap copies and kernels with streams, and predict what that saves.
-6. Test a kernel on a machine without a GPU, with an emulator of the programming model and the
-   checks of `compute-sanitizer`, and build the CUDA code in CI without a device.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (threads, atomics and the memory model), Chapter 32 (CMake), Chapter 46 (parallel
-computing on the CPU). No GPU is needed: every exercise runs on the CPU, and the CUDA versions of
-the kernels are for a reader who has one. Reading: about 3.5 hours. Exercises: 5 hours. Milestone: 1
-hour. If time is short, do Exercises 47.1 and 47.4.
+**Before you start.** Chapter 3 (threads, atomics and the memory model), Chapter 32 (CMake), Chapter
+46 (parallel computing on the CPU). No GPU is needed: every exercise runs on the CPU, and the CUDA
+versions of the kernels are for a reader who has one. Reading: about 3.5 hours. Exercises: 5 hours.
+Milestone: 1 hour. If time is short, do Exercises 47.1 and 47.4.
 
 ## What a GPU is
 
@@ -475,32 +457,23 @@ one runs the same kernels in CUDA from `exercises/ch47/cuda/` (Exercises 47.1, 4
 runs `reduce.cu` under `compute-sanitizer --tool racecheck` to see the device's own report.
 
 **Exercise 47.1 (E): An energy histogram with shared memory.** *Goal:* histogram the 12-bit energies
-of single events into 64 channels with one global atomic per channel per block. *Starter:*
-`exercises/ch47/e1_histogram/starter/histogram.cpp`, which adds every energy to the global histogram
-with an atomic. *Acceptance:* `tests/test_histogram.cpp` passes: the histogram is exact on four
-grids, including one of a single energy, and the checks find nothing; 50,000 energies on 8 × 128
-threads make at most 512 global atomics; an empty input adds nothing. *Time:* 60 minutes.
+of single events into 64 channels with one global atomic per channel per block. *Time:* 60 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch47/e1_histogram/`.
 
 **Exercise 47.2 (M): A convolution with a tile in shared memory.** *Goal:* smooth a signal with a
 9-tap kernel, reading each input from global memory about once, with the bits of the CPU's
-convolution. *Starter:* `exercises/ch47/e2_tiled_convolution/starter/convolve.cpp`, which reads its
-9 inputs from global memory in every thread. *Acceptance:* `tests/test_convolve.cpp` passes: the
-bits of the CPU's result for five sizes and block sizes, with clean checks; at most 4,352 reads of x
-for 4,096 outputs in blocks of 128. *Time:* 90 minutes.
+convolution. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch47/e2_tiled_convolution/`.
 
 **Exercise 47.3 (M): Overlap copies and kernels with streams.** *Goal:* model a GPU's engines and
 streams, predict what overlap saves, and see why the issue order matters with one copy engine.
-*Starter:* `exercises/ch47/e3_overlap/starter/overlap.py`, which runs every operation after the
-previous one. *Acceptance:* `tests/test_overlap.py` passes, with the times of the table in this
-chapter; then draw the timeline of four chunks in `NOTES.md` and list what the model leaves out.
-*Time:* 60 minutes.
+*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch47/e3_overlap/`.
 
 **Exercise 47.4 (A): Review an agent's block reduction.** *Goal:* review a reduction kernel that a
 coding agent wrote and tested twenty times on a GPU, find what is wrong with it and with its test,
-and correct it. *Starter:* `exercises/ch47/e4_audit_reduction/starter/`, the change with the agent's
-task and summary in `AGENT_CHANGE.md`. *Acceptance:* `tests/test_reduce.cpp` passes: the agent's
-test of the total; no hazard and no access out of bounds for blocks of 32, 64, 96, 256 and 1,000
-threads; every block's sum exact. Write the review in `NOTES.md`. *Time:* 90 minutes.
+and correct it. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch47/e4_audit_reduction/`.
 
 ## MiniDAQ milestone: the GPU build in CI, without a GPU {.unnumbered}
 
@@ -523,24 +496,6 @@ change, on a runner without a GPU, behind an option that is off by default. **St
 workflow is green; a configuration with `MINIDAQ_BUILD_CUDA=ON` and no compiler stops with the
 message that names the option; the solutions of the exercises pass and every starter fails. Tag
 `ch47`.
-
-## Check yourself {.unnumbered}
-
-1. How does a GPU hide the latency of its memory, and why does that need many more threads than it
-   has arithmetic units?
-2. What is a warp, and what happens when its threads take different branches?
-3. A kernel is launched and the program prints a result. Which two calls must have been checked for
-   the result to be trusted?
-4. What can the threads of one block do that threads of different blocks cannot?
-5. Why does a grid-stride loop let the grid be sized for the device?
-6. What does coalescing need from a warp's addresses?
-7. How many global reads did the tile save in the convolution, and why is the saving in time smaller
-   on a GPU with a large cache?
-8. What does privatization do to a histogram's atomics, and why are both barriers needed?
-9. Why is a reduction without barriers in its last 32 steps wrong, even if it passes on one GPU?
-10. Why did four streams save nothing with one copy engine, until the order of issue changed?
-11. Give three reasons why a GPU's result differs from the CPU's in the last bits.
-12. What does a test on the emulator verify, and what does it not?
 
 ## Summary {.unnumbered}
 
@@ -571,11 +526,4 @@ message that names the option; the solutions of the exercises pass and every sta
   initcheck.
 - W. W. Hwu, D. B. Kirk and I. El Hajj, *Programming Massively Parallel Processors: A Hands-on
   Approach*, 4th edition, Morgan Kaufmann, 2022.
-- J. Nickolls, I. Buck, M. Garland and K. Skadron, "Scalable parallel programming with CUDA", *ACM
-  Queue* 6(2), 2008.
-- E. Lindholm, J. Nickolls, S. Oberman and J. Montrym, "NVIDIA Tesla: a unified graphics and
-  computing architecture", *IEEE Micro* 28(2), 2008.
-- M. Harris, "Optimizing parallel reduction in CUDA", NVIDIA, 2007: the reduction of Exercise 47.4,
-  from before independent thread scheduling.
-- V. Volkov, "Better performance at lower occupancy", GPU Technology Conference, 2010.
-- CR-0040 and `measurements/part12/ch47/` in the repository.
+

@@ -30,30 +30,11 @@ sorter that makes no sense, until you notice that the site runs 2.3.1 and your l
 By the evening you have the right build and a stack that does make sense, and you write in the
 problem report what you wish the server had kept. The rest of this chapter is that list.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Review a change with a checklist, find the defects that tests do not find, and write findings
-   that an author can act on and an auditor can read.
-2. Open a core dump with the build that produced it, check that the build IDs match, and read
-   the signal, the stacks of all threads and the state of the faulting frame.
-3. Design an always-on flight recorder for a real-time process: per-thread rings, a seqlock per
-   slot, a snapshot without locks, and a measured cost per event.
-4. Write a crash handler that uses only async-signal-safe calls, reports what an investigator
-   needs, and still lets the process die of its signal so that the core dump is made.
-5. Write a root cause analysis into a problem report: the chain of causes from the symptom, the
-   cause, its category, and why the defect escaped the checks that should have found it.
-6. Find the change that introduced a defect with `git bisect run`, also through commits that
-   cannot be tested, and reconstruct an incident from monitoring data.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (atomics and memory order), Chapter 4 (the real-time process), Chapter 7 (sanitizers and
-hardening), Chapter 16 (problem reports and CAPA), Chapter 19 (system tests) and Chapter 20 (the
-shipped build, its debug information and build ID). The processes, `/proc`, `strace` and core
-dumps of Chapter F3 and the signals of Chapter F4 are used without explanation here; read them
-first if they are new. Reading: about 3 hours. Exercises: 4 to 6 hours.
+**Before you start.** Chapter 3 (atomics and memory order), Chapter 4 (the real-time process),
+Chapter 7 (sanitizers and hardening), Chapter 16 (problem reports and CAPA), Chapter 19 (system
+tests) and Chapter 20 (the shipped build, its debug information and build ID). The processes,
+`/proc`, `strace` and core dumps of Chapter F3 and the signals of Chapter F4 are used without
+explanation here; read them first if they are new. Reading: about 3 hours. Exercises: 4 to 6 hours.
 Milestone: 4 hours. If time is short, do Exercises 21.1, 21.2 and 21.5 and leave 21.3 for later.
 
 ## Reviewing a change
@@ -758,54 +739,34 @@ any other code's.
 
 ## Exercises {.unnumbered}
 
-**Exercise 21.1 (M): Review a change with the checklist.** *Goal:* review a proposed rate meter
-for the readout link with the code review checklist and write findings as its section 7 says.
-*Starter:* `exercises/ch21/e1_review/` (the change in `tests/change.diff`, an empty list of
-findings). *Acceptance:* `tests/test_review.py` passes: every finding is well formed, the three
-seeded blockers are found and called blocker or major, five of the six seeded defects are found,
-at most two blocker or major findings point at nothing. Then answer in `NOTES.md` which section
-found the most serious defect and why the unit test never would. *Time:* 45 minutes.
+**Exercise 21.1 (M): Review a change with the checklist.** *Goal:* review a proposed rate meter for
+the readout link with the code review checklist and write findings as its section 7 says. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch21/e1_review/`.
 
 **Exercise 21.2 (E): A crash from the field, from the core dump.** *Goal:* find why a recursive
 parser dies on a configuration file from a site, from its core dump, and make the input an error.
-*Starter:* `exercises/ch21/e2_postmortem/starter/group_parser.cpp`. *Acceptance:*
-`tests/test_group_parser.cpp` passes: a group nested deeper than 64 is an error with its byte
-offset, and the field capture of 16,777,216 opening braces gives that error instead of SIGSEGV.
-Then answer in `NOTES.md` why 1 MiB of braces crashes the debug build and not the release build.
-*Time:* 30 minutes.
+*Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch21/e2_postmortem/`.
 
-**Exercise 21.3 (H): A flight recorder that never shows half an event.** *Goal:* write a ring of
-64 events for one writer with a seqlock per slot, and a snapshot that any thread can take at any
-time. *Starter:* `exercises/ch21/e3_flight_recorder/starter/` (the class, without the sequence
-word). *Acceptance:* `tests/test_tiny_recorder.cpp` passes, also in the `tsan` preset: events in
-order, the last 64 after a wrap, a stress test with thousands of snapshots during writes and no
-torn event. Then answer in `NOTES.md` why the fields are relaxed atomics and what the reader's fence
-prevents. *Time:* 90 minutes.
+**Exercise 21.3 (H): A flight recorder that never shows half an event.** *Goal:* write a ring of 64
+events for one writer with a seqlock per slot, and a snapshot that any thread can take at any time.
+*Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch21/e3_flight_recorder/`.
 
 **Exercise 21.4 (M): What went wrong first.** *Goal:* from the status snapshots of a simulated
-incident, find the stage that slowed first and when, and when data loss began. *Starter:*
-`exercises/ch21/e4_incident_data/starter/incident.py` (four functions). *Acceptance:*
-`tests/test_incident.py` passes: rates over the real time, restarts and missed snapshots, the slow
-stage whichever it is, also with coarse polling, and the order of the onsets. Then answer in
-`NOTES.md` what you ask for before you agree with an operator's diagnosis. *Time:* 60 minutes.
+incident, find the stage that slowed first and when, and when data loss began. *Time:* 60 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch21/e4_incident_data/`.
 
-**Exercise 21.5 (E): Bisect a regression through commits that do not build.** *Goal:* find the
-first bad commit with `git bisect run` in a history with untestable commits, and report the
-candidates when bisect cannot decide. *Starter:* `exercises/ch21/e5_bisect/starter/bisect_tool.py`.
-*Acceptance:* `tests/test_bisect.py` passes: untestable commits are skipped, not blamed; three
-candidates when they sit next to the defect; the log of an older and a newer git both parse; the
-repository is left as it was. Then answer in
-`NOTES.md` what makes a MiniDAQ commit untestable and how the check keeps a skip from hiding a real
-failure. *Time:* 30 minutes.
+**Exercise 21.5 (E): Bisect a regression through commits that do not build.** *Goal:* find the first
+bad commit with `git bisect run` in a history with untestable commits, and report the candidates
+when bisect cannot decide. *Time:* 30 minutes. The starter, the acceptance tests and the hints are
+in `exercises/ch21/e5_bisect/`.
 
-**Exercise 21.6 (A): Audit an agent's version rules.** *Goal:* an agent implemented the rules
-that keep VERSION honest, the version every crash report names; its five tests pass, and it
-says its rule is more robust than the specification's. Decide whether a crash report can still
-send an investigator to the wrong code. *Given:* `exercises/ch21/audit-version-check/change/`
-(the specification, the session and the patch). *Acceptance:* your tests in `starter/audit.py`
-pass on the corrected change and fail on the agent's change and on each of its defects alone
-(`tests/test_audit.py`); `REPORT.md` names each defect, the rule it breaks and what an
-investigator would do with a crash report it lets through. *Time:* 45 minutes.
+**Exercise 21.6 (A): Audit an agent's version rules.** *Goal:* an agent implemented the rules that
+keep VERSION honest, the version every crash report names; its five tests pass, and it says its rule
+is more robust than the specification's. Decide whether a crash report can still send an
+investigator to the wrong code. *Time:* 45 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch21/audit-version-check/`.
 
 ## MiniDAQ milestone: a server that says what happened {.unnumbered}
 
@@ -840,33 +801,6 @@ problem report from MDQ-PR-019 on has a root cause.
 nothing; every GitHub job is green on the tagged commit; `bm_flight_recorder` meets SRS-DIAG-005;
 the system test's crash leaves a report with the sender, the version and the run's events;
 MDQ-PR-024 is closed; every starter of the chapter fails. Tag `ch21`.
-
-## Check yourself {.unnumbered}
-
-1. In what order do you read a change, and why the interface before the implementation?
-2. Which defects does a review find that tests do not? Give one example from Exercise 21.1 and
-   say why its unit test could not find it.
-3. Write a finding for a test that sleeps for two seconds before it checks a counter. What
-   severity, and why?
-4. What decides whether the kernel writes a core, and where it goes? Name two settings and where
-   they are set for a service.
-5. Why can a core opened with another build of the same program show plausible, wrong stacks?
-   How does the build ID prevent it?
-6. A core shows `si_code` −6 and an address that is a small number. What happened, and what does
-   MiniDAQ's crash report add?
-7. Why does each thread of the flight recorder write its own ring? What did a shared counter
-   cost, and why?
-8. Why are the fields of a seqlock slot relaxed atomics rather than plain integers? Which fence
-   orders what?
-9. Name four things a signal handler must not do, and say what MiniDAQ's handler does instead.
-10. Why does the crash handler re-raise the signal instead of calling `_exit`?
-11. What are the parts of a root cause in MiniDAQ's problem reports, and why is "the escape" often
-    the most useful one?
-12. Why is "human error" not a root cause?
-13. What does exit status 125 mean to `git bisect run`, and what goes wrong if the check returns 1
-    for a commit that does not build?
-14. In a pipeline with bounded queues, which stages slow down after one stage does, and in what
-    order? Why is the stage that loses data rarely the cause?
 
 ## Summary {.unnumbered}
 
@@ -905,15 +839,4 @@ MDQ-PR-024 is closed; every starter of the chapter fails. Tag `ch21`.
   *Proceedings of the 35th International Conference on Software Engineering (ICSE)*, 2013.
 - Google, *Engineering Practices Documentation: How to do a code review*,
   <https://google.github.io/eng-practices/>.
-- A. Zeller, *Why Programs Fail: A Guide to Systematic Debugging*, 2nd edition, Morgan Kaufmann,
-  2009.
-- *Debugging with GDB*, the GNU debugger's manual, <https://sourceware.org/gdb/documentation/>:
-  core files, `$_siginfo`, and separate debug files found by build ID.
-- Linux manual pages `core(5)`, `signal-safety(7)` and `sigaltstack(2)`, man7.org.
-- H.-J. Boehm, "Can seqlocks get along with programming language memory models?", *Proceedings of
-  the 2012 ACM SIGPLAN Workshop on Memory Systems Performance and Correctness (MSPC)*, 2012.
-- R. O'Callahan, C. Jones, N. Froyd, K. Huey, A. Noll and N. Partush, "Engineering record and
-  replay for deployability", *Proceedings of the 2017 USENIX Annual Technical Conference*, 2017
-  (the design of rr).
-- The git documentation, `git-bisect(1)`, git-scm.com/docs/git-bisect: `bisect run` and the
-  meaning of exit status 125.
+

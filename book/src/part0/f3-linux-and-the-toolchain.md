@@ -23,24 +23,9 @@ variable is an empty string, and `./` followed by `/*` is the current directory.
 `set -u` and one `${STAGE:?}` would have stopped it. You will audit that change in Exercise F3.4,
 after learning how the shell turns a line of text into a command.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Work in the shell with files, permissions, pipes, redirection and variables, and write a
-   script that is safe on unexpected input.
-2. Find your way around a Linux system: packages, the file system hierarchy, `/proc` and `/sys`,
-   services under `systemd` and their logs, users and groups.
-3. Explain what the compiler driver runs, what object files, static libraries and shared
-   libraries are, and diagnose a missing symbol or library with `nm`, `ldd`, `readelf` and
-   `objdump`.
-4. Observe a running program with `ps`, `top`, `/proc`, `strace`, `lsof` and core dumps.
-
-## Prerequisites and estimated time {.unnumbered}
-
-A Linux machine or virtual machine set up as *How to use this book* describes, and Chapter F1's
-compilation model. Reading: about 4 hours, best done at a terminal. Exercises: 3 to 4 hours.
-Reading MiniDAQ: 45 minutes.
+**Before you start.** A Linux machine or virtual machine set up as *How to use this book* describes,
+and Chapter F1's compilation model. Reading: about 4 hours, best done at a terminal. Exercises: 3 to
+4 hours. Reading MiniDAQ: 45 minutes.
 
 ## The shell
 
@@ -634,31 +619,26 @@ commands, before any debugger.
 
 ## Exercises {.unnumbered}
 
-**Exercise F3.1 (E): The run with the most dropped blocks.** *Goal:* turn a one-liner that works
-on its author's directory into a script that works on every directory: names with spaces,
-summaries without the line, numbers compared as numbers, an empty directory and a missing
-argument reported with an exit status. *Starter:* `exercises/f3/e1_most_drops/`.
-*Acceptance:* `tests/test_most_drops.py` runs the script on eight directory layouts. *Time:* 45
-minutes.
+**Exercise F3.1 (E): The run with the most dropped blocks.** *Goal:* turn a one-liner that works on
+its author's directory into a script that works on every directory: names with spaces, summaries
+without the line, numbers compared as numbers, an empty directory and a missing argument reported
+with an exit status. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f3/e1_most_drops/`.
 
 **Exercise F3.2 (M): A shared library, built, loaded and fixed.** *Goal:* fix the link error of a
-shared library from the linker's message and `nm`, then make the library export only its
-interface. *Starter:* `exercises/f3/e2_shared_library/`. *Acceptance:*
-`tests/test_shared_library.py` builds the project, runs the program, checks `ldd` and requires
-that `nm -D` lists `calib_energy` and not `gain_for`. *Time:* 45 minutes.
+shared library from the linker's message and `nm`, then make the library export only its interface.
+*Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f3/e2_shared_library/`.
 
-**Exercise F3.3 (M): An strace of the server, read line by line.** *Goal:* read a recorded
-`strace -f` of `minidaq_server` by eye, then write a reader that answers the same questions for
-any trace: calls, failures, threads, signals, exit codes and open descriptors. *Starter:*
-`exercises/f3/e3_strace_reader/`. *Acceptance:* `tests/test_strace_reader.py` checks the parser
-and its answers on the recorded trace. *Time:* 90 minutes.
+**Exercise F3.3 (M): An strace of the server, read line by line.** *Goal:* read a recorded `strace
+-f` of `minidaq_server` by eye, then write a reader that answers the same questions for any trace:
+calls, failures, threads, signals, exit codes and open descriptors. *Time:* 90 minutes. The starter,
+the acceptance tests and the hints are in `exercises/f3/e3_strace_reader/`.
 
-**Exercise F3.4 (A): A release script that deletes the wrong directory.** *Goal:* audit a
-recorded change that adds `rm -rf ./$STAGE/*` to a release script, write the findings in
-`REVIEW.md` and fix the script. *Starter:* `exercises/f3/e4_audit_rm_empty/` (`CHANGE.md` holds
-the change). *Acceptance:* `tests/test_stage_release.py`, in scratch directories, checks that an
-empty, unset or climbing `STAGE` deletes nothing, that names with spaces and hidden leftovers are
-handled, and that a missing file fails the release. *Time:* 45 minutes.
+**Exercise F3.4 (A): A release script that deletes the wrong directory.** *Goal:* audit a recorded
+change that adds `rm -rf ./$STAGE/*` to a release script, write the findings in `REVIEW.md` and fix
+the script. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f3/e4_audit_rm_empty/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -677,29 +657,6 @@ handled, and that a missing file fails the release. *Time:* 45 minutes.
    would break if the `sysusers` file were missing?
 
 Then read Chapter 4's introduction on scheduling, and Chapter 21's section on core dumps.
-
-## Check yourself {.unnumbered}
-
-1. What do the nine letters of `rwxr-x---` mean, and which octal number sets them?
-2. Why does `ls $dir` fail on a directory named `night shift`, and what is the fix?
-3. What do `set -e`, `set -u` and `set -o pipefail` each change?
-4. Where does a program that runs as a systemd service write its log, and how do you read it?
-5. Why does MiniDAQ's service run as its own user, and how does it reach the device files?
-6. What programs does `g++ main.cpp -o main` run, in order?
-7. What is the difference between a static and a shared library, at link time and at run time?
-8. A program fails with "cannot open shared object file". Which two commands do you run first?
-9. Why should a shared library hide everything except its interface?
-10. Where would you look to see which files a running process has open?
-11. In the strace of the server, why does the main thread block SIGINT and SIGTERM before it
-    starts any thread?
-12. Why is a core dump sensitive data on a medical device?
-13. What is the octal mode of `-rw-r-----`, and which permission deletes a file?
-14. What does `if` test in a shell script, and what do `&&` and `||` do with it?
-15. What do `"${STAGE:?}"` and `trap '...' EXIT` each protect against?
-16. What do `T` and `U` mean in the output of `nm`, and which step reports an undefined reference?
-17. Why does a library come after the object files that use it on the link line?
-18. After editing a unit file, what must you run before `systemctl restart`, and what does exit
-    status 203 tell you?
 
 ## Summary {.unnumbered}
 
@@ -728,11 +685,4 @@ Then read Chapter 4's introduction on scheduling, and Chapter 21's section on co
   boot, systemd, devices, the file system hierarchy.
 - John R. Levine, *Linkers and Loaders*, Morgan Kaufmann, 1999, and Ulrich Drepper, "How To Write
   Shared Libraries", 2011, <https://www.akkadia.org/drepper/dsohowto.pdf>.
-- The manual pages: `bash(1)`, `systemd.service(5)`, `systemd.exec(5)`, `journalctl(1)`,
-  `ld.so(8)`, `strace(1)`, `proc(5)`.
 
-```{=latex}
-\setcounter{chapter}{0}
-\renewcommand{\thechapter}{\arabic{chapter}}
-\renewcommand{\theHchapter}{\arabic{chapter}}
-```

@@ -26,27 +26,10 @@ converged to a perfectly plausible image, mirrored on the diagonal. The fix is a
 The binding now accepts any layout and converts it, or refuses what it cannot read, and a test
 passes a transposed array and compares the result with a contiguous one.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Decide which part of a Python program to move into C++, from a measurement rather than a
-   guess.
-2. Write a C++ library with an interface that a binding can call safely, and test it on its own.
-3. Expose it to Python with pybind11: arrays with a declared dtype and layout, checked shapes,
-   exceptions that become Python errors, the GIL released while C++ computes, and an output
-   written into the caller's own array without a copy.
-4. Share a loop between threads without losing work or racing on the output, and keep the result
-   reproducible.
-5. Run the same tests on two implementations of one algorithm, and compare them with a tolerance
-   you can justify.
-6. Build the module with CMake and a pinned dependency, and record it as SOUP and as a tool.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (threads and data races), Chapter 7 (static analysis and sanitizers), Chapter 28 (the
-projector and OSEM). You need the Python headers (`python3-dev`) and NumPy. Reading: about 2.75
-hours. Exercises: 3.75 hours. Milestone: 5 hours. If time is short, do Exercises 29.1 and 29.3.
+**Before you start.** Chapter 3 (threads and data races), Chapter 7 (static analysis and
+sanitizers), Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
+NumPy. Reading: about 2.75 hours. Exercises: 3.75 hours. Milestone: 5 hours. If time is short, do
+Exercises 29.1 and 29.3.
 
 ## What moves, and what stays
 
@@ -457,43 +440,24 @@ module, and the module's own checks are tested from Python.
 
 ## Exercises {.unnumbered}
 
-**Exercise 29.1 (M): A Python boundary that checks what it is given.** *Goal:* write a C++
-function that Python calls through pybind11, and make the boundary safe for any array a caller
-passes. *Starter:* `exercises/ch29/e1_boundary/starter/rows.cpp`, built into the module `rows`.
-*Acceptance:* `tests/test_rows.py` passes: rows scaled correctly for C-ordered, Fortran-ordered,
-strided and int32 arrays, wrong shapes refused with `ValueError` naming them, and the caller's
-array left unchanged. Then answer in `NOTES.md` what the starter returned for a Fortran-ordered
-array, why the int32 test passed with it, and what C++ may not do without the GIL. *Time:* 60
-minutes.
+**Exercise 29.1 (M): A Python boundary that checks what it is given.** *Goal:* write a C++ function
+that Python calls through pybind11, and make the boundary safe for any array a caller passes.
+*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch29/e1_boundary/`.
 
 **Exercise 29.2 (M): Work shared between threads.** *Goal:* share a loop between threads so that
 every index is processed exactly once, and add many contributions into one output from several
-threads without a data race and with a reproducible result. *Starter:*
-`exercises/ch29/e2_threads/starter/`. *Acceptance:* `tests/test_parallel.cpp` passes: every index
-covered once for counts from 0 to 43,584 and 0 to 9 threads, the serial sum to 1e-12 with 2 to 8
-threads, the same bits in repeated runs, and an index outside the output refused. Then answer in
-`NOTES.md` which indices the starter missed, what ThreadSanitizer reports for it, and why the last
-bits may differ between thread counts. *Time:* 60 minutes.
+threads without a data race and with a reproducible result. *Time:* 60 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch29/e2_threads/`.
 
-**Exercise 29.3 (E): Is the second implementation the same?** *Goal:* write the check that a
-second implementation of a projector does what the reference does. *Starter:*
-`exercises/ch29/e3_equivalence/starter/equivalence.py`. *Acceptance:* `tests/test_equivalence.py`
-passes: the same projector and a float32 one accepted, and angles half a view off, `s` reversed, a
-backprojector that is not the adjoint, a scale error of 1e-4 and another geometry refused, each
-with the reason in the message. Then answer in `NOTES.md` what the starter accepted, how to choose
-the tolerance, and why the candidate's own dot-product test is needed. *Time:* 45 minutes.
+**Exercise 29.3 (E): Is the second implementation the same?** *Goal:* write the check that a second
+implementation of a projector does what the reference does. *Time:* 45 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch29/e3_equivalence/`.
 
-**Exercise 29.4 (M): Write into the caller's array, without a copy and without the GIL.**
-*Goal:* add into an array the Python caller owns, in place, while other Python threads run, and
-refuse every output the C++ could only write by converting it. *Starter:*
-`exercises/ch29/e4_in_place/starter/scatter.cpp`, built into the module `scatter`.
-*Acceptance:* `tests/test_scatter.py` passes: the sums in the caller's own array, also in the
-C-contiguous rows of a larger one; float32 values and int32 indices converted; a float32, a
-Fortran-ordered, a strided and a read-only output refused with the reason, and a list with
-`TypeError`, each leaving the caller's array unchanged; an index outside the output refused before
-any write; and another Python thread running during a call of 3e7 additions. Then answer in
-`NOTES.md` what the starter did with a float32 output, what it wrote for an index one past the
-end, and what another thread changing the output during the call would do. *Time:* 45 minutes.
+**Exercise 29.4 (M): Write into the caller's array, without a copy and without the GIL.** *Goal:*
+add into an array the Python caller owns, in place, while other Python threads run, and refuse every
+output the C++ could only write by converting it. *Time:* 45 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch29/e4_in_place/`.
 
 ## MiniDAQ milestone: the projector in C++ {.unnumbered}
 
@@ -520,26 +484,6 @@ and is measured. **Start:** tag `ch28`. **End:** tag `ch29`.
 under ThreadSanitizer, and static analysis reports nothing; the trace matrix shows SRS-REC-004 to
 SRS-REC-006 verified; the C++ projector agrees with the numpy one to 1e-6 and is faster on four
 threads; every starter of the chapter fails. Tag `ch29`.
-
-## Check yourself {.unnumbered}
-
-1. Why does the projector move to C++ and the OSEM loop stay in Python?
-2. Name three ways to call C++ from Python, and what each leaves to the caller.
-3. Why does the C++ library contain no Python?
-4. Why is the C++ backprojection the adjoint of its forward projection by construction?
-5. What are an array's strides, and which arrays can be indexed as `row * cols + col`?
-6. What does `py::array_t<double, py::array::c_style | py::array::forcecast>` give the function?
-7. What may C++ code do, and not do, with the GIL released?
-8. How does the backprojection avoid a data race, and what does it cost?
-9. Why may the backprojection differ in the last bits between one thread and four?
-10. A test of the threads passes ten times in a row. Is the code free of data races?
-11. How does `test_recon_cpp.py` run the numpy projector's tests on the C++ projector?
-12. How was the tolerance of 1e-6 chosen, and why relative to the largest value?
-13. Why can a comparison on a centered disc not see a reversed `s`?
-14. The first C++ version was no faster than NumPy. Why, and what made the second one faster?
-15. What makes pybind11 SOUP, and which tool class does it have here?
-16. Why may an input be converted and an output not?
-17. How would you show that the projector releases the GIL, without reading its code?
 
 ## Summary {.unnumbered}
 
@@ -578,7 +522,4 @@ threads; every starter of the chapter fails. Tag `ch29`.
   differences from pybind11, and the requirements of its current version.
 - The Python documentation on extending and embedding the interpreter, and on the global
   interpreter lock, <https://docs.python.org/3/>.
-- A. Williams, *C++ Concurrency in Action*, 2nd edition, Manning, 2019: sharing work between
-  threads and the C++ memory model.
-- The ThreadSanitizer documentation in the Clang manual, for what it reports and how.
-- ADR 0024, CR-0015 and CR-0034 in the repository: the decision and the change records.
+

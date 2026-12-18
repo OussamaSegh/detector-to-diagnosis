@@ -21,27 +21,10 @@ afternoon. Finding it took a week, because the pipeline did not keep accounts. T
 builds a pipeline in which every item that enters is either delivered or counted, at every
 stage, and in which TSan, the ThreadSanitizer, checks the hand-offs on every CI run.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain the C++ memory model (happens-before, acquire/release, sequential consistency)
-   well enough to review lock-free code and say why a given memory order is sufficient.
-2. Implement and test a single-producer single-consumer (SPSC) ring buffer, and measure it
-   honestly.
-3. Choose between mutexes, condition variables, atomics and lock-free queues for a given
-   pipeline stage, and justify the choice with numbers.
-4. Design a pipeline with bounded queues, batching, back-pressure and an explicit drop
-   policy, with counters that account for every item.
-5. Detect data races with ThreadSanitizer, write stress tests that make races likely, and
-   know the limits of both.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 1 and 2: strong types, `Single`, the MDQ-P1 format and its decoder, cache lines and false
-sharing. You should have written a program with `std::thread` before; if you have not, read Chapter F5
-first. You do not need prior experience with atomics. Reading: about 3.5 hours. Exercises: 10 to 14 hours, of which Exercise 3.3
-alone takes 4 to 6. Milestone: 3 hours.
+**Before you start.** Chapters 1 and 2: strong types, `Single`, the MDQ-P1 format and its decoder,
+cache lines and false sharing. You should have written a program with `std::thread` before; if you
+have not, read Chapter F5 first. You do not need prior experience with atomics. Reading: about 3.5
+hours. Exercises: 10 to 14 hours, of which Exercise 3.3 alone takes 4 to 6. Milestone: 3 hours.
 
 ## Threads, std::jthread and stop tokens
 
@@ -757,43 +740,34 @@ Concurrency is where software risk analysis and code review meet.
 
 ## Exercises {.unnumbered}
 
-**Exercise 3.1 (M): An SPSC ring for singles.** *Goal:* implement a lock-free SPSC ring of
-`Single` with single and batched push/pop, and reach at least 50 M singles per second between
-two pinned threads. *Starter:* `exercises/ch03/e1_spsc_ring/`. *Acceptance:* `tests/test_ring.cpp`
-passes in all four presets (FIFO, full/empty, many laps, partial batches, two 2-million-item
-stress tests). `bench_ring.cpp` reports at least 50 M/s, with median and spread recorded. *Time:*
-2 to 3 hours.
+**Exercise 3.1 (M): An SPSC ring for singles.** *Goal:* implement a lock-free SPSC ring of `Single`
+with single and batched push/pop, and reach at least 50 M singles per second between two pinned
+threads. *Time:* 2 to 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch03/e1_spsc_ring/`.
 
-**Exercise 3.2 (M): Catch a seeded race with ThreadSanitizer.** *Goal:* find the two data races
-in `EnergyMonitor` with TSan, fix them with the weakest correct synchronization, and write a
-report with the TSan excerpts, causes and fixes. *Starter:* `exercises/ch03/e2_seeded_race/`.
-*Acceptance:* exact counts from two writer threads, no torn windows, zero TSan reports under the
-`tsan` preset, and a `REPORT.md`. *Time:* 90 minutes.
+**Exercise 3.2 (M): Catch a seeded race with ThreadSanitizer.** *Goal:* find the two data races in
+`EnergyMonitor` with TSan, fix them with the weakest correct synchronization, and write a report
+with the TSan excerpts, causes and fixes. *Time:* 90 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch03/e2_seeded_race/`.
 
-**Exercise 3.3 (H): A four-stage pipeline that reports on itself.** *Goal:* decode, sort, pair
-and write on four threads with bounded queues. Each stage reports items in, out, dropped and
-filtered, and busy time. *Starter:* `exercises/ch03/e3_four_stage_pipeline/`. *Acceptance:*
-output equals a single-threaded reference, conservation holds at every stage, drops are counted
-under the drop policy with a slow writer, and the tests are TSan-clean. Then report which stage
-limits throughput at batch sizes 64, 512 and 4,096. *Time:* 4 to 6 hours.
+**Exercise 3.3 (H): A four-stage pipeline that reports on itself.** *Goal:* decode, sort, pair and
+write on four threads with bounded queues. Each stage reports items in, out, dropped and filtered,
+and busy time. *Time:* 4 to 6 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch03/e3_four_stage_pipeline/`.
 
-**Exercise 3.4 (E, extra): Start together, step together.** *Goal:* use `std::latch` to start
-`n` threads at once and `std::barrier` with a completion function to run phased sums.
-*Starter:* `exercises/ch03/e4_latch_barrier/`. *Acceptance:* every thread observes all `n`
-arrivals (50 repetitions), phase totals are exact, and the completion function runs exactly once
-per phase. *Time:* 45 minutes.
+**Exercise 3.4 (E, extra): Start together, step together.** *Goal:* use `std::latch` to start `n`
+threads at once and `std::barrier` with a completion function to run phased sums. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch03/e4_latch_barrier/`.
 
 **Exercise 3.5 (M, extra): Drop policies you can account for.** *Goal:* implement reject,
-drop-newest and drop-oldest with exact accounting, plus loss detection from batch sequence
-numbers. *Starter:* `exercises/ch03/e5_drop_policy/`. *Acceptance:* the per-policy tests pass,
-the accounting invariants hold over 100,000 random operations, and gaps and reordering are
-counted separately. Your notes say which policy belongs where in a DAQ. *Time:* 90 minutes.
+drop-newest and drop-oldest with exact accounting, plus loss detection from batch sequence numbers.
+*Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch03/e5_drop_policy/`.
 
 **Exercise 3.6 (M, extra): Shut down a waiting worker promptly.** *Goal:* a worker thread that
-blocks on `std::condition_variable_any` with its stop token, drains queued items on stop and
-refuses new ones. *Starter:* `exercises/ch03/e6_stop_token/`. *Acceptance:* in-order processing,
-all queued items handled on stop, an idle worker stops in under 100 ms (a watchdog fails the run
-if it hangs), and the tests are TSan-clean. *Time:* 60 minutes.
+blocks on `std::condition_variable_any` with its stop token, drains queued items on stop and refuses
+new ones. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch03/e6_stop_token/`.
 
 ## MiniDAQ milestone: a threaded acquisition pipeline {.unnumbered}
 
@@ -825,29 +799,6 @@ asan-ubsan, tsan). The pipeline tests `MatchesSingleThreadedReference` and
 `DropPolicyCountsEveryLostWord` pass 50 times in a row (with `ctest --preset tsan -R Pipeline`
 and `--repeat until-fail:50`). `bm_pipeline` moves more than 10 M words/s in a Release build
 on your machine. Tag `ch03`.
-
-## Check yourself {.unnumbered}
-
-1. Why does an SPSC queue need only acquire/release and not `seq_cst`?
-2. What should a DAQ do when the writer stage falls behind?
-3. Define a data race. Why is a data race on a plain `std::uint64_t` counter undefined behavior
-   even if "losing a few counts is fine"?
-4. In the store-buffering litmus test, both threads read 0 a few times per million trials with
-   acquire/release. Which hardware mechanism makes that possible on x86, and why does `seq_cst`
-   prevent it?
-5. Why does an SPSC ring with monotonically increasing 64-bit indices not suffer from the ABA
-   problem?
-6. A consumer calls `receive()`, gets nothing, then checks `closed()`, sees `true`, and exits.
-   What can go wrong, and what is the fix?
-7. Why does MiniDAQ's pipeline give a stop token only to the source thread?
-8. Name two reasons why a thread pool is a poor fit for the stages of an acquisition pipeline.
-9. The pipeline is slower with batches of 4,096 than with 512. Give the measured explanation,
-   and say how you would confirm it on your own machine.
-10. A colleague says "TSan is clean, so the code is race-free". Give two reasons from this
-    chapter why that does not follow.
-11. Why must the sort stage order by (time, crystal) rather than time alone?
-12. What is the difference between `items_dropped` and `items_filtered`, and why does it matter
-    in a service report?
 
 ## Summary {.unnumbered}
 
@@ -883,10 +834,4 @@ on your machine. Tag `ch03`.
   lock-free programming.
 - Dmitry Vyukov, "Bounded MPMC queue",
   <https://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue>.
-- Leslie Lamport, "Specifying Concurrent Program Modules", *ACM Transactions on Programming
-  Languages and Systems* 5(2), 1983. The origin of the lock-free SPSC queue argument.
-- Herb Sutter, "atomic<> Weapons: The C++ Memory Model and Modern Hardware", C++ and Beyond
-  2012 (video). Two hours that make memory orders concrete.
-- Clang documentation, "ThreadSanitizer", <https://clang.llvm.org/docs/ThreadSanitizer.html>.
-- cppreference: `std::memory_order`, `std::jthread`, `std::stop_token`,
-  `std::condition_variable_any`, `std::latch`, `std::barrier`.
+

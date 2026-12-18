@@ -728,7 +728,6 @@ technical lead | technical lead
 `enum class` | enum class
 `alignas(64)` | alignas
 `perf stat` | perf
-`perf record` | perf
 `perf` | perf
 `SCHED_RR` | SCHED\_RR
 `SCHED_OTHER` | SCHED\_OTHER
@@ -786,7 +785,6 @@ technical lead | technical lead
 `recv` | recv
 `recvmsg` | recvmsg
 `sendto` | sendto
-`getsockopt` | getsockopt
 `SO_REUSEPORT` | SO\_REUSEPORT
 `SO_RCVBUFFORCE` | SO\_RCVBUF!SO\_RCVBUFFORCE
 `SO_BUSY_POLL` | busy polling
@@ -863,7 +861,6 @@ busy polling | busy polling
 `sleep_until` | sleep_until@\texttt{std::this\_thread::sleep\_until}
 `sleep_for` | sleep_for@\texttt{std::this\_thread::sleep\_for}
 `TIMER_ABSTIME` | clock\_nanosleep!TIMER\_ABSTIME
-`PR_SET_TIMERSLACK` | timer slack
 `kernel.perf_event_paranoid` | perf!perf\_event\_paranoid
 `intel_pstate` | CPU frequency scaling
 frequency scaling | CPU frequency scaling
@@ -968,7 +965,6 @@ coordinated vulnerability disclosure | coordinated vulnerability disclosure
 `std::regex_match` | regex_match@\texttt{std::regex\_match}
 `std::experimental::simd` | simd@\texttt{std::simd}
 `std::simd` | simd@\texttt{std::simd}
-`std::hypot` | hypot@\texttt{std::hypot}
 `std::hazard_pointer` | hazard pointer
 `std::rcu_domain` | RCU
 RCU | RCU
@@ -1040,7 +1036,6 @@ out-of-bounds | out-of-bounds access
 undefined behavior | undefined behavior
 implementation-defined | implementation-defined behavior
 integer overflow | undefined behavior!signed overflow
-unsigned wraparound | unsigned arithmetic
 unsigned arithmetic | unsigned arithmetic
 narrowing conversion | narrowing conversion
 narrowing | narrowing conversion
@@ -1057,9 +1052,7 @@ undefined reference | linker!undefined reference
 static library | static library
 object file | object file
 storage duration | storage duration
-static storage | storage duration
 stack frame | stack frame
-heap allocation | heap allocation
 allocator | allocators
 alignment | alignment
 padding | padding
@@ -1248,8 +1241,6 @@ receive buffer | socket buffer!receive buffer
 `ss` | ss
 netem | netem
 `sch_netem` | netem
-congestion control | TCP!congestion control
-congestion | congestion
 flow control | flow control
 Nagle | TCP!Nagle's algorithm
 Nagle's algorithm | TCP!Nagle's algorithm
@@ -1285,7 +1276,6 @@ spoofing | spoofing
 OpenSSL | OpenSSL
 Ed25519 | Ed25519
 SHA-256 | SHA-256
-digital signature | digital signatures
 secret | secrets
 batching | batching
 RPS | receive packet steering (RPS)
@@ -1347,7 +1337,6 @@ single precision | float and double
 fused multiply-add | fused multiply-add (FMA)
 micro-benchmark | microbenchmark
 warm-up | benchmarks!warm-up
-`benchmark::DoNotOptimize` | Google Benchmark!DoNotOptimize
 `DoNotOptimize` | Google Benchmark!DoNotOptimize
 `benchmark::ClobberMemory()` | Google Benchmark!ClobberMemory
 confidence interval | confidence interval
@@ -1377,7 +1366,6 @@ utilization | utilization
 saturation | saturation
 headroom | headroom
 load generator | load generator
-`wrk2` | wrk2
 strong scaling | scalability!strong
 weak scaling | scalability!weak
 load balancing | load balance
@@ -1440,7 +1428,6 @@ imported target | CMake!imported targets
 `add_compile_options` | CMake!add\_compile\_options
 `include_directories` | CMake!include\_directories
 `add_definitions` | CMake!add\_definitions
-`add_test` | CMake!add\_test
 `PUBLIC` | CMake!PUBLIC, PRIVATE, INTERFACE
 `PRIVATE` | CMake!PUBLIC, PRIVATE, INTERFACE
 `INTERFACE` | CMake!PUBLIC, PRIVATE, INTERFACE
@@ -1494,7 +1481,6 @@ build time | build time
 pip | pip
 `pip` | pip
 wheel | Python!wheel
-Python wheel | Python!wheel
 `manylinux` | Python!manylinux
 `auditwheel` | Python!auditwheel
 `pyproject.toml` | Python!pyproject.toml
@@ -1546,7 +1532,6 @@ gMock | GoogleMock
 death test | GoogleTest!death tests
 pytest | pytest
 unittest | unittest (Python)
-`unittest` | unittest (Python)
 Hypothesis | Hypothesis
 fake | test doubles!fake
 stub | test doubles!stub
@@ -1578,12 +1563,10 @@ fixed sleep | flaky tests!sleep-based waits
 negative control | negative control
 mutation score | mutation testing!mutation score
 surviving mutant | mutation testing!surviving mutant
-equivalent mutant | mutation testing!equivalent mutant
 mull | Mull
 Mull | Mull
 line coverage | coverage!line
 function coverage | coverage!function
-code coverage | coverage
 coverage report | coverage!report
 coverage-guided | fuzzing!coverage-guided
 fuzzer | fuzzing
@@ -1601,7 +1584,6 @@ tolerance | tolerance
 statistical test | statistical tests
 significance level | statistical tests!significance level
 p-value | statistical tests!p-value
-pull test | pull test
 pass criterion | pass/fail criteria
 characterization | characterization tests
 `tsan` | ThreadSanitizer (TSan)!preset
@@ -1623,7 +1605,6 @@ patch release | release!patch
 supported release | release!supported releases
 deprecated | deprecation
 migration | migration
-backward compatibility | compatibility!backward
 forward compatibility | compatibility!forward
 breaking change | compatibility!breaking change
 compatibility | compatibility
@@ -1654,7 +1635,6 @@ GPG | GPG
 `git interpret-trailers` | git!trailers
 pre-commit | git!hooks
 pre-commit hook | git!hooks
-`core.hooksPath` | git!hooks
 published history | git!rewriting history
 submodule | git!submodules
 LFS | git!LFS
@@ -1693,7 +1673,6 @@ Compton | Compton scattering
 Compton edge | Compton scattering!Compton edge
 Rayleigh scattering | Rayleigh scattering
 linear attenuation coefficient | attenuation!coefficient
-mass attenuation | attenuation!coefficient
 stopping power | stopping power
 crystal size | crystals
 block detector | block detector
@@ -1719,7 +1698,6 @@ gain drift | gain!drift
 dark count | silicon photomultiplier (SiPM)!dark count rate
 dark count rate | silicon photomultiplier (SiPM)!dark count rate
 photon detection efficiency | silicon photomultiplier (SiPM)!photon detection efficiency
-saturation of the SiPM | silicon photomultiplier (SiPM)!saturation
 pulse shape | pulse!shape
 amplitude | amplitude
 comparator | comparator
@@ -1775,7 +1753,6 @@ true rate | trues
 time window | coincidence window
 window width | coincidence window!width
 opener | coincidence window!opener
-multiple coincidence | multiples
 take all goods | multiples!take all goods
 take the winner of goods | multiples!take the winner of goods
 geometry cut | coincidence sorter!geometry cut
@@ -1834,7 +1811,6 @@ truncated file | data integrity!truncated file
 truncation | data integrity!truncation
 memory-mapped | memory map
 `np.memmap` | NumPy!memmap
-`numpy.memmap` | NumPy!memmap
 dtype | NumPy!dtype
 vectorized | NumPy!vectorized code
 `bincount` | NumPy!bincount
@@ -1875,7 +1851,6 @@ ramp filter | filtered backprojection (FBP)!ramp filter
 iterative reconstruction | image reconstruction!iterative
 expectation maximization | MLEM
 ordered subsets | OSEM
-sensitivity image | sensitivity image
 multiplicative update | MLEM!multiplicative update
 non-negative | MLEM!nonnegativity
 convergence | convergence
@@ -1938,10 +1913,8 @@ calibration procedure | calibration!procedure
 calibration run | calibration!run
 crystal lookup table | calibration!crystal lookup table
 calibration file | calibration!table
-recalibration | calibration!recalibration
 daily QC | quality control (QC)!daily
 daily check | quality control (QC)!daily
-acceptance testing | acceptance testing
 analysis package | analysis package
 bindings | Python!bindings
 `py::gil_scoped_release` | pybind11!gil\_scoped\_release
@@ -2007,7 +1980,6 @@ exactly once | delivery guarantees!exactly once
 # Regulation, standards and quality
 regulation | regulation
 regulatory affairs | regulatory affairs
-regulatory strategy | regulatory affairs!strategy
 regulator | regulators
 competent authority | competent authority
 manufacturer | manufacturer
@@ -2041,7 +2013,6 @@ complaint handling | complaints
 feedback | feedback (post-market)
 incident | incidents
 adverse event | adverse event
-medical device reporting | FDA!medical device reporting
 premarket | FDA!premarket submission
 premarket submission | FDA!premarket submission
 PMA | FDA!PMA
@@ -2090,7 +2061,6 @@ software maintenance | software maintenance
 maintenance plan | software maintenance!plan
 software maintenance plan | software maintenance!plan
 software risk management | risk management!software
-software configuration management | configuration management
 configuration item | configuration management!configuration item
 change history | change control!history
 software problem resolution | problem resolution
@@ -2171,7 +2141,6 @@ quality policy | quality policy
 management review | management review
 management responsibility | management responsibility
 SOP | standard operating procedure (SOP)
-control of records | records!control
 retention | records!retention
 retention period | records!retention
 controlled document | document control!controlled document
@@ -2221,7 +2190,6 @@ FDA inspection | inspection (FDA)
 GPU | GPU
 GPUs | GPU
 CUDA | CUDA
-CUDA kernel | CUDA!kernel
 kernel launch | CUDA!kernel launch
 thread block | CUDA!thread block
 `blockIdx.x` | CUDA!blockIdx and threadIdx
@@ -2275,10 +2243,8 @@ distributed system | distributed systems
 # Deep learning
 deep learning | deep learning
 machine learning | machine learning
-neural network | neural network
 convolutional | convolutional neural network (CNN)
 convolution | convolution
-CNN | convolutional neural network (CNN)
 U-Net | U-Net
 training set | deep learning!training set
 validation set | deep learning!validation set
@@ -2291,9 +2257,7 @@ gradient descent | gradient descent
 learning rate | learning rate
 batch size | batch size
 mini-batch | batch size
-inference | inference
 PyTorch | PyTorch
-denoising | denoising
 predetermined change control plan | predetermined change control plan (PCCP)
 good machine learning practice | good machine learning practice
 unrolled | unrolled reconstruction

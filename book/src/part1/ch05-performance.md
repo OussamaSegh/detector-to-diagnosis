@@ -24,29 +24,11 @@ You ship the branchless loop, keep the SIMD version behind a run-time check for 
 both to the regression gate. The review takes ten minutes, because every claim in it has a
 number.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Write micro-benchmarks with Google Benchmark that measure what you think they measure, and
-   recognize the classic traps: dead-code elimination, repeated inputs, frequency changes, too
-   few repetitions and unpinned threads.
-2. Profile a running program with `perf stat`, `perf record` and flame graphs, read the result,
-   and know what Intel VTune and AMD uProf add.
-3. Use the compiler as a tool: compare `-O2`, `-O3`, `-march`, link-time optimization (LTO) and
-   profile-guided optimization (PGO) by measurement, and read the generated assembly.
-4. Explain branch prediction and write branchless code; use SIMD for an energy window and know
-   when SIMD does not help.
-5. Turn measurements into a performance budget, prove that a speedup is real, and run a
-   regression gate in CI that fails on a 5% slowdown and does not fail on noise.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 2 to 4: caches and data layout, the five-stage pipeline, and real-time measurement. You
-need `perf` (package `linux-tools` on Ubuntu; on a kernel without a matching package, the binary
-from any recent `linux-tools-<version>` directory works) and permission to use it (root, or
-`kernel.perf_event_paranoid` at 1 or lower). Reading: about 3 hours. Exercises: 10 to 13 hours.
-Milestone: 2 hours.
+**Before you start.** Chapters 2 to 4: caches and data layout, the five-stage pipeline, and
+real-time measurement. You need `perf` (package `linux-tools` on Ubuntu; on a kernel without a
+matching package, the binary from any recent `linux-tools-<version>` directory works) and permission
+to use it (root, or `kernel.perf_event_paranoid` at 1 or lower). Reading: about 3 hours. Exercises:
+10 to 13 hours. Milestone: 2 hours.
 
 All numbers in this chapter come from the book's machine described in Chapter 4: a 4-vCPU Intel
 Xeon at 2.30 GHz in a Firecracker VM, with AVX2 and AVX-512 (F, BW, VL), Linux 6.18, GCC 13.3
@@ -826,48 +808,33 @@ requirement.
 
 ## Exercises {.unnumbered}
 
-**Exercise 5.1 (M): Benchmark three energy-window filters on 100 M singles.** *Goal:* implement
-a branchy, a branchless and a SIMD filter, prove that they compute the same result, measure them
-on 100 million singles with random and with sorted energies at 10%, 50% and 90% acceptance, and
-explain every number. *Starter:* `exercises/ch05/e1_energy_filters/`. *Acceptance:*
-`tests/test_filters.cpp` passes (every size from 0 to 40, inclusive bounds, NaN and infinities,
-100,000 random singles, all equal to a reference), and `NOTES.md` holds the table from
-`bench_filters` with an explanation of the branchy kernel's dependence on acceptance and order,
-of SIMD's small gain, and of the bytes per second each kernel moves. *Time:* 3 hours.
+**Exercise 5.1 (M): Benchmark three energy-window filters on 100 M singles.** *Goal:* implement a
+branchy, a branchless and a SIMD filter, prove that they compute the same result, measure them on
+100 million singles with random and with sorted energies at 10%, 50% and 90% acceptance, and explain
+every number. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch05/e1_energy_filters/`.
 
 **Exercise 5.2 (M): Produce a flame graph of MiniDAQ under load and fix the top hotspot.** *Goal:*
 the flame graph above shows the synthetic event source as the widest box. A copy of it,
 `ex::EventSource`, is correct and slow (about 53 ns per single). Profile it with
-`tools/flamegraph.sh`, find the three widest frames, and make it at least three times faster
-without changing its statistics. *Starter:* `exercises/ch05/e2_hotspot/`. *Acceptance:*
-`tests/test_event_source.cpp` passes: order and determinism, rate within 1%, pair fraction
-within 0.005, energy mean, standard deviation and tail fractions, uniform crystals, and in a
-release build at least twice the speed of the starter's algorithm, timed in the same run (the
-goal is three times; the test leaves room for slower machines; `EX_NS_PER_SINGLE` sets a fixed
-budget in ns instead). `NOTES.md` holds a table of what each change bought. *Time:* 2 to 3 hours.
+`tools/flamegraph.sh`, find the three widest frames, and make it at least three times faster without
+changing its statistics. *Time:* 2 to 3 hours. The starter, the acceptance tests and the hints are
+in `exercises/ch05/e2_hotspot/`.
 
 **Exercise 5.3 (H): Add a CI job that fails if throughput regresses more than 5%.** *Goal:* a
 regression gate that fails on a real 5% slowdown and passes on noise: the exact one-sided
 Mann-Whitney test, the comparison of medians, and a CI job that runs it on a dedicated runner.
-*Starter:* `exercises/ch05/e3_perf_gate/` (Python). *Acceptance:* `tests/test_perf_gate.py`
-passes (exact p-values, a clear 10% regression fails, 3% passes, noise is not significant, time
-metrics are inverted, missing benchmarks and too few repetitions are reported, exit status), and
-your workflow runs the gate against a baseline recorded on the same runner. *Time:* 3 to 4
-hours.
+*Time:* 3 to 4 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch05/e3_perf_gate/`.
 
-**Exercise 5.4 (M, extra): An energy spectrum, fast.** *Goal:* fill a 2,048-bin spectrum from
-energy codes, simply and with four sub-histograms, and measure uniform codes, a photopeak and a
-constant code. *Starter:* `exercises/ch05/e4_energy_spectrum/`. *Acceptance:*
-`tests/test_spectrum.cpp` passes (both versions equal a reference for all sizes, codes are masked
-to 11 bits, results accumulate, a bin past 2^32 does not wrap), and your notes explain the
-constant-code case. *Time:* 90 minutes.
+**Exercise 5.4 (M, extra): An energy spectrum, fast.** *Goal:* fill a 2,048-bin spectrum from energy
+codes, simply and with four sub-histograms, and measure uniform codes, a photopeak and a constant
+code. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch05/e4_energy_spectrum/`.
 
 **Exercise 5.5 (E, extra): Prove a speedup is real.** *Goal:* a percentile-bootstrap confidence
-interval for the ratio of medians of two sets of benchmark runs. *Starter:*
-`exercises/ch05/e5_speedup_ci/`. *Acceptance:* `tests/test_speedup.cpp` passes: a clear 2x
-speedup has a tight interval, no change includes 1, a noisy 5% change with 5 repetitions is not
-proven, results are deterministic for a seed and wider at higher confidence, bad input is
-rejected. Apply it to two of your own runs from Exercise 5.1. *Time:* 60 minutes.
+interval for the ratio of medians of two sets of benchmark runs. *Time:* 60 minutes. The starter,
+the acceptance tests and the hints are in `exercises/ch05/e5_speedup_ci/`.
 
 ## MiniDAQ milestone: a benchmark suite and a performance budget {.unnumbered}
 
@@ -896,30 +863,6 @@ a baseline. **Start:** tag `ch04`. **End:** tag `ch05`.
 is at least twice as fast as at tag `ch04` on your machine. `tools/perf_suite.sh` followed by
 `tools/perf_gate.py` against your baseline passes, and fails when you put the function-pointer
 comparator back. Every row of the budget table names a benchmark. Tag `ch05`.
-
-## Check yourself {.unnumbered}
-
-1. How do you prove a speedup is real? List the steps, and say what each protects against.
-2. When does SIMD not help? Give four reasons, with an example of each from this chapter or your
-   own work.
-3. A benchmark of a branchy loop gets 5 times faster when you change it to process the same
-   batch in every iteration. What is happening in the hardware?
-4. What do `benchmark::DoNotOptimize` and `benchmark::ClobberMemory` do, and what goes wrong
-   without them?
-5. In a flame graph, what is the difference between a wide box with a plateau above it and a
-   wide box with a tall tower above it? What did the `time_order` box tell you?
-6. Why was `std::sort(v.begin(), v.end(), time_order)` three times slower than the same sort with
-   a lambda? Why did `-O3` remove most of the difference?
-7. The branchy filter is slower at 10% acceptance than at 50%, although it copies fewer singles.
-   Why?
-8. Why should a shipped binary not be compiled with `-march=native`, and how do you still use
-   AVX-512 where the CPU has it?
-9. A regression gate compares a merge request's benchmark run with a baseline. Why does it need
-   both a threshold and a statistical test, and why must the baseline come from the same machine?
-10. Filling a histogram with one constant code is five times slower than with uniform codes. Why,
-    and how do sub-histograms fix it?
-11. Your VM reports `cycles <not supported>`. Name three things you can still learn with `perf`,
-    and one thing you cannot.
 
 ## Summary {.unnumbered}
 
@@ -959,12 +902,4 @@ comparator back. Every row of the budget table names a benchmark. Tag `ch05`.
   FlameGraph scripts, <https://github.com/brendangregg/FlameGraph>; and *Systems Performance*,
   second edition, Addison-Wesley, 2020.
 - Google Benchmark user guide, <https://github.com/google/benchmark/blob/main/docs/user_guide.md>.
-- The `perf` wiki, <https://perfwiki.github.io/>, and `man perf-record`, `man perf-stat`.
-- Daniel Lemire, "Fast Random Integer Generation in an Interval", *ACM Transactions on Modeling
-  and Computer Simulation* 29(1), 2019 (the multiply-shift reduction in Exercise 5.2).
-- David Blackman and Sebastiano Vigna, "Scrambled Linear Pseudorandom Number Generators", *ACM
-  Transactions on Mathematical Software* 47(4), 2021 (xoshiro256\*\*).
-- Ahmad Yasin, "A Top-Down Method for Performance Analysis and Counters Architecture", ISPASS
-  2014.
-- Intel Intrinsics Guide, <https://www.intel.com/content/www/us/en/docs/intrinsics-guide/>.
-- Matt Godbolt, Compiler Explorer, <https://godbolt.org>.
+

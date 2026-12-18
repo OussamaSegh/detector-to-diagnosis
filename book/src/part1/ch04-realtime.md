@@ -24,26 +24,10 @@ waits on reclaim. Locking and prefaulting the buffers at start-up, and pinning t
 threads away from the reconstruction service, removes the overflows. The fix took an hour.
 Knowing where to look took this chapter.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain how Linux decides which thread runs (the normal scheduler, `SCHED_FIFO` and
-   `SCHED_RR`), what a `PREEMPT_RT` kernel changes, and why real-time throttling exists.
-2. Pin threads to CPUs, isolate CPUs from the operating system and interrupts, and design a
-   CPU layout for a pipeline that never puts two busy real-time threads on one CPU.
-3. Keep page faults off the hot path with `mlockall`, prefaulting and huge pages, and measure
-   what a page fault costs.
-4. Choose the right clock for each job, explain the time-stamp counter (TSC), timer slack and
-   precise periodic sleeping, and say why a PET DAQ timestamps events in hardware.
-5. Measure latency honestly: percentile histograms with fixed memory, cyclictest, and
-   end-to-end latency free of coordinated omission.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 2 and 3: caches and allocation, the five-stage pipeline and its channels, and `std::latch`.
-Processes, signals and the shell are assumed (Chapters F3 and F4). You need a Linux machine on which you can run as root (or with `CAP_SYS_NICE` and `CAP_IPC_LOCK`),
-with `rt-tests` and `stress-ng` installed; a virtual machine works for everything except bare-metal
+**Before you start.** Chapters 2 and 3: caches and allocation, the five-stage pipeline and its
+channels, and `std::latch`. Processes, signals and the shell are assumed (Chapters F3 and F4). You
+need a Linux machine on which you can run as root (or with `CAP_SYS_NICE` and `CAP_IPC_LOCK`), with
+`rt-tests` and `stress-ng` installed; a virtual machine works for everything except bare-metal
 numbers. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone: 3 hours.
 
 All measurements in this chapter come from the book's machine: a 4-vCPU Intel Xeon at 2.30 GHz
@@ -779,49 +763,33 @@ Real-time behavior is where software requirements meet the hardware they run on.
 
 ## Exercises {.unnumbered}
 
-**Exercise 4.1 (E): Measure your machine with cyclictest.** *Goal:* measure wake-up latency
-under the normal scheduler and `SCHED_FIFO`, idle and loaded, and write the parser that turns
-cyclictest's histogram into percentiles. *Starter:* `exercises/ch04/e1_cyclictest/` (with
-`run_cyclictest.sh` and a `RESULTS.md` template). *Acceptance:* `tests/test_cyclictest.cpp`
-passes: the real two-thread fixture parses with the right totals, minima, maxima and overflows;
-percentiles count the overflows and return "no value" when the rank falls among them; malformed
-input is rejected with the line number. `RESULTS.md` holds your four runs with the policies
-confirmed by `chrt -p`. *Time:* 60 minutes plus measurement.
+**Exercise 4.1 (E): Measure your machine with cyclictest.** *Goal:* measure wake-up latency under
+the normal scheduler and `SCHED_FIFO`, idle and loaded, and write the parser that turns cyclictest's
+histogram into percentiles. *Time:* 60 minutes plus measurement. The starter, the acceptance tests
+and the hints are in `exercises/ch04/e1_cyclictest/`.
 
-**Exercise 4.2 (M): Pin the pipeline stages and compare the tail.** *Goal:* parse Linux CPU
-lists, place the five stages on the CPUs you may use, generate a real-time profile, and measure
-the end-to-end p99.9 with and without pinning and `SCHED_FIFO`, idle and loaded. *Starter:*
-`exercises/ch04/e2_pin_stages/`. *Acceptance:* `tests/test_pin_stages.cpp` passes (CPU-list
-parsing and its error cases, placement for 1 to 8 CPUs, never two FIFO stages on one CPU, a
-round trip through the library's profile format), and your notes hold the six measurements
-with drops. *Time:* 2 hours.
+**Exercise 4.2 (M): Pin the pipeline stages and compare the tail.** *Goal:* parse Linux CPU lists,
+place the five stages on the CPUs you may use, generate a real-time profile, and measure the
+end-to-end p99.9 with and without pinning and `SCHED_FIFO`, idle and loaded. *Time:* 2 hours. The
+starter, the acceptance tests and the hints are in `exercises/ch04/e2_pin_stages/`.
 
 **Exercise 4.3 (H): Per-stage latency you can query while it runs.** *Goal:* one histogram per
 stage, snapshots from any thread, percentiles over the interval between two snapshots without
-resetting anything, and exact JSON for the control API. *Starter:*
-`exercises/ch04/e3_stage_histograms/`. *Acceptance:* `tests/test_stage_histograms.cpp` passes
-in all four presets, including the test in which a writer records while a reader takes
-snapshots and every sample must land in exactly one interval. *Time:* 3 hours.
+resetting anything, and exact JSON for the control API. *Time:* 3 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch04/e3_stage_histograms/`.
 
-**Exercise 4.4 (M, extra): An arena that never page-faults on the hot path.** *Goal:* a bump
-arena whose pages are faulted in, and optionally locked, when it is created. *Starter:*
-`exercises/ch04/e4_prefault_arena/`. *Acceptance:* `tests/test_arena.cpp` passes: allocation
-rules, move semantics, and fewer than 64 minor faults to write all of a 32 MiB arena where plain
-`mmap` memory takes thousands (the fault test is skipped in sanitizer builds). *Time:* 90
-minutes.
+**Exercise 4.4 (M, extra): An arena that never page-faults on the hot path.** *Goal:* a bump arena
+whose pages are faulted in, and optionally locked, when it is created. *Time:* 90 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch04/e4_prefault_arena/`.
 
-**Exercise 4.5 (E, extra): A calibrated TSC clock.** *Goal:* read the TSC, detect an invariant
-TSC from `/proc/cpuinfo`, and calibrate ticks against `CLOCK_MONOTONIC`. *Starter:*
-`exercises/ch04/e5_tsc_clock/`. *Acceptance:* `tests/test_tsc.cpp` passes: whole-word flag
-matching, a plausible rate, and agreement with `CLOCK_MONOTONIC` within 0.1% over 100 ms.
-*Time:* 60 minutes.
+**Exercise 4.5 (E, extra): A calibrated TSC clock.** *Goal:* read the TSC, detect an invariant TSC
+from `/proc/cpuinfo`, and calibrate ticks against `CLOCK_MONOTONIC`. *Time:* 60 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch04/e5_tsc_clock/`.
 
-**Exercise 4.6 (M, extra): Coordinated omission.** *Goal:* simulate a closed-loop load
-generator with one stall, and show that the naive measurement hides it while measuring from the
-intended start and the HdrHistogram-style correction both expose it. *Starter:*
-`exercises/ch04/e6_coordinated_omission/`. *Acceptance:* `tests/test_omission.cpp` passes:
-naive p99 at 100 µs, both corrected p99s above 90 ms and within 15% of each other, and exact
-sample counts. *Time:* 90 minutes.
+**Exercise 4.6 (M, extra): Coordinated omission.** *Goal:* simulate a closed-loop load generator
+with one stall, and show that the naive measurement hides it while measuring from the intended start
+and the HdrHistogram-style correction both expose it. *Time:* 90 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch04/e6_coordinated_omission/`.
 
 ## MiniDAQ milestone: deterministic acquisition on Linux {.unnumbered}
 
@@ -860,32 +828,6 @@ complete `rt_status()`. `minidaq_latency --rate 10e6 --seconds 20 --profile
 minidaq/profiles/rt-pin.conf` reports zero drops on an idle machine, and the latency table
 includes p99.9, p99.99 and the maximum. Tag `ch04`.
 
-## Check yourself {.unnumbered}
-
-1. Why is the mean latency nearly useless for a DAQ?
-2. What does a page fault cost, and how do you prevent it on the hot path?
-3. Under the normal scheduler, an idle machine wakes a sleeping thread about 60 µs late; under
-   `SCHED_FIFO`, about 10 µs. What causes the difference, and how do you remove it without a
-   real-time policy?
-4. Why must two busy `SCHED_FIFO` threads never share a CPU? What happened when this chapter's
-   first profile did it?
-5. A `SCHED_FIFO` stage on a non-isolated CPU shows a latency spike of about 50 ms roughly once a
-   second. What is the most likely cause, how do you confirm it, and what are the fixes?
-6. What does `PREEMPT_RT` change, and why does it affect the worst case much more than the
-   average?
-7. Name three sources of interruption that pinning a thread does not remove, and the setting
-   that addresses each.
-8. Why does `mlockall(MCL_CURRENT | MCL_FUTURE)` alone not guarantee a fault-free stage, and
-   why does touching a fresh page by reading it not help?
-9. Which clock do you use for a timeout, for a log timestamp, and for the time of a single? Why
-   not the same one for all three?
-10. What is coordinated omission? Explain how it could hide a stall in a DAQ even though the
-    detector never waits for the PC.
-11. You have 50,000 latency samples. Which of p99, p99.9 and p99.99 can you report with
-    confidence, and why?
-12. cyclictest reports `# Total: 14965` and `# Histogram Overflows: 9`. Over how many samples
-    do you compute the p99.9, and what do you report if its rank falls among the overflows?
-
 ## Summary {.unnumbered}
 
 - A DAQ's requirement is a bounded tail: report p99.9, p99.99 and the maximum, with the load,
@@ -923,14 +865,4 @@ includes p99.9, p99.99 and the maximum. Tag `ch04`.
   <https://docs.kernel.org/admin-guide/mm/transhuge.html>.
 - The Linux Foundation Real-Time Linux project wiki, including the cyclictest documentation,
   <https://wiki.linuxfoundation.org/realtime/start>.
-- Manual pages `sched(7)`, `mlock(2)`, `clock_gettime(2)`, `clock_nanosleep(2)`, `prctl(2)`
-  (`PR_SET_TIMERSLACK`), `cpuset(7)` and `getrusage(2)`.
-- Gil Tene, "How NOT to Measure Latency", talk at Strange Loop 2015 (video), and HdrHistogram,
-  <http://hdrhistogram.org/>. The origin of the term coordinated omission and of the histogram
-  design used here.
-- Gil Tene, `wrk2`, <https://github.com/giltene/wrk2>. A load generator that measures from the
-  intended start time.
-- Brendan Gregg, *Systems Performance: Enterprise and the Cloud*, 2nd edition, Addison-Wesley,
-  2020. Chapters on CPUs, memory and methodology.
-- The linuxptp project, <https://linuxptp.sourceforge.net/>, and IEEE 1588-2019, *Standard for a
-  Precision Clock Synchronization Protocol for Networked Measurement and Control Systems*.
+

@@ -31,30 +31,11 @@ Figure [](#fig-ch07-defense) shows the layers this chapter adds, in the order it
 ```{.figure #fig-ch07-defense src="book/figures/tikz/ch07/defense.tex" caption="Defense in depth for a C++ program. Each layer of this chapter catches some of what the previous one lets through." alt="Five stacked, narrowing bands from top to bottom: coding standard, static analysis, fuzzing, hardening, and SBOM with SOUP list, each with a one-line note on what it catches. An arrow labelled defects and attacks runs down beside them." width="90%"}
 ```
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what a secure coding standard (SEI CERT C and C++, MISRA C++:2023, the C++ Core
-   Guidelines) is for, distinguish a guideline violation from a defect, and write rules that
-   a machine enforces.
-2. Set up static analysis (compiler warnings, clang-tidy, cppcheck, CodeQL) with a curated
-   configuration, triage the first run of findings, and keep a suppression policy that a
-   reviewer can audit.
-3. Write libFuzzer targets with properties, not only crash detection, for the parsers that
-   handle untrusted input; run campaigns; and turn every crash into a regression test.
-4. Harden builds (stack protector, `_FORTIFY_SOURCE`, library assertions, PIE, full RELRO,
-   non-executable stack, CET), verify the result in the binary, and measure what it costs.
-5. Pin dependencies, generate and validate a CycloneDX SBOM, and keep a SOUP list with
-   requirements and an anomaly review.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 1 to 6, in particular undefined behavior and the sanitizers (Chapter 1), the packed decoder
-(Chapter 2) and the control plane (Chapter 6). You need Clang with libFuzzer
-(`clang` and `libclang-rt-dev` on Ubuntu 26.04, Clang 21), `clang-tidy`, `cppcheck`, `readelf` (binutils) and Python 3
-with `jsonschema`. Reading: about 3 hours. Exercises: 8 to 10 hours, plus an hour of unattended
-fuzzing. Milestone: 4 hours.
+**Before you start.** Chapters 1 to 6, in particular undefined behavior and the sanitizers (Chapter
+1), the packed decoder (Chapter 2) and the control plane (Chapter 6). You need Clang with libFuzzer
+(`clang` and `libclang-rt-dev` on Ubuntu 26.04, Clang 21), `clang-tidy`, `cppcheck`, `readelf`
+(binutils) and Python 3 with `jsonschema`. Reading: about 3 hours. Exercises: 8 to 10 hours, plus an
+hour of unattended fuzzing. Milestone: 4 hours.
 
 ## Coding standards in regulated software
 
@@ -675,59 +656,41 @@ for evidence of it across the life cycle.
 ## Exercises {.unnumbered}
 
 **Exercise 7.1 (M): Enable clang-tidy with a curated check set and get a legacy file to zero
-findings.** *Goal:* triage every clang-tidy finding in a small piece of legacy code (option
-parsing and a record file), fix each one without an unjustified suppression, and make the
-behavior tests pass, which catch bugs that clang-tidy does not report. *Starter:*
-`exercises/ch07/e1_tidy_zero/` (15 findings with MiniDAQ's `.clang-tidy`). *Acceptance:*
-`tests/tidy_clean.py` reports 0 findings (CTest `ch07/e1_tidy_zero/<variant>/clang-tidy`);
-`tests/test_legacy_tool.cpp` passes: strict, all-or-nothing option parsing, a full disk
-reported by `close()`, no crash when the file did not open; every `NOLINT` names its check
-and gives a reason. *Time:* 2 hours. MiniDAQ itself is at zero: run `tools/static_analysis.sh`
-after every change you make in this chapter.
+findings.** *Goal:* triage every clang-tidy finding in a small piece of legacy code (option parsing
+and a record file), fix each one without an unjustified suppression, and make the behavior tests
+pass, which catch bugs that clang-tidy does not report. *Time:* 2 hours. MiniDAQ itself is at zero:
+run `tools/static_analysis.sh` after every change you make in this chapter. The starter, the
+acceptance tests and the hints are in `exercises/ch07/e1_tidy_zero/`.
 
-**Exercise 7.2 (M): Fuzz a packet parser, then fuzz the single decoder for one hour.**
-*Goal:* write a libFuzzer target with properties for a readout packet parser, fix every crash
-it finds, keep each crash input as a regression test; then run `fuzz_decoder` for one hour and
-report the campaign. *Starter:* `exercises/ch07/e2_fuzz_packets/` (a parser that trusts its
-header). *Acceptance:* `tests/test_packet.cpp` passes, including every input in
-`tests/crashers/`; the CTest `ch07/e2_fuzz_packets/<variant>/fuzz` passes; your notes give
-duration, executions, executions per second, coverage and corpus size of the decoder run, any
-crash and its fix, and what the run does not show. *Time:* 2 hours plus one hour of fuzzing.
+**Exercise 7.2 (M): Fuzz a packet parser, then fuzz the single decoder for one hour.** *Goal:* write
+a libFuzzer target with properties for a readout packet parser, fix every crash it finds, keep each
+crash input as a regression test; then run `fuzz_decoder` for one hour and report the campaign.
+*Time:* 2 hours plus one hour of fuzzing. The starter, the acceptance tests and the hints are in
+`exercises/ch07/e2_fuzz_packets/`.
 
-**Exercise 7.3 (E): Generate an SBOM (CycloneDX) for MiniDAQ, then review a change to it.**
-*Goal:* generate and validate MiniDAQ's SBOM and explain its fields; then write `sbom_diff.py`,
-which lists added and removed components and changes of version, license, scope and hash
-between two SBOMs. *Starter:* `exercises/ch07/e3_sbom_diff/` (Python). *Acceptance:*
-`tests/test_sbom_diff.py` passes against the real SBOM: identical SBOMs give no changes, an
-upgrade is one version change (not a removal and an addition), the other kinds of change are
-reported, the exit status is 0 or 1. *Time:* 1 hour.
+**Exercise 7.3 (E): Generate an SBOM (CycloneDX) for MiniDAQ, then review a change to it.** *Goal:*
+generate and validate MiniDAQ's SBOM and explain its fields; then write `sbom_diff.py`, which lists
+added and removed components and changes of version, license, scope and hash between two SBOMs.
+*Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch07/e3_sbom_diff/`.
 
 **Exercise 7.4 (M, extra): Read a file whose name you did not choose.** *Goal:* a function
-`read_untrusted_file(path, max_bytes)` that cannot be made to block, to read forever, or
-to follow a planted symbolic link. *Starter:* `exercises/ch07/e4_untrusted_path/`.
-*Acceptance:* `tests/test_untrusted_file.cpp` passes: small files read, the size limit exact,
-`/dev/zero` and directories rejected (the `/dev/zero` case runs in a child process with a
-memory limit and a deadline), a symbolic link and a world-writable file rejected, a FIFO
-rejected within 2 seconds, every error naming the path. *Time:* 1.5 hours.
+`read_untrusted_file(path, max_bytes)` that cannot be made to block, to read forever, or to follow a
+planted symbolic link. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch07/e4_untrusted_path/`.
 
 **Exercise 7.5 (E, extra): A strict duration parser.** *Goal:* `parse_duration("250ms")` that
-accepts exactly the documented grammar, computes exact nanoseconds with integer arithmetic,
-and refuses to overflow. *Starter:* `exercises/ch07/e5_strict_duration/` (a `strtod` version).
-*Acceptance:* `tests/test_duration.cpp` passes: five units, exact fractions (`4.1s` is
-4,100,000,000 ns, which the starter gets wrong by one), sixteen malformed inputs rejected,
-overflow rejected exactly at the boundary. *Time:* 1 hour. An agent writes a parser
-like this one reliably once the grammar is stated: if time is short, read its tests as an example
-of a strict grammar written down, and spend the hour on Exercise 7.6 instead.
+accepts exactly the documented grammar, computes exact nanoseconds with integer arithmetic, and
+refuses to overflow. *Time:* 1 hour. An agent writes a parser like this one reliably once the
+grammar is stated: if time is short, read its tests as an example of a strict grammar written down,
+and spend the hour on Exercise 7.6 instead. The starter, the acceptance tests and the hints are in
+`exercises/ch07/e5_strict_duration/`.
 
-**Exercise 7.6 (A): Audit an agent's change to a reader of untrusted input.** *Goal:* an agent
-added a floating-point setting and a second schema version to a settings reader that must
-never throw; its change passes its own five tests, and it says the reader still never throws.
-Find out whether it does, with what a fuzzer would send, and write the tests that prove it.
-*Given:* `exercises/ch07/audit-settings-reader/change/` (the specification, the session and
-the patch). *Acceptance:* your tests in `starter/test_audit.cpp` pass on the corrected change
-(`original`) and fail on the agent's change and on each of its defects alone (`mutant_1` to
-`mutant_3`); `REPORT.md` names each defect, the sentence of the specification it breaks and its
-effect at the scanner. *Time:* 1 hour.
+**Exercise 7.6 (A): Audit an agent's change to a reader of untrusted input.** *Goal:* an agent added
+a floating-point setting and a second schema version to a settings reader that must never throw; its
+change passes its own five tests, and it says the reader still never throws. Find out whether it
+does, with what a fuzzer would send, and write the tests that prove it. *Time:* 1 hour. The starter,
+the acceptance tests and the hints are in `exercises/ch07/audit-settings-reader/`.
 
 ## MiniDAQ milestone: static analysis, fuzzing and SBOM in CI {.unnumbered}
 
@@ -763,34 +726,6 @@ release, hardened, asan-ubsan, tsan), `ctest --preset fuzz -L fuzz` passes, and
 identical files. A one-hour `fuzz_decoder` campaign and a one-hour `fuzz_protocol` campaign
 ran without a crash, and their numbers are recorded in `fuzz/README.md`. Tag `ch07`.
 
-## Check yourself {.unnumbered}
-
-1. What is the difference between a coding guideline violation and a defect? Give one example
-   of each from this chapter that is not also the other.
-2. Why does a medical device need an SBOM? Who uses it, for what, and when?
-3. `std::atoi("70000")` stored in a `std::uint16_t`: what value results, and why would the
-   server not report an error? Which two things does `parse_number` check that `atoi` does not?
-4. Name three forms of suppression in MiniDAQ's policy, from narrowest to widest. Why is a
-   bare `// NOLINT` not allowed?
-5. Removing `fputc` from `cert-err33-c`'s list removed noise from MiniDAQ. What did it hide in
-   Exercise 7.1, and what should catch that instead?
-6. What properties does `fuzz_decoder` check besides "does not crash"? Why is comparing chunked
-   and unchunked decoding a strong property?
-7. Why did `parse_config("6e688")` terminate the program, and what four things were done after
-   the fuzzer found it?
-8. Why must `read_small_file` check the file through the descriptor (`fstat`) rather than the
-   name (`stat`)? What do `O_NONBLOCK` and the `max + 1` read protect against?
-9. Your release build passes `check_hardening.py` with GCC but not with Clang, from the same
-   distribution. What does that tell you, and what do you change?
-10. What does `-D_GLIBCXX_ASSERTIONS` do, and what did it cost on MiniDAQ's hot path? How would
-    you decide whether to keep it?
-11. Why is the SBOM generated from `cmake/Dependencies.cmake` instead of written by hand, and
-    what makes `make_sbom.py` refuse to run?
-12. Why are GoogleTest and Google Benchmark in the SOUP list at all, and why with lighter
-    records than nlohmann/json?
-13. A one-hour fuzz campaign ran without a crash. What exactly can you claim, and what can you
-    not?
-
 ## Summary {.unnumbered}
 
 - A coding standard is useful when every rule has a reason and something enforces it.
@@ -823,16 +758,4 @@ ran without a crash, and their numbers are recorded in `fuzz/README.md`. Tag `ch
   <https://isocpp.github.io/CppCoreGuidelines/>.
 - clang-tidy documentation, <https://clang.llvm.org/extra/clang-tidy/>; Cppcheck manual,
   <https://cppcheck.sourceforge.io/>; CodeQL documentation, <https://codeql.github.com/docs/>.
-- libFuzzer documentation, <https://llvm.org/docs/LibFuzzer.html>; Andreas Zeller, Rahul
-  Gopinath, Marcel Böhme, Gordon Fraser and Christian Holler, *The Fuzzing Book*,
-  <https://www.fuzzingbook.org/>.
-- OpenSSF, *Compiler Options Hardening Guide for C and C++*,
-  <https://best.openssf.org/Compiler-Hardening-Guides/Compiler-Options-Hardening-Guide-for-C-and-C++.html>.
-- CycloneDX specification, <https://cyclonedx.org/specification/overview/>; NTIA, *The Minimum
-  Elements for a Software Bill of Materials (SBOM)*, 2021.
-- IEC 81001-5-1:2021, *Health software and health IT systems safety, effectiveness and
-  security, Part 5-1: Security, Activities in the product life cycle*.
-- FDA, *Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket
-  Submissions* (final guidance, September 2023, updated in June 2025, and revised in February 2026
-  as *Quality Management System Considerations*; cite the revision current when you submit); MDCG
-  2019-16, *Guidance on Cybersecurity for medical devices*.
+

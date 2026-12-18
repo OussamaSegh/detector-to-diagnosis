@@ -27,30 +27,10 @@ tests for the ones that mattered; one of them showed that the requirement itself
 left with the reason each one cannot be detected. She asks for the same list for the sequence
 tracker before the release.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Write unit tests that check one behavior each, through the public interface, with names that
-   say what failed, and that give the same result on every run.
-2. Design code for testability with seams and dependency injection, and choose between a fake, a
-   stub, a decorator that injects faults and a mock for a hardware port.
-3. Write property-based tests: choose properties (invariants, round trips, a reference model,
-   metamorphic relations), write generators that reach the boundaries, and read a shrunk
-   counterexample.
-4. Measure statement, branch and MC/DC coverage with Clang, read the uncovered branches of a
-   file, and explain what coverage does and does not prove.
-5. Use mutation testing to find the mistakes a test suite would let through, and tell an
-   equivalent mutant from a gap in the tests.
-6. Document unit verification so that it counts as evidence: acceptance criteria, requirement
-   tags, coverage and the review of what is not covered.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 1 (GoogleTest and the presets), Chapter 6 (ports and adapters), Chapter 10 (the coincidence
-sorter), Chapter 14 (unit verification in IEC 62304 and the trace matrix). Reading: about 3 hours.
-Exercises: 7 to 9 hours. Milestone: 4 hours. If time is short, do Exercises 18.1 to 18.3 and leave
-the extras.
+**Before you start.** Chapter 1 (GoogleTest and the presets), Chapter 6 (ports and adapters),
+Chapter 10 (the coincidence sorter), Chapter 14 (unit verification in IEC 62304 and the trace
+matrix). Reading: about 3 hours. Exercises: 7 to 9 hours. Milestone: 4 hours. If time is short, do
+Exercises 18.1 to 18.3 and leave the extras.
 
 ## What a unit test is for
 
@@ -627,54 +607,33 @@ What the regulated setting adds to this chapter's examples:
 
 ## Exercises {.unnumbered}
 
-**Exercise 18.1 (E): Fifteen tests for the timestamp rollover.** *Goal:* write at least fifteen
-unit tests of the time unwrapper from its specification, so that each of seven plausible mistakes
-in it fails at least one test. *Starter:* `exercises/ch18/e1_unwrap_tests/` (two tests and a list
-of the behaviors they leave out; the subject is a copy of `TimeUnwrapper` with seven seeded
-mutants selected by `EX_MUTANT`). *Acceptance:* `original` passes, `mutant_1` to `mutant_7` each
-fail (CTest expects them to), and `at_least_15_tests` passes. Then answer in `NOTES.md` which
-mutants survived your first attempt and what kind of test was missing for each. *Time:* 60
-minutes.
+**Exercise 18.1 (E): Fifteen tests for the timestamp rollover.** *Goal:* write at least fifteen unit
+tests of the time unwrapper from its specification, so that each of seven plausible mistakes in it
+fails at least one test. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch18/e1_unwrap_tests/`.
 
 **Exercise 18.2 (M): Properties of a coincidence sorter.** *Goal:* write property-based tests of a
 fixed-window sorter with MiniDAQ's harness, among them that every prompt is inside the window and
 that each single is used at most once, strong enough that each of eight seeded mistakes breaks a
-property. *Starter:* `exercises/ch18/e2_sorter_properties/` (a uniform generator and one
-property; the subject's comment is its specification). *Acceptance:* `original` passes and
-`mutant_1` to `mutant_8` each fail. Then answer in `NOTES.md` which mutants invariants caught,
-which needed a reference, and which needed a better generator. *Time:* 2 hours.
+property. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch18/e2_sorter_properties/`.
 
 **Exercise 18.3 (M): Branch coverage of the sinogram.** *Goal:* write unit tests of the sinogram
-histogrammer from its header that take at least 90% of the branches of `sinogram.cpp` both ways,
-and account for every branch still open. *Starter:* `exercises/ch18/e3_branch_coverage/` (two
-tests, 41% of the branches, and an empty `review.json`). *Acceptance:* in the `coverage` build with
-starters on, `ch18/e3_branch_coverage/<variant>/coverage` passes: `tests/check_coverage.py` runs
-your tests alone, measures the file with `llvm-cov`, and requires 90% of its branches and a
-`review.json` that accepts exactly the branches still open, each with its line, column, the code
-as it is now and a reason. Then answer in `NOTES.md` what kind of test the starter was missing for
-most branches, and why the branch you accepted is not a gap. *Time:* 90 minutes.
+histogrammer from its header that take at least 90% of the branches of `sinogram.cpp` both ways, and
+account for every branch still open. *Time:* 90 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch18/e3_branch_coverage/`.
 
 **Exercise 18.4 (M, extra): A detector that fails on purpose.** *Goal:* write a `DetectorPort`
 decorator that injects a fault after N words, drops every n-th word and stalls, and use it to show
-that the service ends the run in a fault and that a dropped word makes the run incomplete.
-*Starter:* `exercises/ch18/e4_fault_injection/` (passes everything through, injects nothing).
-*Acceptance:* `tests/test_fault_injection.cpp` passes: the fault lands at exactly N words
-whatever the read sizes, the inner port is not read after it and its own faults are never
-hidden; drops are counted across reads in a counter that the integrity verdict sees; stalls
-consume nothing; and with the real service the run ends in `fault` or, with drops, is not
-complete. Then answer in `NOTES.md` when a decorator beats a fake and when a mock beats both.
-*Time:* 90 minutes.
+that the service ends the run in a fault and that a dropped word makes the run incomplete. *Time:*
+90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch18/e4_fault_injection/`.
 
 **Exercise 18.5 (H, extra): Kill the survivors.** *Goal:* run `tools/mutation_test.py` on the
-sequence tracker (the template code of `readout_packet.hpp`) with MiniDAQ's tracker tests and
-yours, write a test for every survivor a test can kill, and argue for each one left that it is
-equivalent. *Starter:* `exercises/ch18/e5_kill_survivors/` (a harness, one test, an empty
-`survivors.json`, and the command for the run in its README). *Acceptance:* your tests pass, and
-`ch18/e5_kill_survivors/<variant>/survivors` passes: `tests/check_survivors.py` reads your recorded
-report, checks that it is of the header as it is now (the report records the file's SHA-256), and
-that `survivors.json` lists exactly the mutants that survived, each with a reason. Then answer in
-`NOTES.md` which survivors were gaps and which were equivalent, and how you convinced yourself of
-each equivalence. *Time:* 3 hours.
+sequence tracker (the template code of `readout_packet.hpp`) with MiniDAQ's tracker tests and yours,
+write a test for every survivor a test can kill, and argue for each one left that it is equivalent.
+*Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch18/e5_kill_survivors/`.
 
 ## MiniDAQ milestone: a unit test suite with properties, coverage and requirement tags {.unnumbered}
 
@@ -705,24 +664,6 @@ nothing; the property tests pass with `MINIDAQ_PROP_CASES=100`; `tools/coverage.
 shipped item; every surviving mutant of the sorter has a test or a reason; every starter of the
 chapter fails. Tag `ch18`.
 
-## Check yourself {.unnumbered}
-
-1. Why is 100% line coverage not proof of correctness? Give an example from the sorter's energy
-   gate.
-2. How do you unit test code that talks to an FPGA?
-3. What does MC/DC require for `a && b`, and why is branch coverage weaker?
-4. What is the difference between a fake, a stub and a mock? Which would you use to check that
-   `close()` comes after the last `write()`, and why?
-5. Name four kinds of property and give a MiniDAQ example of each.
-6. Why must a reference model not share code with the implementation it checks?
-7. Why does MiniDAQ's harness fix the seed per test? How do you search more widely, and when?
-8. What does a shrunk counterexample promise, and what does it not?
-9. A mutant survives. How do you decide whether it is equivalent or a gap in the tests?
-10. What does IEC 62304 require for unit verification of a class B unit, and what does it leave to
-    the development plan?
-11. A colleague's change raises the sorter's line coverage from 92% to 97% with one new test.
-    What do you check in the review?
-
 ## Summary {.unnumbered}
 
 - Unit tests are evidence of unit verification (IEC 62304 clause 5.5); the development plan sets
@@ -752,19 +693,4 @@ chapter fails. Tag `ch18`.
 - Gerard Meszaros, *xUnit Test Patterns: Refactoring Test Code*, Addison-Wesley, 2007. The names of
   test doubles and of test smells.
 - Martin Fowler, "Mocks Aren't Stubs", martinfowler.com, 2007. State versus interaction testing.
-- Koen Claessen and John Hughes, "QuickCheck: A Lightweight Tool for Random Testing of Haskell
-  Programs", ICFP 2000. Where property-based testing started.
-- David R. MacIver, Zac Hatfield-Dodds and others, "Hypothesis: A new approach to property-based
-  testing", *Journal of Open Source Software* 4(43), 2019. Shrinking on the choice sequence.
-- RapidCheck, github.com/emil-e/rapidcheck. The established C++ property-based testing library.
-- Richard A. DeMillo, Richard J. Lipton and Frederick G. Sayward, "Hints on Test Data Selection:
-  Help for the Practicing Programmer", *IEEE Computer* 11(4), 1978. The origin of mutation
-  testing.
-- Goran Petrović and Marko Ivanković, "State of Mutation Testing at Google", ICSE-SEIP 2018.
-  Mutation testing in code review at scale.
-- John Joseph Chilenski and Steven P. Miller, "Applicability of modified condition/decision
-  coverage to software testing", *Software Engineering Journal* 9(5), 1994. MC/DC defined.
-- Clang documentation, "Source-based Code Coverage", clang.llvm.org/docs. Flags, `llvm-cov` and
-  MC/DC.
-- FDA, *General Principles of Software Validation; Final Guidance for Industry and FDA Staff*,
-  2002. Structural coverage in the developer's testing.
+

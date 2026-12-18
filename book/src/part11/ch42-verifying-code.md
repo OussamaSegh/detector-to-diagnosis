@@ -23,27 +23,10 @@ other and both disagreed with the specification. Nobody had measured the time fr
 datagram to its declared loss. One measurement, in the specified unit, would have shown 0.2 ms
 where 200 ms was asked for.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Specify the loss of a readout node: when a node is lost, when it is not, and on which clock.
-2. State exactly what a run that lost a node keeps, as a time up to which its coincidences are
-   complete, and verify it against the single-node oracle.
-3. Choose between holding, continuing, faulting and stopping when part of an acquisition fails,
-   and record the choice in an ADR.
-4. Review a change you did not write by producing evidence: mutants of the changed lines, a
-   differential test, an injected fault and a measurement.
-5. Tell the agent's tests from the acceptance tests, and find the test the agent's suite lacked.
-6. Write the risk analysis of a partial scan under ISO 14971: the hazard, its sequence, its
-   controls and their verification, and the residual risk.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 41 (the readout nodes and the merge), Chapter 15 (risk management), Chapter 18 (unit tests
-and mutation testing), Chapter 21 (code review and debugging), Chapter 23 (networking and the UDP
-readout) and Chapter 37 (an assistant's change). Reading: about 3 hours. Exercises: 7 hours.
-Milestone: 4 hours. If time is short, do Exercises 42.1 and 42.4.
+**Before you start.** Chapter 41 (the readout nodes and the merge), Chapter 15 (risk management),
+Chapter 18 (unit tests and mutation testing), Chapter 21 (code review and debugging), Chapter 23
+(networking and the UDP readout) and Chapter 37 (an assistant's change). Reading: about 3 hours.
+Exercises: 7 hours. Milestone: 4 hours. If time is short, do Exercises 42.1 and 42.4.
 
 ## A node that stops
 
@@ -511,33 +494,22 @@ nodes and steps.
 **Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection of
 SRS-MRG-008 on its own, on the steady clock in nanoseconds: lost after the timeout while another
 node delivers, never while every node is silent, and the silence counted from the end of an idle
-period. *Starter:* `exercises/ch42/e1_loss_detector/starter/loss.py`, which declares every quiet
-node lost, also while every node is silent. *Acceptance:* `tests/test_loss.py` passes: lost after
-the timeout and not before; none lost while all are silent; after the run resumes the others'
-silence counts from then; ended nodes never lost; declared once. *Time:* 1 hour.
+period. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch42/e1_loss_detector/`.
 
 **Exercise 42.2 (M): What a partial run keeps.** *Goal:* judge a run of several nodes from its
 status as MiniDAQ's integrity verdict does, and cut its coincidences at the complete-until time.
-*Starter:* `exercises/ch42/e2_partial_verdict/starter/verdict.py`, which subtracts only the window
-and does not count foreign singles. *Acceptance:* `tests/test_verdict.py` passes: a clean run is
-complete; each loss alone; with two lost nodes the earlier governs the cut; the cut keeps a delayed
-coincidence the lost node could not have touched and drops one it could have. *Time:* 2 hours.
+*Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch42/e2_partial_verdict/`.
 
 **Exercise 42.3 (M): Mutants of the changed lines.** *Goal:* mutate only the lines a change touched,
-run a suite on each mutant, and report the survivors. *Starter:*
-`exercises/ch42/e3_changed_line_mutants/starter/mutants.py`, which mutates `<` on every line and
-lets a crash escape. *Acceptance:* `tests/test_mutants.py` passes: exactly the changed lines'
-operators are mutated and each mutant compiles; the weak suite leaves the timeout's boundary and the
-idle rule alive; the strong suite kills every mutant. *Time:* 2 hours.
+run a suite on each mutant, and report the survivors. *Time:* 2 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch42/e3_changed_line_mutants/`.
 
 **Exercise 42.4 (A): A loss detection that passes its own tests.** *Goal:* audit a recorded agent
-change with three defects, finding each with a different method: a measurement, a probe of one
-rule and a differential test against a reference. *Starter:*
-`exercises/ch42/e4_audit_node_loss/starter/audit.py`, which measures nothing and checks the
-complete-until time against the agent's own formula. *Acceptance:* `tests/test_audit.py` passes:
-the measurement gives 200 ms for the reference and almost nothing for the agent; the probe and the
-differential test reject the agent and accept the reference; the findings. Then write the review.
-*Time:* 2 hours.
+change with three defects, finding each with a different method: a measurement, a probe of one rule
+and a differential test against a reference. *Time:* 2 hours. The starter, the acceptance tests and
+the hints are in `exercises/ch42/e4_audit_node_loss/`.
 
 ## MiniDAQ milestone: a lost node ends the run with what is complete {.unnumbered}
 
@@ -561,19 +533,6 @@ then faults; the risk analysis of a partial scan is in the risk file.
 **Definition of done.** `NodeMerge.*`, `MergedNodesDetector.*`, the service's node-loss tests, the
 integrity verdict's and the QC report's tests pass; `docs.risk` passes with H-18, the FMEA and the
 fault tree; every starter of the chapter fails; the gate passes. Tag `ch42`.
-
-## Check yourself {.unnumbered}
-
-1. Why does a node that stops hold the whole run, and why is a skew limit not the cure?
-2. On which clock is a node's silence measured, and why not on the data's times?
-3. Why must the silence clocks restart while every node is silent?
-4. Derive the complete-until time. What does the obvious formula forget?
-5. What were the four options of ADR 0050, and why was stop and keep chosen?
-6. Why does the fault come after the sink has closed?
-7. What does a mutant of a changed line tell you when it survives? What does it not tell you?
-8. Why must a differential test's reference be written without reading the code under test?
-9. Which defect can only a measurement in the specified unit find, and why?
-10. Which part of this chapter's work did the engineer not delegate, and why?
 
 ## Summary {.unnumbered}
 
@@ -601,4 +560,4 @@ fault tree; every starter of the chapter fails; the gate passes. Tag `ch42`.
   Transactions on Software Engineering* 37(5), 2011.
 - W. M. McKeeman, "Differential Testing for Software", *Digital Technical Journal* 10(1), 1998.
 - The Linux `tc-netem(8)` and `ip-netns(8)` manual pages.
-- CR-0047, ADR 0050 and `docs/regulatory/risk/fmea-merge.json` in the repository.
+

@@ -22,26 +22,10 @@ This chapter is about writing code where that class of mistake is hard to make: 
 carry their units, errors that cannot be ignored, ownership that cannot leak or dangle,
 and tools that catch undefined behavior before it reaches a scanner.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Use value semantics, RAII and the Rule of 0/5 correctly in every class you write, and
-   explain in a review why a given class needs (or must not have) a user-written destructor.
-2. Choose between `std::span`, `std::string_view`, references and owning types at an API
-   boundary, and state the lifetime contract each choice implies.
-3. Use concepts, `constexpr`/`consteval`, ranges and `std::expected` to make interfaces
-   that reject misuse at compile time.
-4. Name the main classes of undefined behavior (lifetime, bounds, aliasing and alignment,
-   arithmetic overflow and invalid shifts, data races) and the tool that catches each.
-5. Set up a CMake project where every target builds with `-Wall -Wextra -Wpedantic -Werror`
-   on GCC and Clang and runs its tests under AddressSanitizer and UndefinedBehaviorSanitizer.
-
-## Prerequisites and estimated time {.unnumbered}
-
-You should be comfortable with C++17: classes, templates, `std::unique_ptr`, lambdas and
-the standard containers; Chapters F1 and F2 teach them from the start. You need a Linux machine (Ubuntu 26.04 or WSL2) with GCC 15,
-Clang 21, CMake 3.28 or later and Ninja; the repository README lists the one-line install.
+**Before you start.** You should be comfortable with C++17: classes, templates, `std::unique_ptr`,
+lambdas and the standard containers; Chapters F1 and F2 teach them from the start. You need a Linux
+machine (Ubuntu 26.04 or WSL2) with GCC 15, Clang 21, CMake 3.28 or later and Ninja; the repository
+README lists the one-line install.
 
 Reading time is about 3 hours. The exercises take 5 to 6 hours and the MiniDAQ milestone about 2
 hours.
@@ -780,44 +764,32 @@ cmake --build --preset debug
 ctest --preset debug -L starter -R ch01
 ```
 
-**Exercise 1.1 (E): Strong types for picoseconds and keV.** *Goal:* write `Picoseconds`
-and `KeV` types that refuse to mix at compile time and cost nothing at run time.
-*Starter:* `exercises/ch01/e1_strong_types/starter/units.hpp`. *Acceptance:* the tests
-in `tests/test_units.cpp` pass; they check with `std::is_invocable_v` that
-`Picoseconds + KeV` and `Picoseconds + int64_t` are rejected, that the types are
-trivially copyable and the size of their representation, and that same-unit arithmetic
-works. *Time:* 30 to 45 minutes.
+**Exercise 1.1 (E): Strong types for picoseconds and keV.** *Goal:* write `Picoseconds` and `KeV`
+types that refuse to mix at compile time and cost nothing at run time. *Time:* 30 to 45 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch01/e1_strong_types/`.
 
-**Exercise 1.2 (M): From raw pointers to the Rule of 0.** *Goal:* refactor a legacy
-`EventBuffer` that owns a raw `new[]` array into a class that declares no special
-members, exposes `std::span`, has deep copies and `noexcept` moves. *Starter:*
-`exercises/ch01/e2_rule_of_zero/starter/event_buffer.hpp`. *Acceptance:* the five tests
-pass under the `asan-ubsan` preset (the starter dies with a double free). *Time:* 45 to
-60 minutes.
+**Exercise 1.2 (M): From raw pointers to the Rule of 0.** *Goal:* refactor a legacy `EventBuffer`
+that owns a raw `new[]` array into a class that declares no special members, exposes `std::span`,
+has deep copies and `noexcept` moves. *Time:* 45 to 60 minutes. The starter, the acceptance tests
+and the hints are in `exercises/ch01/e2_rule_of_zero/`.
 
 **Exercise 1.3 (M): A parser that cannot be crashed.** *Goal:* implement
-`parse_single(std::span<const std::byte>) -> Expected<Single, ParseError>` for the raw16
-format and fuzz it with ten malformed inputs plus a 200,000-iteration mutation loop.
-*Starter:* `exercises/ch01/e3_parse_single/starter/`. *Acceptance:* round trip, the ten
-named malformed inputs map to the right errors, and the mutation loop finds no crash under
-ASan and no accepted record that violates the invariants. *Time:* 60 to 90 minutes.
+`parse_single(std::span<const std::byte>) -> Expected<Single, ParseError>` for the raw16 format and
+fuzz it with ten malformed inputs plus a 200,000-iteration mutation loop. *Time:* 60 to 90 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch01/e3_parse_single/`.
 
-**Exercise 1.4 (H): Five seeded UB bugs.** *Goal:* find and fix five undefined-behavior
-bugs using only sanitizer output, and document each in `FINDINGS.md` (class, tool, fix).
-*Starter:* `exercises/ch01/e4_ub_hunt/starter/`. *Acceptance:* the five tests pass under
-`asan-ubsan` with no sanitizer report. *Time:* 90 minutes.
+**Exercise 1.4 (H): Five seeded UB bugs.** *Goal:* find and fix five undefined-behavior bugs using
+only sanitizer output, and document each in `FINDINGS.md` (class, tool, fix). *Time:* 90 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch01/e4_ub_hunt/`.
 
-**Exercise 1.5 (M, extra): A crystal geometry table built by the compiler.** *Goal:* a
-`consteval` function that returns the positions of N crystals on a ring, using
-`minidaq::cmath::sincos`. *Starter:* `exercises/ch01/e5_constexpr_lut/starter/`.
-*Acceptance:* points lie on the circle to $10^{-9}$ mm, spacing matches the pitch, and
-the table is a constant expression. *Time:* 45 minutes.
+**Exercise 1.5 (M, extra): A crystal geometry table built by the compiler.** *Goal:* a `consteval`
+function that returns the positions of N crystals on a ring, using `minidaq::cmath::sincos`. *Time:*
+45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch01/e5_constexpr_lut/`.
 
 **Exercise 1.6 (M, extra): Constraining event processors with concepts.** *Goal:* define
-`SingleSink` and `SingleFilter` concepts and a constrained `feed()`. *Starter:*
-`exercises/ch01/e6_event_concepts/starter/`. *Acceptance:* the trait checks accept the
-good types and reject the bad ones, and `feed` keeps exactly the singles inside a
-350 to 650 keV window. *Time:* 45 to 60 minutes.
+`SingleSink` and `SingleFilter` concepts and a constrained `feed()`. *Time:* 45 to 60 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch01/e6_event_concepts/`.
 
 ## MiniDAQ milestone: repository skeleton and core types {.unnumbered}
 
@@ -881,29 +853,6 @@ $ ci/run_all.sh
 
 Commit and tag: `git tag ch01`.
 
-## Check yourself {.unnumbered}
-
-Answer without notes; model answers are in the solutions manual.
-
-1. When does `std::string_view` dangle? Give three different situations.
-2. Why is signed overflow undefined behavior while unsigned wraparound is not, and which
-   would you use for a 32-bit hardware timestamp counter?
-3. What does `[[nodiscard]]` buy you on an error type, compared with on a single function?
-4. A class has a user-written destructor and no other special members. What happens when
-   you copy it, and what happens when you `std::move` it?
-5. Why does `std::vector<T>` sometimes copy elements during reallocation instead of moving
-   them, and how do you prevent it?
-6. You must pass "the singles in this batch" to a function that only reads them. What
-   parameter type do you choose, and what does the caller have to guarantee?
-7. Why does MiniDAQ store time as `int64_t` picoseconds rather than `double` seconds?
-   Quantify the precision problem.
-8. Name the sanitizer that catches each of: a misaligned load, a heap use after free, a
-   data race, a shift by 40 of an `int`. Which one cannot be combined with the others in a
-   single build?
-9. Why are exceptions acceptable when parsing a configuration file but not when parsing a
-   network packet in MiniDAQ?
-10. What is the difference between `constexpr`, `consteval` and `constinit`?
-
 ## Summary {.unnumbered}
 
 - Every object has one owner. Owning types live in members and locals; views (`span`,
@@ -936,10 +885,4 @@ Answer without notes; model answers are in the solutions manual.
   and design patterns in modern C++.
 - John Regehr, "A Guide to Undefined Behavior in C and C++", parts 1 to 3, blog post,
   2010, <https://blog.regehr.org/archives/213>.
-- Clang documentation: AddressSanitizer, UndefinedBehaviorSanitizer and
-  ThreadSanitizer, <https://clang.llvm.org/docs/>.
-- cppreference, `std::expected`, <https://en.cppreference.com/w/cpp/utility/expected>.
-- Herb Sutter, "Zero-overhead deterministic exceptions: Throwing values", WG21 paper
-  P0709. A clear explanation of why many domains avoid today's exceptions.
-- Joshua Berne, Timur Doumler, Andrzej Krzemieński et al., "Contracts for C++", WG21 paper
-  P2900, the contracts design adopted for C++26.
+

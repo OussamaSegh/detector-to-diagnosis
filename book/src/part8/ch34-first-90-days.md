@@ -22,36 +22,16 @@ value. The change was correct by any reading of the code. Nobody had written dow
 programs depended on the old behavior, and the engineer had no way to know it in the second week.
 What they lacked was not skill but a map.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Plan the first 90 days with a data acquisition codebase in three phases, and say what "done"
-   means for each.
-2. Build the system, run it end to end, and reproduce the last release's evidence before changing
-   anything.
-3. Read a regulated project's documents in an order that answers the questions you will be asked
-   first.
-4. Survey a codebase from its records and its history: the items and their safety classes, the
-   hotspots, the files that change together, the gaps in the map of the code.
-5. Write characterization tests that pin what legacy code does, and treat a behavior that looks
-   wrong as a decision to be made, not a bug to fix in passing.
-6. Make a first change through the full change control, and use it to learn the process.
-7. Decide when you own an item, and write the handover you would have wanted.
-
-## Prerequisites and estimated time {.unnumbered}
-
-None. This chapter can be read in your first week, before the rest of the book. It leans on a
-few sections, which you can open when a step calls for them: Chapter 14,
+**Before you start.** None. This chapter can be read in your first week, before the rest of the
+book. It leans on a few sections, which you can open when a step calls for them: Chapter 14,
 ["Software safety classification"](#software-safety-classification) (software items and safety
 classes); Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis)
-and ["Working in a QMS, day to day"](#working-in-a-qms-day-to-day) (the quality system's
-records); Chapter 18, ["Mutation testing"](#mutation-testing) (tests strong enough to pin
-behavior); Chapter 21, ["Reviewing a change"](#reviewing-a-change) and
-["Finding the change"](#finding-the-change) (review and debugging); and Chapter 33,
-["Every count, between every pair of stages"](#every-count-between-every-pair-of-stages) (the
-chain end to end). Reading: about 3 hours. Exercises: 6 hours.
-Milestone: 3 hours. If time is short, do Exercise 34.3.
+and ["Working in a QMS, day to day"](#working-in-a-qms-day-to-day) (the quality system's records);
+Chapter 18, ["Mutation testing"](#mutation-testing) (tests strong enough to pin behavior); Chapter
+21, ["Reviewing a change"](#reviewing-a-change) and ["Finding the change"](#finding-the-change)
+(review and debugging); and Chapter 33, ["Every count, between every pair of
+stages"](#every-count-between-every-pair-of-stages) (the chain end to end). Reading: about 3 hours.
+Exercises: 6 hours. Milestone: 3 hours. If time is short, do Exercise 34.3.
 
 ## What you are taking over
 
@@ -477,39 +457,22 @@ was rewritten or squashed, or whose commits mix unrelated changes, tells less.
 
 **Exercise 34.1 (E): Files that change together.** *Goal:* from `git log --name-only`, list the
 pairs of files changed in the same commits, with the number of shared commits and the share of the
-less often changed file's commits. *Starter:*
-`exercises/ch34/e1_change_coupling/starter/coupling.py`, which counts every pair twice, keeps
-commits of any size and ignores `min_shared`. *Acceptance:*
-`tests/test_coupling.py` passes: a pair listed once with its shared commits and degree; a commit
-above `max_files` adds nothing and does not dilute the degree; pairs below `min_shared` left out
-in a fixed order; an empty log gives nothing. Then run it on MiniDAQ's history and explain its most
-coupled pair across items. *Time:* 60 minutes.
+less often changed file's commits. *Time:* 60 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch34/e1_change_coupling/`.
 
 **Exercise 34.2 (M): Who owns this file?** *Goal:* give every file its software item by the longest
-matching prefix, and report what the item map gets wrong. *Starter:*
-`exercises/ch34/e2_item_map/starter/item_map.py`, which takes the first match and reports only
-unowned files. *Acceptance:* `tests/test_item_map.py` passes: the owner does not depend on the
-order of the map; an ambiguous owner raises from `owner` and is listed by `check_map`; shadowed
-files, dead prefixes and every item's count, including zero; a file stem claims only files in its
-own directory. Then compare with what `tools/survey.py` reports on MiniDAQ. *Time:* 2 hours.
+matching prefix, and report what the item map gets wrong. *Time:* 2 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch34/e2_item_map/`.
 
 **Exercise 34.3 (M): Pin down what legacy code does.** *Goal:* write characterization tests of a
 legacy count-rate function strong enough that each of seven changes, mistakes and well-meant fixes
-alike, fails them. *Starter:* `exercises/ch34/e3_characterize/starter/test_characterize.cpp`, two
-tests of ordinary values that catch one change of seven. *Acceptance:* the `original` test passes,
-`mutant_1` to `mutant_7` each fail, and there are at least eight test cases. Then say which changes
-are fixes and why that does not matter to the tests, and where you would record a behavior that
-looks wrong. *Time:* 2 hours.
+alike, fails them. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch34/e3_characterize/`.
 
 **Exercise 34.4 (M): Hotspots, and what a threshold leaves out.** *Goal:* rank files by commits
-times code lines without the commits that touch everything, following each file through its
-renames, within a window. *Starter:* `exercises/ch34/e4_hotspots/starter/hotspots.py`, which counts
-every commit and keeps renamed paths as numstat writes them. *Acceptance:* `tests/test_hotspots.py`
-passes: scores highest first with ties by path, commits above the threshold left out and listed,
-the three forms of a rename read and a file renamed twice counted under its current name, and the
-window applied. Then run it on MiniDAQ and answer in `NOTES.md` what the commits it leaves out
-are, what mapping a rename only in its own commit does to a file's history, and what could
-replace the threshold. *Time:* 1 hour.
+times code lines without the commits that touch everything, following each file through its renames,
+within a window. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch34/e4_hotspots/`.
 
 ## MiniDAQ milestone: a map for the next maintainer {.unnumbered}
 
@@ -531,27 +494,6 @@ claims nothing. **Start:** tag `ch33`. **End:** tag `ch34`.
 `docs.trace`, `docs.baseline` (the three new requirements named by CR-0021) and `check_items.py`
 pass; the survey reports no unowned file, no ambiguous owner and no dead prefix; every starter of
 the chapter fails. Tag `ch34`.
-
-## Check yourself {.unnumbered}
-
-1. What are the four parts of what you take over with a data acquisition codebase, and which of
-   them is not in the repository?
-2. Why reproduce the last release before the first change? What do you do when you cannot?
-3. In which order do you read the documents, and why do the safety classes and the open problem
-   reports come early?
-4. Why does the survey use the item map's own rule for owners, rather than the directory layout?
-5. What is a hotspot, and why commits times size rather than either alone?
-6. What did the first survey of MiniDAQ find in the item map, and why did no other check report
-   it?
-7. What is change coupling, and why does the exercise leave out large commits?
-8. Name two reasons two files can be coupled in the history without a dependency in the code.
-9. What does a characterization test assert, and what does it not?
-10. Why must a well-meant fix fail a characterization test?
-11. What do you do with a behavior that looks wrong but that other programs may rely on?
-12. What makes a good first change, and why take it through every step of the process?
-13. What does it mean to own an item, and what three pieces of work get you there?
-14. Which values in a data acquisition codebase belong to the physicists, and how do you treat
-    them?
 
 ## Summary {.unnumbered}
 
@@ -588,6 +530,4 @@ the chapter fails. Tag `ch34`.
   codebases systematically.
 - M. Watkins, *The First 90 Days*, updated edition, Harvard Business Review Press, 2013, on the
   transition into a new role.
-- IEC 62304:2006+A1:2015, the clauses on software maintenance and problem resolution; ISO
-  13485:2016, the clause on human resources.
-- ADR 0029 and CR-0021 in the repository; `HANDOFF.md` as an example of a handover document.
+

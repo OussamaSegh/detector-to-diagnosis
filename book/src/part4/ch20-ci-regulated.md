@@ -26,30 +26,11 @@ them. The test measured the machine. The fix is three lines and a step in the wo
 problem report asks the harder question: the acquisition PC is installed with that setting, the
 test depended on it, and no document said the test environment had to have it.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe a CI pipeline as a set of gates, each with a claim, a pass criterion and a record,
-   and decide which run on every change, which on a schedule and which before a release.
-2. Show that a gate can fail, by planting known faults and checking that the gate fails for the
-   planted reason and passes on correct code.
-3. Make a C++ build reproducible, find what makes two builds differ, and check reproducibility by
-   building twice in different places.
-4. Package a release so that its programs, debug information, SBOM, build description and
-   evidence are bound together by hashes, and verify a package.
-5. Classify the tools of a pipeline by what a defect in them can do, and state proportionate
-   reasons for confidence in each, as IEC 62304 and ISO 13485 expect.
-6. Compare performance on a shared CI runner by interleaved A/B runs, and measure the false
-   alarm rate of the comparison.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 5 (benchmarks and the regression gate), Chapter 7 (static analysis, sanitizers, hardening
-and the SBOM), Chapter 14 (the development plan), Chapter 16 (document control, change requests and
-CAPA), Chapter 18 (coverage and mutation testing) and Chapter 19 (system tests and the test report).
-Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4 hours. If time is short, do Exercises
-20.1, 20.2 and 20.5 and leave the extras.
+**Before you start.** Chapter 5 (benchmarks and the regression gate), Chapter 7 (static analysis,
+sanitizers, hardening and the SBOM), Chapter 14 (the development plan), Chapter 16 (document
+control, change requests and CAPA), Chapter 18 (coverage and mutation testing) and Chapter 19
+(system tests and the test report). Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4
+hours. If time is short, do Exercises 20.1, 20.2 and 20.5 and leave the extras.
 
 ## A pipeline is a set of gates
 
@@ -696,42 +677,29 @@ release.
 
 ## Exercises {.unnumbered}
 
-**Exercise 20.1 (E): A manifest that notices.** *Goal:* write the manifest of a release package
-and its verification, reporting every changed, missing and added file at once. *Starter:*
-`exercises/ch20/e1_manifest/` (three functions to write). *Acceptance:* `tests/test_manifest.py`
-passes: `sha256sum -c` reads the manifest, the same files give the same bytes, each kind of
-damage and several at once are found, malformed and escaping manifests are refused. Then answer
-in `NOTES.md` what the manifest protects against and what not. *Time:* 45 minutes.
+**Exercise 20.1 (E): A manifest that notices.** *Goal:* write the manifest of a release package and
+its verification, reporting every changed, missing and added file at once. *Time:* 45 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch20/e1_manifest/`.
 
-**Exercise 20.2 (M): Make a build reproducible.** *Goal:* make a small program's build give the
-same bytes from two checkouts, built in different seconds, while it keeps its debug information
-and its version. *Starter:* `exercises/ch20/e2_reproducible/starter/` (the clock, `__FILE__` and
-debug paths each make the builds differ). *Acceptance:* `tests/test_reproducible.py` builds the
-project twice and checks the output, the absence of build paths, the debug information and the
-identity of the two programs. Then answer in `NOTES.md` why not `SOURCE_DATE_EPOCH`, and what a
-debugger now needs. *Time:* 60 minutes.
+**Exercise 20.2 (M): Make a build reproducible.** *Goal:* make a small program's build give the same
+bytes from two checkouts, built in different seconds, while it keeps its debug information and its
+version. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch20/e2_reproducible/`.
 
 **Exercise 20.3 (M): Test the gate, then test the test.** *Goal:* write a self-test for a small
 source-file gate, and make it strong enough that none of seven broken versions of the gate passes
-it. *Starter:* `exercises/ch20/e3_gate_selftest/` (the correct tree and the record of a fault).
-*Acceptance:* `tests/test_selftest.py` passes: the real gate catches every fault for its reason,
-the four verdicts, and every broken gate leaves a fault not caught. Then answer in `NOTES.md`
-which broken gate your first faults missed. *Time:* 60 minutes.
+it. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch20/e3_gate_selftest/`.
 
 **Exercise 20.4 (H, extra): A/B on a machine that drifts.** *Goal:* find out what the order of
 benchmark runs does to a regression gate on a drifting machine, and build a paired comparison that
-sees a regression through the drift. *Starter:* `exercises/ch20/e4_ab_drift/` (the machine's
-model and the alarm rates). *Acceptance:* `tests/test_ab.py` passes: sequential runs raise false
-alarms and hide a regression, interleaving removes the false alarms, pairing finds the regression
-with ten rounds, five are too few. Then answer in `NOTES.md` what this says about
-`tools/perf_ab.sh`. *Time:* 2 hours.
+sees a regression through the drift. *Time:* 2 hours. The starter, the acceptance tests and the
+hints are in `exercises/ch20/e4_ab_drift/`.
 
 **Exercise 20.5 (M): How sure is "not flaky"?** *Goal:* put numbers on a flaky test: an exact
 interval for its failure rate, the reruns needed to claim it is below 1%, whether a change made it
-worse, and what retries hide. *Starter:* `exercises/ch20/e5_flaky_triage/` (the binomial
-distribution). *Acceptance:* `tests/test_flaky.py` passes: hand-computed intervals, 299 reruns,
-the MDQ-PR-019 comparison and the hiding probability of two retries. Then answer in `NOTES.md`
-what one retry would have done to MDQ-PR-019. *Time:* 60 minutes.
+worse, and what retries hide. *Time:* 60 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch20/e5_flaky_triage/`.
 
 ## MiniDAQ milestone: a reproducible release and a pipeline shown to work {.unnumbered}
 
@@ -764,32 +732,6 @@ nothing; every GitHub job, including `reproducible-build` and the version check,
 tagged commit; the gate self-test catches every fault; the two builds of `repro_check.sh` are
 identical; MDQ-PR-020 to MDQ-PR-023 are closed; every starter of the chapter fails. Tag
 `ch20`.
-
-## Check yourself {.unnumbered}
-
-1. What three properties must a gate's record have to be evidence? Give an example of a gate that
-   lacked each.
-2. A test passes on your machine and fails in CI. List what you compare first, and explain why
-   "flaky" is not a cause.
-3. Why does a test that depends on a kernel setting fail rather than skip when the setting is
-   missing?
-4. What are the four outcomes of a planted fault, and why does "failed for another reason" not
-   count as caught?
-5. Why run each gate on the unchanged code before planting the fault?
-6. Name four sources of difference between two builds of the same commit, and the fix for each.
-7. Why does `-g` make MiniDAQ's server differ between two checkouts, and how does
-   `-ffile-prefix-map` fix it without losing the debug information?
-8. What is in the product archive, and what is deliberately not in it? Why is it not compressed?
-9. Why can a manifest inside an archive not show that the archive was tampered with, and what
-   does?
-10. What do the classes T1, T2 and T3 say about a tool, and what do they not say?
-11. Why are in-house tools held to more evidence than a compiler?
-12. A runner image brings a new clang-tidy. What happens in MiniDAQ's pipeline, and what should
-    you decide before the next release?
-13. Why can a baseline from the reference machine not gate performance on a cloud runner? What
-    does interleaving fix, and what does it not?
-14. A test failed 3 times in 100 runs. What can you say about its failure rate, and how many clean
-    runs would show a fix brought it below 1%?
 
 ## Summary {.unnumbered}
 
@@ -827,18 +769,4 @@ identical; MDQ-PR-020 to MDQ-PR-023 are closed; every starter of the chapter fai
 - FDA, *Computer Software Assurance for Production and Quality Management System Software*,
   guidance, revised 3 February 2026 for the QMSR (it supersedes the final version of 24 September
   2025; the draft of 2022 said "Quality System").
-- IEC 61508-3:2010, *Functional safety of electrical/electronic/programmable electronic
-  safety-related systems, Part 3: Software requirements*, subclause 7.4.4 (requirements for
-  support tools), and IEC 61508-4, the definitions of the tool classes T1 to T3.
-- The Reproducible Builds project, reproducible-builds.org: the definition of a reproducible
-  build, the `SOURCE_DATE_EPOCH` specification, and the documentation of common causes.
-- GCC manual, "Options for Debugging Your Program" and "Options Controlling the Preprocessor":
-  `-ffile-prefix-map`, `-fdebug-prefix-map` and `-fmacro-prefix-map`, gcc.gnu.org.
-- The GDB manual, "Debugging Information in Separate Files", and the GNU Binutils manual of
-  `objcopy`, for the options `--only-keep-debug`, `--strip-debug` and `--add-gnu-debuglink`.
-- Jez Humble and David Farley, *Continuous Delivery*, Addison-Wesley, 2010. The deployment
-  pipeline, and why the binary that was tested must be the binary that is released.
-- Titus Winters, Tom Manshreck and Hyrum Wright (editors), *Software Engineering at Google*,
-  O'Reilly, 2020, chapter 23, "Continuous Integration": gates at different rates, and flaky
-  tests.
-- John Micco, "Flaky Tests at Google and How We Mitigate Them", Google Testing Blog, 2016.
+

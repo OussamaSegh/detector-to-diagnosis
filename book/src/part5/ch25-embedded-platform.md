@@ -28,32 +28,12 @@ runs at installation, the server tells systemd when it is ready and stops feedin
 a loop stops beating, and new versions arrive as signed bundles that install into a slot that is not
 running and roll back by themselves when they fail to start.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what a controlled platform is, how a general-purpose distribution with pinned versions
-   and a built image (Yocto, Buildroot) each get one, and define and check a platform with exact
-   versions and its own SBOM.
-2. Run a server as a systemd service with readiness notification, restarts and start limits, and
-   implement the notification protocol without a library.
-3. Design a watchdog that detects a hung loop, not only a dead process, choose its limits, and
-   connect it to a crash report and a restart.
-4. Reduce a service's privileges to what it needs, check the result with `systemd-analyze security`,
-   and verify a system-call filter against the calls the program makes.
-5. Design an update mechanism with signed bundles, A/B slots, a trial that is confirmed or rolled
-   back, and a repair after a power cut at any step, and test it by cutting power after every write.
-6. Place updates and the platform in a regulated life cycle: SOUP, installation qualification,
-   maintenance and the regulators' expectations for cybersecurity updates.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 4 (real-time profiles and their privileges), Chapter 7 (SBOM and SOUP), Chapter 14
-(maintenance and configuration management in IEC 62304), Chapter 17 (threat model, TLS, tokens),
-Chapter 21 (crash reports) and Chapter 22 (device permissions). You need a Linux machine with
-systemd for the commands in this chapter; a container without systemd runs the tests but not the
-units. Reading: about 3 hours. Exercises: 3 to 4 hours. Milestone: 5 hours. If time is short, do
-Exercises 25.1 and 25.3.
+**Before you start.** Chapter 4 (real-time profiles and their privileges), Chapter 7 (SBOM and
+SOUP), Chapter 14 (maintenance and configuration management in IEC 62304), Chapter 17 (threat model,
+TLS, tokens), Chapter 21 (crash reports) and Chapter 22 (device permissions). You need a Linux
+machine with systemd for the commands in this chapter; a container without systemd runs the tests
+but not the units. Reading: about 3 hours. Exercises: 3 to 4 hours. Milestone: 5 hours. If time is
+short, do Exercises 25.1 and 25.3.
 
 ## The platform is part of the device
 
@@ -650,33 +630,22 @@ loud, which is the right failure, but someone has to decide what to do with that
 
 **Exercise 25.1 (E): What systemd asks of a service.** *Goal:* read the watchdog settings from
 `WATCHDOG_USEC` and `WATCHDOG_PID` with every rule of the protocol, and split a notification
-datagram into its assignments. *Starter:* `exercises/ch25/e1_watchdog_env/starter/watchdog_env.cpp`.
-*Acceptance:* `tests/test_watchdog_env.cpp` passes: no variable, the ping period, a watchdog for
-another process, malformed numbers, and messages with empty values, equals signs and bad keys. Then
-answer in `NOTES.md` why a service pings at half the interval and why a malformed value should stop
-the start. *Time:* 30 minutes.
+datagram into its assignments. *Time:* 30 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch25/e1_watchdog_env/`.
 
 **Exercise 25.2 (M): Which version is newer.** *Goal:* parse versions and compare their precedence
-exactly as Semantic Versioning 2.0.0 defines it. *Starter:*
-`exercises/ch25/e2_semver/starter/semver.cpp`. *Acceptance:* `tests/test_semver.cpp` passes: the
-parts, sixteen versions the specification forbids, the example chain of its section 11, numbers that
-string comparison gets wrong, and build metadata. Then answer in `NOTES.md` where MiniDAQ's simpler
-comparison goes wrong and which rule keeps it safe. *Time:* 45 minutes.
+exactly as Semantic Versioning 2.0.0 defines it. *Time:* 45 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch25/e2_semver/`.
 
 **Exercise 25.3 (H): Survive a power cut at any step.** *Goal:* install, confirm and roll back on a
 model of the disk so that a power failure after any write leaves a system that starts a checked
-version, and repair what each cut leaves. *Starter:*
-`exercises/ch25/e3_power_cut/starter/ab_slots.cpp`. *Acceptance:* `tests/test_ab_slots.cpp` passes:
-each operation cut after every write, nothing to do, and alternating slots. Then answer in
-`NOTES.md` why install and rollback order their last two writes in opposite ways. *Time:* 90
-minutes.
+version, and repair what each cut leaves. *Time:* 90 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch25/e3_power_cut/`.
 
 **Exercise 25.4 (M): Check an unpacked tree against its manifest.** *Goal:* compare a directory with
 its `MANIFEST.sha256` in both directions, without following links, and refuse listed paths that
-leave the tree. *Starter:* `exercises/ch25/e4_verify_tree/starter/verify_tree.cpp`. *Acceptance:*
-`tests/test_verify_tree.cpp` passes: an intact tree, changed, missing and added files, links and a
-FIFO, paths outside the tree and duplicates, and malformed lines. Then answer in `NOTES.md` what
-this check catches that the archive's signed digest does not. *Time:* 60 minutes.
+leave the tree. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch25/e4_verify_tree/`.
 
 ## MiniDAQ milestone: a platform, a watchdog and signed updates {.unnumbered}
 
@@ -705,33 +674,6 @@ roll back by themselves when they do not start, and survive a power cut at any s
 nothing; the trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified; `systemd-analyze security
 --offline=true` rates the unit "OK"; the system-call filter refuses nothing the measurement's run
 made; every starter of the chapter fails. Tag `ch25`.
-
-## Check yourself {.unnumbered}
-
-1. Name five pieces of software below MiniDAQ that `ldd` does not show, and say why each one matters
-   to the device's behavior.
-2. What does a general-purpose distribution with pinned versions give you that a Yocto image does
-   not, and the other way round?
-3. Why does the update bundle name a platform, and what should happen when it names another one?
-4. With `Type=notify`, when does systemd consider the service started? Why does MiniDAQ send
-   `READY=1` after the control API listens and not at the start of `main`?
-5. A watchdog thread that pings every 5 s whatever happens: which failures does it catch, and which
-   does it miss?
-6. The slow control may be silent for 3 s and `WatchdogSec` is 10 s. A register read hangs at time
-   t. What is the latest time systemd acts, and what does it do?
-7. Why are the silence limits several times each loop's period? What would a limit equal to the
-   period cause during a scan?
-8. How does the server get `SCHED_FIFO` priorities without root or any capability?
-9. The unit has no `RestrictRealtime=yes`. Why not, and what should be next to every recommended
-   directive a unit leaves out?
-10. Why does the updater verify the signature before it parses the manifest?
-11. An install records the trial and then switches; a rollback switches and then records. Explain
-    both orders with a power cut between the two writes.
-12. What does `rename(2)` guarantee about `current`, and what does the `fsync` of the directory add?
-13. The archive's digest was verified before extraction. Why compare every extracted file with
-    `MANIFEST.sha256` as well?
-14. A new version starts, is confirmed, and its first scan writes corrupt data. What happens
-    automatically, what does a person have to do, and what design change would catch it?
 
 ## Summary {.unnumbered}
 
@@ -774,16 +716,4 @@ made; every starter of the chapter fails. Tag `ch25`.
 - RAUC (rauc.io), SWUpdate (sbabic.github.io/swupdate), Mender (mender.io) and OSTree
   (ostreedev.github.io/ostree): open-source A/B and image update frameworks, each with its design
   documentation.
-- The Update Framework (theupdateframework.io) and J. Samuel, N. Mathewson, J. Cappos and R.
-  Dingledine, "Survivable Key Compromise in Software Update Systems", ACM CCS 2010: the attacks on
-  update systems and a design that survives the theft of a signing key.
-- S. Josefsson and I. Liusvaara, "Edwards-Curve Digital Signature Algorithm (EdDSA)", RFC 8032,
-  2017: the signature scheme of the bundles.
-- T. Preston-Werner, *Semantic Versioning 2.0.0* (semver.org): the version precedence rules of
-  Exercise 25.2.
-- FDA, *Cybersecurity in Medical Devices: Quality Management System Considerations and Content of
-  Premarket Submissions*, final guidance, September 2023 (revised June 2025 and February 2026),
-  and section 524B of the Federal Food, Drug, and Cosmetic Act: what a submission must say about updates and patches.
-- IEC 62304:2006+A1:2015, clause 6 (software maintenance process) and clause 8 (configuration
-  management, including SOUP identification); IEC 81001-5-1:2021 for security activities across the
-  product life cycle, including the delivery of updates.
+

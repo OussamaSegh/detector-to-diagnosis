@@ -27,32 +27,11 @@ coincidence window, window mode and calibration table, and the corrections tool 
 normalization whose settings differ from the run's and names each difference. The physicist adds
 a normalization scan to the protocol change's checklist.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Write the measurement model of a PET line of response, prompts equal efficiency times
-   attenuated trues plus scatter, plus randoms, and derive the order in which the corrections are
-   applied.
-2. Say what each correction needs from the acquisition, add those inputs to a streaming pipeline
-   and a run record, and tie a correction to the data it corrects.
-3. Estimate randoms from the delayed window and from singles rates, and explain why the singles
-   estimate must leave out singles that the sorter already paired.
-4. Compute a component-based normalization from a normalization scan, and say how many counts it
-   needs for a given precision.
-5. Compute a calculated attenuation correction, fit a scatter estimate to the tails of a
-   projection, and explain where each one fails.
-6. Correct for dead time from per-block singles rates, and for decay over a frame.
-7. Verify a chain of corrections against a known truth, and place the corrections tool, its
-   inputs and its models in a regulated life cycle.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 8 (PET physics: annihilation, Compton scatter, attenuation), Chapter 10 (the coincidence
-sorter, its windows and the kill-all rule), Chapter 11 (count rates and dead time), Chapter 12 (the
-list-mode file, its run record and the sinogram) and Chapter 26 (calibration). You
-need Python 3 with numpy. Reading: about 3 hours. Exercises: 5 hours. Milestone: 6 hours. If time
-is short, do Exercises 27.1 and 27.2.
+**Before you start.** Chapter 8 (PET physics: annihilation, Compton scatter, attenuation), Chapter
+10 (the coincidence sorter, its windows and the kill-all rule), Chapter 11 (count rates and dead
+time), Chapter 12 (the list-mode file, its run record and the sinogram) and Chapter 26
+(calibration). You need Python 3 with numpy. Reading: about 3 hours. Exercises: 5 hours. Milestone:
+6 hours. If time is short, do Exercises 27.1 and 27.2.
 
 ## From counts to activity
 
@@ -550,39 +529,23 @@ is the validation of the image chain, with phantoms and with the methods of Chap
 ## Exercises {.unnumbered}
 
 **Exercise 27.1 (M): Crystal efficiencies from a normalization scan.** *Goal:* find each crystal's
-relative efficiency from the coincidences of a normalization scan, for a source whose projection
-you know, and normalize another scan with it. *Starter:*
-`exercises/ch27/e1_normalization/starter/norm.py`. *Acceptance:* `tests/test_norm.py` passes: a
-centered and an off-center cylinder within 1.3 times the Poisson error rms, a second scan left with
-no pattern of the crystals, and a dead crystal named and its lines 0. Then answer in `NOTES.md` how
-many counts per crystal a normalization needs, why the starter failed on this small scanner, and
-what a recalibration does to an old normalization. *Time:* 90 minutes.
+relative efficiency from the coincidences of a normalization scan, for a source whose projection you
+know, and normalize another scan with it. *Time:* 90 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch27/e1_normalization/`.
 
 **Exercise 27.2 (M): The randoms of every line.** *Goal:* estimate the randoms of every line from
-the singles rates and from the delayed coincidences with their noise removed. *Starter:*
-`exercises/ch27/e2_randoms/starter/randoms.py`. *Acceptance:* `tests/test_randoms.py` passes: the
-singles estimate exact, and the variance-reduced estimate within 4.5 times the Poisson error per
-crystal, with less than 0.15 times the noise of the delayeds, for fans of 48 and 16 crystals. Then
-answer in `NOTES.md` what subtracting raw delayeds does to MiniDAQ's sinograms, why the singles
-estimate was 31% high, and which estimate you would give the reconstruction. *Time:* 90 minutes.
+the singles rates and from the delayed coincidences with their noise removed. *Time:* 90 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch27/e2_randoms/`.
 
 **Exercise 27.3 (E): A head outline and the decay of a frame.** *Goal:* compute the attenuation
 correction of an elliptical head outline, off center and turned, and the decay factor of a frame.
-*Starter:* `exercises/ch27/e3_attenuation/starter/attenuation.py`. *Acceptance:*
-`tests/test_attenuation.py` passes: chords of circles and of 40 random ellipses against a
-measurement along the line, the factor of 200 mm of water, and decay factors that give frames of any
-length the same activity. Then answer in `NOTES.md` how wrong a line is with an outline 5 mm too
-large, which shortcut for the decay is good enough, and why the attenuation of a line does not
-depend on where the annihilation was. *Time:* 60 minutes.
+*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch27/e3_attenuation/`.
 
 **Exercise 27.4 (M): The kind of dead time, and its tau, from a decaying source.** *Goal:* find a
 unit's dead-time model and tau from the recorded rates of a decaying source, and invert each model
-for the true rate. *Starter:* `exercises/ch27/e4_dead_time/starter/deadtime.py`. *Acceptance:*
-`tests/test_deadtime.py` passes: both models inverted up to 0.9 / tau, a paralyzable rate above its
-maximum refused, a paralyzable and a non-paralyzable unit each recognized with tau within 2% and the
-starting rate within 0.5%, and a weak last point 5% off without effect. Then answer in `NOTES.md`
-where the starter's error came from, at which rates the kind matters, and why a scanner is not run
-near the peak of its count-rate curve. *Time:* 60 minutes.
+for the true rate. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch27/e4_dead_time/`.
 
 ## MiniDAQ milestone: the corrections and their inputs {.unnumbered}
 
@@ -610,32 +573,6 @@ nothing; the trace matrix shows SRS-COR-001 to SRS-COR-003 verified; the measure
 estimate is within 3% of the truth, the corrected profile of the phantom is flat within 2% rms,
 and the tool refuses a normalization from another energy window; every starter of the chapter
 fails. Tag `ch27`.
-
-## Check yourself {.unnumbered}
-
-1. Write the measurement model of a line of response and derive the order of the corrections from
-   it.
-2. Why does the singles counter count per crystal only singles in the energy window, and per block
-   every single?
-3. Why does the run record carry the 18,432 singles counts and the status not?
-4. Derive `R = 2 tau s_a s_b`. Where does the 2 come from?
-5. The singles estimate was 31% high and the delayed window 7.1% high. Explain both from the
-   kill-all rule.
-6. What is a component-based normalization, and why does the mean over the ring pairs of a bin
-   reduce the crystals' errors?
-7. How many counts does a normalization scan need for 1% per crystal on an 18,432-crystal scanner?
-8. Name four settings that make a normalization invalid for a run, and say how the tool knows.
-9. Why is the attenuation of a PET line independent of where the annihilation was?
-10. Why did a Gaussian tail fit give 2.4 times the scatter here, and what did the model shape need
-    to work?
-11. Why did a least-squares scale run 22% low, and what does a Poisson likelihood scale do instead?
-12. The tails hold six randoms per scatter count. What does a 2% error of the randoms do to the
-    scatter estimate?
-13. A non-paralyzable dead time of 200 ns and 100 kHz of singles per block: the live fraction of a
-    single and of a coincidence?
-14. The decay factor of a frame from 60 to 70 minutes after the reference, with fluorine-18. Why is
-    the factor at the frame's start wrong?
-15. Which parts of the corrections can no software test validate, and what does?
 
 ## Summary {.unnumbered}
 
@@ -675,16 +612,8 @@ fails. Tag `ch27`.
 - R. D. Badawi and P. K. Marsden, "Developments in component-based normalization for 3D PET",
   *Physics in Medicine and Biology* 44(2), 1999: the factors of a component-based normalization and
   how each is measured.
-- C. C. Watson, D. Newport and M. E. Casey, "A single scatter simulation technique for scatter
-  correction in 3D PET", in *Three-Dimensional Image Reconstruction in Radiology and Nuclear
-  Medicine*, Kluwer, 1996: the scatter model that most tail-scaled corrections use.
 - C. W. Stearns, D. L. McDaniel, S. G. Kohlmyer, P. R. Arul, B. P. Geiser and V. Shanmugam, "Random
   coincidence estimation from single event rates on the Discovery ST PET/CT scanner", IEEE Nuclear
   Science Symposium Conference Record, 2003, vol. 5, 3067–3069: a singles estimate corrected for the
   singles in coincidence.
-- The NIST XCOM database, for the attenuation coefficients of water and tissue at 511 keV, and the
-  NIST or DDEP tables of half-lives.
-- The documentation of open-source reconstruction software, for example STIR and CASToR, for how
-  each correction enters a reconstruction in its current release.
-- ADR 0022, CR-0013 and the MDQ-L1 specification in the repository: the decision, the change
-  record and the run record's `corrections` object.
+

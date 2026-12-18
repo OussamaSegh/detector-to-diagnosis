@@ -26,27 +26,10 @@ approved, with one new test and a note in the change record that says why no not
 needed. Nothing in the code changed after the review. What changed is that the organization can
 now show why the code is safe to ship. That is the work this chapter prepares you for.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain the EU Medical Device Regulation (MDR) 2017/745 at the level a software lead needs:
-   its structure, the general safety and performance requirements, classification, notified
-   bodies, conformity assessment and CE marking.
-2. Explain the FDA's 510(k), De Novo and PMA pathways, place a PET scanner among them, and name
-   what a premarket submission contains about software.
-3. Name the standards that apply to a PET scanner's software, what each covers, and how they
-   depend on each other, and tell a quality management standard from a life-cycle standard.
-4. Describe the Swiss situation in one paragraph: the Medical Devices Ordinance, Swissmedic,
-   the mutual recognition agreement and what it means for a Swiss manufacturer.
-5. Describe post-market surveillance, vigilance and CAPA, and what DAQ software contributes to
-   them.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 6 (architecture and decision records), Chapter 7 (the SOUP list and the SBOM) and Chapter 12
-(the run record and the patient-data boundary). No physics or C++ is needed beyond that, and the
-exercises are in Python. Reading: about 3 hours. Exercises: 5 hours. Milestone: 2 hours.
+**Before you start.** Chapter 6 (architecture and decision records), Chapter 7 (the SOUP list and
+the SBOM) and Chapter 12 (the run record and the patient-data boundary). No physics or C++ is needed
+beyond that, and the exercises are in Python. Reading: about 3 hours. Exercises: 5 hours. Milestone:
+2 hours.
 
 ## Why regulation shapes software
 
@@ -682,48 +665,24 @@ What the regulatory landscape means for your daily work as a DAQ engineer:
 
 ## Exercises {.unnumbered}
 
-**Exercise 13.1 (E): The standards map.** *Goal:* draw, as one Graphviz diagram, how the
-regulations and standards that apply to a PET scanner's software depend on each other, with
-labeled arrows for "requires", "references", "presumption" and "guidance". *Starter:*
-`exercises/ch13/e1_standards_map/` (a map drawn from memory: documents missing, no editions, and
-three edges that are wrong or point the wrong way). *Acceptance:* `tests/test_standards_map.py`
-passes: every document of the chapter's map with its edition; one known label per edge; the ten
-stated dependencies with the right labels; no edge from ISO 13485 or ISO 14971 to IEC 62304 and
-none from the MDR to IEC 62304; only the regulation gives presumption; `dot -Tsvg` renders it.
-Then explain in a comment why the arrow from IEC 62304 to ISO 13485 is only "references".
-*Time:* 45 minutes.
+**Exercise 13.1 (E): The standards map.** *Goal:* draw, as one Graphviz diagram, how the regulations
+and standards that apply to a PET scanner's software depend on each other, with labeled arrows for
+"requires", "references", "presumption" and "guidance". *Time:* 45 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch13/e1_standards_map/`.
 
 **Exercise 13.2 (M): What a software change triggers.** *Goal:* write a one-page brief, "What a
 software change in your scanner triggers, regulatory-wise", for moving the acquisition PC from
-Ubuntu 22.04 to Ubuntu 24.04, with no change to the DAQ's source code. *Starter:*
-`exercises/ch13/e2_change_brief/` (a draft a reviewer would send back: "no regulatory impact",
-no affected items, unit tests only). *Acceptance:* `tests/test_brief.py` passes: ten sections in
-order (change, software items affected, software safety class, risk, verification, EU, US,
-Switzerland, documents to update, decision), none empty; at most 700 words; the SOUP, ISO 14971,
-regression and latency tests, the notified body and technical documentation, FDA's 2017
-software-change guidance and the CE marking each in its section; none of the claims a reviewer
-rejects; a decision that names who decides. Then compare your reasoning with the solution's
-`NOTES.md`. *Time:* 2 hours.
+Ubuntu 22.04 to Ubuntu 24.04, with no change to the DAQ's source code. *Time:* 2 hours. The starter,
+the acceptance tests and the hints are in `exercises/ch13/e2_change_brief/`.
 
-**Exercise 13.3 (E, extra): Which class is it?** *Goal:* encode the MDR classification rules
-that decide a PET scanner's class, and its software's, in a small Python model. *Starter:*
-`exercises/ch13/e3_classification/` (stops at the first rule that matches, puts all software in
-IIa, forgets implementing rule 3.3). *Acceptance:* `tests/test_classify.py` passes: a brain PET
-scanner is IIa by Rule 10, a CT scanner IIb, a PET/CT IIb with both rules reported; software
-that drives a device takes its class; standalone software follows Rule 11 by the impact of the
-decision it informs (IIa, IIb or III), monitoring software IIa or IIb, other software I; an
-active device that no special rule covers is I. Then explain in `NOTES.md` which rule decides
-the class of your scanner's reconstruction software if it is sold separately. *Time:* 45
-minutes.
+**Exercise 13.3 (E, extra): Which class is it?** *Goal:* encode the MDR classification rules that
+decide a PET scanner's class, and its software's, in a small Python model. *Time:* 45 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch13/e3_classification/`.
 
 **Exercise 13.4 (M, extra): The vigilance clock.** *Goal:* turn the reporting deadlines of MDR
 Article 87, 21 CFR 803 and the PSUR of Article 86 into tested code, and plan the reports for one
-incident. *Starter:* `exercises/ch13/e4_vigilance_clock/` (one EU clock for every incident, work
-days counted as calendar days, a yearly PSUR for every class). *Acceptance:*
-`tests/test_vigilance.py` passes: 2, 10 and 15 calendar days in the EU by kind; 30 calendar
-days or 5 work days in the US, skipping weekends and the federal holidays passed in; a PSUR every
-24 months for IIa and 12 for IIb and III, none for class I; the plan earliest first. Then write
-in `NOTES.md` the plan for the missing-quarter report of this chapter. *Time:* 1 hour.
+incident. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch13/e4_vigilance_clock/`.
 
 ## MiniDAQ milestone: an intended-use statement and a regulatory context page {.unnumbered}
 
@@ -750,29 +709,6 @@ fails when a section of the intended-use statement is removed; every statement a
 regulation in the two documents is either sourced in the chapter or marked *verify*; a colleague
 who has not read this chapter can answer from the two documents alone: what MiniDAQ is for, which
 class the scanner is in and why, and which documents of the regulatory file exist yet. Tag `ch13`.
-
-## Check yourself {.unnumbered}
-
-1. What is the difference between a quality management system standard and a life-cycle
-   standard? Give one example of each and say what each would ask about a sorter change.
-2. Who decides the software safety class, and from what? How does it differ from the device's
-   MDR class?
-3. Why is a dedicated brain PET scanner class IIa under the MDR while a PET/CT is IIb? What
-   class is the DAQ software in each, and which rule says so?
-4. What does a harmonised standard give a manufacturer that a non-harmonised one does not, and
-   why are the non-harmonised ones still expected?
-5. What is a notified body, what does it do for a class IIa device, and when must it approve a
-   change before release?
-6. What do 510(k), De Novo and PMA have in common, and what decides which one applies? Which one
-   does a PET scanner use?
-7. What decides whether a submission's software documentation is Basic or Enhanced, and what
-   does the level change?
-8. Why does a Swiss manufacturer need an EU authorized representative, and what would the
-   updated MRA change?
-9. A hospital reports a scan with missing data and no known harm. Is it a serious incident? Which
-   EU deadline applies, and when does the clock start?
-10. Which data recorded by the DAQ would you want first when investigating that report, and why
-    must they be recorded at the time of the scan?
 
 ## Summary {.unnumbered}
 
@@ -811,26 +747,4 @@ class the scanner is in and why, and which documents of the regulatory file exis
 - IEC 60601-1:2005+A1:2012+A2:2020, clause 14 (programmable electrical medical systems); IEC
   60601-1-2:2014+A1:2020 (electromagnetic disturbances); IEC 82304-1:2016 (health software
   products).
-- MDCG 2023-3, "Questions and answers on vigilance terms and concepts as outlined in the
-  Regulation (EU) 2017/745" (cite the current revision).
-- European Commission, proposal of 16 December 2025 for a regulation amending Regulations (EU)
-  2017/745 and 2017/746, COM(2025) 1023, and its legislative file 2025/0404(COD).
-- Commission Implementing Decision (EU) 2021/1182 on harmonised standards for medical devices, and
-  the decisions amending it, among them (EU) 2026/1231 of 11 June 2026 and (EU) 2026/2479 of
-  9 November 2026, on EUR-Lex; the Commission's summary list of harmonised standards.
-- Commission Decision (EU) 2025/2371 of 26 November 2025 on the functionality of EUDAMED, and the
-  Commission's EUDAMED pages.
-- US FDA, "Content of Premarket Submissions for Device Software Functions", guidance, June 2023.
-- US FDA, "Deciding When to Submit a 510(k) for a Software Change to an Existing Device",
-  guidance, October 2017.
-- US FDA, "Cybersecurity in Medical Devices: Quality Management System Considerations and Content
-  of Premarket Submissions", guidance, February 2026 (it supersedes the versions of September 2023
-  and June 2025, titled "Quality System Considerations").
-- 21 CFR 820 (Quality Management System Regulation), 21 CFR 803 (Medical Device Reporting) and
-  21 CFR 892.1200 (emission computed tomography system), on the eCFR.
-- US FDA, Premarket Notification 510(k) database, accessdata.fda.gov, searchable by product
-  code (KPS for PET).
-- Swiss Medical Devices Ordinance (MedDO, SR 812.213) on fedlex.admin.ch, and Swissmedic's pages
-  on medical devices and swissdamed.
-- Johner Institute, articles on the MDR, IEC 62304 and regulatory strategy (free online; a good
-  second opinion, not a source of requirements).
+

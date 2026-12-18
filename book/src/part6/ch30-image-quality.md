@@ -24,27 +24,10 @@ measured with, and compared each week's result with that baseline's limits. The 
 in the protocol and a note in the change record; the lesson was that a figure of merit without
 its protocol is not a specification.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Say what spatial resolution, contrast recovery and background variability measure, and which
-   choices change each.
-2. Measure a FWHM and a FWTM the way NEMA NU 2 describes, and choose the pixel size for it.
-3. Explain why the resolution is measured by filtered backprojection, and what OSEM's width of a
-   point says instead.
-4. Compute a contrast recovery coefficient and a background variability from regions of interest,
-   and place the regions by a rule.
-5. Trade contrast against noise with the iterations and the post-filter, and choose a protocol
-   from measurements.
-6. Set acceptance limits from repeated measurements, and review a series of results for a trend.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 27 (the corrections), Chapter 28 (the projector and OSEM) and Chapter 29 (the C++
-projector, which makes the measurements fast; the numpy one gives the same numbers, slowly).
-Reading: about 2.5 hours. Exercises: 2.75 hours. Milestone: 4 hours. If time is short, do Exercises
-30.1 and 30.3.
+**Before you start.** Chapter 27 (the corrections), Chapter 28 (the projector and OSEM) and Chapter
+29 (the C++ projector, which makes the measurements fast; the numpy one gives the same numbers,
+slowly). Reading: about 2.5 hours. Exercises: 2.75 hours. Milestone: 4 hours. If time is short, do
+Exercises 30.1 and 30.3.
 
 ## Three questions about an image
 
@@ -473,48 +456,28 @@ which of these your scanner's design verification includes).
 
 ## Exercises {.unnumbered}
 
-**Exercise 30.1 (E): A width that does not depend on the pixels.** *Goal:* measure a FWHM and a
-FWTM from a parabolic peak and linear interpolation. *Starter:*
-`exercises/ch30/e1_width/starter/width.py`. *Acceptance:* `tests/test_width.py` passes: straight
-sides measured exactly, a Gaussian of 3.5 samples FWHM within 4% wherever it falls and one of 7
-within 1.5%, the peak between samples found, and a profile that does not fall refused. Then answer
-in `NOTES.md` how far off the starter was, why the parabola matters, and which of section 1's
-pixel sizes meet the rule of a third. *Time:* 30 minutes.
+**Exercise 30.1 (E): A width that does not depend on the pixels.** *Goal:* measure a FWHM and a FWTM
+from a parabolic peak and linear interpolation. *Time:* 30 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch30/e1_width/`.
 
 **Exercise 30.2 (E): Contrast and noise from regions of interest.** *Goal:* compute a contrast
-recovery coefficient and a background variability from regions. *Starter:*
-`exercises/ch30/e2_regions/starter/regions.py`. *Acceptance:* `tests/test_regions.py` passes: the
-true contrast gives 1 and none gives 0, regions of known levels give their sample standard
-deviation over their mean, and white noise averages down with the region's size. Then answer in
-`NOTES.md` what the starter gave and why, and whether the 5 mm regions' higher variability means a
-noisier image. *Time:* 30 minutes.
+recovery coefficient and a background variability from regions. *Time:* 30 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch30/e2_regions/`.
 
-**Exercise 30.3 (M): Acceptance limits and a trend.** *Goal:* review weekly results against
-limits from a fixed baseline, and find a small shift by its run. *Starter:*
-`exercises/ch30/e3_qc/starter/qc.py`. *Acceptance:* `tests/test_qc.py` passes: limits of three
-sample standard deviations, a baseline of fewer than five refused, a single result outside reported
-where it is, a drift reported when it leaves the baseline's limits, and a shift of one SD reported
-at its seventh result in a row. Then answer in `NOTES.md` why the starter missed the drift, how
-often a stable process gives a false run, and what six results can say about their spread. *Time:*
-45 minutes.
+**Exercise 30.3 (M): Acceptance limits and a trend.** *Goal:* review weekly results against limits
+from a fixed baseline, and find a small shift by its run. *Time:* 45 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch30/e3_qc/`.
 
 **Exercise 30.4 (E): The uniformity of a uniform cylinder.** *Goal:* measure the integral and
 differential uniformity of an image of a uniform cylinder so that a gradient or a defect shows and
-the noise and the blurred edge do not. *Starter:* `exercises/ch30/e4_uniformity/starter/uniformity.py`.
-*Acceptance:* `tests/test_uniformity.py` passes: the nine-point smoothing, a uniform cylinder below
-0.01%, a gradient of 5% to the edge measured at 3.4 to 3.8%, 2% noise per pixel below 4%, a cold row
-that only the columns show, and a field too small refused. Then answer in `NOTES.md` where the
-starter's 96% came from, what the smoothing does to the noise, and which number sees a defective
-block and which a wrong normalization. *Time:* 45 minutes.
+the noise and the blurred edge do not. *Time:* 45 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch30/e4_uniformity/`.
 
-**Exercise 30.5 (A): Audit an agent's reader of run metadata.** *Goal:* an agent implemented
-what the daily QC report reads from a run's metadata; its five tests pass, and it says every
-failure ends in a clean message. Decide what the technologist who runs the report sees for
-every run it could be given. *Given:* `exercises/ch30/audit-qc-metadata/change/` (the
-specification, the session and the patch). *Acceptance:* your tests in `starter/audit.py` pass
-on the corrected change and fail on the agent's change and on each of its defects alone
-(`tests/test_audit.py`); `REPORT.md` names each defect and what the technologist sees.
-*Time:* 45 minutes.
+**Exercise 30.5 (A): Audit an agent's reader of run metadata.** *Goal:* an agent implemented what
+the daily QC report reads from a run's metadata; its five tests pass, and it says every failure ends
+in a clean message. Decide what the technologist who runs the report sees for every run it could be
+given. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch30/audit-qc-metadata/`.
 
 ## MiniDAQ milestone: image quality {.unnumbered}
 
@@ -537,30 +500,6 @@ repeatability, and acceptance limits, all by methods that tests fix. **Start:** 
 **Definition of done.** `ci/run_all.sh` is green on all six presets; the trace matrix shows
 SRS-IQ-001 to SRS-IQ-003 tested and SRS-IQ-004 measured; the protocol meets SRS-IQ-004 on every
 realization; every starter of the chapter fails. Tag `ch30`.
-
-## Check yourself {.unnumbered}
-
-1. What do the FWHM and the FWTM each tell you about a point's image?
-2. Why does NEMA NU 2 measure the resolution with FBP?
-3. Why does counting samples above half the maximum give a width that jumps?
-4. What does the parabola through three samples correct?
-5. What sets the pixel size for a resolution measurement, and what happened at 2 mm?
-6. Why does MiniDAQ's radial width grow from the center to 100 mm, and why does the point at
-   100 mm come out 1 mm too far out?
-7. Why is MiniDAQ's central radial resolution a range and not a number?
-8. Why did OSEM's width of a point converge in one or two iterations, and what does that say about
-   resolution figures from iterative reconstructions?
-9. Write the contrast recovery coefficient. What does the ratio of ratios give for no contrast?
-10. Why is the background variability the spread of regions' means and not of pixels, and why is
-    it reported per size?
-11. What did more iterations do to the 5 mm rod's contrast and variability, and what did a 4 mm
-    filter do?
-12. How far apart were the 8 mm rod's contrasts between realizations, and what does that mean for
-    a weekly check?
-13. How much did the region's definition change the 12 mm rod's contrast?
-14. Why must the results under review not move the limits?
-15. What does a run rule find that the limits do not, and how often does a stable process trigger
-    a run of seven?
 
 ## Summary {.unnumbered}
 
@@ -593,12 +532,4 @@ realization; every starter of the chapter fails. Tag `ch30`.
   reprinted by SIAM, 2001: chapter 3 for filtered backprojection and the discrete ramp filter.
 - W. W. Moses, "Fundamental limits of spatial resolution in PET", *Nuclear Instruments and Methods
   in Physics Research A* 648 (2011) S236 to S240.
-- E. J. Hoffman, S.-C. Huang and M. E. Phelps, "Quantitation in positron emission computed
-  tomography: 1. Effect of object size", *Journal of Computer Assisted Tomography* 3 (1979) 299 to
-  308, for the partial volume effect.
-- S. R. Cherry, J. A. Sorenson and M. E. Phelps, *Physics in Nuclear Medicine*, 4th edition,
-  Elsevier Saunders, 2012: the chapters on PET performance and image quality.
-- L. S. Nelson, "The Shewhart control chart: tests for special causes", *Journal of Quality
-  Technology* 16 (1984) 237 to 239, and the Western Electric *Statistical Quality Control
-  Handbook* (1956), for run rules.
-- ADR 0025 and CR-0016 in the repository: the decision and the change record.
+

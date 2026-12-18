@@ -22,29 +22,10 @@ base monitor was at alarm for 40 seconds in the middle of the scan, on six block
 fan-out buffer. The reconstruction script had never read the record: nobody had told it that
 time of flight trusts the clocks in a way that the rest of the reconstruction does not.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Place an annihilation along its line of response from the two arrival times, with the right
-   factor of two and the right sign, and say what the coincidence time resolution makes of it.
-2. Explain why a convention for the sign of the time difference must be fixed once, in one place,
-   and tested end to end from the data to the image.
-3. Write the kernel of a projector with time of flight: a Gaussian along the line, integrated over
-   each TOF bin, the same in the forward and the back projection.
-4. Add time of flight to a ray-driven projector without breaking its adjoint or its threads, and
-   say what it costs.
-5. Measure what time of flight gives: the timing resolution, the convergence and the background
-   variability at equal counts, and why an unfiltered pixel can look worse.
-6. Say what a clock offset does to an image with time of flight and without it, and refuse time
-   of flight for a run whose time base was not shown to hold.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 8 (time of flight in physics), Chapter 12 (the list-mode format and the histogrammer's TOF
-bins), Chapter 26 (the timing calibration), Chapters 28 and 29 (OSEM and the C++ projector) and
-Chapter 38 (the time base monitor). Reading: about 3 hours. Exercises: 7 hours. Milestone: 4
-hours. If time is short, do Exercise 39.2.
+**Before you start.** Chapter 8 (time of flight in physics), Chapter 12 (the list-mode format and
+the histogrammer's TOF bins), Chapter 26 (the timing calibration), Chapters 28 and 29 (OSEM and the
+C++ projector) and Chapter 38 (the time base monitor). Reading: about 3 hours. Exercises: 7 hours.
+Milestone: 4 hours. If time is short, do Exercise 39.2.
 
 ## What time of flight adds to a line
 
@@ -573,40 +554,23 @@ reading cover each.
 ## Exercises {.unnumbered}
 
 **Exercise 39.1 (E): Where along the line.** *Goal:* place an annihilation along its line of
-response from the two arrival times, and find the TOF bin the histogrammer puts it in. *Starter:*
-`exercises/ch39/e1_where_on_the_line/starter/where.py`, which moves the point by c τ towards the
-crystal that saw its photon first and rounds τ to the nearest bin. *Acceptance:*
-`tests/test_where.py` passes: a point source anywhere inside the ring is found to 10^−6^ mm,
-whichever crystal is called a; a τ beyond the line's length is clamped to the nearer crystal; the
-bins of 5 × 100 ps and of 4 × 100 ps put each edge in the bin above it and τ outside every bin
-gives None. *Time:* 1 hour.
+response from the two arrival times, and find the TOF bin the histogrammer puts it in. *Time:* 1
+hour. The starter, the acceptance tests and the hints are in `exercises/ch39/e1_where_on_the_line/`.
 
 **Exercise 39.2 (M): The TOF kernel.** *Goal:* the weights with which a projector with time of
 flight spreads a point on a line over the line's TOF bins, checked against a simulation of the
-timing error. *Starter:* `exercises/ch39/e2_tof_kernel/starter/kernel.py`, which converts
-picoseconds to millimeters with c instead of c / 2 and samples the Gaussian at each bin's center.
-*Acceptance:* `tests/test_kernel.py` passes: 300 ps is 19.1 mm; the probabilities of a point well
-inside the bins add up to one to 10^−12^ and are symmetric for a point at the middle; with bins of
-300 ps and a resolution of 100 ps, a point at the middle of a bin puts 99.96% in it; 200,000
-simulated timing errors fall in the bins as the probabilities say. *Time:* 2 hours.
+timing error. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch39/e2_tof_kernel/`.
 
 **Exercise 39.3 (H): Block clock offsets from a point source.** *Goal:* measure each block's clock
 offset from the coincidences of a point source at a known place, the measurement behind a timing
-calibration. *Starter:* `exercises/ch39/e3_block_offsets/starter/calibrate.py`, which takes the
-mean τ per block and ignores the geometry. *Acceptance:* `tests/test_calibrate.py` passes, with 8
-blocks on a ring of 156 mm and 40,000 coincidences at 300 ps: a source at the center, which joins
-each block only to the one opposite, raises ValueError; a source 60 mm off center finds offsets of
-up to 300 ps to within 8 ps; a block that saw nothing is None and the others keep a mean of zero;
-swapping a and b of every event changes nothing. *Time:* 3 hours.
+calibration. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch39/e3_block_offsets/`.
 
 **Exercise 39.4 (M): How much time of flight should gain, and where.** *Goal:* the estimate of the
 gain at every point of a uniform cylinder, from the chords of the lines through it, and for the
-measurement's regions. *Starter:* `exercises/ch39/e4_tof_gain/starter/gain.py`, which uses c
-instead of c / 2, takes the diameter as every chord and averages the regions' gains.
-*Acceptance:* `tests/test_gain.py` passes: 300 ps localize to 44.969 mm, the chords, 2.109 at the
-center and 2.022 at 55 mm, exactly 1 for an object smaller than the localization, and 2.056 for the
-15 regions of `measurements/ch39/tof.py`. Then answer in `NOTES.md` how much of the gap to the
-measured 1.69 the position explains, and which number goes into a document. *Time:* 1 hour.
+measurement's regions. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch39/e4_tof_gain/`.
 
 ## MiniDAQ milestone: time of flight on a trusted time base {.unnumbered}
 
@@ -631,28 +595,6 @@ time base was not shown to hold.
 **Definition of done.** `recon_tests`, `tools.recon` and `tools.recon_cpp` pass, including the
 end-to-end test of the sign; `docs.srs`, `docs.trace`, `docs.changes` and `docs.risk` pass; the
 sanitizer and static analysis builds are clean; every starter of the chapter fails. Tag `ch39`.
-
-## Check yourself {.unnumbered}
-
-1. Derive the position of an annihilation along its line from the two arrival times. Where does
-   the factor of two come from?
-2. A CTR of 250 ps: what is the FWHM of the position along the line, and how many such widths fit
-   across a head of 180 mm?
-3. Why does time of flight not improve the spatial resolution of a clinical scanner?
-4. Give two ways to use time of flight in a reconstruction, and what each costs.
-5. Why is the sign of τ fixed by geometry in the histogrammer rather than by which single came
-   first, and how is the whole chain tested?
-6. Why is the kernel integrated over each bin rather than sampled at its center?
-7. Which test ties the projector with time of flight to the one without it?
-8. Why can the unfiltered pixel noise be higher with time of flight while the background
-   variability is lower?
-9. At 500 ps, the background variability with time of flight is higher for the first six
-   iterations and lower after. Why, and what comparison avoids the confusion?
-10. Why does a clock offset of one block barely change a point source's image, and why is that no
-    comfort?
-11. Why does the tool refuse time of flight for a run with no time base verdict, rather than
-    accepting it?
-12. What can the guard not see, and what controls that?
 
 ## Summary {.unnumbered}
 
@@ -686,11 +628,4 @@ sanitizer and static analysis builds are clean; every starter of the chapter fai
   Biology* 66(9), 2021: what limits the CTR and how it is measured.
 - W. W. Moses, "Time of flight in PET revisited", *IEEE Transactions on Nuclear Science* 50(5),
   2003.
-- S. Surti, "Update on time-of-flight PET imaging", *Journal of Nuclear Medicine* 56(1), 2015:
-  the clinical evidence.
-- A. Rezaei, M. Defrise, G. Bal and others, "Simultaneous reconstruction of activity and
-  attenuation in time-of-flight PET", *IEEE Transactions on Medical Imaging* 31(12), 2012: what
-  time of flight makes possible beyond noise.
-- NEMA NU 2-2018, *Performance Measurements of Positron Emission Tomographs*: the timing resolution
-  and image quality tests.
-- ADR 0038, CR-0032 and `measurements/ch39/tof.txt` in the repository.
+

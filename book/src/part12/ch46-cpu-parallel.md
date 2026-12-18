@@ -19,29 +19,11 @@ detector fault. Reconstructing the same data twice on the same machine gives two
 well. The colleague's change had all threads add into one image; the test compared the result with a
 tolerance of 5% "for rounding", and had run on the build server's single core.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Estimate the speed-up of a program from its serial fraction with Amdahl's law, explain what
-   Gustafson's law changes, and measure both strong and weak scaling.
-2. Place a kernel on the roofline of a machine from its arithmetic intensity, and say why a kernel
-   can sit far below both roofs.
-3. Parallelize a loop with OpenMP: `parallel`, `parallel for`, schedules, reductions and `simd`, and
-   say what each leaves to the implementation.
-4. Explain why a parallel sum of floating-point numbers changes with the thread count, and make a
-   parallel reduction reproducible to the bit.
-5. Find false sharing and a data race, by measurement and with a tool, and correct them.
-6. Write a requirement for a parallel tool's results that a test can check, and choose between "the
-   same to a tolerance" and "the same bits".
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (threads, atomics and the memory model), Chapter 5 (measuring performance), Chapters 28
-and 29 (OSEM and the C++ projector). Threads, data races and ThreadSanitizer from zero are in
-Chapter F5, and cost models and cache behavior of the containers in Chapter F7. Reading: about 3
-hours. Exercises: 7 hours. Milestone: 2 hours.
-If time is short, do Exercise 46.2 and read the answers of 46.4.
+**Before you start.** Chapter 3 (threads, atomics and the memory model), Chapter 5 (measuring
+performance), Chapters 28 and 29 (OSEM and the C++ projector). Threads, data races and
+ThreadSanitizer from zero are in Chapter F5, and cost models and cache behavior of the containers in
+Chapter F7. Reading: about 3 hours. Exercises: 7 hours. Milestone: 2 hours. If time is short, do
+Exercise 46.2 and read the answers of 46.4.
 
 ## How much faster can it get
 
@@ -472,35 +454,22 @@ acquisition spread over several computers. Each is in the further reading.
 **Exercise 46.1 (M): The projector with OpenMP, and its scaling curve.** *Goal:* run a Joseph
 projector on an OpenMP team, with the forward projection under `parallel for` and the backprojection
 on chunks of your own, so that the result has the bits of the C++ projector's chunks for any thread
-count, with or without OpenMP; then measure its scaling curve. *Starter:*
-`exercises/ch46/e1_openmp_projector/starter/projector.cpp`, whose backprojection uses `parallel for
-schedule(static)` and adds into the image of `omp_get_thread_num()`. *Acceptance:*
-`tests/test_projector.cpp` passes: the forward projection has the same bits on 0 to 8 threads; the
-backprojection is, bit for bit, the sum in chunk order of its chunks on 1 to 8 threads; it is the
-adjoint to 10^−12^; the team has 3 threads with OpenMP and 1 without. *Time:* 2 hours.
+count, with or without OpenMP; then measure its scaling curve. *Time:* 2 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch46/e1_openmp_projector/`.
 
 **Exercise 46.2 (M): A parallel sum with the same bits on any number of threads.** *Goal:* a sum of
 a million doubles on several threads whose result does not depend on the thread count and stays
-accurate when large values cancel. *Starter:* `exercises/ch46/e2_reproducible_sum/starter/sum.cpp`,
-which sums a contiguous share per thread and adds the shares. *Acceptance:* `tests/test_sum.cpp`
-passes: the same bits on 0 to 16 threads; 10^16^, a thousand ones and −10^16^ sum to 1000; exact
-values sum exactly. *Time:* 90 minutes.
+accurate when large values cancel. *Time:* 90 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch46/e2_reproducible_sum/`.
 
 **Exercise 46.3 (M): A roofline of the backprojector.** *Goal:* count what the backprojector
-computes and moves, place it on your machine's roofline, and say what limits it. *Starter:*
-`exercises/ch46/e3_roofline/starter/roofline.py`, which takes the higher of the two roofs, counts
-only the reads of a pixel, and forgets the threads' images. *Acceptance:* `tests/test_roofline.py`
-passes: 44,630,016 flops and 178,520,064 bytes for MiniDAQ's size, an intensity of 0.25 from memory
-and 29.2 from cache with 4 threads. Then answer in `NOTES.md` where the measured backprojector sits,
-and why. *Time:* 90 minutes.
+computes and moves, place it on your machine's roofline, and say what limits it. *Time:* 90 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch46/e3_roofline/`.
 
 **Exercise 46.4 (A): Review an agent's parallel backprojection.** *Goal:* review a change that a
 coding agent proposed, find what is wrong with it and with the test that let it through, and correct
-it. *Starter:* `exercises/ch46/e4_audit_race/starter/`, the change as the agent left it, with its
-task and session in `AGENT_CHANGE.md`. *Acceptance:* `tests/test_backproject.cpp` passes: the
-agent's own test still passes; no pixel has two writers on 2 to 8 threads; the image is the serial
-one to 10^−12^ on 1 to 8 threads in 20 runs each; 20 runs give the same bits. Write the review in
-`NOTES.md`. *Time:* 2 hours.
+it. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch46/e4_audit_race/`.
 
 ## MiniDAQ milestone: the projector on OpenMP, with the same bits {.unnumbered}
 
@@ -524,23 +493,6 @@ option that is off by default, and gives the same bits as without it. **Start:**
 **Definition of done.** `recon_tests` and `tools.recon_cpp` pass with and without OpenMP; the hashes
 of the backprojection agree between the two builds; `docs.srs` and `docs.trace` pass; the sanitizer
 and static analysis builds are clean; every starter of the chapter fails. Tag `ch46`.
-
-## Check yourself {.unnumbered}
-
-1. A program spends 10% of its time in serial code. What is its speed-up on 8 cores, and on any
-   number?
-2. Why did OSEM scale worse than the projector it calls, and what would you parallelize next?
-3. What does Gustafson's law assume about the serial part, and when does that fail?
-4. Define arithmetic intensity, and say why the backprojector's is 0.25 in one model and 29 in the
-   other.
-5. The backprojector sits below both roofs. What limits it, and what would raise it?
-6. Why does `schedule(static)` not give the projector's chunks?
-7. Why is the sum of ten million floats different on 1 and 4 threads, and which is more accurate?
-8. Give three ways to make a parallel reduction reproducible, and what each costs.
-9. Why does an atomic addition remove a race but not make the result reproducible?
-10. What is false sharing, and how large was its effect on the book's machine?
-11. The agent's test passed fifty times. Give the two reasons.
-12. When should a requirement ask for the same bits rather than a tolerance?
 
 ## Summary {.unnumbered}
 
@@ -573,14 +525,4 @@ and static analysis builds are clean; every starter of the chapter fails. Tag `c
   multicore architectures", *Communications of the ACM* 52(4), 2009.
 - OpenMP Architecture Review Board, *OpenMP Application Programming Interface*, the specification
   and its examples document, at openmp.org.
-- T. Mattson, Y. He and A. Koniges, *The OpenMP Common Core: Making OpenMP Simple Again*, MIT Press,
-  2019.
-- N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd edition, SIAM, 2002: chapter
-  4, on summation.
-- J. Demmel and H. D. Nguyen, "Parallel reproducible summation", *IEEE Transactions on Computers*
-  64(7), 2015.
-- J. D. McCalpin, "Memory bandwidth and machine balance in current high performance computers",
-  *IEEE TCCA Newsletter*, 1995: the STREAM benchmark.
-- U. Drepper, "What every programmer should know about memory", 2007: caches, false sharing and
-  NUMA.
-- CR-0040 and `measurements/part12/ch46/` in the repository.
+

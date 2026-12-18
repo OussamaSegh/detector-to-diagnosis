@@ -26,30 +26,10 @@ engineer reads a line in the board's log, "PLL unlock", with a time stamp from t
 software had read the board's registers every 100 ms all along; the lock status was simply not one
 of them.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what it takes for many boards to stamp times on one time base: a common frequency, a
-   common phase and a common start, and what breaks each.
-2. Describe a scanner's clock tree, from the reference to each board's phase-locked loop, and say
-   what a loss of lock does to the time stamps.
-3. Compute a clock's offset and the path's delay from the four time stamps of a Precision Time
-   Protocol exchange, and say what an asymmetric path does to the result.
-4. Write the proportional-integral servo that steers a clock to its reference, with a step for a
-   large offset and a limit that does not wind up.
-5. Measure the agreement of the blocks' clocks from the coincidences of a run, and say why the
-   delayed window and a reference per pair are needed.
-6. Solve for one clock offset per block by weighted least squares, and use chi-square to tell a
-   block clock from a fault that no block clock explains.
-7. Choose limits for a monitor from its measured noise, and state what it cannot see.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 8 (coincidences and time of flight), Chapter 10 (the sorter and its delayed window),
-Chapter 22 and Chapter 24 (the boards, their registers and the interface control document) and
-Chapter 26 (the timing calibration and its least squares). Reading: about 3 hours. Exercises: 7
-hours. Milestone: 3 hours. If time is short, do Exercise 38.3.
+**Before you start.** Chapter 8 (coincidences and time of flight), Chapter 10 (the sorter and its
+delayed window), Chapter 22 and Chapter 24 (the boards, their registers and the interface control
+document) and Chapter 26 (the timing calibration and its least squares). Reading: about 3 hours.
+Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 38.3.
 
 ## One time base for many boards
 
@@ -485,38 +465,23 @@ cover the network side; F. Gardner's book the loops.
 ## Exercises {.unnumbered}
 
 **Exercise 38.1 (E): A clock's offset from four time stamps.** *Goal:* compute a slave clock's
-offset and the path delay from one PTP exchange, and estimate the offset from many exchanges
-whose delays include queueing. *Starter:* `exercises/ch38/e1_ptp_offset/starter/ptp.py`, which
-takes t2 - t1 as the offset and averages every exchange. *Acceptance:* `tests/test_ptp.py` passes:
-a symmetric path gives the offset and the delay exactly, an asymmetric one errs by half the
-asymmetry, the turnaround does not matter; from 1,000 exchanges with exponential queueing of 5 us
-on average, one in ten without, the estimate is within 5 ns. *Time:* 1 hour.
+offset and the path delay from one PTP exchange, and estimate the offset from many exchanges whose
+delays include queueing. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch38/e1_ptp_offset/`.
 
 **Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* a proportional-integral servo
-that brings a clock's offset to zero, steps an offset too large to slew, and does not wind up at
-its limit. *Starter:* `exercises/ch38/e2_clock_servo/starter/servo.py`, proportional only and
-never stepping. *Acceptance:* `tests/test_servo.py` passes on a simulated clock: 20 ppm fast ends
-within 1 ns after 80 s and learns a change to 23 ppm; 5 ms off is within the step threshold after
-one update; 80 us off with a limit of 2,000 ppb overshoots by less than 8 us; with 50 ns of noise
-the offset varies by less than 80 ns rms. *Time:* 2 hours.
+that brings a clock's offset to zero, steps an offset too large to slew, and does not wind up at its
+limit. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch38/e2_clock_servo/`.
 
 **Exercise 38.3 (H): Block offsets with closure.** *Goal:* one clock offset per block from the
-shifts of pairs, with uncertainties, groups and chi-square, as MiniDAQ's `solve_block_offsets`
-does. *Starter:* `exercises/ch38/e3_closure/starter/offsets.py`, which walks a spanning tree from
-the first block of each group. *Acceptance:* `tests/test_offsets.py` passes: exact shifts give the
-offsets with a mean of zero; one pair of variance 400 gives sigma 10; eight blocks with noisy pairs
-are within 10 rms of the truth, one bad pair weighted down; two groups are solved apart and a lone
-block is unobserved; one swapped pair gives chi-square per degree of freedom above 50. *Time:* 3
-hours.
+shifts of pairs, with uncertainties, groups and chi-square, as MiniDAQ's `solve_block_offsets` does.
+*Time:* 3 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch38/e3_closure/`.
 
 **Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* the overlapping Allan
-deviation of a clock from its time error, checked on clocks whose answer is known. *Starter:*
-`exercises/ch38/e4_allan/starter/allan.py`, the standard deviation of the frequency averaged over
-blocks. *Acceptance:* `tests/test_allan.py` passes: an offset and a constant frequency give 0, a
-linear frequency drift D gives `D tau / sqrt(2)`, white phase noise of 26 ps gives
-`sqrt(3) * 26 ps / tau` and a slope of -1, white frequency noise a slope of -1/2, and too few samples
-are refused. Then answer in `NOTES.md` what the monitor's 26 ps per interval and a clock 0.1 ppb
-fast give, and which of the monitor's outputs sees the second. *Time:* 1 hour.
+deviation of a clock from its time error, checked on clocks whose answer is known. *Time:* 1 hour.
+The starter, the acceptance tests and the hints are in `exercises/ch38/e4_allan/`.
 
 ## MiniDAQ milestone: a time base that is watched {.unnumbered}
 
@@ -542,27 +507,6 @@ lock; a run whose time base moved is stored as incomplete and named in the audit
 **Definition of done.** The unit and system tests pass, including the two of the time base;
 `docs.srs`, `docs.trace`, `docs.baseline`, `docs.changes`, `docs.risk` and `docs.regmap` pass; the
 performance gate passes; every starter of the chapter fails. Tag `ch38`.
-
-## Check yourself {.unnumbered}
-
-1. What three things must two boards share for their time stamps to be comparable, and what breaks
-   each?
-2. What is the difference between jitter, wander and an offset, and which of them does this
-   chapter's monitor look for?
-3. What can a phase-locked loop's time stamps do after it loses lock and locks again?
-4. Why does the board count lock losses instead of only reporting a flag?
-5. From the four time stamps of a PTP exchange, derive the offset and the delay. What does an
-   asymmetric path do to the offset, and why can no exchange of messages measure it?
-6. Why does a proportional servo leave a constant offset on a clock that runs fast, and what does
-   the integral term learn?
-7. Why does the monitor use trues rather than prompts, and how does it get them?
-8. Why is each pair compared with its own reference rather than with zero? What does that make
-   invisible?
-9. Why are the block offsets only determined up to a constant per group, and how does the monitor
-   fix it?
-10. What does chi-square per degree of freedom tell you that the offsets do not?
-11. Why does a level need both a limit and a significance?
-12. Which faults does the lock status catch that the monitor does not, and the other way round?
 
 ## Summary {.unnumbered}
 
@@ -600,12 +544,4 @@ performance gate passes; every starter of the chapter fails. Tag `ch38`.
   robust sub-nanosecond synchronization", IEEE ISPCS 2011.
 - D. L. Mills, *Computer Network Time Synchronization: The Network Time Protocol on Earth and in
   Space*, 2nd edition, CRC Press, 2011: clock filters and servos for network time.
-- F. M. Gardner, *Phaselock Techniques*, 3rd edition, Wiley, 2005: phase-locked loops, lock and its
-  loss.
-- W. W. Moses, "Time of flight in PET revisited", *IEEE Transactions on Nuclear Science* 50(5),
-  2003: what timing buys a PET scanner, and what it demands.
-- A. R. Thompson, J. M. Moran and G. W. Swenson, *Interferometry and Synthesis in Radio Astronomy*,
-  3rd edition, Springer, 2017 (open access): closure phase, the same idea for antennas.
-- ISO 14971:2019, clause 7 (risk control); IEC 62304:2006+A1:2015, clause 5.2 (software
-  requirements).
-- ADR 0037, CR-0031 and ICD-FEB in the repository; `measurements/ch38/time_base.txt`.
+

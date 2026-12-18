@@ -22,26 +22,9 @@ integer. Nobody had looked at the code for a year, because "it works". Under Thr
 first unit test of the counter fails with a report that names the two lines. You will reproduce
 that counter and fix it in Exercise F5.1.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Start, join and stop threads with `std::thread` and `std::jthread`, and pass data in and out
-   of them safely.
-2. Recognize a data race, explain why it is undefined behavior, and find it with
-   ThreadSanitizer.
-3. Protect shared state with mutexes and lock guards, and design a monitor class.
-4. Make a thread wait for a condition with a condition variable, a semaphore, a latch or a
-   barrier, and stop it with a stop token.
-5. Explain the four conditions of a deadlock and prevent it with a lock order or
-   `std::scoped_lock`.
-6. Run work as tasks with futures and a thread pool, and say when the parallel algorithms and
-   a first atomic are the right tool.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter F1 (classes, RAII, lambdas) and Chapter F2 (`std::optional`, move semantics). A machine
-with at least two cores. Reading: about 4 hours. Exercises: 4 hours. Reading MiniDAQ: 1 hour.
+**Before you start.** Chapter F1 (classes, RAII, lambdas) and Chapter F2 (`std::optional`, move
+semantics). A machine with at least two cores. Reading: about 4 hours. Exercises: 4 hours. Reading
+MiniDAQ: 1 hour.
 
 ## Threads
 
@@ -638,27 +621,24 @@ std::optional<Batch> pop() {
 
 ## Exercises {.unnumbered}
 
-**Exercise F5.1 (E): A race, found with ThreadSanitizer and fixed two ways.** *Goal:* run a
-counter shared by four threads under the `tsan` preset, read the report, and fix it with a mutex
-and with an atomic. *Starter:* `exercises/f5/e1_race_counter/`. *Acceptance:*
-`tests/test_counter.cpp`: four threads of 20,000 hits give 80,000 with both counters, and
-ThreadSanitizer reports nothing. *Time:* 30 minutes.
+**Exercise F5.1 (E): A race, found with ThreadSanitizer and fixed two ways.** *Goal:* run a counter
+shared by four threads under the `tsan` preset, read the report, and fix it with a mutex and with an
+atomic. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f5/e1_race_counter/`.
 
-**Exercise F5.2 (M): A bounded blocking queue.** *Goal:* write the queue of the worked example
-with two condition variables, a bound and `close()`. *Starter:*
-`exercises/f5/e2_blocking_queue/`. *Acceptance:* `tests/test_bounded_queue.cpp`, including a
-stress test of four producers and four consumers through a queue of 8. *Time:* 60 minutes.
+**Exercise F5.2 (M): A bounded blocking queue.** *Goal:* write the queue of the worked example with
+two condition variables, a bound and `close()`. *Time:* 60 minutes. The starter, the acceptance
+tests and the hints are in `exercises/f5/e2_blocking_queue/`.
 
-**Exercise F5.3 (M): A thread pool with futures.** *Goal:* start a fixed number of workers that
-take tasks from a queue, return results and exceptions through futures, and finish queued work
-before the destructor returns. *Starter:* `exercises/f5/e3_thread_pool/`. *Acceptance:*
-`tests/test_thread_pool.cpp`. *Time:* 90 minutes.
+**Exercise F5.3 (M): A thread pool with futures.** *Goal:* start a fixed number of workers that take
+tasks from a queue, return results and exceptions through futures, and finish queued work before the
+destructor returns. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f5/e3_thread_pool/`.
 
 **Exercise F5.4 (A): A deadlock under one schedule only.** *Goal:* audit a recorded change that
-moves events between two stores under both stores' locks, find the lock-order inversion, write
-the findings in `REVIEW.md` and fix it. *Starter:* `exercises/f5/e4_audit_deadlock/`
-(`CHANGE.md` holds the change). *Acceptance:* `tests/test_stores.cpp`, whose `CheckedMutex`
-reports the inversion without any thread having to hang. *Time:* 45 minutes.
+moves events between two stores under both stores' locks, find the lock-order inversion, write the
+findings in `REVIEW.md` and fix it. *Time:* 45 minutes. The starter, the acceptance tests and the
+hints are in `exercises/f5/e4_audit_deadlock/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -677,27 +657,6 @@ reports the inversion without any thread having to hang. *Time:* 45 minutes.
    ticket keep the listener calls in order without holding the state lock?
 
 Then read Chapter 3's introduction and its section on the memory model.
-
-## Check yourself {.unnumbered}
-
-1. What does a thread share with the other threads of its process, and what is its own?
-2. What happens when a joinable `std::thread` is destroyed, and what does `std::jthread` do
-   instead?
-3. Why is `detach()` almost always wrong?
-4. Why can `++count` on a shared `int` lose increments, and why is the program's behavior then
-   undefined, not just its total wrong?
-5. What does ThreadSanitizer report, and what can it miss?
-6. When do you need `std::unique_lock` instead of `std::lock_guard`?
-7. Why must a condition variable's wait use a predicate?
-8. Name the four conditions of a deadlock, and say which one a global lock order removes.
-9. How does `std::scoped_lock` lock two mutexes without deadlock?
-10. Why does the future returned by `std::async` make some code synchronous?
-11. Why does MiniDAQ's acquisition use fixed threads and its reconstruction a pool?
-12. What does `std::execution::par` do with GCC when TBB is not installed?
-13. When is a `std::atomic` enough, and when do you need a mutex?
-14. Give an example of a race condition in which no data race occurs.
-15. Why must the state a condition variable waits for be changed under the mutex?
-16. Why should a test never wait for another thread with a sleep?
 
 ## Summary {.unnumbered}
 

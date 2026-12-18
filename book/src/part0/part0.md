@@ -29,9 +29,8 @@ that names one.
 - **Chapter F7** is data structures and algorithms for a DAQ, from the standard containers to a
   lock-free stack, and how to test them.
 
-Each chapter follows the recipe of the rest of the book (objectives, prerequisites, sections from
-the intuition to a worked example, exercises whose starters fail their tests, check yourself, a
-summary and further reading), with one change: instead of a MiniDAQ milestone, it ends with
+Each chapter follows the recipe of the rest of the book (sections from the intuition to a worked
+example, exercises whose starters fail their tests, a summary and further reading), with one change: instead of a MiniDAQ milestone, it ends with
 **Reading MiniDAQ**, a guided reading of the project's own code that uses the chapter's ideas,
 with the questions a reviewer would ask of it. Part 0 changes nothing in MiniDAQ.
 
@@ -42,7 +41,7 @@ write down what is wrong and why, and fix it until its acceptance tests pass. Re
 did not write, and saying precisely what is wrong with it, is the skill the rest of the book
 assumes most.
 
-**If you already know a chapter's topic**, answer its *Check yourself* questions first. If you
+**If you already know a chapter's topic**, answer its *Check yourself* questions in the solutions manual first. If you
 can answer them without looking, skip to the next chapter; Part I does not depend on the order
 you read Part 0 in, only on its content. The exercises of Part 0 build and run like every other
 exercise: `ctest --preset debug -L foundations` runs all of their tests at once.

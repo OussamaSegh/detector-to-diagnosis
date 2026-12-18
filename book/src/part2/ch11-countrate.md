@@ -29,25 +29,9 @@ second link to the board's configuration, write down the activity at which each 
 attach the model to the test plan. The lesson of this chapter: know which part of the chain gives
 first, and at which activity, before the measurement starts.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Model paralyzable and non-paralyzable dead time and pile-up, predict their effect on the
-   recorded rate, and correct a measured rate for them.
-2. Compute the noise-equivalent count rate (NECR) and the scatter fraction, explain why the
-   NECR peaks, and use it to choose the coincidence time window and the energy window.
-3. Explain what the NEMA NU 2 tests measure (sensitivity, count rate and scatter fraction,
-   spatial resolution, image quality, the accuracy of corrections) and what the DAQ must
-   provide for each. Explain when NU 4 applies instead.
-4. Measure which stage of an acquisition chain saturates first as the activity rises (link,
-   sorter, disk) and write it up as a throughput budget with margins.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (the pipeline and its latency report), Chapter 8 (trues, scatters and randoms, the
-simulator), Chapter 9 (the link budget) and Chapter 10 (the sorter, its windows and its multiples
-policies). Reading: about 3 hours. Exercises: 11 hours. Milestone: 4 hours.
+**Before you start.** Chapter 3 (the pipeline and its latency report), Chapter 8 (trues, scatters
+and randoms, the simulator), Chapter 9 (the link budget) and Chapter 10 (the sorter, its windows and
+its multiples policies). Reading: about 3 hours. Exercises: 11 hours. Milestone: 4 hours.
 
 ## Dead time and pile-up
 
@@ -648,63 +632,30 @@ the data it is measured from.
 
 ## Exercises {.unnumbered}
 
-**Exercise 11.1 (M): Count-rate curves and the NECR peak.** *Goal:* measure trues,
-scatters, randoms, the scatter fraction and the NECR against activity with MiniDAQ's
-simulator, with and without dead time, and find the activity of the NECR peak. *Starter:*
-`exercises/ch11/e1_count_rate/` (an NECR that is not squared, a front end applied after
-sorting, scatters counted as trues, and the best sample reported as the peak).
-*Acceptance:* `tests/test_count_rate.cpp` passes: the NECR and scatter fraction by hand; the
-peak of A·exp(−A/100) found within 6 of 100 from samples at 30, 60, 120 and 240; a scatter
-fraction between 0.30 and 0.40 at 20 MBq; trues multiplied by 1.7 to 2.3 and randoms by 3.0
-to 5.2 from 50 to 100 MBq; with the 1 µs block dead time, less than 70% of the trues at
-100 MBq and an NECR peak between 40 and 200 MBq. Then plot the curves from a full sweep and
-answer, in `NOTES.md`, why the curve without dead time still peaks. *Time:* 3 hours.
+**Exercise 11.1 (M): Count-rate curves and the NECR peak.** *Goal:* measure trues, scatters,
+randoms, the scatter fraction and the NECR against activity with MiniDAQ's simulator, with and
+without dead time, and find the activity of the NECR peak. *Time:* 3 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch11/e1_count_rate/`.
 
-**Exercise 11.2 (M): Dead time and pile-up in a block detector.** *Goal:* add a dead-time
-model to the simulator's output, one dead time per block, non-paralyzable or paralyzable,
-with optional pile-up, and check the recorded rate against the two models. *Starter:*
-`exercises/ch11/e2_dead_time/` (the models swapped, an event at exactly t + τ lost, no
-pile-up, and a theoretical recorded rate equal to the true rate). *Acceptance:*
-`tests/test_dead_time.cpp` passes: hand-made streams for both models, the boundary, blocks
-that are independent, and pile-up; Poisson arrivals at 5 M per second on one block with
-τ = 100 ns within 1% of both formulas; on 3 ms of simulated 30 MBq data with τ = 1 µs and
-pile-up, exactly the singles of `sim::DeadTime` for both models. Then plot recorded against
-true rate and explain the two branches of the paralyzable model in `NOTES.md`. *Time:* 2
-hours.
+**Exercise 11.2 (M): Dead time and pile-up in a block detector.** *Goal:* add a dead-time model to
+the simulator's output, one dead time per block, non-paralyzable or paralyzable, with optional
+pile-up, and check the recorded rate against the two models. *Time:* 2 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch11/e2_dead_time/`.
 
-**Exercise 11.3 (H): Find the first bottleneck.** *Goal:* raise the rate through MiniDAQ's
-pipeline until something gives, find which stage gave first, at which rate and how you
-know, and document it as a measurement report. *Starter:* `exercises/ch11/e3_bottleneck/`
-(Python; a parser that reads only the first stage, the replay source counted as a limit,
-drops ignored, and a capacity from the last point alone). *Acceptance:*
-`tests/test_bottleneck.py` passes: a real `minidaq_latency` report parsed into its rates
-and five stages, with the latency table left out; no saturation at 50 MBq, where the pair
-stage is the busiest real stage at 9.7%; the pair stage saturated at 400 MBq and not at
-300 MBq; fitted over the chapter's sweep, capacities of 69.82 M singles per second for the
-pair stage and 95.85 M for the sort stage. Then run the sweep on your machine and write the
-report in `NOTES.md`. *Time:* 4 hours, half of it measuring.
+**Exercise 11.3 (H): Find the first bottleneck.** *Goal:* raise the rate through MiniDAQ's pipeline
+until something gives, find which stage gave first, at which rate and how you know, and document it
+as a measurement report. *Time:* 4 hours, half of it measuring. The starter, the acceptance tests
+and the hints are in `exercises/ch11/e3_bottleneck/`.
 
-**Exercise 11.4 (E, extra): Correcting a measured rate for dead time.** *Goal:* invert both
-models, with the paralyzable model's two branches and its maximum, and derive how much the
-correction amplifies the uncertainty of the measured rate. *Starter:*
-`exercises/ch11/e4_dead_time_correction/` (Python; a wrong sign, a first-order guess for the
-paralyzable model, and no error amplification). *Acceptance:* `tests/test_correction.py`
-passes: round trips to nine digits from 1,000 to 900,000 per second with τ = 1 µs; the
-non-paralyzable case by hand; 2.3646 M per second on the high branch for the recorded rate
-of 300,000 per second; NaN above 1/(eτ); amplification factors of 1.5 and 2.0 at 500,000 per
-second that agree with a numerical derivative; a simulated unit corrected to within 1%.
-*Time:* 1 hour.
+**Exercise 11.4 (E, extra): Correcting a measured rate for dead time.** *Goal:* invert both models,
+with the paralyzable model's two branches and its maximum, and derive how much the correction
+amplifies the uncertainty of the measured rate. *Time:* 1 hour. The starter, the acceptance tests
+and the hints are in `exercises/ch11/e4_dead_time_correction/`.
 
-**Exercise 11.5 (E, extra): An end-to-end throughput budget.** *Goal:* write the chain's
-budget as code. Give each stage a load that grows with the activity in its own unit, then
-find which stage saturates first and where, with and without a margin. *Starter:*
-`exercises/ch11/e5_throughput_budget/` (Python; the preamble and inter-frame gap forgotten,
-utilization upside down, the margin added to the capacity, and the bottleneck chosen by the
-smallest capacity). *Acceptance:* `tests/test_budget.py` passes: 14.79 M singles per second
-for one Gigabit link; saturation by hand, with a margin and never; with one Gigabit link
-the link first at 88.6 MBq, although the writer has the smallest capacity number; with
-10 GbE the sorter first at 407.2 MBq, or 285.0 MBq with a 30% margin; a disk load that more
-than doubles from 200 to 400 MBq. *Time:* 1 hour.
+**Exercise 11.5 (E, extra): An end-to-end throughput budget.** *Goal:* write the chain's budget as
+code. Give each stage a load that grows with the activity in its own unit, then find which stage
+saturates first and where, with and without a margin. *Time:* 1 hour. The starter, the acceptance
+tests and the hints are in `exercises/ch11/e5_throughput_budget/`.
 
 ## MiniDAQ milestone: a count-rate test harness {.unnumbered}
 
@@ -734,32 +685,6 @@ Poisson streams and gives the same output however its input is chunked; each mea
 regenerated by one command, and its header names the machine and the seed; the count-rate
 curves show a peak for every front end, and the bottleneck table names the first stage to
 saturate. Tag `ch11`.
-
-## Check yourself {.unnumbered}
-
-1. Why does NECR peak and then fall? What would it do if the trues grew exactly in
-   proportion to the activity?
-2. What changes NECR more: a narrower time window or a narrower energy window? Does the
-   answer depend on the activity?
-3. A block records 400,000 events per second with τ = 1 µs. What is the true rate under each
-   model? For the paralyzable model, is there another one?
-4. Why does the dead time per block cost a third of the NECR at 100 MBq, while the same dead
-   time per crystal costs nothing measurable?
-5. Pile-up loses no events. How does it still lower the NECR, and which measured number
-   shows it?
-6. Derive the error amplification 1/(1 − nτ) of the paralyzable correction. What happens at
-   nτ = 1?
-7. NECR is T²/(T + S + kR). Where does k = 2 come from, and when is k = 1 right?
-8. Why does the line source of the NEMA-style phantom need only a 0.5 ns window in MiniDAQ,
-   and what would a head filling the field of view need?
-9. Why is the scatter fraction measured at low activity?
-10. The replay source is 65% busy and the pair stage 45% at 200 MBq. Which is the
-    bottleneck, and why?
-11. One Gigabit link, a sorter at 70 M singles per second and a writer at 5 M coincidences
-    per second: which saturates first for the NEMA-style source, and why is comparing the
-    three capacities the wrong way to find out?
-12. Name two things a count-rate measurement on the real scanner tells you that MiniDAQ's
-    harness cannot, and one thing the harness tells you that the measurement cannot.
 
 ## Summary {.unnumbered}
 
@@ -797,7 +722,4 @@ saturate. Tag `ch11`.
   counting statistics and dead time.
 - S. R. Cherry, J. A. Sorenson and M. E. Phelps, *Physics in Nuclear Medicine*, 4th ed.,
   Elsevier Saunders, 2012: the chapters on PET performance and count-rate behavior.
-- D. L. Bailey, T. Jones and T. Spinks, "A method for measuring the absolute sensitivity of positron
-  emission tomographic scanners", *European Journal of Nuclear Medicine* 18(6) (1991) 374–379.
-- D. L. Bailey, D. W. Townsend, P. E. Valk and M. N. Maisey (eds.), *Positron Emission
-  Tomography: Basic Sciences*, Springer, 2005: the chapter on performance evaluation.
+

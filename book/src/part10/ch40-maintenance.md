@@ -24,28 +24,10 @@ It does not say which releases have it, the release notes of 1.3.0 do not mentio
 has decided whether a release line that is already superseded still gets fixes. Answering the
 engineer takes an afternoon of reading git history and a meeting.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Name what IEC 62304 clause 6 asks of a software maintenance plan, and how it connects to the
-   quality system's feedback, complaint handling, CAPA and vigilance.
-2. Evaluate a problem from the field: its relevance to safety, the releases it affects, its
-   effect on the risk file, and the decision.
-3. Find the releases that contain a defect from a repository's history, including changes merged
-   from branches and fixes that were cherry-picked.
-4. Decide what kind of release a change needs, and run a maintenance branch with fixes
-   cherry-picked from main.
-5. Record when a SOUP item's support ends and decide what to do before it does.
-6. Analyze problem reports for trends with a u-chart, and tell a change in the product from a
-   change in the checks that find problems.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 13 (the regulatory landscape and post-market surveillance), Chapter 14 (IEC 62304, the
-problem reports and the SOUP list), Chapter 16 (ISO 13485, CAPA and internal audits), Chapter 21
-(root cause analysis) and Chapter 36 (git and the team workflow). Reading: about 3 hours.
-Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
+**Before you start.** Chapter 13 (the regulatory landscape and post-market surveillance), Chapter 14
+(IEC 62304, the problem reports and the SOUP list), Chapter 16 (ISO 13485, CAPA and internal
+audits), Chapter 21 (root cause analysis) and Chapter 36 (git and the team workflow). Reading: about
+3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
 
 ## A release is a promise
 
@@ -530,48 +512,31 @@ further reading cover each.
 
 ## Exercises {.unnumbered}
 
-**Exercise 40.1 (E): The kind of release a change needs.** *Goal:* decide whether a change may
-ship in a patch, needs a minor or needs a major release, by the maintenance plan's rules, and
-give the next version. *Starter:* `exercises/ch40/e1_kind_of_release/starter/release.py`, which
-calls every fix a patch, looks at a release's first change only, and does not reset the lower
-numbers of a version. *Acceptance:* `tests/test_release.py` passes: fixes that change a format or
-break a client are minor and major, a release takes the largest kind of its changes, the versions
-after 1.3.0 and 1.3.2, and a development version or an unknown kind refused. *Time:* 1 hour.
+**Exercise 40.1 (E): The kind of release a change needs.** *Goal:* decide whether a change may ship
+in a patch, needs a minor or needs a major release, by the maintenance plan's rules, and give the
+next version. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch40/e1_kind_of_release/`.
 
 **Exercise 40.2 (M): The support matrix.** *Goal:* the release lines supported on a given day, the
-newest release of a line, and the SOUP items that need an end-of-support plan. *Starter:*
-`exercises/ch40/e2_support_matrix/starter/support.py`, which measures support from a line's newest
-patch, counts a month as 30 days and sorts versions as text. *Acceptance:* `tests/test_support.py`
-passes: a patch three years later does not keep its line alive, months end on calendar days, `1.10`
-sorts after `1.3`, and five SOUP items over two support periods. *Time:* 2 hours.
+newest release of a line, and the SOUP items that need an end-of-support plan. *Time:* 2 hours. The
+starter, the acceptance tests and the hints are in `exercises/ch40/e2_support_matrix/`.
 
 **Exercise 40.3 (H): Which releases contain a defect.** *Goal:* from a commit history, the release
-tags, the introducing commit and the fix, the released versions that contain the defect.
-*Starter:* `exercises/ch40/e3_affected_releases/starter/affected.py`, which follows first parents
-only and looks for the fix by its id. *Acceptance:* `tests/test_affected.py` passes: a defect
-merged from a branch, a fix cherry-picked to a maintenance branch and picked again from there, a
-release branch made before the defect, a defect fixed before any release, and a history of 20,000
-commits. *Time:* 3 hours.
+tags, the introducing commit and the fix, the released versions that contain the defect. *Time:* 3
+hours. The starter, the acceptance tests and the hints are in
+`exercises/ch40/e3_affected_releases/`.
 
 **Exercise 40.4 (M): Is the version we ship affected?** *Goal:* decide whether an installed package
-is affected by an advisory: OpenSSL's versions with their letters, package versions compared as
-dpkg compares them, and the distribution's advisory deciding when it has spoken. *Starter:*
-`exercises/ch40/e4_affected_version/starter/affected.py`, which drops the letters, compares package
-versions as strings and ignores the distribution's fix. *Acceptance:* `tests/test_affected.py`
-passes: twelve OpenSSL versions in order, the upstream ranges, seven pairs in dpkg's order
-(`-0ubuntu3.5` before `-0ubuntu3.16`), and verdicts from a distribution's fix or, without one, an
-upstream lead. Then check the version on an Ubuntu machine and answer in `NOTES.md` why an upstream
-match is a lead and what the review must record. *Time:* 1 hour.
+is affected by an advisory: OpenSSL's versions with their letters, package versions compared as dpkg
+compares them, and the distribution's advisory deciding when it has spoken. *Time:* 1 hour. The
+starter, the acceptance tests and the hints are in `exercises/ch40/e4_affected_version/`.
 
-**Exercise 40.5 (A): Audit an agent's reader of an update store's state.** *Goal:* an agent
-finished the reader of state.json, which tells a scanner's updater which slot holds the good
-release and which is on trial; its six tests pass, and it says every malformed file gives
-`Damaged`. Years after the release a field engineer may have edited the file by hand: decide
-what the updater does with every file it could find. *Given:*
-`exercises/ch40/audit-update-state/change/` (the specification, the session and the patch).
-*Acceptance:* your tests in `starter/audit.py` pass on the corrected change and fail on the
-agent's change and on each of its defects alone (`tests/test_audit.py`); `REPORT.md` names
-each defect and what happens at the scanner. *Time:* 45 minutes.
+**Exercise 40.5 (A): Audit an agent's reader of an update store's state.** *Goal:* an agent finished
+the reader of state.json, which tells a scanner's updater which slot holds the good release and
+which is on trial; its six tests pass, and it says every malformed file gives `Damaged`. Years after
+the release a field engineer may have edited the file by hand: decide what the updater does with
+every file it could find. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch40/audit-update-state/`.
 
 ## MiniDAQ milestone: a maintained product {.unnumbered}
 
@@ -596,29 +561,6 @@ are analyzed for trends at each minor release.
 **Definition of done.** `tools.maintenance` passes; `docs.anomalies`, `docs.soup`, `docs.srs`,
 `docs.trace`, `docs.baseline`, `docs.design_file`, `docs.changes` and `docs.tools` pass; every
 starter of the chapter fails. Tag `ch40`.
-
-## Check yourself {.unnumbered}
-
-1. What does IEC 62304 ask a software maintenance plan to cover, and what does it reuse from the
-   development process?
-2. Which decisions about a field problem belong to the software team, and which to the quality
-   system?
-3. A defect was introduced on a feature branch and merged. Why does `git log --first-parent`
-   not find it, and what does?
-4. Why does the maintenance plan require `git cherry-pick -x`?
-5. A fix needs a new field in the run record. What kind of release is it, and why does the reason
-   for the change not decide?
-6. What does a maintenance branch cost per fix, and what limits how many lines you can support?
-7. OpenSSL 3.0's project support ended in September 2026. Why was MiniDAQ's platform OpenSSL still
-   supported, and what had to be decided?
-8. Why does `tools/pr_trends.py` place a report by the commit that recorded it rather than by its
-   date?
-9. Why is a u-chart's limit wider for a small window?
-10. The 0.4.0 window is above its limit. Why is that good news, and how would you tell it from bad
-    news?
-11. What does the errata window that never happened teach about post-market surveillance?
-12. What evidence does a MiniDAQ server leave for a service engineer, and why does it send none of
-    it by itself?
 
 ## Summary {.unnumbered}
 
@@ -650,12 +592,4 @@ starter of the chapter fails. Tag `ch40`.
   its guidance.
 - Regulation (EU) 2017/745 (the Medical Device Regulation), Articles 83 to 92 and Annex III:
   post-market surveillance and vigilance.
-- US FDA, 21 CFR Part 803 (medical device reporting) and Part 806 (reports of corrections and
-  removals); *Postmarket Management of Cybersecurity in Medical Devices*, guidance, 2016.
-- D. C. Montgomery, *Introduction to Statistical Quality Control*, 8th edition, Wiley, 2019:
-  control charts for attributes, the u-chart among them.
-- T. Preston-Werner, *Semantic Versioning 2.0.0*, semver.org.
-- The OpenSSL project's release strategy, on its website, and Ubuntu's release cycle page: the
-  two calendars that decide MiniDAQ's OpenSSL.
-- `git help cherry-pick`, `git help bisect` and `git help tag` (`--contains`).
-- The maintenance plan, ADR 0039, CR-0033 and `measurements/ch40/trends.txt` in the repository.
+

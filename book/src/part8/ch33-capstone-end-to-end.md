@@ -22,31 +22,11 @@ tests made up. The reconstruction read files the simulator wrote directly, witho
 between. The server's system tests used its synthetic source, which skips the readout link. No test
 had ever put the stages in a row.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what a chain test adds to the tests of its stages, and which defects only a chain test
-   finds.
-2. Build an offline reference for a streaming system that must agree with it record for record,
-   and decide what the reference must model (here, the quantization of the readout link) for the
-   agreement to be exact.
-3. Write conservation equations between the stages of a pipeline from the counters the stages
-   already report, and show that each equation can fail.
-4. Say why a damaged input is checked by accounting and integrity, not by comparison with a
-   reference.
-5. Write an acceptance specification as data (criteria, requirements, targets, evidence) and
-   evaluate it with verdicts that cannot turn missing or stale evidence into a pass.
-6. Freeze a set of requirements against a baseline so that a change after verification goes
-   through change control, and say when a baseline is retaken.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 9 (the readout link and its fault injection), Chapter 10 (the coincidence sorter and its
-counters), Chapter 12 (the list mode), Chapter 19 (the system tests and the soak), Chapter 20 (the
-release checks), Chapters 26 to 28 (calibration, corrections, reconstruction) and Chapter 31 (the
-QC report). Reading: about 3 hours. Exercises: 6 hours. Milestone: 6 hours. If time is short, do
-Exercise 33.2.
+**Before you start.** Chapter 9 (the readout link and its fault injection), Chapter 10 (the
+coincidence sorter and its counters), Chapter 12 (the list mode), Chapter 19 (the system tests and
+the soak), Chapter 20 (the release checks), Chapters 26 to 28 (calibration, corrections,
+reconstruction) and Chapter 31 (the QC report). Reading: about 3 hours. Exercises: 6 hours.
+Milestone: 6 hours. If time is short, do Exercise 33.2.
 
 ## What the stages' tests leave between them
 
@@ -567,51 +547,29 @@ decision record states and the sorter's own tests cover.
 
 **Exercise 33.1 (E): Counts that add up.** *Goal:* write the sorter's conservation equations as a
 function that names every equation that does not hold, from its counters and the coincidences it
-wrote. *Starter:* `exercises/ch33/e1_counts_add_up/starter/accounting.cpp`, which checks the
-partition of the singles and nothing else. *Acceptance:* `tests/test_accounting.cpp` passes: the
-sorter's own counters over 200,000 random singles, pushed in random chunks with out-of-order singles
-mixed in, satisfy every equation; ten counters, each raised and lowered by one, fail the equation
-the test names; a coincidence lost before the file is seen; a multiple window of two singles is
-impossible. Then explain in `NOTES.md` why `multiple_windows` can be off by one without failing any
-equation, and write the equation that replaces "pair windows" under `take_all_goods`. *Time:* 60
-minutes.
+wrote. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch33/e1_counts_add_up/`.
 
 **Exercise 33.2 (M): An acceptance verdict that cannot be fooled.** *Goal:* give each criterion a
 verdict (PASS, FAIL, MISSING, STALE) from a JSON evidence file, and accept a candidate only when
-every criterion passes. *Starter:* `exercises/ch33/e2_acceptance_verdict/starter/verdict.py`, right
-on the happy path and wrong everywhere else. *Acceptance:* `tests/test_verdict.py` passes: PASS and
-FAIL at and around the limits in both directions; MISSING for an absent, unreadable or non-numeric
-value, including `true`, NaN and infinity; STALE for another commit or a dirty tree, before the
-target; a short and a long form of a commit match; no verdicts is not an acceptance. *Time:* 2
-hours.
+every criterion passes. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch33/e2_acceptance_verdict/`.
 
 **Exercise 33.3 (M): A requirements freeze that sees every change, and only changes.** *Goal:*
 compare an SRS with its frozen baseline and list every difference that no approved or implemented
-change request names. *Starter:* `exercises/ch33/e3_requirements_freeze/starter/freeze.py`, which
-reports a rewrapped row as a change, never sees a removed requirement, and lets a proposed request
-cover a change. *Acceptance:* `tests/test_freeze.py` passes: white space and padding change no
-digest, a word of the text, item or method does; added, changed and removed are listed in order;
-only approved and implemented requests count. Then answer in `NOTES.md` the question of the request
-that names a requirement by saying it does not change. *Time:* 2 hours.
+change request names. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch33/e3_requirements_freeze/`.
 
-**Exercise 33.4 (M): What a soak's intervals above the limit show.** *Goal:* bound the fraction
-of intervals above the latency limit with exact binomial bounds, and give a verdict that says when
-a soak was too short to tell. *Starter:* `exercises/ch33/e4_soak_verdict/starter/exceed.py`, which
-uses the normal approximation. *Acceptance:* `tests/test_exceed.py` passes: the closed form with
-none above, bounds that cover the true fraction at their confidence over every soak of 180, no
-overflow at 100,000 intervals, 299 intervals to show 1% with none above, and the verdicts
-DEMONSTRATED, EXCEEDED and INCONCLUSIVE. Then answer in `NOTES.md` how often ACC-04 passes a machine
-at 1% and at 3%, what it therefore shows, and what correlated intervals do to the bounds. *Time:* 1
-hour.
+**Exercise 33.4 (M): What a soak's intervals above the limit show.** *Goal:* bound the fraction of
+intervals above the latency limit with exact binomial bounds, and give a verdict that says when a
+soak was too short to tell. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch33/e4_soak_verdict/`.
 
-**Exercise 33.5 (A): Audit an agent's count checks.** *Goal:* an agent wrote the two checks
-that make the end-to-end run's counts add up, the singles recorded and the sorter's partition
-of them; its tests pass, and both checks pass on this chapter's three runs. Decide whether a
-damaged run could pass them, or a good run fail them. *Given:*
-`exercises/ch33/audit-run-counts/change/` (the specification, the session and the patch).
-*Acceptance:* your tests in `starter/audit.py` pass on the corrected change and fail on the
-agent's change and on each of its defects alone (`tests/test_audit.py`); `REPORT.md` names
-each defect and the runs it lets pass or makes fail. *Time:* 45 minutes.
+**Exercise 33.5 (A): Audit an agent's count checks.** *Goal:* an agent wrote the two checks that
+make the end-to-end run's counts add up, the singles recorded and the sorter's partition of them;
+its tests pass, and both checks pass on this chapter's three runs. Decide whether a damaged run
+could pass them, or a good run fail them. *Time:* 45 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch33/audit-run-counts/`.
 
 ## MiniDAQ milestone: MiniDAQ 1.0, end to end {.unnumbered}
 
@@ -643,27 +601,6 @@ are frozen against a baseline. **Start:** tag `ch32`. **End:** tag `ch33`.
 release build with both links; the trace matrix shows the five new requirements verified; the
 acceptance report of 0.7.0's evidence gives six passes, two missing and one stale; every starter of
 the chapter fails. Tag `ch33`.
-
-## Check yourself {.unnumbered}
-
-1. Name three kinds of defect that only a chain test finds, and say why a stage's test cannot.
-2. Why is equality with an offline reference a stronger check than plausibility, and what does it
-   need from the system that plausibility does not?
-3. Why did the first comparison differ in 10 of 13,126 prompts? Why model the link rather than
-   compare with a tolerance?
-4. Why does `quantize_as_on_link` call the server's decoder instead of rounding the values itself?
-5. What does the reference share with the server, and what covers that shared part?
-6. What is the difference between a hand-over equation and a partition equation? Give one of each.
-7. Why change each counter by one in a test of the equations?
-8. Why is a damaged run not compared with the reference? What is it checked against instead?
-9. What did MDQ-PR-055 get wrong, and why did no test of `minidaq_sim` see it?
-10. Why was a pixel coefficient of variation the wrong image check, and how were the flatness
-    limits chosen?
-11. What are the four verdicts of the acceptance tool, and why does only one count?
-12. Why is freshness checked before the target?
-13. Why did ACC-04 need a new requirement?
-14. What does the requirements baseline store, and why is rewrapping a table not a change?
-15. When is the baseline retaken, by whom, and why never by the check itself?
 
 ## Summary {.unnumbered}
 
@@ -702,6 +639,4 @@ the chapter fails. Tag `ch33`.
   procedures a real PET system verification uses.
 - T. Winters, T. Manshreck and H. Wright, *Software Engineering at Google*, O'Reilly, 2020, the
   chapters on test sizes and on larger tests.
-- G. J. Myers, C. Sandler and T. Badgett, *The Art of Software Testing*, 3rd edition, Wiley, 2011,
-  on system and acceptance testing.
-- ADR 0028 and CR-0020 in the repository: the decisions and the change record.
+

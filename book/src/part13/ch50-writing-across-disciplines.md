@@ -23,27 +23,10 @@ runs, but it uses the model's correction. Every word of the engineer's line was 
 engineer. It said nothing about the images, which is what the specialist needed, and it used
 three abbreviations that meant something different to each reader.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Name what each discipline around a scanner's software needs from you, and which words mean
-   different things to them.
-2. Put the outcome and the ask first, in a form a reader who stops after one line can act on.
-3. State a measured number with its uncertainty, and say when two numbers cannot be told apart.
-4. Write the documents an engineer writes: a design note, a change request a person can decide
-   on, a problem report, an incident report with a timeline that holds, and a status update.
-5. Speak in a design review, a demonstration or a hallway question so that what you said can be
-   written down afterwards without changing it.
-6. Keep facts, interpretations and opinions apart, and blame out of the record.
-7. Review a status written by a tool or an agent for what it would make its reader believe.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 13 (the regulatory landscape and vigilance), Chapter 15 (risk), Chapter 16 (problem
-reports and change control), Chapter 21 (review and root cause analysis) and Chapter 34 (the first
-90 days). Reading: about 2.5 hours. Exercises: 4 hours. Milestone: 1.5 hours. If time is short, do
-Exercise 50.4.
+**Before you start.** Chapter 13 (the regulatory landscape and vigilance), Chapter 15 (risk),
+Chapter 16 (problem reports and change control), Chapter 21 (review and root cause analysis) and
+Chapter 34 (the first 90 days). Reading: about 2.5 hours. Exercises: 4 hours. Milestone: 1.5 hours.
+If time is short, do Exercise 50.4.
 
 ## Who reads what you write
 
@@ -392,39 +375,26 @@ Williams and J. Bizup's book on style is the best single guide to sentences.
 
 ## Exercises {.unnumbered}
 
-**Exercise 50.1 (E): A number with its uncertainty.** *Goal:* round an uncertainty by the
-Particle Data Group's rule, state a value with it, and compare two measurements with their
-uncertainties added in quadrature. *Starter:* `exercises/ch50/e1_uncertainty/starter/measured.py`,
-which keeps three significant digits of every value, one digit of every uncertainty, and adds
-uncertainties linearly. *Acceptance:* `tests/test_measured.py` passes: the rule's three bands and
-their edges, refused uncertainties, trailing zeros kept, halves rounded away from zero, a
-difference in quadrature, and a difference of exactly k sigma not called a change. *Time:* 45
-minutes.
+**Exercise 50.1 (E): A number with its uncertainty.** *Goal:* round an uncertainty by the Particle
+Data Group's rule, state a value with it, and compare two measurements with their uncertainties
+added in quadrature. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch50/e1_uncertainty/`.
 
 **Exercise 50.2 (M): One timeline from three clocks.** *Goal:* merge the server's log, a board's
-console and the operator's notes into one timeline in UTC, with declared offsets, known clock
-errors and gaps. *Starter:* `exercises/ch50/e2_incident_timeline/starter/timeline.py`, which sorts
-the time stamps as text. *Acceptance:* `tests/test_timeline.py` passes: instants with different
-offsets in order, an offset applied, a time without a zone reported and not guessed, a skew
-corrected, equal instants in a fixed order, gaps reported, and the rendered form. Then write the
-first paragraph of an incident report from the timeline in the README, with facts only. *Time:* 75
-minutes.
+console and the operator's notes into one timeline in UTC, with declared offsets, known clock errors
+and gaps. *Time:* 75 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch50/e2_incident_timeline/`.
 
 **Exercise 50.3 (M): A status update a reader can act on.** *Goal:* check a status update for its
-state, its length, its ask and the ask's date, relative times and undefined abbreviations.
-*Starter:* `exercises/ch50/e3_status_update/starter/status.py`, which only reports an update over
-200 words. *Acceptance:* `tests/test_status.py` passes for each rule, and a good update has no
-problem. Then rewrite the README's bad update so that it passes and a clinical specialist can act
-on it. *Time:* 60 minutes.
+state, its length, its ask and the ask's date, relative times and undefined abbreviations. *Time:*
+60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch50/e3_status_update/`.
 
 **Exercise 50.4 (A): Audit an agent's release status.** *Goal:* an agent wrote the function that
-writes the status of a release candidate for the release meeting; its test passes and its summary
-is fluent. Find what the status would make the meeting believe wrongly, and correct it. *Given:*
-`exercises/ch50/e4_audit_release_summary/starter/`, with the task and the agent's summary in
-`AGENT_CHANGE.md`. *Acceptance:* `tests/test_summary.py` passes: the agent's own test; a check not
-run is not a pass; every failure named; the soak's duration from its evidence, and the soak judged
-against its limits. Write the review in `NOTES.md`, one finding per wrong belief, with its
-severity. *Time:* 45 minutes.
+writes the status of a release candidate for the release meeting; its test passes and its summary is
+fluent. Find what the status would make the meeting believe wrongly, and correct it. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch50/e4_audit_release_summary/`.
 
 ## MiniDAQ milestone: the shapes of what the team writes {.unnumbered}
 
@@ -443,26 +413,6 @@ its solution. **Start:** tag `ch49`. **End:** tag `ch50`.
 
 **Definition of done.** `docs.design_file` passes; `ctest -L unit -R ch50` passes; every starter
 of the chapter fails its tests. Tag `ch50`.
-
-## Check yourself {.unnumbered}
-
-1. Name three readers of an acquisition engineer's writing and the decision each takes with it.
-2. Why does the first line of a status update carry a state, and what must an At risk or Blocked
-   update add?
-3. State the Particle Data Group's rounding rule. How is `0.0961` written, and why?
-4. Two runs give 10.0 ± 0.3 and 10.5 ± 0.4. What is the difference and its uncertainty, and what
-   do you write?
-5. What is the difference between "not distinguishable" and "the same"?
-6. Why is "tomorrow" wrong in a written status, and what is wrong with a time without a zone?
-7. A clinical specialist asks whether a defect affects the images. What do you say if you know,
-   and what if you do not? Whose question is the clinical impact?
-8. Why is "just a small change" the most expensive phrase in a regulated team?
-9. What does a firmware engineer need in a report of a fault at the interface?
-10. What are the parts of a design note, and why at least two options?
-11. In what order is an incident report written, and why are the layers separate?
-12. What is the difference between an internal incident report and a vigilance report?
-13. Give two failures of MiniDAQ in which a tool wrote a reassuring message that was wrong. What
-    did they have in common?
 
 ## Summary {.unnumbered}
 
@@ -497,9 +447,4 @@ of the chapter fails its tests. Tag `ch50`.
 - Particle Data Group, *Review of Particle Physics*, the introduction's section on rounding, at
   <https://pdg.lbl.gov>; J. R. Taylor, *An Introduction to Error Analysis*, 2nd edition, University
   Science Books, 1997.
-- B. Beyer, C. Jones, J. Petoff and N. R. Murphy (eds.), *Site Reliability Engineering*, O'Reilly,
-  2016, chapter 15, "Postmortem Culture: Learning from Failure" (free at <https://sre.google/books>).
-- U.S. FDA, *Data Integrity and Compliance With Drug CGMP: Questions and Answers*, guidance, 2018:
-  the ALCOA principles of records; read the current version.
-- ISO 13485:2016, clause 4.2.5 (control of records); Chapter 13 for vigilance and its deadlines.
-- `docs/writing-guide.md` in the repository.
+

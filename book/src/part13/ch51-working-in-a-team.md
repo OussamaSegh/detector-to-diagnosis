@@ -23,28 +23,9 @@ week, from the board of tickets. What was missing was not effort but three habit
 from the team's history rather than from the code, the parts of a regulated change named in it,
 and a status that said "At risk" in the first week instead of nothing.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe the roles of a small medical device team and what each needs from an engineer.
-2. Work with a lead: agree what done means, bring problems early with options, and use a one-to-one
-   meeting for your own agenda.
-3. Give an estimate as a range from the team's history, separate it from a commitment, and add up
-   several tasks without adding their worst cases.
-4. Take part in meetings that decide, and leave a record of decisions with reasons and actions
-   with owners and dates.
-5. Give review comments an author can act on, and receive review without defending yourself.
-6. Disagree on evidence, escalate together, commit once a decision is taken, and know the
-   exception: a safety concern is not settled by seniority.
-7. Find knowledge that only one person holds, and spread it.
-8. Name what changes on the way from engineer to technical lead, and take the first steps.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 16 (change control, problem reports), Chapter 21 (review), Chapter 34 (the first 90
-days), Chapter 36 (the team's workflow) and Chapter 50 (writing). Reading: about 2.5 hours.
-Exercises: 4 hours. Milestone: 1 hour. If time is short, do Exercise 51.1.
+**Before you start.** Chapter 16 (change control, problem reports), Chapter 21 (review), Chapter 34
+(the first 90 days), Chapter 36 (the team's workflow) and Chapter 50 (writing). Reading: about 2.5
+hours. Exercises: 4 hours. Milestone: 1 hour. If time is short, do Exercise 51.1.
 
 ## The shape of a small medtech team
 
@@ -368,34 +349,23 @@ each.
 ## Exercises {.unnumbered}
 
 **Exercise 51.1 (M): An estimate from your own history.** *Goal:* scale a new estimate by the
-quantiles of the team's past ratios of actual to estimate, and simulate the total of several
-tasks. *Starter:* `exercises/ch51/e1_estimates/starter/estimate.py`, which scales by the mean ratio
-and adds the tasks' numbers. *Acceptance:* `tests/test_estimate.py` passes: ratios and refused
-histories, nearest-rank quantiles, the range of one task in half days, and a total that is
-reproducible with its seed, exact for a history without spread, and below the sum of the tasks'
-80th percentiles. Then answer the README's questions on what a code-only estimate leaves out.
-*Time:* 60 minutes.
+quantiles of the team's past ratios of actual to estimate, and simulate the total of several tasks.
+*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch51/e1_estimates/`.
 
 **Exercise 51.2 (M): Decisions and actions that survive the meeting.** *Goal:* check meeting notes
-for decisions without reasons, decisions taken again under their own ID, actions without an owner
-or a date, overdue actions and stray DONE lines, and list the decisions in force. *Starter:*
-`exercises/ch51/e2_decision_log/starter/decisions.py`, which only reports an action line without
-"Owner:". *Acceptance:* `tests/test_decisions.py` passes for every message of the README, in
-either order of the files, and with superseded decisions out of force. *Time:* 75 minutes.
+for decisions without reasons, decisions taken again under their own ID, actions without an owner or
+a date, overdue actions and stray DONE lines, and list the decisions in force. *Time:* 75 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch51/e2_decision_log/`.
 
 **Exercise 51.3 (E): Review comments an author can act on.** *Goal:* parse review comments with the
 checklist's labels, report blocking findings without a reason, belittling words, remarks about the
-author and questions that order, and give the verdict. *Starter:*
-`exercises/ch51/e3_review_comments/starter/review.py`, which checks nothing and blocks on any
-comment. *Acceptance:* `tests/test_review.py` passes. Then rewrite the README's three comments.
-*Time:* 40 minutes.
+author and questions that order, and give the verdict. *Time:* 40 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch51/e3_review_comments/`.
 
 **Exercise 51.4 (M): Who else knows this item?** *Goal:* from the history, each item's authors with
-their share of its commits, the bus factor, and the items one person carries. *Starter:*
-`exercises/ch51/e4_knowledge_map/starter/knowledge.py`, which counts files and takes the first
-prefix. *Acceptance:* `tests/test_knowledge.py` passes: a commit once per item, the longest prefix,
-aliases, mass commits left out, the bus factor at exactly one half, and the items at risk. Then run
-it on MiniDAQ and say what it can and cannot tell. *Time:* 60 minutes.
+their share of its commits, the bus factor, and the items one person carries. *Time:* 60 minutes.
+The starter, the acceptance tests and the hints are in `exercises/ch51/e4_knowledge_map/`.
 
 ## MiniDAQ milestone: how the team decides and reviews {.unnumbered}
 
@@ -416,27 +386,6 @@ settled, and the writing guide gives the form of meeting notes and of an estimat
 **Definition of done.** `docs.design_file` passes, with the checklist's new version and its
 history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails its tests. Tag
 `ch51`.
-
-## Check yourself {.unnumbered}
-
-1. Name four roles around a scanner's software team and what each needs from an engineer.
-2. What does "done" include for a task in a regulated team, and why agree on it first?
-3. How do you bring a problem to your lead so that it can be decided in a minute?
-4. What is the difference between an estimate, a target and a commitment?
-5. What is the planning fallacy, and how does the team's history correct it?
-6. Why is the 80th percentile of a total less than the sum of the 80th percentiles? What does the
-   simulation assume?
-7. Name the parts of a regulated change that a code-only estimate leaves out.
-8. What three things make a meeting's decisions and actions survive it? Why is a changed decision
-   recorded as a new one?
-9. Is every meeting about a design a design review? What makes one a record?
-10. Give two habits of a reviewer and two of an author that make a review work.
-11. What does "disagree and commit" mean, and when does it not apply?
-12. How do you raise a safety concern about a change that has been approved?
-13. What is an item's bus factor, and why does a map of commits overstate what a coding assistant
-    knows?
-14. Name three things that change on the way from engineer to technical lead, and two steps toward
-    it you can take now.
 
 ## Summary {.unnumbered}
 
@@ -471,12 +420,4 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
   *Project Management Journal* 37(3), 2006, on reference class forecasting.
 - A. C. Edmondson, *The Fearless Organization*, Wiley, 2018, on psychological safety.
 - D. Stone and S. Heen, *Thanks for the Feedback*, Viking, 2014, on receiving feedback.
-- R. Fisher, W. Ury and B. Patton, *Getting to Yes*, 3rd edition, Penguin, 2011, on disagreement
-  that ends in agreement.
-- Google, *Engineering Practices: Code Review Developer Guide*,
-  <https://google.github.io/eng-practices>, for the reviewer's and the author's side.
-- W. Larson, *Staff Engineer: Leadership Beyond the Management Track*, 2021; C. Fournier, *The
-  Manager's Path*, O'Reilly, 2017.
-- ISO 13485:2016, clauses 5.5.1 (responsibility and authority), 6.2 (human resources) and 7.3.5
-  (design and development review); IEC 62304:2006+A1:2015, clause 5.1 (the development plan).
-- `docs/code-review-checklist.md` and `docs/writing-guide.md` in the repository.
+

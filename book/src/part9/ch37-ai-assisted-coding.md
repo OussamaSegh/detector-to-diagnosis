@@ -21,32 +21,11 @@ the ordering it was written for. Nobody had lied. The assistant had been asked t
 pass, and it did; the diff showed the widened tolerance in one line among forty, and the review
 had read the forty lines as one change with one purpose.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe what a coding assistant does in a repository and where its output is weakest.
-2. Give an assistant the context it needs (rules, decisions, the recipe of a change) and keep that
-   context true.
-3. Work in small, verified steps, with numbers that come from measurements and listings that come
-   from tested code.
-4. Review an assistant's change by testing it against its requirement, and use independent
-   implementations and independent reviews to find what its own tests cannot.
-5. Treat the assistant as a tool under the quality system: its class, what is validated, and what
-   is recorded with each change.
-6. Keep patient data, credentials and confidential documents out of its context, and record the
-   assistant's access in the threat model.
-7. Decide which steps an assistant takes alone and which wait for a person.
-8. Audit an assistant's change against the request it was given, and say what changes when the
-   assistant becomes an agent that acts on its own.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 14 (IEC 62304's activities), Chapter 16 (change control), Chapter 18 (testing and
-mutation testing), Chapter 20 (tool confidence and CI), Chapter 21 (code review), Chapter 35 (the
-DICOM export and its independent checks) and Chapter 36 (the commit policy). Some use of an AI
-coding assistant helps but is not required. Reading: about 3 hours. Exercises: 8.5 hours. Milestone:
-2 hours. If time is short, do Exercise 37.3.
+**Before you start.** Chapter 14 (IEC 62304's activities), Chapter 16 (change control), Chapter 18
+(testing and mutation testing), Chapter 20 (tool confidence and CI), Chapter 21 (code review),
+Chapter 35 (the DICOM export and its independent checks) and Chapter 36 (the commit policy). Some
+use of an AI coding assistant helps but is not required. Reading: about 3 hours. Exercises: 8.5
+hours. Milestone: 2 hours. If time is short, do Exercise 37.3.
 
 ## What an assistant does in a repository
 
@@ -521,44 +500,26 @@ studies of the security of assistant-written code, two of which are in the furth
 
 **Exercise 37.1 (E): Nothing of the patient leaves.** *Goal:* de-identify an image header before it
 goes into an assistant's context or a bug report: keep what the problem needs, pseudonymize the
-patient, shift dates, remap UIDs, drop everything else. *Starter:*
-`exercises/ch37/e1_deidentify/starter/deidentify.py`, which deletes the name and the ID and keeps
-the rest. *Acceptance:* `tests/test_deidentify.py` passes: no identifying value of the original in
-the output and every unlisted attribute dropped; kept attributes unchanged; pseudonyms stable for
-one patient and key and different otherwise; intervals between dates kept; UIDs valid and
-consistent. *Time:* 1 hour.
+patient, shift dates, remap UIDs, drop everything else. *Time:* 1 hour. The starter, the acceptance
+tests and the hints are in `exercises/ch37/e1_deidentify/`.
 
 **Exercise 37.2 (M): A context file that stays true.** *Goal:* check that a context file names only
-paths that exist, patterns that match and tests that are defined. *Starter:*
-`exercises/ch37/e2_context_file/starter/context.py`, which takes every code span with a slash and
-checks it with `os.path.exists`. *Acceptance:* `tests/test_context.py` passes: existing paths,
-directories and `path:line` pass; missing ones are reported with their line; URLs and prose are not
-references; placeholders are patterns; fenced blocks are read; `ctest -R` names are checked
-against `add_test`. *Time:* 2 hours.
+paths that exist, patterns that match and tests that are defined. *Time:* 2 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch37/e2_context_file/`.
 
 **Exercise 37.3 (H): A review written as tests.** *Goal:* review an assistant-written coincidence
-check on a wrapping 40-bit counter by testing it against its requirement. *Starter:*
-`exercises/ch37/e3_review_by_tests/starter/test_review.cpp`, the assistant's own two tests.
-*Acceptance:* CTest builds your tests against the function and seven fluent, wrong versions of it:
-the original passes, every mutant fails, and there are at least 8 tests. *Time:* 3 hours.
+check on a wrapping 40-bit counter by testing it against its requirement. *Time:* 3 hours. The
+starter, the acceptance tests and the hints are in `exercises/ch37/e3_review_by_tests/`.
 
 **Exercise 37.4 (M): A dependency an assistant suggests.** *Goal:* check a suggested requirement
 against the lock file and the SOUP list: pinned, approved, a look-alike of an approved package,
-already locked or in conflict. *Starter:* `exercises/ch37/e4_suggested_dependency/starter/suggested.py`,
-which compares names as written and never looks for look-alikes. *Acceptance:*
-`tests/test_suggested.py` passes: names compared as the index compares them, a conflict with the
-locked version, ranges refused as pins, nine look-alikes each near the package it resembles, two
-unrelated packages near nothing, and lines that are not requirements refused. Then run it on the
-real lock file and answer in `NOTES.md` what a look-alike finding asks of a reviewer and what the
-check cannot know. *Time:* 1 hour.
+already locked or in conflict. *Time:* 1 hour. The starter, the acceptance tests and the hints are
+in `exercises/ch37/e4_suggested_dependency/`.
 
 **Exercise 37.5 (A): A fix that does more than it says.** *Goal:* audit the change of this chapter's
 day in the life against the request it was given: fix a race in a test's fixture and change nothing
-else. *Starter:* `exercises/ch37/e5_scope_audit/starter/scope.py`, which compares file names, not
-paths, and never looks inside the tests. *Acceptance:* `tests/test_scope.py` passes: the recorded
-change is rejected for a limit widened from 1 ps to 1 ns and a file outside the request's scope;
-the corrected change is accepted; limits are compared with their units, and a tightened limit is
-not a finding. Then write the review. *Time:* 1.5 hours.
+else. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch37/e5_scope_audit/`.
 
 ## MiniDAQ milestone: the assistant's part on the record {.unnumbered}
 
@@ -579,26 +540,6 @@ per release, and every new one comes with a test or names the tests that cover i
 **Definition of done.** `tools.ai_provenance` and `tools.commits` pass, including the policy over
 the repository from its first commit; `docs.trace`, `docs.tools` and `docs.baseline` (the four
 requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch37`.
-
-## Check yourself {.unnumbered}
-
-1. Name four characteristics of an assistant's output and the practice each one calls for.
-2. What goes into a context file, and why does a stale one do more harm with an assistant than
-   with a person?
-3. Why does every number in this book come from a measurement file, and what did that rule find in
-   Chapter 35?
-4. What found most of MiniDAQ's problem reports? What did the independent reviews find that
-   nothing else had?
-5. Why are an assistant's own tests weak evidence for its code? How did Exercise 37.3 show it?
-6. Which tool class is an assistant, and why not the class of an editor?
-7. Why is the process validated and not the assistant?
-8. What does the rule `assisted` ask for, and why not a new test with every change?
-9. Who is responsible for an assistant's change?
-10. Why is deleting the patient's name and ID not de-identification? What does a list of what to
-    keep give you?
-11. What is a prompt injection, and which controls limit what one can do?
-12. Which steps should wait for a person, and where is that written?
-13. What changes in review when an assistant becomes an agent that works for an hour on its own?
 
 ## Summary {.unnumbered}
 
@@ -636,12 +577,4 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
   excessive agency.
 - N. Perry, M. Srivastava, D. Kumar and D. Boneh, "Do Users Write More Insecure Code with AI
   Assistants?", ACM CCS 2023.
-- H. Pearce, B. Ahmad, B. Tan, B. Dolan-Gavitt and R. Karri, "Asleep at the Keyboard? Assessing
-  the Security of GitHub Copilot's Code Contributions", IEEE Symposium on Security and Privacy,
-  2022.
-- NEMA, DICOM PS3.15, *Security and System Management Profiles*, annex E (attribute
-  confidentiality profiles).
-- Regulation (EU) 2024/1689 (the AI Act), for AI in the device rather than in its development.
-- The Claude Code documentation, <https://code.claude.com/docs>, on context files, permissions and
-  hooks.
-- ADR 0032 and CR-0024 in the repository; `measurements/ch37/README.md`.
+

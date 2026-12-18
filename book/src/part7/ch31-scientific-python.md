@@ -23,30 +23,10 @@ week's QC records could not be compared with the baseline. The fix took an hour.
 had happened took two days, because the reports did not say which code or which protocol had
 produced them.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Lay out a Python package for analysis: a `src` layout, a `pyproject.toml`, a lock file of exact
-   versions, tests, type checks and lint run by CTest and CI.
-2. Read a binary list-mode file larger than memory through a memory map and NumPy structured dtypes,
-   in chunks of whole blocks, and say where the memory goes.
-3. Explain why least squares weighted by the observed counts biases a weak peak, fit by Poisson
-   maximum likelihood instead, and get each parameter's error from the Fisher information.
-4. Check that a fit's errors are right with pull tests, and propagate the covariance to a derived
-   quantity such as the energy resolution.
-5. Measure the coincidence time resolution on a time difference that does not fold the peak.
-6. Test a count rate for constancy and for a dip, and turn the results into checks against a
-   protocol's limits.
-7. Record the provenance of a report: the SHA-256 of every input, the code's commit and the versions
-   of the libraries that can change a number.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 12 (the MDQ-L1 list-mode format), Chapter 26 (the energy and time calibration) and Chapter
-29 (Python and C++ in one build). Some statistics: the Poisson distribution, a likelihood, a
-chi-square test. Reading: about 3 hours. Exercises: 6.5 hours. Milestone: 6 hours. If time is short,
-do Exercises 31.1 and 31.2.
+**Before you start.** Chapter 12 (the MDQ-L1 list-mode format), Chapter 26 (the energy and time
+calibration) and Chapter 29 (Python and C++ in one build). Some statistics: the Poisson
+distribution, a likelihood, a chi-square test. Reading: about 3 hours. Exercises: 6.5 hours.
+Milestone: 6 hours. If time is short, do Exercises 31.1 and 31.2.
 
 ## From scripts to a package
 
@@ -636,51 +616,31 @@ starting values.
 ## Exercises {.unnumbered}
 
 **Exercise 31.1 (E): Coincidences per crystal pair, through a memory map.** *Goal:* count the prompt
-coincidences of each crystal pair of an MDQ-L1 file (the 16-byte records of the files written
-before release 3.0) through `np.memmap` and a structured dtype, without decoding records one by
-one. *Starter:* `exercises/ch31/e1_pair_counts/starter/pairs.py`.
-*Acceptance:* `tests/test_pairs.py` passes: a pair is one key whichever crystal saw the earlier
-single, delayed coincidences and tags are not counted, and 50,000 coincidences in blocks of 777
-records give the counts of a direct count. Then answer in `NOTES.md` where the file is read, why the
-records may be viewed in place, and how much memory a dense matrix of pair counts would take.
-*Time:* 45 minutes.
+coincidences of each crystal pair of an MDQ-L1 file (the 16-byte records of the files written before
+release 3.0) through `np.memmap` and a structured dtype, without decoding records one by one.
+*Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch31/e1_pair_counts/`.
 
 **Exercise 31.2 (M): A timing fit you can trust at low counts.** *Goal:* fit a Gaussian on a flat
 background, integrated over each bin, by Poisson maximum likelihood with only NumPy, with errors
-that are the real spread of the estimates. *Starter:*
-`exercises/ch31/e2_timing_fit/starter/timing_fit.py`, a least squares fit weighted by the counts.
-*Acceptance:* `tests/test_timing_fit.py` passes: a strong peak within four standard errors of the
-truth, the mean area of 300 weak peaks within 3% of the truth, pulls of the FWHM with a standard
-deviation within 15% of one, and too few counts refused. Then answer in `NOTES.md` whether the
-starter's bias is every fit or a few, why the fitted total equals the observed total, and why the
-errors come from the inverse of the Fisher matrix. *Time:* 2 hours.
+that are the real spread of the estimates. *Time:* 2 hours. The starter, the acceptance tests and
+the hints are in `exercises/ch31/e2_timing_fit/`.
 
 **Exercise 31.3 (H): The per-crystal timing histogram in C++, behind a Python boundary.** *Goal:*
 write the histogram in C++ called through pybind11, with the bin edges exactly those of NumPy and a
-safe boundary. *Starter:* `exercises/ch31/e3_histogram/starter/dthist.cpp`. *Acceptance:*
-`tests/test_dthist.py` passes: the counts of a NumPy reference bin for bin, the edges (`lo` in the
-first bin, `lo - 1` outside), int64 arrays converted, wrong lengths and crystal ids refused, and at
-least 15 times the speed of a Python loop in an optimized build. Then answer in `NOTES.md` which
-entries the starter put in the first bin, what `forcecast` does to a value that does not fit, and
-whether the C++ is worth its build. *Time:* 2 hours.
+safe boundary. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch31/e3_histogram/`.
 
 **Exercise 31.4 (M): The mean and spread of each crystal over a run read in chunks.** *Goal:* keep
 the count, mean and variance of every crystal in one pass over a run read block by block, with the
-numbers of two passes in memory. *Starter:* `exercises/ch31/e4_running_stats/starter/running.py`.
-*Acceptance:* `tests/test_running.py` passes: equal and unequal chunks (one of them empty, one with
-a single crystal) give the reference means within 1e-9 and variances within a relative 1e-9, values
-offset by 3.6e15 still give the variances, fewer than two values give NaN, and a crystal outside the
-range is refused. Then answer in `NOTES.md` why the mean of the chunks' means is wrong, what the sum
-of squares gives at a large offset, and what makes the offset harmless. *Time:* 1.5 hours.
+numbers of two passes in memory. *Time:* 1.5 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch31/e4_running_stats/`.
 
-**Exercise 31.5 (A): Audit an agent's check of an output array.** *Goal:* an agent wrote the
-check that decides whether a caller's NumPy array can take a projector's output in place; its
-tests pass, and it says the check is exact. Decide which arrays a scientist really passes and
-whether the check accepts each one it should. *Given:*
-`exercises/ch31/audit-output-array/change/` (the specification, the session and the patch).
-*Acceptance:* your tests in `starter/audit.py` pass on the corrected change and fail on the
-agent's change (`tests/test_audit.py`); `REPORT.md` names the defect, the arrays it refuses
-and why the agent's tests could not see it. *Time:* 45 minutes.
+**Exercise 31.5 (A): Audit an agent's check of an output array.** *Goal:* an agent wrote the check
+that decides whether a caller's NumPy array can take a projector's output in place; its tests pass,
+and it says the check is exact. Decide which arrays a scientist really passes and whether the check
+accepts each one it should. *Time:* 45 minutes. The starter, the acceptance tests and the hints are
+in `exercises/ch31/audit-output-array/`.
 
 ## MiniDAQ milestone: the analysis package {.unnumbered}
 
@@ -706,31 +666,6 @@ every input, and runs its tests, type checks and lint in CTest and CI from a pin
 with every package required; mypy in strict mode and ruff report nothing; the trace matrix shows
 SRS-ANA-001 to SRS-ANA-006 tested; five simulated runs pass the QC with the simulator's resolutions;
 every starter of the chapter fails. Tag `ch31`.
-
-## Check yourself {.unnumbered}
-
-1. Why does a package with a `src` layout keep a test from importing the wrong code?
-2. What is the difference between the version ranges of `pyproject.toml` and the lock file, and who
-   needs each?
-3. Why may the records of an MDQ-L1 block be viewed in place as a structured array? What would
-   prevent it?
-4. A pass over a 1 GiB file shows 1 GiB of file pages and 179 MiB of private memory. Which one
-   decides whether it fits on a laptop, and why?
-5. What grew with the run in the first chunked pass, and how was it fixed?
-6. Why does least squares weighted by the counts bias a weak peak low? What does it do with an empty
-   bin?
-7. Write the Poisson deviance. What does an empty bin contribute?
-8. Why does Fisher scoring start from the least squares solution, and what happened without it?
-9. Why did the fit of seed 2 fail, why is its regression test a real histogram, and which test did
-   the fix break?
-10. How do you check that a fit's errors are right? What did the check show for least squares at
-    1,000 counts?
-11. Why is the error of the energy resolution not computed from the errors of sigma and mean alone?
-12. Why is the CTR not the FWHM of a histogram of `dt_ps`?
-13. Why does the dispersion test miss one bin that lost 16% of its counts, and what finds it?
-14. Why does `minidaq-qc` write no report when a run cannot be analyzed?
-15. The simulator blurs pairs to 300 ps; the QC measures 303.4 ps. Where do the 3 ps come from?
-16. What does a manifest prove, and what does it not?
 
 ## Summary {.unnumbered}
 
@@ -766,7 +701,4 @@ every starter of the chapter fails. Tag `ch31`.
 - G. Cowan, *Statistical Data Analysis*, Oxford University Press, 1998: maximum likelihood, the
   Fisher information, and error propagation.
 - F. James, *Statistical Methods in Experimental Physics*, 2nd edition, World Scientific, 2006.
-- The NumPy documentation on structured arrays and on `numpy.memmap`, and the Python documentation
-  of `mmap` and `tomllib`.
-- The Python Packaging User Guide, on `pyproject.toml`, the `src` layout and lock files.
-- ADR 0026 and CR-0017 in the repository: the decision and the change record.
+

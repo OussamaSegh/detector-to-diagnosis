@@ -18,24 +18,9 @@ the point where the sorter's working set no longer fits in L2. You propose a dif
 layout: keep the hot 16-byte record and store the rarely used fields in a parallel "cold"
 array. This chapter gives you the numbers to make that argument.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Estimate the memory bandwidth and cache footprint of an event stream from its rate and
-   record size, and say which level of the memory hierarchy each pipeline stage works in.
-2. Lay out data as an array of structures (AoS) or a structure of arrays (SoA), split hot
-   from cold fields, and justify the choice with a measurement.
-3. Remove heap allocation from a hot loop using pre-allocated buffers, object pools and
-   `std::pmr` arenas, and prove with a test that the steady state does not allocate.
-4. Pack event records into 64-bit words that match a hardware or file format, with
-   explicit byte order, using `std::bit_cast`, shifts and masks.
-5. Recognize false sharing in code and in a profile, and remove it.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU cache is, and of how
-the standard containers store their elements (Chapter F7). Reading: about 3 hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
+**Before you start.** Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU
+cache is, and of how the standard containers store their elements (Chapter F7). Reading: about 3
+hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
 
 ## The memory hierarchy in numbers
 
@@ -560,39 +545,34 @@ Memory layout decisions become regulated artifacts in two ways.
 
 ## Exercises {.unnumbered}
 
-**Exercise 2.1 (E): How many bytes per second?** *Goal:* compute bytes/s, GiB/s and Gbit/s
-for 30 M singles/s at 8, 12 and 16 bytes per single, and singles per cache line; interpret
-each number for the network, memory and disk. *Starter:*
-`exercises/ch02/e1_stream_budget/`. *Acceptance:* `tests/test_budget.cpp` passes and
-`ANSWER.md` explains what each rate means. *Time:* 30 minutes.
+**Exercise 2.1 (E): How many bytes per second?** *Goal:* compute bytes/s, GiB/s and Gbit/s for 30 M
+singles/s at 8, 12 and 16 bytes per single, and singles per cache line; interpret each number for
+the network, memory and disk. *Time:* 30 minutes. The starter, the acceptance tests and the hints
+are in `exercises/ch02/e1_stream_budget/`.
 
-**Exercise 2.2 (M): AoS vs SoA on 100 M events.** *Goal:* implement the conversion and both
-sums, benchmark them on 100 million singles and explain the gap with bytes per event and,
-on bare metal, `perf stat` cache-miss counts. *Starter:* `exercises/ch02/e2_aos_soa/`.
-*Acceptance:* correctness tests pass; your log records the two timings and the cache-miss
-ratio. *Time:* 60 to 90 minutes.
+**Exercise 2.2 (M): AoS vs SoA on 100 M events.** *Goal:* implement the conversion and both sums,
+benchmark them on 100 million singles and explain the gap with bytes per event and, on bare metal,
+`perf stat` cache-miss counts. *Time:* 60 to 90 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch02/e2_aos_soa/`.
 
 **Exercise 2.3 (M): Take the heap out of the event loop.** *Goal:* make a filter stage
-allocation-free in the steady state with a `std::pmr::monotonic_buffer_resource`, and
-reject batches above capacity. *Starter:* `exercises/ch02/e3_pmr_arena/`. *Acceptance:*
-1,000 batches after warm-up cause zero calls to global `operator new` (the test counts
-them); oversized batches return `batch_too_large`. *Time:* 60 minutes.
+allocation-free in the steady state with a `std::pmr::monotonic_buffer_resource`, and reject batches
+above capacity. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch02/e3_pmr_arena/`.
 
-**Exercise 2.4 (H): Design a 64-bit packed single.** *Goal:* a 64-bit word with crystal,
-coarse time, fine time and energy, encode/decode functions and a design note justifying
-every field width. *Starter:* `exercises/ch02/e4_packed_word/`. *Acceptance:* fields do not
-overlap, 200,000 random singles round-trip within quantization, bytes are little-endian.
-*Time:* 2 hours.
+**Exercise 2.4 (H): Design a 64-bit packed single.** *Goal:* a 64-bit word with crystal, coarse
+time, fine time and energy, encode/decode functions and a design note justifying every field width.
+*Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch02/e4_packed_word/`.
 
-**Exercise 2.5 (M, extra): Per-stage counters without false sharing.** *Goal:* lay out
-per-stage counters so that no two stages share a cache line, and measure the speedup.
-*Starter:* `exercises/ch02/e5_false_sharing/`. *Acceptance:* counters of different stages
-are at least 64 bytes apart; concurrent increments are exact. *Time:* 45 minutes.
+**Exercise 2.5 (M, extra): Per-stage counters without false sharing.** *Goal:* lay out per-stage
+counters so that no two stages share a cache line, and measure the speedup. *Time:* 45 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch02/e5_false_sharing/`.
 
-**Exercise 2.6 (E, extra): Shrink a struct by reordering its fields.** *Goal:* reduce a
-40-byte status struct to 24 bytes by reordering members only, and account for every padding
-byte. *Starter:* `exercises/ch02/e6_struct_layout/`. *Acceptance:* `sizeof <= 24`, same
-member types, trivially copyable. *Time:* 20 to 30 minutes.
+**Exercise 2.6 (E, extra): Shrink a struct by reordering its fields.** *Goal:* reduce a 40-byte
+status struct to 24 bytes by reordering members only, and account for every padding byte. *Time:* 20
+to 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch02/e6_struct_layout/`.
 
 ## MiniDAQ milestone: packed format and zero-allocation decoder {.unnumbered}
 
@@ -619,24 +599,6 @@ benchmarks. **Start:** tag `ch01`. **End:** tag `ch02`.
 **Definition of done.** `ci/run_all.sh` is green on all three presets; `minidaq_alloc_tests`
 passes in the GCC debug and release builds; `bm_decode` decodes more than 100 million words
 per second on your machine in a Release build. Tag `ch02`.
-
-## Check yourself {.unnumbered}
-
-1. How many singles fit in one cache line in MiniDAQ's `Single` format, and in MDQ-P1?
-2. What is false sharing, and how would you spot it in a profile?
-3. A loop over 100 M events takes 200 ms with AoS and 85 ms with SoA. What would you
-   expect if the data set were 64 Ki events instead, and why?
-4. Why can a `std::pmr::monotonic_buffer_resource` not be used for objects with individual,
-   unpredictable lifetimes?
-5. Why must a wire format not be defined with C++ bit-fields?
-6. The MDQ-P1 time counter wraps every 1.374 s. What goes wrong if a burst of packets
-   covering 0.8 s is lost, and how would you detect it?
-7. What does a TLB miss cost, and how do huge pages help a DAQ ring buffer?
-8. Why does an energy field saturate rather than wrap, and what is the risk of wrapping?
-9. A reviewer says "malloc is fast, the arena is premature optimization". What is your
-   answer, with numbers from this chapter?
-10. Which is faster for summing energies: a vector of 16-byte structs or a vector of floats,
-    and does the answer change if every field is used?
 
 ## Summary {.unnumbered}
 
@@ -666,7 +628,4 @@ per second on your machine in a Release build. Tag `ch02`.
 - Denis Bakhvalov, *Performance Analysis and Tuning on Modern CPUs*, 2nd edition, 2024,
   free online at <https://book.easyperf.net/perf_book>. Chapters on the memory hierarchy
   and on measuring cache behavior.
-- cppreference: `std::pmr::monotonic_buffer_resource`, `std::bit_cast`,
-  `std::hardware_destructive_interference_size`.
-- Joe Mario, "C2C - False Sharing Detection in Linux Perf", 2016,
-  <https://joemario.github.io/blog/2016/09/01/c2c-blog/>.
+

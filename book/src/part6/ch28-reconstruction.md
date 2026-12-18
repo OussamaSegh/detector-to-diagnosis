@@ -24,30 +24,10 @@ longer and their distance from the axis is larger. A point source placed off cen
 effective radius in an afternoon. The fix is a parameter, recorded with the scanner's
 calibration, and a test that fails if a point source comes out in the wrong place.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Write the statistical model of PET data, counts Poisson with mean `m A x + b`, and say what
-   each term holds.
-2. Compute the line of every sinogram bin, and measure where the lines really are with a point
-   source.
-3. Implement a ray-driven projector and its exact adjoint, and prove the adjoint with the
-   dot-product test.
-4. Derive the MLEM update, explain why it keeps the image non-negative and the likelihood rising,
-   and put the corrections into its model instead of the data.
-5. Speed MLEM up with ordered subsets, choose the subsets, and compute each subset's
-   sensitivity.
-6. Measure contrast recovery and noise iteration by iteration, and explain why one image is not
-   enough to judge a reconstruction.
-7. Place a reconstruction tool, its settings and its hazards in a regulated life cycle.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 8 (PET physics: lines of response, attenuation), Chapter 12 (the sinogram and its
-binning), Chapter 27 (the corrections and `tools/recon`). You need Python 3 with numpy, and the
-algebra of a matrix and its transpose. Reading: about 3 hours. Exercises: 4 hours. Milestone: 5
-hours. If time is short, do Exercises 28.1 and 28.2.
+**Before you start.** Chapter 8 (PET physics: lines of response, attenuation), Chapter 12 (the
+sinogram and its binning), Chapter 27 (the corrections and `tools/recon`). You need Python 3 with
+numpy, and the algebra of a matrix and its transpose. Reading: about 3 hours. Exercises: 4 hours.
+Milestone: 5 hours. If time is short, do Exercises 28.1 and 28.2.
 
 ## The problem
 
@@ -522,39 +502,22 @@ tests on both.
 
 **Exercise 28.1 (M): A backprojector that is the adjoint of its projector.** *Goal:* write the
 backprojection and the sensitivity that MLEM needs for a given projector, so that the pair is
-exactly a matrix and its transpose. *Starter:* `exercises/ch28/e1_adjoint/starter/adjoint.py`.
-*Acceptance:* `tests/test_adjoint.py` passes: the dot-product test to 1e-12, the sensitivity as
-the backprojection of the multiplicative factors and smaller in a corner than at the center, MLEM
-on a disc with a rising likelihood, and the true image a fixed point. Then answer in `NOTES.md`
-why the disc passes with the starter, what the starter does to a corner pixel, and why OSEM needs
-a sensitivity per subset. *Time:* 60 minutes.
+exactly a matrix and its transpose. *Time:* 60 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch28/e1_adjoint/`.
 
-**Exercise 28.2 (M): The corrections in the model.** *Goal:* reconstruct counts with
-multiplicative and additive corrections per bin, with the corrections in the model, and measure
-what correcting the data first costs. *Starter:* `exercises/ch28/e2_model/starter/model.py`.
-*Acceptance:* `tests/test_model.py` passes: at low counts with many randoms the mean of 20
-realizations within 3% of the truth over the object and a low background outside it, a disc with
-unmeasured bins without stripes, and the counts left unchanged. Then answer in `NOTES.md` where
-the clipped counts go, what MLEM believes about the gaps, and why the background outside the disc
-is not 0 either way. *Time:* 60 minutes.
+**Exercise 28.2 (M): The corrections in the model.** *Goal:* reconstruct counts with multiplicative
+and additive corrections per bin, with the corrections in the model, and measure what correcting the
+data first costs. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch28/e2_model/`.
 
-**Exercise 28.3 (E): Ordered subsets.** *Goal:* speed up MLEM with subsets, chosen and weighted
-so that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Starter:*
-`exercises/ch28/e3_subsets/starter/subsets.py`. *Acceptance:* `tests/test_subsets.py` passes:
-the subsets hold every view once and span the half turn, impossible subsets are refused, the
-true image is a fixed point, and 4 iterations of 5 subsets are within 3% rms of 20 of MLEM with
-and without noise. Then answer in `NOTES.md` what uneven subsets do with the shortcut
-sensitivity, why the order of the views matters, and why 192 subsets would be a bad idea.
-*Time:* 45 minutes.
+**Exercise 28.3 (E): Ordered subsets.** *Goal:* speed up MLEM with subsets, chosen and weighted so
+that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Time:* 45 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch28/e3_subsets/`.
 
 **Exercise 28.4 (M): When to stop OSEM, from a noise target.** *Goal:* choose the number of
-iterations the way the chapter does, from the noise of a uniform region after each iteration,
-and refuse subsets too small to be fair. *Starter:*
-`exercises/ch28/e4_stopping/starter/stopping.py`. *Acceptance:* `tests/test_stopping.py` passes: the stop is the last iteration within 20% noise and
-one more passes it, the noise is the background's, 2, 3 and 6 subsets stop within one iteration's
-updates of MLEM with the same contrast, subsets of 3 views are refused, and so is a target the
-first iteration passes. Then answer in `NOTES.md` where the starter stopped, why 6 subsets stop
-earlier, and whether 6 views is the limit for MiniDAQ. *Time:* 1 hour.
+iterations the way the chapter does, from the noise of a uniform region after each iteration, and
+refuse subsets too small to be fair. *Time:* 1 hour. The starter, the acceptance tests and the hints
+are in `exercises/ch28/e4_stopping/`.
 
 ## MiniDAQ milestone: the reconstruction {.unnumbered}
 
@@ -580,27 +543,6 @@ point source, and its contrast and noise are measured on a phantom. **Start:** t
 nothing; the trace matrix shows SRS-REC-001 to SRS-REC-003 verified; the point source comes out
 within 1% of its distance from the axis at the measured radius; the phantom's background is flat
 within 5% with all corrections; every starter of the chapter fails. Tag `ch28`.
-
-## Check yourself {.unnumbered}
-
-1. Write the model of PET data with the corrections in it. Which corrections are in `m`, which in
-   `b`?
-2. Why does each MiniDAQ view interleave two angles, and how far off is a line drawn at the
-   view's mean angle, 100 mm from the axis?
-3. Why are the lines of response deeper than the crystals' front faces, and how do you measure
-   where they are?
-4. What does Joseph's projector compute in each step along a line?
-5. State the dot-product test. Why can a backprojector pass a visual check and fail it?
-6. Write the MLEM update. Why does it keep the image non-negative?
-7. What is the sensitivity image, and why is it not a constant?
-8. Name two things that go wrong when the data are corrected before MLEM.
-9. What does an OSEM iteration cost compared with an MLEM iteration, and what does it give?
-10. Why must each subset span the half turn and carry its own sensitivity?
-11. The contrast stops improving at iteration 3 and the noise keeps growing. Why?
-12. A rod's CRC came out 1.24. Name two reasons it is not 1, and how the measurement found them.
-13. What does a reconstruction without attenuation correction do to a uniform cylinder?
-14. Which settings of a reconstruction are protocol settings to validate, and why?
-15. What would you need to change to make this reconstruction 3D? What stays the same?
 
 ## Summary {.unnumbered}
 
@@ -636,14 +578,4 @@ within 5% with all corrections; every starter of the chapter fails. Tag `ch28`.
   the subsets.
 - P. M. Joseph, "An improved algorithm for reprojecting rays through pixel images", *IEEE
   Transactions on Medical Imaging* 1(3), 1982: the projector of this chapter.
-- R. L. Siddon, "Fast calculation of the exact radiological path for a three-dimensional CT
-  array", *Medical Physics* 12(2), 1985: the exact intersection lengths.
-- J. Qi and R. M. Leahy, "Iterative reconstruction techniques in emission computed tomography",
-  *Physics in Medicine and Biology* 51(15), 2006, R541–R578: a review of the models, the algorithms
-  and their noise.
-- D. L. Bailey, D. W. Townsend, P. E. Valk and M. N. Maisey (editors), *Positron Emission
-  Tomography: Basic Sciences*, Springer, 2005: the chapters on image reconstruction.
-- The documentation of open-source reconstruction software, for example STIR and CASToR, for how a
-  full 3D reconstruction with time of flight and resolution modeling is organized in its current
-  release.
-- ADR 0023 and CR-0014 in the repository: the decision and the change record.
+

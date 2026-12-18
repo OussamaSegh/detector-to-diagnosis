@@ -20,29 +20,10 @@ the background. The network had been trained and validated on images without sma
 ratio on the slides could not see the difference. Nothing in the network was wrong. What it had been
 asked to do was.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe a neural network as a composition of layers with parameters, and a convolutional layer
-   as a small filter learned from data.
-2. Train a network by gradient descent on mini-batches with Adam, and say what the learning rate and
-   the optimizer change.
-3. Derive the backward pass of a layer, implement it, and test it against finite differences and,
-   optionally, an independent framework.
-4. Build and train a small residual denoiser for low-count images in numpy.
-5. Split data so that the validation estimates the error on a new patient, and recognize leakage.
-6. Judge a denoised image by the task it serves, with contrast recovery of small lesions as well as
-   the mean squared error, and recognize when a network hides or invents structure.
-7. Say what a learned component in a medical device needs that a filter does not, and why MiniDAQ
-   keeps it outside its product.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 28 (OSEM), Chapter 30 (image quality), Chapter 31 (scientific Python). Calculus to the chain
-rule, and matrix products. No GPU and no deep-learning framework: everything runs in numpy, and
-PyTorch, if installed, serves only as a second oracle in one test. Reading: about 3.5 hours.
-Exercises: 5 hours. Milestone: 1 hour. If time is short, do Exercises 49.3 and 49.4.
+**Before you start.** Chapter 28 (OSEM), Chapter 30 (image quality), Chapter 31 (scientific Python).
+Calculus to the chain rule, and matrix products. No GPU and no deep-learning framework: everything
+runs in numpy, and PyTorch, if installed, serves only as a second oracle in one test. Reading: about
+3.5 hours. Exercises: 5 hours. Milestone: 1 hour. If time is short, do Exercises 49.3 and 49.4.
 
 ## What a network computes
 
@@ -463,30 +444,20 @@ Every exercise is Python with numpy and runs in seconds on a laptop; none needs 
 framework.
 
 **Exercise 49.1 (M): Backpropagation through a convolution.** *Goal:* derive and write the backward
-pass of a 3 × 3 convolution with padding, and test it against finite differences. *Starter:*
-`exercises/ch49/e1_backprop/starter/nn.py`, whose input gradient convolves with the unflipped
-filter. *Acceptance:* `tests/test_nn.py` passes: the size is kept; a single weight is a shift; the
-gradients of the weights, the biases and the input agree with central differences to 10^−5^; with
-PyTorch installed, with autograd to 10^−9^ (skipped without it). *Time:* 90 minutes.
+pass of a 3 × 3 convolution with padding, and test it against finite differences. *Time:* 90
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch49/e1_backprop/`.
 
 **Exercise 49.2 (M): A denoiser for low-count images.** *Goal:* train a residual convolutional
-network with Adam in numpy and measure it on phantoms it has not seen. *Starter:*
-`exercises/ch49/e2_denoiser/starter/denoiser.py`, which updates with plain gradient descent.
-*Acceptance:* `tests/test_denoiser.py` passes: the training loss halves in 15 epochs; the validation
-error is below 0.4 of the input's; the same seed gives the same bits. *Time:* 90 minutes.
+network with Adam in numpy and measure it on phantoms it has not seen. *Time:* 90 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch49/e2_denoiser/`.
 
 **Exercise 49.3 (E): A validation set without leakage.** *Goal:* split subjects, not slices, and
-measure how much a random split flatters a model. *Starter:*
-`exercises/ch49/e3_leakage/starter/split.py`, a random split of the slices. *Acceptance:*
-`tests/test_split.py` passes: no subject on both sides; every slice used once; the honest error more
-than three times the leaked one. *Time:* 45 minutes.
+measure how much a random split flatters a model. *Time:* 45 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch49/e3_leakage/`.
 
 **Exercise 49.4 (A): Review an agent's choice of denoiser.** *Goal:* review how a coding agent chose
-and reported a denoiser, find what its evaluation cannot see, and correct the selection. *Starter:*
-`exercises/ch49/e4_audit_lesion/starter/`, with the agent's task and summary in `AGENT_CHANGE.md`.
-*Acceptance:* `tests/test_select.py` passes: the agent's test of a 3 dB gain; a contrast recovery of
-small lesions of at least 0.8; the best PSNR among the denoisers that keep it; the contrast recovery
-of known images. Write the review in `NOTES.md`. *Time:* 60 minutes.
+and reported a denoiser, find what its evaluation cannot see, and correct the selection. *Time:* 60
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch49/e4_audit_lesion/`.
 
 ## MiniDAQ milestone: learned methods as tested research code {.unnumbered}
 
@@ -507,25 +478,6 @@ script. **Start:** tag `ch48`. **End:** tag `ch49`.
 **Definition of done.** The default build and CI install no framework and every exercise's solution
 passes; with PyTorch installed, the oracle test passes too; every starter fails; `results.txt` holds
 every number the chapter quotes. Tag `ch49`.
-
-## Check yourself {.unnumbered}
-
-1. Why can a network without activations compute only linear functions?
-2. How many parameters has a 3 × 3 convolution from 8 channels to 8, and why does it not depend on
-   the image's size?
-3. What does a single linear convolutional layer trained on squared error become, and what can it
-   not do?
-4. Why does Adam train the exercise's network faster than plain gradient descent at the same
-   learning rate?
-5. Why is the gradient of a convolution with respect to its input a convolution with the flipped
-   filter?
-6. Why are finite differences a good oracle for a test and a bad method for training?
-7. What does a residual network learn, and why does it train more easily?
-8. What did a random split of the slices do to the nearest-neighbor model's error, and why?
-9. Define contrast recovery, and give the network's on small lesions.
-10. Why did PSNR choose σ = 0.75, and what did the corrected selection choose?
-11. What is a hallucination, and what data would you use to look for one?
-12. What does a learned component add to a device's design file that a filter does not?
 
 ## Summary {.unnumbered}
 
@@ -555,23 +507,4 @@ every number the chapter quotes. Tag `ch49`.
   Learning Representations*, 2015.
 - K. He, X. Zhang, S. Ren and J. Sun, "Deep residual learning for image recognition", *IEEE
   Conference on Computer Vision and Pattern Recognition*, 2016.
-- K. Zhang, W. Zuo, Y. Chen, D. Meng and L. Zhang, "Beyond a Gaussian denoiser: residual learning of
-  deep CNN for image denoising", *IEEE Transactions on Image Processing* 26(7), 2017.
-- A. J. Reader, G. Corda, A. Mehranian, C. da Costa-Luis, S. Ellis and J. A. Schnabel, "Deep
-  learning for PET image reconstruction", *IEEE Transactions on Radiation and Plasma Medical
-  Sciences* 5(1), 2021.
-- H. H. Barrett and K. J. Myers, *Foundations of Image Science*, Wiley, 2004: task-based assessment
-  of image quality.
-- S. Kaufman, S. Rosset, C. Perlich and O. Stitelman, "Leakage in data mining: formulation,
-  detection, and avoidance", *ACM Transactions on Knowledge Discovery from Data* 6(4), 2012.
-- U.S. FDA, Health Canada and the MHRA, *Good Machine Learning Practice for Medical Device
-  Development: Guiding Principles*, October 2021; IMDRF/AIML WG/N88 FINAL:2025, *Good machine
-  learning practice for medical device development: Guiding principles*, January 2025.
-- U.S. FDA, *Marketing Submission Recommendations for a Predetermined Change Control Plan for
-  Artificial Intelligence-Enabled Device Software Functions*, final guidance, December 2024 (the
-  FDA's page carries a version of August 2025).
-- U.S. FDA, *Artificial Intelligence-Enabled Device Software Functions: Lifecycle Management and
-  Marketing Submission Recommendations*, draft guidance, January 2025.
-- Regulation (EU) 2024/1689 (the AI Act), Article 6(1) and Annex I; Regulation (EU) 2026/1744 (the
-  Digital Omnibus on AI), which moved the dates of the high-risk obligations.
-- CR-0040 and `measurements/part12/ch49/` in the repository.
+

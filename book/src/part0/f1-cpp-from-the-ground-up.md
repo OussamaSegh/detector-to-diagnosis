@@ -24,26 +24,10 @@ the header allocated a moment earlier is never freed, because the destructor of 
 constructor did not finish never runs. You will audit that change in Exercise F1.4. By then you
 will know why the fix is to write less code, not more.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain how a C++ program is built from translation units, what the preprocessor, the
-   compiler and the linker each do, and what "undefined reference" and "multiple definition" mean.
-2. Say where each object of a program lives (stack, heap, static storage), when it is created and
-   destroyed, and the difference between a value, a reference and a pointer.
-3. Write a class that owns a resource with RAII, and apply the rule of zero, three and five.
-4. Use function and class templates, the main standard containers, iterators, algorithms and
-   lambdas, and choose between them.
-5. Choose between exceptions, error codes and `std::optional` for a given error, and write code
-   that is correct when an exception passes through it.
-
-## Prerequisites and estimated time {.unnumbered}
-
-You can write a loop, a function and a data structure in some programming language, and you
-have a Linux machine set up as *How to use this book* describes, with GCC 15, CMake and Ninja.
-No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5 hours.
-Reading MiniDAQ: 1 hour.
+**Before you start.** You can write a loop, a function and a data structure in some programming
+language, and you have a Linux machine set up as *How to use this book* describes, with GCC 15,
+CMake and Ninja. No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5
+hours. Reading MiniDAQ: 1 hour.
 
 ## The compilation model
 
@@ -742,29 +726,24 @@ shows the `std::views::filter` in it, and how C++20 and C++23 make the rest shor
 
 ## Exercises {.unnumbered}
 
-**Exercise F1.1 (E): A RAII file handle.** *Goal:* turn a `FILE*` wrapper that relies on callers
-to call `close()` into an owner: the destructor closes, copies are deleted, moves transfer and
-move assignment closes the old file. *Starter:* `exercises/f1/e1_raii_file/`. *Acceptance:*
-`tests/test_file.cpp` checks that no file stays open on any path, including an exception, a move
-and a move assignment, and that a failed open opens nothing. *Time:* 45 minutes.
+**Exercise F1.1 (E): A RAII file handle.** *Goal:* turn a `FILE*` wrapper that relies on callers to
+call `close()` into an owner: the destructor closes, copies are deleted, moves transfer and move
+assignment closes the old file. *Time:* 45 minutes. The starter, the acceptance tests and the hints
+are in `exercises/f1/e1_raii_file/`.
 
 **Exercise F1.2 (M): A rule-of-five buffer with a counting test.** *Goal:* write the four missing
-special members of a buffer that owns a `new[]` array: deep copies, stealing moves, copy and
-swap, `noexcept` moves. *Starter:* `exercises/f1/e2_rule_of_five/`. *Acceptance:*
-`tests/test_samples.cpp` counts allocations: one per copy, none per move, none left at the end,
-and a growing `std::vector` moves instead of copying. *Time:* 60 minutes.
+special members of a buffer that owns a `new[]` array: deep copies, stealing moves, copy and swap,
+`noexcept` moves. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f1/e2_rule_of_five/`.
 
-**Exercise F1.3 (E): Algorithms instead of loops on singles.** *Goal:* answer seven questions
-about a batch of singles, each with the standard algorithm that names it. *Starter:*
-`exercises/f1/e3_algorithms/`. *Acceptance:* `tests/test_singles.cpp` checks each function, its
-empty case, and agreement with a plain loop on 5,000 random singles. *Time:* 45 minutes.
+**Exercise F1.3 (E): Algorithms instead of loops on singles.** *Goal:* answer seven questions about
+a batch of singles, each with the standard algorithm that names it. *Time:* 45 minutes. The starter,
+the acceptance tests and the hints are in `exercises/f1/e3_algorithms/`.
 
 **Exercise F1.4 (A): A class that leaks on an exception.** *Goal:* audit a recorded change in which
 a coding assistant added a run log with two raw owning pointers and said there was no leak. Write
-your findings, each with an input that shows it, in `REVIEW.md`, then fix the class.
-*Starter:* `exercises/f1/e4_audit_leak/` (`CHANGE.md` holds the specification, the transcript
-and the patch). *Acceptance:* `tests/test_run_log.cpp` checks that a capacity of 0 throws and
-leaks nothing, and that copies and moves leave no double owner. *Time:* 45 minutes.
+your findings, each with an input that shows it, in `REVIEW.md`, then fix the class. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in `exercises/f1/e4_audit_leak/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -790,27 +769,6 @@ checks for you.
 
 Then read the first section of Chapter 1, "Ownership and lifetime". It starts where this chapter
 ends.
-
-## Check yourself {.unnumbered}
-
-1. What does the preprocessor do with `#include`, and what is a translation unit?
-2. A program fails with "undefined reference to `calibrate(int)`". Name three possible causes,
-   and say which tool's message it is.
-3. Why may a template or an `inline` function be defined in a header, but an ordinary function
-   may not?
-4. Where do the vector object and its elements live in `std::vector<Single> v(100);` inside a
-   function, and when is each freed?
-5. What is the difference between a reference and a pointer? When would you choose each?
-6. State the rule of zero, the rule of three and the rule of five, and say which one a new class
-   should normally follow.
-7. Why are the move operations of a resource-owning class marked `noexcept`?
-8. A constructor allocates two raw arrays with `new`, and the second allocation throws. What
-   happens to the first, and why?
-9. What does `std::move` do by itself?
-10. When does an iterator into a `std::vector` become invalid?
-11. A function searches a batch for a crystal and may not find it. Which return type would you
-    use, and why not `-1`?
-12. Why should input from a network never be validated with `assert`?
 
 ## Summary {.unnumbered}
 
@@ -839,11 +797,4 @@ ends.
   in particular C.20 and C.21 on the special members), R (resource management) and E (errors).
 - cppreference, <https://en.cppreference.com>: "Translation phases", "Definitions and ODR",
   "Lifetime", "The rule of three/five/zero", "Exceptions".
-- Matt Godbolt, Compiler Explorer, <https://godbolt.org>: paste any example of this chapter and
-  read the code the compiler generates.
 
-```{=latex}
-\setcounter{chapter}{0}
-\renewcommand{\thechapter}{\arabic{chapter}}
-\renewcommand{\theHchapter}{\arabic{chapter}}
-```

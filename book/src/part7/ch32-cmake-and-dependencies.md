@@ -21,33 +21,12 @@ projector, and the copy keeps the bug for a year, because nobody remembers the c
 of them did anything unusual. MiniDAQ had simply never said how its library is meant to be used from
 outside.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Describe a library by its usage requirements (`PUBLIC`, `PRIVATE`, `INTERFACE`) instead of by
-   directory settings, and say what each one passes on to the targets that link it.
-2. Use generator expressions for what differs between building and installing, between
-   configurations, and between compilers.
-3. Write presets with a workflow per configuration, choose compilers with a toolchain file, and say
-   what a cross toolchain file adds.
-4. Install a library as a CMake package (an export set, a configuration file, a version file) that
-   another project finds with `find_package` from any prefix, and test that it does.
-5. Pin dependencies so that every build of a version uses the same bytes, decide what to fetch and
-   what to find, and keep the pins and the SOUP list in agreement.
-6. Build a Python wheel of a C++ module from the same CMake project with scikit-build-core.
-7. Measure where a build's time goes, and cut what a change to one header costs.
-8. Introduce a formatting rule into an existing codebase without reformatting it, and check it on
-   the lines each change touches.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and static analysis), Chapter
-14 (the SOUP list), Chapter 20 (the tool list, reproducible builds and the gate self-test) and
-Chapter 29 (the projector and its Python module). What the compiler and the linker do, static and
-shared libraries, symbols and the run path are in Chapter F3, which this chapter builds on.
-Reading: about 3 hours. Exercises: 3 hours.
-Milestone: 5 hours. If time is short, do Exercise 32.1.
+**Before you start.** Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and
+static analysis), Chapter 14 (the SOUP list), Chapter 20 (the tool list, reproducible builds and the
+gate self-test) and Chapter 29 (the projector and its Python module). What the compiler and the
+linker do, static and shared libraries, symbols and the run path are in Chapter F3, which this
+chapter builds on. Reading: about 3 hours. Exercises: 3 hours. Milestone: 5 hours. If time is short,
+do Exercise 32.1.
 
 ## Targets and what they pass on
 
@@ -597,42 +576,21 @@ reasonable next step with a cost the chapter names. And formatting is one tool o
 
 **Exercise 32.1 (M): Make a library installable.** *Goal:* turn the library `pulse` into a CMake
 package that another project finds with `find_package(pulse 1.2 REQUIRED)` and links as
-`pulse::pulse`, from any directory it is installed to. *Starter:*
-`exercises/ch32/e1_install/starter/CMakeLists.txt`, which installs the files but no package, with a
-source-tree include path and a public build definition. *Acceptance:* `tests/test_install.py`
-passes: the configuration, version and targets files are installed, no installed CMake file names
-the source or build directory, an installation copied elsewhere is found and the consumer builds
-without `PULSE_CHECKED` and prints `area 70 peak 2`, and a request for 1.0 is accepted and one for
-2.0 refused. Then answer in `NOTES.md` how the targets file finds its prefix, what changes with a
-shared library, and what the configuration file would need for a public dependency. *Time:* 60
-minutes.
+`pulse::pulse`, from any directory it is installed to. *Time:* 60 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch32/e1_install/`.
 
 **Exercise 32.2 (E): One command per configuration.** *Goal:* write the presets of a small project
 so that `cmake --workflow --preset dev` and `cmake --workflow --preset asan` each configure, build
-and test it. *Starter:* `exercises/ch32/e2_presets/starter/CMakePresets.json`, with two configure
-presets, an `asan` one that does not link the sanitizer, and no other presets. *Acceptance:*
-`tests/test_presets.py` passes: the `dev` workflow passes both tests, the `asan` workflow builds and
-then fails with AddressSanitizer's `heap-buffer-overflow` in `window.cpp`, and each configuration
-has build, test and workflow presets. Then fix the defect by hand, explain why the `dev` tests do
-not see it, and say why `CMakeUserPresets.json` is not committed. *Time:* 30 minutes.
+and test it. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch32/e2_presets/`.
 
 **Exercise 32.3 (M): A header that costs a rebuild.** *Goal:* make a change to `config.hpp`
-recompile only the three sources that use the configuration. *Starter:*
-`exercises/ch32/e3_rebuild/starter/src/geometry.hpp`, which includes `config.hpp` and keeps a copy
-of the configuration. *Acceptance:* `tests/test_rebuild.py` passes: the program prints 6143.858,
-Ninja's dry run after touching `config.hpp` lists `config.cpp`, `geometry.cpp` and `main.cpp` only,
-and touching `geometry.hpp` still recompiles the eight rings. Then look at Ninja's recorded
-dependencies of one object, compare with the chapter's measurements, and say when a forward
-declaration is not enough. *Time:* 30 minutes.
+recompile only the three sources that use the configuration. *Time:* 30 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch32/e3_rebuild/`.
 
 **Exercise 32.4 (M): A dependency pinned by its bytes.** *Goal:* fetch a library pinned by the
-SHA-256 of its archive, with its headers outside the project's warnings. *Starter:*
-`exercises/ch32/e4_pin/starter/CMakeLists.txt`, which fetches tinylib with no hash and fails the
-build on a warning in its header. *Acceptance:* `tests/test_pin.py` passes, offline: the program
-builds with `-Werror` and prints `scaled 10`, a tampered archive of the same name fails the
-configure with a hash mismatch, and a narrowing added to `main.cpp` still fails the build. Then
-answer in `NOTES.md` what a tag pins, what `SYSTEM` switches off and what replaces it for SOUP, and
-what a hash computed from an already replaced archive pins. *Time:* 60 minutes.
+SHA-256 of its archive, with its headers outside the project's warnings. *Time:* 60 minutes. The
+starter, the acceptance tests and the hints are in `exercises/ch32/e4_pin/`.
 
 ## MiniDAQ milestone: the build as an interface {.unnumbered}
 
@@ -663,33 +621,6 @@ project, the build's times are measured, and every changed C++ line is checked a
 `python` pass; `cmake.consumer` and `recon.wheel` pass; the gate self-test catches `format` for its
 reason; the reproducibility check gives identical archives; the trace matrix shows SRS-BLD-001 to
 SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
-
-## Check yourself {.unnumbered}
-
-1. What does `PUBLIC` pass on that `PRIVATE` does not, and what does a private dependency of a
-   static library still pass on?
-2. Why is MiniDAQ's warnings target an `INTERFACE` library linked privately, and what would
-   `add_compile_options` at the top level have done to GoogleTest?
-3. Why is `if($<CONFIG:Debug>)` false even in a Debug build?
-4. What does a workflow preset add to configure, build and test presets, and what keeps every
-   configuration's workflow in place?
-5. Why move the compilers into toolchain files when the native build is unchanged? What did the move
-   break, and why did no local run see it?
-6. Which two errors does CMake report when the projector is exported with the old include path and
-   the warnings target? What does each prevent?
-7. What does `find_dependency(Threads)` do in `reconConfig.cmake`, and why must it come before the
-   targets file?
-8. Why `SameMinorVersion` before 1.0, and what would `SameMajorVersion` promise after it?
-9. Why does the test of the package install into an empty prefix and build a separate project?
-10. What makes a pin, and why is a tag not one? Which dependency is found instead of fetched, and
-    why?
-11. What would a package manager add, and why does MiniDAQ not use one?
-12. Why does the wheel come from the main CMake project, and what does `SKBUILD` do there?
-13. Why did the first version of the wheel's test pass for the wrong reason?
-14. Touching `crc32.cpp` compiles one file and runs 129 commands. What are the other 128?
-15. How does Ninja know which files include a header?
-16. Why check formatting only on changed lines? What would reformatting every file have cost?
-17. Which checks does the pre-commit hook make, and why is it not the gate?
 
 ## Summary {.unnumbered}
 
@@ -727,6 +658,4 @@ SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
   dependencies between files and what they cost a build.
 - The scikit-build-core documentation, on the `[tool.scikit-build]` settings, and the Python
   Packaging User Guide, on wheels and platform tags; PEP 600 for `manylinux` tags.
-- The clang-format documentation (style options) and the `git clang-format` help; `githooks(5)` for
-  Git's hooks and `core.hooksPath`.
-- ADR 0027 and CR-0018 in the repository: the decisions and the change record.
+

@@ -24,31 +24,9 @@ policy, which decides what happens to a window with three singles in it. You run
 MiniDAQ's simulator with both thresholds, count by truth, and have an answer by lunch:
 yes, the order matters, and here are the numbers.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain positron emission, annihilation and the 511 keV photon pair, and compute with
-   activities, half-lives and decay corrections.
-2. Describe how 511 keV photons interact with tissue and with detector crystals
-   (photoelectric absorption, Compton scattering, attenuation), and what that does to the
-   measured energy.
-3. Describe the detector chain from crystal to FPGA: scintillators (LYSO, BGO),
-   photodetectors (SiPMs, PMTs), front-end ASICs and digitizers, and what each contributes
-   to the event stream.
-4. Define true, scattered, random and multiple coincidences, how each scales with
-   activity, and how each affects the image.
-5. Explain energy resolution, coincidence time resolution and time of flight, and the
-   limits on spatial resolution: positron range, non-collinearity, crystal size and depth
-   of interaction.
-6. Explain why a brain-dedicated scanner differs from a whole-body scanner, and what that
-   means for its DAQ.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 1 and 2, in particular the MDQ-P1 format and the geometry. High-school physics is enough;
-the chapter derives what it uses. Python 3 for Exercises 8.1 and 8.2. Reading: about 3 hours.
-Exercises: 6 to 8 hours. Milestone: 4 hours.
+**Before you start.** Chapters 1 and 2, in particular the MDQ-P1 format and the geometry.
+High-school physics is enough; the chapter derives what it uses. Python 3 for Exercises 8.1 and 8.2.
+Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4 hours.
 
 ## From a decay to two photons
 
@@ -671,55 +649,35 @@ The physics in this chapter becomes regulated content in three places.
 
 ## Exercises {.unnumbered}
 
-**Exercise 8.1 (E): The coincidence time window for a 30 cm ring.** *Goal:* compute the
-window width that loses no true coincidence for photons that can cross the full ring
-diameter, then add the timing resolution and compute how many trues a window keeps.
-*Starter:* `exercises/ch08/e1_time_window/` (Python). *Acceptance:*
-`tests/test_time_window.py` passes: 1000.7 ps for 300 mm, a window 2,766 ps wide (±1,383 ps)
-for 300 ps CTR at 3σ, the probability of keeping a true at the window's edge; a comment on what
-could justify MiniDAQ's 4 ns, which is a half-width (a pair is kept when its times differ by up to
-4 ns, 8 ns wide), and what the extra width costs. *Time:* 30 minutes.
+**Exercise 8.1 (E): The coincidence time window for a 30 cm ring.** *Goal:* compute the window width
+that loses no true coincidence for photons that can cross the full ring diameter, then add the
+timing resolution and compute how many trues a window keeps. *Time:* 30 minutes. The starter, the
+acceptance tests and the hints are in `exercises/ch08/e1_time_window/`.
 
-**Exercise 8.2 (E): An energy window for 10% resolution.** *Goal:* given 10% energy
-resolution at 511 keV, choose an energy window and justify both edges: the photopeak
-fraction each keeps, and the smallest scatter angle the lower edge rejects. *Starter:*
-`exercises/ch08/e2_energy_window/` (Python). *Acceptance:* `tests/test_energy_window.py`
-passes: σ = 21.7 keV, the Compton formula, 30.2° for a 450 keV edge, a window with at
-least 95% of the photopeak inside 425 to 650 keV for 10% and 15% resolution; two sentences
-on asymmetry and on why scatter still passes. *Time:* 45 minutes.
+**Exercise 8.2 (E): An energy window for 10% resolution.** *Goal:* given 10% energy resolution at
+511 keV, choose an energy window and justify both edges: the photopeak fraction each keeps, and the
+smallest scatter angle the lower edge rejects. *Time:* 45 minutes. The starter, the acceptance tests
+and the hints are in `exercises/ch08/e2_energy_window/`.
 
-**Exercise 8.3 (M): The randoms rate, derived and measured.** *Goal:* derive
-R = 2τ S~1~ S~2~, estimate it for two detectors at 1 M singles/s with a 4 ns window, and check
-it by counting chance pairs between two simulated, independent streams. *Starter:*
-`exercises/ch08/e3_randoms/` (a pair counter that looks only forward in time, a formula off
-by a factor). *Acceptance:* `tests/test_randoms.cpp` passes: exact counts on hand-made
-streams, the measured rate within 4 standard deviations of the formula, linear running
-time; the derivation in five lines in `NOTES.md`. *Time:* 1.5 hours.
+**Exercise 8.3 (M): The randoms rate, derived and measured.** *Goal:* derive R = 2τ S~1~ S~2~,
+estimate it for two detectors at 1 M singles/s with a 4 ns window, and check it by counting chance
+pairs between two simulated, independent streams. *Time:* 1.5 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch08/e3_randoms/`.
 
-**Exercise 8.4 (M, extra): Sampling Compton scattering.** *Goal:* the Compton energy formula
-and a Klein-Nishina sampler, proven right statistically. *Starter:*
-`exercises/ch08/e4_klein_nishina/` (a sign error and isotropic scattering). *Acceptance:*
-`tests/test_compton.cpp` passes: kinematics at 0°, 90° and 180°, chi-square below 80 for 39
-degrees of freedom at 511 and 140 keV with 400,000 samples, the forward fraction within
-0.005. *Time:* 1.5 hours.
+**Exercise 8.4 (M, extra): Sampling Compton scattering.** *Goal:* the Compton energy formula and a
+Klein-Nishina sampler, proven right statistically. *Time:* 1.5 hours. The starter, the acceptance
+tests and the hints are in `exercises/ch08/e4_klein_nishina/`.
 
 **Exercise 8.5 (M, extra): Trues, scatters and randoms versus activity.** *Goal:* sweep the
-simulator's activity from 1 to 8 MBq, count every class by truth, and fit power laws.
-*Starter:* `exercises/ch08/e5_rates_vs_activity/` (the sweep is a TODO; the fit is a straight
-line through raw values). *Acceptance:* `tests/test_rates.cpp` passes: exact power laws
-recovered, exponents within 0.05 of 1 for trues and scatters and within 0.1 of 2 for randoms,
-a sensitivity 2 to 10% lower at 8 MBq than at 1 MBq, a rising randoms fraction; in
-`NOTES.md`, why the sensitivity falls and where randoms would equal trues. *Time:* 2 hours.
+simulator's activity from 1 to 8 MBq, count every class by truth, and fit power laws. *Time:* 2
+hours. The starter, the acceptance tests and the hints are in
+`exercises/ch08/e5_rates_vs_activity/`.
 
-**Exercise 8.6 (A): Audit an agent's coincidence finder.** *Goal:* an agent added
-`find_pairs`, a coincidence finder that takes all goods, to this chapter's toolkit; its change
-passes the four tests it wrote, and it says the output is deterministic. Decide whether it is
-right, using this chapter's physics as the oracle, and write the tests that prove it. *Given:*
-`exercises/ch08/audit-coincidence-pairs/change/` (the specification, the session and the
-patch). *Acceptance:* your tests in `starter/audit.py` pass on the corrected change and fail on
-the agent's change and on each of its defects alone (`tests/test_audit.py`); `REPORT.md` names
-each defect, the sentence of the specification it breaks and its effect on a scan. *Time:* 1
-hour.
+**Exercise 8.6 (A): Audit an agent's coincidence finder.** *Goal:* an agent added `find_pairs`, a
+coincidence finder that takes all goods, to this chapter's toolkit; its change passes the four tests
+it wrote, and it says the output is deterministic. Decide whether it is right, using this chapter's
+physics as the oracle, and write the tests that prove it. *Time:* 1 hour. The starter, the
+acceptance tests and the hints are in `exercises/ch08/audit-coincidence-pairs/`.
 
 ## MiniDAQ milestone: the detector simulator {.unnumbered}
 
@@ -745,29 +703,6 @@ by truth. **Start:** tag `ch07`. **End:** tag `ch08`.
 reports nothing; `architecture.layers` passes (the simulator is in the core layer and uses no
 I/O); `minidaq_sim --activity 5e6 --seconds 1` reports a scatter fraction between 0.2 and 0.35
 in the 435 to 650 keV window. Tag `ch08`.
-
-## Check yourself {.unnumbered}
-
-1. Why are randoms proportional to the square of activity while trues are linear?
-2. What does time of flight buy you in image quality, and why less in a head than in a body?
-3. A 20-minute FDG scan: by how much do the trues rate and the randoms rate fall from start
-   to end, and why does that matter for the DAQ?
-4. Why does attenuation along a line of response not depend on where the decay happened,
-   and why does that make PET quantitative?
-5. A photon scatters through 25° in the patient. What energy does it keep, and does a 435 keV
-   lower threshold reject it?
-6. What is the Compton edge for 511 keV photons, and what part of the energy spectrum does it
-   bound?
-7. Name the four physical limits on spatial resolution. Which one grows with the ring
-   diameter, and which one gets worse in a small ring?
-8. Why is LYSO preferred for time-of-flight PET, and what does its intrinsic radioactivity
-   mean for the DAQ?
-9. With a photofraction of 0.6, what fraction of true pairs can pass a photopeak-only energy
-   window, and what happens to the rest?
-10. Why does MiniDAQ's simulator hold singles in a heap before returning them, and what
-    makes it safe to return one?
-11. Name two things the simulator leaves out that would change the count-rate curves of
-    Chapter 11, and how each would change them.
 
 ## Summary {.unnumbered}
 
@@ -800,18 +735,4 @@ in the 435 to 650 keV window. Tag `ch08`.
 - C. S. Levin, E. J. Hoffman, "Calculation of positron range and its effect on the
   fundamental limit of positron emission tomography system spatial resolution", *Physics
   in Medicine and Biology* 44 (1999) 781–799.
-- M. Conti, "State of the art and challenges of time-of-flight PET", *Physica Medica* 25
-  (2009) 1–11.
-- D. R. Schaart, "Physics and technology of time-of-flight PET detectors", *Physics in
-  Medicine and Biology* 66 (2021) 09TR01.
-- O. Klein, Y. Nishina, "Über die Streuung von Strahlung durch freie Elektronen nach der
-  neuen relativistischen Quantendynamik von Dirac", *Zeitschrift für Physik* 52 (1929)
-  853–868.
-- J. H. Hubbell, S. M. Seltzer, *Tables of X-Ray Mass Attenuation Coefficients and Mass
-  Energy-Absorption Coefficients*, NIST Standard Reference Database 126,
-  <https://physics.nist.gov/PhysRefData/XrayMassCoef/>.
-- S. Jan et al., "GATE: a simulation toolkit for PET and SPECT", *Physics in Medicine and
-  Biology* 49 (2004) 4543–4561.
-- E. Guedj et al., "EANM procedure guidelines for brain PET imaging using [18F]FDG,
-  version 3", *European Journal of Nuclear Medicine and Molecular Imaging* 49 (2022)
-  632–651.
+

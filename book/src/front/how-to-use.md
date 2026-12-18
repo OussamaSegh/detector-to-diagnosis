@@ -16,18 +16,19 @@ surround every step.
 
 Every chapter has the same shape:
 
-1. **Why it matters**, a short scene from the daily work, the learning objectives, and the
-   prerequisites with an estimate of the reading, exercise and milestone time.
+1. **Why it matters**, a short scene from the daily work, and **Before you start**: the chapters
+   it builds on and the time the reading, the exercises and the milestone take.
 2. **Sections** that go from the intuition to a worked example. Boxes mark common mistakes, what
    changes in regulated work, and the questions worth asking your own team.
-3. **Exercises**, marked E (easy), M (medium) or H (hard). Each has a goal, a starter, acceptance
-   tests and a time estimate. At least one chapter of each Part, and every chapter of Parts 0, XI
-   and XII, also has an audit, marked A: an agent's
-   change to review with tests (see "A second path: by skill" below). Every starter fails
-   its acceptance tests until you have done the work; the solutions manual and the repository
-   hold a solution that passes them.
+3. **Exercises**, marked E (easy), M (medium), H (hard) or A (audit: an agent's change to review
+   with tests). The book gives each one's goal and time; its folder in the repository holds the
+   starter, the acceptance tests and the hints. Every starter fails its tests until you have done
+   the work, and the solutions manual holds a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.
-5. **Check yourself** questions, a summary, and the references.
+5. **A summary** and a short list of references.
+
+The *Check yourself* questions of every chapter are in the solutions manual, next to the model
+answers where it has them.
 
 Two kinds of statement need care. Where a claim depends on a source that changes, such as the
 current edition of a standard or the revision of a guidance, the text says "at the time of
@@ -56,7 +57,7 @@ The Parts are printed in the order MiniDAQ grew, and three of them can be taken 
 order:
 
 - **Part 0** is the on-ramp. Each of its chapters ends where a chapter of Part I starts. If you
-  use C++, Linux and threads every day, answer a chapter's Check yourself questions and skip the
+  use C++, Linux and threads every day, answer a chapter's Check yourself questions (in the solutions manual) and skip the
   chapter when you can; start at Chapter 1 and come back when a prerequisite sends you.
 - **Part XI** continues Chapter 37. It needs the sorter and the list mode (Chapters 10 and 12),
   Parts III and IV, and Chapters 23 and 36; it does not need Part VI, Part VIII or Part X.
@@ -77,12 +78,11 @@ the data acquisition system, its C++ and the regulated life cycle that every oth
 builds on. Keep a list of the exercises you skip. A real system you work on later is often the
 best reason to come back to one.
 
-Answer the Check yourself questions from memory a day or two after you read a chapter, and keep
-a short learning log: the numbers you measured on your own machine, the questions you could not
-answer, and what to revisit. The solutions manual, a separate book, has model answers to the
-Check yourself questions of Part 0, of Chapters 1 to 17 and of Chapters 50 and 51; compare yours
-with them after you have answered. For the other chapters, each question asks for a point the
-chapter makes, and the chapter's summary gathers those points.
+A day or two after you read a chapter, answer its Check yourself questions in the solutions
+manual from memory, and keep a short learning log: the numbers you measured on your own machine,
+the questions you could not answer, and what to revisit. The manual has model answers for Part 0,
+Chapters 1 to 17 and Chapters 50 and 51; for the other chapters, the chapter's summary gathers the
+points the questions ask for.
 
 ### A second path: by skill {.unnumbered}
 

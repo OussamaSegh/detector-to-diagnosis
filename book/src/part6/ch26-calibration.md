@@ -26,31 +26,11 @@ procedure refuses a source that pairs each crystal with too few others, the serv
 that is damaged, made for another scanner or expired, and the run record of every acquisition says
 which table it used, so the physicist can list the runs that the bad table touched.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what a front-end board's energy code and time stamp mean for an uncalibrated crystal:
-   gain, saturation of the SiPM and channel delay, and what each does to the energy window, the
-   coincidence window and the images.
-2. Design a calibration table: its model, its limits, its file format and its integrity check, and
-   how a server checks that a table belongs to the scanner and is still valid.
-3. Apply a per-crystal correction in a streaming pipeline without breaking its time order, and
-   prove that it does not.
-4. Fit a photopeak as a Gaussian on a background, derive an energy curve from it, and solve channel
-   delays from coincident pairs by least squares on a graph.
-5. Write acceptance criteria for a calibration procedure, including criteria that detect the wrong
-   input, and test that the procedure refuses what it should.
-6. Place a calibration procedure in a regulated life cycle: tool qualification, risk controls,
-   traceability from a run to its table, and the checks during a run.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 8 (PET physics: photopeak, Compton scatter, time of flight), Chapter 10 (the coincidence
-sorter), Chapter 12 (the list-mode file and its run record), Chapter 15 (risk management) and
-Chapter 22 (the SiPM bias and its temperature dependence). You need Python 3 with numpy for the
-procedure and the exercises. Reading: about 3 hours. Exercises: 5 to 6 hours. Milestone: 6 hours.
-If time is short, do Exercises 26.1 and 26.3.
+**Before you start.** Chapter 8 (PET physics: photopeak, Compton scatter, time of flight), Chapter
+10 (the coincidence sorter), Chapter 12 (the list-mode file and its run record), Chapter 15 (risk
+management) and Chapter 22 (the SiPM bias and its temperature dependence). You need Python 3 with
+numpy for the procedure and the exercises. Reading: about 3 hours. Exercises: 5 to 6 hours.
+Milestone: 6 hours. If time is short, do Exercises 26.1 and 26.3.
 
 ## What an uncalibrated detector reports
 
@@ -565,38 +545,23 @@ phantom, is a reason to recalibrate.
 
 **Exercise 26.1 (M): Find a crystal's photopeak.** *Goal:* fit the 511 keV photopeak of one
 crystal's spectrum as a Gaussian on a straight background, and turn its center into the crystal's
-gain. *Starter:* `exercises/ch26/e1_photopeak/starter/photopeak.py`. *Acceptance:*
-`tests/test_photopeak.py` passes: bin positions, a clean peak within 0.1% in center and 3% in sigma,
-40 spectra with patient scatter unbiased to 0.2%, and the gains of 30 crystals within 0.3% rms. Then
-answer in `NOTES.md` what Guo's weights do at 300 and 3,000 counts, where the background bands
-belong, and how wide a summed uncalibrated spectrum should be. *Time:* 75 minutes.
+gain. *Time:* 75 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch26/e1_photopeak/`.
 
 **Exercise 26.2 (M): A flood map and its crystal lookup table.** *Goal:* find the 256 crystals of a
 16 by 16 block in a flood with compressed edges and bent rows, order them, and build the lookup
-table that names the crystal of every pixel. *Starter:*
-`exercises/ch26/e2_flood_map/starter/flood.py`. *Acceptance:* `tests/test_flood.py` passes: one peak
-per crystal within 1.5 pixels, the grid in the crystals' order, more than 98% of the events
-identified, and a harder block. Then answer in `NOTES.md` which crystals are hardest, where
-nearest-peak boundaries go wrong, and what a board's recalibration can check automatically. *Time:*
-90 minutes.
+table that names the crystal of every pixel. *Time:* 90 minutes. The starter, the acceptance tests
+and the hints are in `exercises/ch26/e2_flood_map/`.
 
 **Exercise 26.3 (H): Channel delays by least squares.** *Goal:* solve the delays of a four-ring
 scanner from its coincident pairs by conjugate gradients without a matrix, refuse pairs that do not
-connect every crystal, and set random coincidences aside. *Starter:*
-`exercises/ch26/e3_time_offsets/starter/offsets.py`. *Acceptance:* `tests/test_offsets.py` passes:
-the parts of small graphs and of a point source's pairs, the delays of a cylinder within 15 ps rms,
-exact delays from exact differences, and 15% randoms set aside. Then answer in `NOTES.md` why a mean
-is not a solution, what decides the number of iterations, and what a cylinder off center does.
-*Time:* 2 hours.
+connect every crystal, and set random coincidences aside. *Time:* 2 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch26/e3_time_offsets/`.
 
 **Exercise 26.4 (M): A second energy line.** *Goal:* write the check that sees a wrong saturation
 energy, which puts every photopeak at 511 keV and passes every criterion above, and find the
-saturation energy from two lines. *Starter:* `exercises/ch26/e4_second_line/starter/second_line.py`.
-*Acceptance:* `tests/test_second_line.py` passes: the right E_sat accepted, also with peak centers
-0.2% off, and E_sat of 1,200, 1,800 and 3,000 keV and a linear detector refused by the 307 keV
-line of the crystals' lutetium; E_sat found from exact codes and, as the median of 40 noisy
-crystals, within 10%. Then answer in `NOTES.md` how far the line moves for a wrong E_sat, why the
-median works, and what makes a good second line. *Time:* 45 minutes.
+saturation energy from two lines. *Time:* 45 minutes. The starter, the acceptance tests and the
+hints are in `exercises/ch26/e4_second_line/`.
 
 ## MiniDAQ milestone: a calibrated detector {.unnumbered}
 
@@ -626,33 +591,6 @@ whose acceptance criteria refuse bad acquisitions, including the wrong source. *
 nothing; the trace matrix shows SRS-CAL-001 to SRS-CAL-007 verified; the measurement's table is
 loaded by `minidaq_server`, its gains are within 0.3% rms and its delays within 25 ps rms of the
 truth, and the point source is refused; every starter of the chapter fails. Tag `ch26`.
-
-## Check yourself {.unnumbered}
-
-1. Name three ways two crystals of one scanner report the same photon differently, and what each
-   does to the data if it is not corrected.
-2. A SiPM with E_sat = 1500 keV: what response does a 511 keV photon give, and why does the
-   calibrated curve bend up rather than down?
-3. Why does MiniDAQ store a quadratic per crystal and not a lookup table, and what does that choice
-   cost?
-4. Why is the CRC computed over the converted values and not over the file's text? What does it not
-   protect against?
-5. Why does the service check the table's scanner serial and expiry at configuration and not at the
-   start of a run?
-6. A table's offsets range from -1,800 to +2,277 ps. How far back may a single's corrected time be
-   from the newest one the sort stage has seen, and what does the stage do about it?
-7. In the photopeak fit, what goes wrong with background bands just outside the window, and what
-   goes wrong with an unweighted fit to the logarithm?
-8. What is L in L d = r, and why can conjugate gradients solve it without building L?
-9. Why do random coincidences pull every delay toward zero, and how does the procedure set them
-   aside?
-10. The point source gave a smaller residual than the cylinder and delays six times worse. Explain
-    both, and name the criterion that catches it.
-11. Name two inputs that make a table pass every criterion and still be wrong, and the control that
-    catches each.
-12. With a water phantom the photopeak monitor reads 506 keV for a correct table. What does that
-    mean for the drift tolerance?
-13. Why is the calibration procedure a tool of class T3, and what is its evidence?
 
 ## Summary {.unnumbered}
 
@@ -694,11 +632,4 @@ truth, and the point source is refused; every starter of the chapter fails. Tag 
 - M. Fiedler, "Algebraic connectivity of graphs", *Czechoslovak Mathematical Journal* 23(2), 1973:
   the eigenvalue of the Laplacian that says how nearly a graph falls apart, which is what the point
   source did.
-- D. R. Schaart, "Physics and technology of time-of-flight PET detectors", *Physics in Medicine and
-  Biology* 66(9), 2021: what sets a detector's timing and why its calibration matters (article
-  09TR01).
-- The documentation of open-source PET calibration and reconstruction software, for example the
-  calibration procedures of PETsys's TOFPET2 evaluation kit and the normalization and timing
-  calibration in STIR and CASToR, as each project documents them for its current release.
-- `docs/formats/calibration.md`, ADR 0021 and CR-0012 in the repository: the format, the decision
-  and the change record of this chapter.
+

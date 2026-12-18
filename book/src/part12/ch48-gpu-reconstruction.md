@@ -18,27 +18,9 @@ of 0.1%, and a month later a physicist notices that two reconstructions of the s
 the same day, give lesion uptake values that differ in the fourth digit. Nobody had written down
 whether the tool had to give the same image twice. The atomics had decided it for them.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Choose between ray-driven and voxel-driven kernels for a projection and its adjoint, and say what
-   each costs in conflicts, atomics and reproducibility.
-2. Write kernels once for the CPU and the GPU, and run them on the CPU as the tests' path.
-3. Build a backprojection that is the exact adjoint of a forward projection as a gather, and verify
-   it with the dot-product test.
-4. Put a GPU path behind an existing interface, with the device chosen at run time and a build that
-   works without CUDA.
-5. Write requirements for a GPU path's results, with tolerances that come from an analysis, and test
-   them with the CPU as the oracle.
-6. Keep data on the device across an algorithm's iterations, and count what the copies cost.
-7. Make a scatter with atomics reproducible, and say when a gather is not available.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters 28 and 29 (OSEM and the C++ projector), Chapter 39 (time of flight), Chapters 46 and 47. No
-GPU is needed. Reading: about 3.5 hours. Exercises: 6 hours. Milestone: 3 hours. If time is short,
-do Exercises 48.1 and 48.4.
+**Before you start.** Chapters 28 and 29 (OSEM and the C++ projector), Chapter 39 (time of flight),
+Chapters 46 and 47. No GPU is needed. Reading: about 3.5 hours. Exercises: 6 hours. Milestone: 3
+hours. If time is short, do Exercises 48.1 and 48.4.
 
 ## Two ways to parallelize a projection
 
@@ -524,32 +506,23 @@ The kernels of Exercises 48.1, 48.2 and 48.4 run on Chapter 47's emulator over t
 pixels, with its CPU oracles. Exercise 48.3 is Python.
 
 **Exercise 48.1 (E): The forward projection as a kernel.** *Goal:* write Joseph's forward projection
-as a ray-driven kernel with one thread per line and the bits of the CPU's projection. *Starter:*
-`exercises/ch48/e1_forward_gpu/starter/forward.cpp`, with one thread per view. *Acceptance:*
-`tests/test_forward.cpp` passes: the oracle's bits in blocks of 64, 128 and 256, no atomics, clean
-checks; one thread per line, rounded up to a block, and one store per line. *Time:* 45 minutes.
+as a ray-driven kernel with one thread per line and the bits of the CPU's projection. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch48/e1_forward_gpu/`.
 
 **Exercise 48.2 (H): The backprojection as a gather, the exact adjoint.** *Goal:* write the
 backprojection as a voxel-driven kernel that gives each line exactly the weight its forward walk
-gives the pixel. *Starter:* `exercises/ch48/e2_voxel_back/starter/back.cpp`, the pixel-driven
-backprojector. *Acceptance:* `tests/test_back.cpp` passes: the dot-product test to 10^−5^; the CPU's
-scatter to 10^−5^ of its largest pixel, without atomics; the same bits for three block sizes. Then
-answer in `NOTES.md` why OSEM needs the exact adjoint. *Time:* 2.5 hours.
+gives the pixel. *Time:* 2.5 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch48/e2_voxel_back/`.
 
 **Exercise 48.3 (M): OSEM with the image on the device.** *Goal:* port OSEM so that the sinogram
 crosses the bus once, the image stays on the device, and the copies do not grow with the iterations.
-*Starter:* `exercises/ch48/e3_osem_on_device/starter/osem.py`, which projects on the device and
-computes the rest on the host. *Acceptance:* `tests/test_osem.py` passes: the host's image to
-10^−12^; the sinogram's bytes in and the image's out; the same copies for 1 and 10 iterations.
-*Time:* 60 minutes.
+*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch48/e3_osem_on_device/`.
 
 **Exercise 48.4 (A): Review an agent's list-mode backprojection.** *Goal:* review a GPU kernel for
 the list-mode backprojection with time of flight that a coding agent wrote, find what is wrong with
-it and with its test, and correct it. *Starter:* `exercises/ch48/e4_audit_listmode/starter/`, with
-the agent's task and summary in `AGENT_CHANGE.md`. *Acceptance:* `tests/test_backproject.cpp`
-passes: the agent's test of the total; every pixel the CPU's to 10^−5^ of the largest for sources at
-the center and near the edges, with clean checks; ten runs with the bits of the first. Write the
-review in `NOTES.md`. *Time:* 2 hours.
+it and with its test, and correct it. *Time:* 2 hours. The starter, the acceptance tests and the
+hints are in `exercises/ch48/e4_audit_listmode/`.
 
 ## MiniDAQ milestone: the GPU projector, with the CPU as its oracle {.unnumbered}
 
@@ -574,25 +547,6 @@ tested against the C++ projector. **Start:** tag `ch47`. **End:** tag `ch48`.
 workflow builds the CUDA path, runs the tests and records the device tests as skipped; a mutation
 that narrows the gather's window fails the backprojection and OSEM tests; the requirements are
 in the SRS, under CR-0040; every starter of the chapter fails. Tag `ch48`.
-
-## Check yourself {.unnumbered}
-
-1. Why is the forward projection ray-driven and the backprojection voxel-driven in MiniDAQ's GPU
-   projector?
-2. What makes a scatter with floating-point atomics give a different image in each run?
-3. Why must the gather call the same `crossing()` as the forward walk, rather than an equivalent
-   formula?
-4. What are the families of a view, and why does MiniDAQ's sinogram need them?
-5. State the dot-product test, and what it showed for the pixel-driven backprojector.
-6. What does OSEM lose with an unmatched backprojector, and where can it settle?
-7. Why does the projector refuse `Device::cuda` without a device instead of running on the CPU?
-8. Derive the tolerance of SRS-REC-011 in single precision.
-9. Why was the gather ten times slower than the scatter on the CPU, and why is it still the right
-   choice on a GPU?
-10. How many bytes did OSEM on the device save for MiniDAQ's size, and what did it keep on the
-    device?
-11. How does fixed point make an atomic scatter reproducible, and what limits its resolution?
-12. What would you need before moving a computation of the acquisition product onto a GPU?
 
 ## Summary {.unnumbered}
 
@@ -624,11 +578,4 @@ in the SRS, under CR-0040; every starter of the chapter fails. Tag `ch48`.
   *Physics in Medicine and Biology* 49(11), 2004.
 - G. L. Zeng and G. T. Gullberg, "Unmatched projector/backprojector pairs in an iterative
   reconstruction algorithm", *IEEE Transactions on Medical Imaging* 19(5), 2000.
-- H. M. Hudson and R. S. Larkin, "Accelerated image reconstruction using ordered subsets of
-  projection data", *IEEE Transactions on Medical Imaging* 13(4), 1994.
-- G. Pratx and L. Xing, "GPU computing in medical physics: a review", *Medical Physics* 38(5), 2011.
-- P. Després and X. Jia, "A review of GPU-based medical image reconstruction", *Physica Medica* 42,
-  2017.
-- NVIDIA, *CUDA C++ Programming Guide*, at docs.nvidia.com: floating-point accuracy, and atomic
-  functions.
-- CR-0040, `recon/include/recon/kernels.hpp` and `measurements/part12/ch48/` in the repository.
+

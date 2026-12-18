@@ -23,27 +23,9 @@ while it called the client, and the client's `unsubscribe` waited for the same m
 same thread, forever. The bus was an observer, a pattern everybody knows, written with the
 one mistake the pattern is known for. You will audit it in Exercise F6.4.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain the SOLID principles with a counterexample each, and say when a pattern is not worth
-   its indirection.
-2. Create objects with a factory, a registry and a builder, and explain why a singleton makes a
-   system hard to test.
-3. Use adapter, decorator, pimpl and composite to shape interfaces.
-4. Implement strategy, observer, command, state, template method, visitor and null object, and
-   choose between inheritance, templates, `std::function` and `std::variant` by their measured
-   cost.
-5. Write RAII scope guards, type erasure from zero, policy-based classes and CRTP, and replace
-   tag dispatch with concepts.
-6. Name the concurrency patterns of Chapter F5 and F4 and say where MiniDAQ uses each.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters F1, F2 and F5: classes, virtual functions, templates and concepts, lambdas,
-`std::variant`, mutexes. Reading: about 4 hours. Exercises: 3 hours 30 minutes. Reading MiniDAQ:
-45 minutes.
+**Before you start.** Chapters F1, F2 and F5: classes, virtual functions, templates and concepts,
+lambdas, `std::variant`, mutexes. Reading: about 4 hours. Exercises: 3 hours 30 minutes. Reading
+MiniDAQ: 45 minutes.
 
 ## Why patterns, and when not
 
@@ -654,26 +636,24 @@ void publish(const std::string& event) {
 
 ## Exercises {.unnumbered}
 
-**Exercise F6.1 (E): A registry of sources.** *Goal:* replace a chain of `if`s with a silent
-default by a registry of factories, with an error that lists the known types for an unknown one.
-*Starter:* `exercises/f6/e1_source_registry/`. *Acceptance:* `tests/test_registry.cpp`,
-including a misspelled type and a type a test adds itself. *Time:* 45 minutes.
+**Exercise F6.1 (E): A registry of sources.** *Goal:* replace a chain of `if`s with a silent default
+by a registry of factories, with an error that lists the known types for an unknown one. *Time:* 45
+minutes. The starter, the acceptance tests and the hints are in `exercises/f6/e1_source_registry/`.
 
-**Exercise F6.2 (M): One strategy, three ways, measured.** *Goal:* write the coincidence window as
-a virtual interface, a template parameter and a `std::function`, check that they agree, and
-benchmark them. *Starter:* `exercises/f6/e2_strategy_three_ways/`. *Acceptance:*
-`tests/test_pairing.cpp`, and the benchmark `bench_pairing.cpp` run in a release build. *Time:*
-60 minutes.
+**Exercise F6.2 (M): One strategy, three ways, measured.** *Goal:* write the coincidence window as a
+virtual interface, a template parameter and a `std::function`, check that they agree, and benchmark
+them. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f6/e2_strategy_three_ways/`.
 
-**Exercise F6.3 (M): A visitor over control requests.** *Goal:* replace a `holds_alternative`
-chain that forgot one request type with `std::visit` and an overload set, and add a second
-visitor for the audit trail. *Starter:* `exercises/f6/e3_visitor_requests/`. *Acceptance:*
-`tests/test_requests.cpp`. *Time:* 45 minutes.
+**Exercise F6.3 (M): A visitor over control requests.** *Goal:* replace a `holds_alternative` chain
+that forgot one request type with `std::visit` and an overload set, and add a second visitor for the
+audit trail. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f6/e3_visitor_requests/`.
 
 **Exercise F6.4 (A): An observer that calls back under its own lock.** *Goal:* audit a recorded
-event bus that holds its mutex while calling subscribers, write the findings in `REVIEW.md` and
-fix it. *Starter:* `exercises/f6/e4_audit_observer_lock/` (`CHANGE.md` holds the change).
-*Acceptance:* `tests/test_event_bus.cpp`, with an error-checking mutex. *Time:* 45 minutes.
+event bus that holds its mutex while calling subscribers, write the findings in `REVIEW.md` and fix
+it. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f6/e4_audit_observer_lock/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -692,27 +672,6 @@ fix it. *Starter:* `exercises/f6/e4_audit_observer_lock/` (`CHANGE.md` holds the
 
 Then read Appendix A's section on the architecture's ports, and Chapter 6's account of the
 state machine.
-
-## Check yourself {.unnumbered}
-
-1. Give a counterexample for the open/closed principle, and the pattern that fixes it.
-2. Why must a factory not fall back to a default for an unknown name?
-3. What makes a singleton hard to test?
-4. What is the difference between an adapter and a decorator?
-5. What does pimpl buy, and what does it cost?
-6. Name the three forms of a strategy in C++ and the cost of each.
-7. What is the rule every observer must follow, and why?
-8. Why is a control request better as a command object than as a function call?
-9. When is a transition table better than the state pattern?
-10. How does `std::visit` with an overload set catch a request type nobody handles?
-11. What is type erasure, and where is the virtual call in it?
-12. What has replaced tag dispatch?
-13. Which concurrency pattern is MiniDAQ's control server, and which is its acquisition?
-14. Name the three mechanisms behind most patterns. Which of them lets the compiler check that
-    every case is handled, and which allows a new case without editing the caller?
-15. What is inverted in dependency inversion, and what does a test gain from it?
-16. Why must the destructor of a pimpl class be defined in the `.cpp` file?
-17. Give two signs that a pattern is wanted and two that one should be removed.
 
 ## Summary {.unnumbered}
 

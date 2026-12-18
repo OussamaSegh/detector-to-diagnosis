@@ -31,30 +31,11 @@ evening you have written two requirements: the bias follows the temperature, and
 start, or does not go on, while a board is outside its limits. The rest of this chapter is how to
 meet them.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain how Linux exposes hardware to a user-space program (device files, sysfs, UIO, VFIO,
-   `mmap` and `ioctl`) and choose between a kernel driver and user-space access.
-2. Access memory-mapped registers correctly: why every access must be a `volatile` load or
-   store, why C++ atomics are not the tool for device memory, where barriers are needed, and why
-   a PCIe write may not have arrived yet.
-3. Generate a type-safe register map from one specification, so that the compiler refuses a
-   write to a read-only register and a read-modify-write of a write-1-to-clear register.
-4. Describe the slow-control buses and sensors of a detector (I2C, SPI, UART, GPIO) and decode a
-   sensor's register from its datasheet.
-5. Write a slow-control loop that keeps a SiPM's overvoltage constant, inside limits, with
-   warnings, alarms and latched faults.
-6. Design timeouts, retries and a fail-safe state for hardware that stops answering, and test
-   all of it without hardware.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 3 (threads, atomics and the memory model), Chapter 6 (ports and adapters), Chapter 8
-(SiPMs, energy resolution and the energy window), Chapter 9 (the readout link), Chapter 15 (the
-hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises: 6 to 8
-hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for later.
+**Before you start.** Chapter 3 (threads, atomics and the memory model), Chapter 6 (ports and
+adapters), Chapter 8 (SiPMs, energy resolution and the energy window), Chapter 9 (the readout link),
+Chapter 15 (the hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises:
+6 to 8 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
+later.
 
 ## How Linux gives a program its hardware
 
@@ -604,39 +585,25 @@ that belongs in the hazard analysis, not in a `catch` block.
 
 ## Exercises {.unnumbered}
 
-**Exercise 22.1 (M): Generate a register map.** *Goal:* write a generator that checks a register
-map in TOML and writes a C++ header of constants (address, mask and shift of every field).
-*Starter:* `exercises/ch22/e1_regmap/starter/regmap.py`. *Acceptance:* `tests/test_regmap.py`
-passes: misaligned and duplicate addresses, overlapping fields, fields outside 32 bits and reset
-values outside the fields are refused with the register's name; the header defines the right
-constants, compiles, and a C++ check of it against a fake register block passes when a compiler
-is available. Then answer in `NOTES.md` what a type per register gives that constants do not.
-*Time:* 60 minutes.
+**Exercise 22.1 (M): Generate a register map.** *Goal:* write a generator that checks a register map
+in TOML and writes a C++ header of constants (address, mask and shift of every field). *Time:* 60
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch22/e1_regmap/`.
 
 **Exercise 22.2 (M): A bias controller with limits and alarms.** *Goal:* write the decision of one
 slow-control cycle for one board: the bias for the temperature, clamped to limits, a warning with
-hysteresis, an alarm that latches until acknowledged, and a reading that is not believed.
-*Starter:* `exercises/ch22/e2_bias_control/starter/bias_controller.cpp`. *Acceptance:*
-`tests/test_bias_controller.cpp` passes: the law and its limits, the update step, the hysteresis
-of the warning, the latch and its acknowledgment, and a temperature that is NaN or below the
-minimum. Then answer in `NOTES.md` why the alarm latches and the warning does not. *Time:* 60
-minutes.
+hysteresis, an alarm that latches until acknowledged, and a reading that is not believed. *Time:* 60
+minutes. The starter, the acceptance tests and the hints are in `exercises/ch22/e2_bias_control/`.
 
-**Exercise 22.3 (E): Decode a temperature sensor.** *Goal:* decode the temperature and the device
-ID registers of a TMP117 as its datasheet describes them, and refuse the reading it gives before
-its first conversion. *Starter:* `exercises/ch22/e3_tmp117/starter/tmp117.cpp`. *Acceptance:*
-`tests/test_tmp117.cpp` passes: the datasheet's example values, negative temperatures, the
-byte order of an I2C read, the reset value `0x8000`, and an identity check that ignores the
-revision bits. *Time:* 30 minutes.
+**Exercise 22.3 (E): Decode a temperature sensor.** *Goal:* decode the temperature and the device ID
+registers of a TMP117 as its datasheet describes them, and refuse the reading it gives before its
+first conversion. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch22/e3_tmp117/`.
 
 **Exercise 22.4 (H): Fail safe when a supply stops answering.** *Goal:* write the guard around a
 bias supply with a command interface: bounded retries of idempotent commands only, a deadline for
-reaching the setpoint, a fail-safe state that is entered once and left only by an
-acknowledgment, and an honest report when even the switch-off cannot be confirmed. *Starter:*
-`exercises/ch22/e4_supply_guard/starter/supply_guard.cpp`. *Acceptance:*
-`tests/test_supply_guard.cpp` passes with a scripted supply that times out, refuses, answers late,
-and reports a voltage it does not reach. Then answer in `NOTES.md` which commands of the supply
-you would retry and which not, and why. *Time:* 90 minutes.
+reaching the setpoint, a fail-safe state that is entered once and left only by an acknowledgment,
+and an honest report when even the switch-off cannot be confirmed. *Time:* 90 minutes. The starter,
+the acceptance tests and the hints are in `exercises/ch22/e4_supply_guard/`.
 
 ## MiniDAQ milestone: the detectors stay at their gain {.unnumbered}
 
@@ -668,34 +635,6 @@ state.
 nothing; the trace matrix shows every SRS-HW requirement tested; H-10 is closed in the risk file;
 the system test stops a run on a hot board and recovers after an acknowledgment; every starter of
 the chapter fails. Tag `ch22`.
-
-## Check yourself {.unnumbered}
-
-1. When do you access a device through a kernel driver, through UIO, and through VFIO? What does
-   VFIO protect against that UIO does not?
-2. Name three transformations a compiler may make to ordinary memory accesses that would break a
-   register access. Which one does `volatile` forbid, and which does it not address?
-3. Why is `std::atomic` the wrong tool for device memory, although it is the right one between
-   threads?
-4. On AArch64, a program writes a DMA descriptor to RAM and then rings a doorbell register. What
-   can go wrong without a barrier, and which barrier fixes it?
-5. A write to a PCIe register returned. Has the device executed it? How do you find out, and what
-   does a read return if the device has gone?
-6. Why must a write-1-to-clear register never be written with a read-modify-write? How does
-   MiniDAQ make that a compile error?
-7. A TMP117 reads `0x8000` right after power-up. What does a slow control that believes it do to
-   the bias of a 34 mV/°C SiPM?
-8. A detector warms from 24 to 28 °C at a fixed bias of 40.7 V. By how much do its overvoltage and
-   its gain change, and what happens to the counts in a fixed energy window?
-9. Why does a temperature warning have hysteresis and an alarm latch? What would go wrong with a
-   latching warning, and with an alarm that clears itself?
-10. Why does the slow control read every register of a board before it decides anything?
-11. A supply ramps at 1 V/s. Why is a fixed 5-second deadline for "bias ready" wrong, and how does
-    MiniDAQ compute its deadline?
-12. Which of these may be retried: writing a setpoint, clearing an error flag, reading a FIFO?
-    Why?
-13. The service acknowledged a fault and went to idle, and 10 ms later went back to fault although
-    the cause was gone. What happened, and how does a sequence number fix it?
 
 ## Summary {.unnumbered}
 
@@ -733,10 +672,4 @@ the chapter fails. Tag `ch22`.
   attributes, and the `DMB` and `DSB` instructions.
 - PCI-SIG, *PCI Express Base Specification*: the ordering rules for posted and non-posted
   transactions.
-- Accellera, *SystemRDL 2.0 Register Description Language*, and IEEE 1685 (IP-XACT).
-- Texas Instruments, *TMP117 High-Accuracy, Low-Power, Digital Temperature Sensor*, datasheet
-  SNOSD82: the temperature result and device ID registers.
-- Hamamatsu Photonics, *MPPC (multi-pixel photon counter) S14160/S14161 series*, datasheet:
-  breakdown voltage, temperature coefficient and recommended overvoltage.
-- onsemi, *J-Series SiPM sensors*, datasheet: the same quantities for another family.
-- The libgpiod project, git.kernel.org/pub/scm/libs/libgpiod: the GPIO character device library.
+

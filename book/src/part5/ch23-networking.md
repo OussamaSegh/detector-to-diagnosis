@@ -26,31 +26,11 @@ software's verdict was wrong. By the afternoon you have two changes: MiniDAQ ask
 its socket's drops and counts them in the verdict, and the receive buffer is sized for the flush,
 not for the average. The count-rate test passes the next morning.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Follow a UDP datagram through the Linux receive path (card, ring, softirq, backlog, IP and UDP,
-   socket buffer, application) and name the queue, the counter and the setting at each step.
-2. Find where datagrams were dropped from the host's own counters (`/proc/net/snmp`,
-   `/proc/net/softnet_stat`, `/proc/net/udp`, the card's statistics) and tell a loss on the
-   network from a loss in the PC.
-3. Count the drops at your own socket with `SO_RXQ_OVFL` and `/proc/net/udp`, including those
-   after the last datagram, and make them part of a run's integrity verdict.
-4. Size a socket's receive buffer from the bytes the kernel charges per datagram and the longest
-   burst and stall it must survive, and check the host allows it.
-5. Measure the cost of receiving, and explain when batched receives, larger datagrams, interrupt
-   affinity and busy polling help.
-6. Decide, with criteria, when kernel bypass (AF_XDP, DPDK) is worth its cost in a regulated
-   product.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 4 (scheduling and latency), Chapter 5 (measuring performance), Chapter 9 (the readout
-link and MDQ-R1), Chapter 15 (the fault tree of H-01) and Chapter 22 (how Linux exposes
-hardware). Descriptors, short reads and writes, `poll` and `epoll` are introduced from zero in
-Chapter F4; read it first if you have not written an event loop. Reading: about 3 hours. Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is
-short, do Exercises 23.1 and 23.3.
+**Before you start.** Chapter 4 (scheduling and latency), Chapter 5 (measuring performance), Chapter
+9 (the readout link and MDQ-R1), Chapter 15 (the fault tree of H-01) and Chapter 22 (how Linux
+exposes hardware). Descriptors, short reads and writes, `poll` and `epoll` are introduced from zero
+in Chapter F4; read it first if you have not written an event loop. Reading: about 3 hours.
+Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is short, do Exercises 23.1 and 23.3.
 
 ## The receive path, from the wire to `read()`
 
@@ -471,44 +451,29 @@ Figure [](#fig-ch23-bypass) compares the three paths.
 
 **Exercise 23.1 (E): Where did the datagrams go?** *Goal:* from two readings of the host's counters,
 before and after a run, report the drops of each layer of the receive path and the first layer that
-dropped anything. *Starter:* `exercises/ch23/e1_where_dropped/starter/where_dropped.py`.
-*Acceptance:* `tests/test_where_dropped.py` passes: columns found by name, counters that wrap at
-2^32^, a socket found by its inode, the drops of the host's other sockets, and a layer that cannot
-be read reported as unknown. Then answer in `NOTES.md` why the verdict is the first layer with drops
-and not the layer with the most. *Time:* 45 minutes.
+dropped anything. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch23/e1_where_dropped/`.
 
 **Exercise 23.2 (M): Read the kernel's drop count.** *Goal:* read `SO_RXQ_OVFL` from the control
-messages of a received datagram and turn the 32-bit cumulative count into drops since the socket
-was created. *Starter:* `exercises/ch23/e2_rxq_ovfl/starter/rxq_ovfl.cpp`. *Acceptance:*
-`tests/test_rxq_ovfl.cpp` passes: control messages built by hand (another type, another level, a
-truncated buffer), the count's wrap, and a real socket whose buffer overflows, where the drops
-arrive with the next datagram and only then. Then answer in `NOTES.md` why the first datagrams
-carry no drops and what MiniDAQ does about the last ones of a run. *Time:* 45 minutes.
+messages of a received datagram and turn the 32-bit cumulative count into drops since the socket was
+created. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch23/e2_rxq_ovfl/`.
 
-**Exercise 23.3 (E): Size a receive buffer.** *Goal:* compute the capacity of a receive buffer
-from the bytes the kernel charges per datagram, the longest stall it survives, and the smallest
-request for a given stall. *Starter:* `exercises/ch23/e3_buffer_sizing/starter/buffer_sizing.cpp`.
-*Acceptance:* `tests/test_buffer_sizing.cpp` passes with this chapter's measured capacities and
-stalls. Then answer in `NOTES.md` which rate you size the buffer for on a real scanner. *Time:* 30
-minutes.
+**Exercise 23.3 (E): Size a receive buffer.** *Goal:* compute the capacity of a receive buffer from
+the bytes the kernel charges per datagram, the longest stall it survives, and the smallest request
+for a given stall. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/ch23/e3_buffer_sizing/`.
 
 **Exercise 23.4 (H): A batch receiver.** *Goal:* write a receive loop with `recvmmsg` into buffers
 allocated once, that recognizes a datagram that is too long, keeps the kernel's drop count of each
-datagram, and keeps the error of a failed receive. *Starter:*
-`exercises/ch23/e4_batch_receiver/starter/batch_receiver.cpp`. *Acceptance:*
-`tests/test_batch_receiver.cpp` passes over the loopback interface: 100 datagrams in batches of
-32, 32, 32 and 4, reused buffers, a datagram one byte too long, the drop count, and `EBADF`. Then
-answer in `NOTES.md` why batching saved so little in this chapter's measurement, and when it would
-save more. *Time:* 90 minutes.
+datagram, and keeps the error of a failed receive. *Time:* 90 minutes. The starter, the acceptance
+tests and the hints are in `exercises/ch23/e4_batch_receiver/`.
 
-**Exercise 23.5 (A): Audit an agent's loss counter.** *Goal:* an agent finished the loss
-counter of a readout link, the numbers an operator reads to judge whether a scan is complete;
-its six tests pass, and it says no edge case is left. Check that every counter means what the
-specification says, for everything a network and a link do to datagrams. *Given:*
-`exercises/ch23/audit-loss-counter/change/` (the specification, the session and the patch).
-*Acceptance:* your tests in `starter/test_audit.cpp` pass on the corrected change (`original`)
-and fail on the agent's change and on each of its defects alone (`mutant_1` to `mutant_3`);
-`REPORT.md` names each defect and what the operator would read. *Time:* 1 hour.
+**Exercise 23.5 (A): Audit an agent's loss counter.** *Goal:* an agent finished the loss counter of
+a readout link, the numbers an operator reads to judge whether a scan is complete; its six tests
+pass, and it says no edge case is left. Check that every counter means what the specification says,
+for everything a network and a link do to datagrams. *Time:* 1 hour. The starter, the acceptance
+tests and the hints are in `exercises/ch23/audit-loss-counter/`.
 
 ## MiniDAQ milestone: every drop is counted {.unnumbered}
 
@@ -536,31 +501,6 @@ receive cost are measured, and the decision about kernel bypass is recorded with
 **Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
 nothing; the trace matrix shows SRS-RDO-013 to SRS-RDO-015 tested; the drop accounting shows every
 datagram delivered or counted in every run; every starter of the chapter fails. Tag `ch23`.
-
-## Check yourself {.unnumbered}
-
-1. Name the queues a UDP datagram waits in between the wire and `recv`, and the counter that
-   records a drop in each.
-2. `time_squeeze` grows during a run, and nothing is dropped yet. What does it tell you, and which
-   counter will grow next if nothing changes?
-3. Why does a readout link from one board land on one receive queue of a card with sixteen?
-4. A run's `packets_lost` is 0 and `socket_drops` is 1,500. How can that be, and was data lost?
-5. `packets_lost` is 40 and `socket_drops` is 0. Where were the packets lost, or what else can
-   explain the gap?
-6. Why does MiniDAQ read both `SO_RXQ_OVFL` and `/proc/net/udp`? What does each give that the
-   other does not?
-7. Why is `RcvbufErrors` not part of the integrity verdict, although it counts the same kind of
-   drop as `socket_drops`?
-8. You request 8 MiB with `SO_RCVBUF` and `getsockopt` returns 8,388,608. How much data can the
-   socket hold, and why may it be much less than 8 MiB of payload?
-9. Boards send 4,923 datagrams per second while measuring, and flush 2,000 datagrams in 4 ms at
-   the end of a run. Which buffer do you need, with 2,305 bytes charged per datagram, and what else
-   must be true of the receiving thread?
-10. Batching receives saved 5% here. Name two conditions under which it would save more.
-11. Why are jumbo frames a bigger lever than batching, and what must be true of the network to use
-    them?
-12. Which evidence would make you reconsider kernel bypass for a PET DAQ, and what would it cost in
-    a regulated product?
 
 ## Summary {.unnumbered}
 
@@ -593,7 +533,4 @@ datagram delivered or counted in every run; every starter of the chapter fails. 
   the structure still holds.
 - M. Majkowski, "How to receive a million packets per second", Cloudflare blog, 2015: receive
   queues, CPU placement and `SO_REUSEPORT`, measured.
-- B. Gregg, *Systems Performance: Enterprise and the Cloud*, 2nd edition, Addison-Wesley, 2020:
-  chapter 10, Network.
-- The DPDK project, *Programmer's Guide*, doc.dpdk.org: the poll-mode driver model and what it
-  requires of the host.
+

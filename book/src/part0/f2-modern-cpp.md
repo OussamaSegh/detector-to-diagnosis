@@ -24,25 +24,8 @@ fix is a decision, not a patch: which compiler the project builds with, and what
 where a feature is missing. MiniDAQ records that decision in an ADR, and this chapter shows how
 to test for a feature in the code itself.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Read code written in each style from C++98 to C++23 and say what each modern feature
-   replaces and why.
-2. Use move semantics, smart pointers, `auto`, lambdas, structured bindings, `std::optional`,
-   `std::variant` and `std::string_view` correctly.
-3. Use C++20's concepts, ranges and views, `std::span`, `std::format` and the three-way
-   comparison, and explain what coroutines and modules are.
-4. Use C++23's `std::expected` and its monadic operations, explicit object parameters,
-   `std::ranges::to`, `std::print`, the multidimensional subscript and the small utilities.
-5. Find out whether a compiler and its standard library support a feature, and write code that
-   adapts with a feature-test macro.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter F1, or the equivalent: classes, RAII, templates, the containers and lambdas. Reading:
-about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 minutes.
+**Before you start.** Chapter F1, or the equivalent: classes, RAII, templates, the containers and
+lambdas. Reading: about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 minutes.
 
 ## The running example, in C++98
 
@@ -551,29 +534,22 @@ in GCC 13.)
 ## Exercises {.unnumbered}
 
 **Exercise F2.1 (E): The spectrum with ranges and std::ranges::to.** *Goal:* the energies in a
-window, an energy histogram and the photopeak fraction, written with views, with a `to_vector`
-that uses `std::ranges::to` where the library has it. *Starter:*
-`exercises/f2/e1_ranges_spectrum/`. *Acceptance:* `tests/test_spectrum.cpp` checks order, edges,
-the empty batch, and agreement with a loop on 20,000 random singles. *Time:* 45 minutes.
+window, an energy histogram and the photopeak fraction, written with views, with a `to_vector` that
+uses `std::ranges::to` where the library has it. *Time:* 45 minutes. The starter, the acceptance
+tests and the hints are in `exercises/f2/e1_ranges_spectrum/`.
 
 **Exercise F2.2 (M): A sinogram view in the shape of std::mdspan.** *Goal:* a non-owning
-two-dimensional view with C++23's `v[angle, bin]`, a checked `at`, and `row` as a span.
-*Starter:* `exercises/f2/e2_sinogram_view/`. *Acceptance:* `tests/test_sinogram_view.cpp`
-checks the row-major layout, writes through the view, bounds, a `const` view, and agreement with
-`std::mdspan` where `__cpp_lib_mdspan` is defined. *Time:* 60 minutes.
+two-dimensional view with C++23's `v[angle, bin]`, a checked `at`, and `row` as a span. *Time:* 60
+minutes. The starter, the acceptance tests and the hints are in `exercises/f2/e2_sinogram_view/`.
 
 **Exercise F2.3 (M): A generator over a list-mode file.** *Goal:* rewrite an eager reader and an
-eager filter as coroutines that `co_yield` one single at a time. *Starter:*
-`exercises/f2/e3_generator/`. *Acceptance:* `tests/test_listmode.cpp` checks that nothing is
-decoded before the first request, that three singles cost three decodes, that a filtered stream
-pulls only what it needs, and that an exception reaches the caller. *Time:* 60 minutes.
+eager filter as coroutines that `co_yield` one single at a time. *Time:* 60 minutes. The starter,
+the acceptance tests and the hints are in `exercises/f2/e3_generator/`.
 
 **Exercise F2.4 (A): A view that dangles.** *Goal:* audit a recorded change that returns a
-`std::span` and a `std::string_view` "because they do not copy". Write your findings in
-`REVIEW.md` and fix the class. *Starter:* `exercises/f2/e4_audit_dangling_view/` (`CHANGE.md`
-holds the change). *Acceptance:* `tests/test_spectrum.cpp` checks, by address and without
-reading through a dangling view, that the span points into the spectrum, that bounds are
-checked, and that the label owns its text. *Time:* 30 minutes.
+`std::span` and a `std::string_view` "because they do not copy". Write your findings in `REVIEW.md`
+and fix the class. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f2/e4_audit_dangling_view/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -597,24 +573,6 @@ and does it work on every compiler the project builds with?
 
 Then read Chapter 1's section "What C++23 adds, and what it replaces", which states the rules the
 production code follows.
-
-## Check yourself {.unnumbered}
-
-1. Why is returning a large `std::vector` by value not a performance problem in C++17?
-2. When is `std::shared_ptr` the right owner, and what does copying one cost?
-3. What does `auto` drop from the type of its initializer, and how do you keep a reference?
-4. What does a concept give you that an unconstrained template does not?
-5. A `filter_view` is built once and iterated twice, and the elements it filters on change in
-   between. What can go wrong?
-6. What is the difference between `std::span<const T>` and `const std::vector<T>&` as a
-   parameter type?
-7. Where is the state of a coroutine kept while it is paused, and what makes a generator lazy?
-8. Why does MiniDAQ not use modules?
-9. What do `and_then` and `transform` do on a `std::expected` that holds an error?
-10. A feature compiles with `-std=c++23` on one machine and not on another. Name two possible
-    reasons.
-11. Why test `__cpp_lib_expected` instead of the compiler's version number?
-12. Why does MiniDAQ's coding standard forbid `std::unreachable` on a value read from a register?
 
 ## Summary {.unnumbered}
 
@@ -642,13 +600,4 @@ production code follows.
   item, with their traps.
 - Rainer Grimm, *C++20: Get the Details*, Leanpub, 2021. Concepts, ranges, coroutines and
   modules in depth.
-- Marius Bancila, *Modern C++ Programming Cookbook*, 3rd edition, Packt, 2024. Short recipes up
-  to C++23.
-- Lewis Baker, "Coroutine Theory" and the series that follows it,
-  <https://lewissbaker.github.io/>. How coroutines work underneath.
 
-```{=latex}
-\setcounter{chapter}{0}
-\renewcommand{\thechapter}{\arabic{chapter}}
-\renewcommand{\theHchapter}{\arabic{chapter}}
-```

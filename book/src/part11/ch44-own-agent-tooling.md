@@ -24,28 +24,10 @@ answer said how it was computed. Two weeks later the same question gets a differ
 a different table. The question was a query over records. What the agent needed was the records,
 through a tool that answers the same question the same way every time, and nothing else.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Name the kinds of agent tooling (context files, settings and permissions, hooks, subagents,
-   skills, commands and tool servers), what each can do, and who starts it.
-2. Write a context file that stays true, and keep it under document control.
-3. Write a hook that refuses what the project's rules forbid, fails closed, and names the rule.
-4. Write a subagent with one job, its own instructions and the fewest tools that do the job.
-5. Write a skill as a procedure the team already trusts, every step a command a person could
-   run, and permissions that match its steps.
-6. Write a command as a thin wrapper over a tested tool.
-7. Build a read-only tool server in the Model Context Protocol with the standard library, test
-   it, and show that it refuses anything but a read.
-8. Evaluate an agent file with recorded cases, and decide when a script is better than an agent.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 6 (architecture decisions), Chapter 16 (document control and change requests), Chapter
-18 (testing), Chapter 20 (tool confidence and the tool list), Chapter 36 (the commit policy) and
-Chapter 37 (an assistant in the repository). Python as in Part VII. Reading: about 3 hours.
-Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 44.1 and 44.4.
+**Before you start.** Chapter 6 (architecture decisions), Chapter 16 (document control and change
+requests), Chapter 18 (testing), Chapter 20 (tool confidence and the tool list), Chapter 36 (the
+commit policy) and Chapter 37 (an assistant in the repository). Python as in Part VII. Reading:
+about 3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 44.1 and 44.4.
 
 ## The kinds of agent tooling
 
@@ -484,32 +466,20 @@ fields and agree in the principles.
 
 **Exercise 44.1 (E): A hook that fails closed.** *Goal:* refuse a forced push, a recursive forced
 removal and a read of a secrets file before an agent's shell command runs, by the command's words,
-not its substrings. *Starter:* `exercises/ch44/e1_hook_guard/starter/guard.py`, which matches
-substrings and lets bad input escape. *Acceptance:* `tests/test_guard.py` passes: every spelling of
-each refused form is refused with its rule; quoted text, `rm -r` and similar names are allowed;
-input that cannot be read gives status 2. *Time:* 1 hour.
+not its substrings. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch44/e1_hook_guard/`.
 
 **Exercise 44.2 (M): A tool server that gives data, not a shell.** *Goal:* write the dispatch of a
-read-only MCP tool server over a set of records. *Starter:*
-`exercises/ch44/e2_tool_server/starter/server.py`, which answers notifications, has no error codes
-and opens the id it is given as a file. *Acceptance:* `tests/test_server.py` passes: the tools and
-their schemas; results with text and structured content; tool errors for the agent and protocol
-errors with their codes; no response to a notification; a parse error; no id read as a path.
-*Time:* 2 hours.
+read-only MCP tool server over a set of records. *Time:* 2 hours. The starter, the acceptance tests
+and the hints are in `exercises/ch44/e2_tool_server/`.
 
 **Exercise 44.3 (M): A skill's steps and its permissions.** *Goal:* check that a skill may run
-exactly the commands its steps name. *Starter:*
-`exercises/ch44/e3_skill_permissions/starter/skillperm.py`, which splits the allowed tools at every
-space and checks one direction only. *Acceptance:* `tests/test_skillperm.py` passes, including
-exactly one finding on a frozen copy of MiniDAQ's release-check skill, version 2. *Time:* 2 hours.
+exactly the commands its steps name. *Time:* 2 hours. The starter, the acceptance tests and the
+hints are in `exercises/ch44/e3_skill_permissions/`.
 
 **Exercise 44.4 (A): An agent that widened its own permissions.** *Goal:* audit a recorded agent
-change to the agent files, whose specification asked for two small improvements. *Starter:*
-`exercises/ch44/e4_audit_agent_files/starter/audit.py`, which looks for one kind of defect in a
-form the agent did not use. *Acceptance:* `tests/test_audit.py` passes: the agent's change is
-rejected for a subagent that may write, a removed guard, a widened permission and an irreversible
-step, each at its file; a correct implementation of the same specification is accepted. Then
-write the review. *Time:* 2 hours.
+change to the agent files, whose specification asked for two small improvements. *Time:* 2 hours.
+The starter, the acceptance tests and the hints are in `exercises/ch44/e4_audit_agent_files/`.
 
 ## MiniDAQ milestone: the team's own agent tooling {.unnumbered}
 
@@ -534,20 +504,6 @@ evals for the subagent and the skill.
 **Definition of done.** `tools.run_records_server`, `tools.new_record`, `tools.agent_commands`,
 `tools.agent_eval_cases` and `docs.agent_files` pass; every starter of the chapter fails; the
 eval's scores and a person's reading of every report are recorded; the gate passes. Tag `ch44`.
-
-## Check yourself {.unnumbered}
-
-1. Name the kinds of agent tooling and, for each, who starts it.
-2. Why is a context file checked to name only what exists, and what can such a check not find?
-3. What are the three properties that make a hook a guardrail?
-4. Why does a reviewing subagent get only `Read, Grep, Glob`?
-5. What makes a skill trustworthy, and what does it leave to a person?
-6. Why does `/problem-report` leave the safety relevance `null`?
-7. In MCP, what is the difference between a protocol error and a tool error, and who reads each?
-8. How does MiniDAQ's tool server show that it cannot write?
-9. What does `runs_affected_by` answer, and what does it leave to a person?
-10. What did the first run of the skill's eval fail on, and where was the fix made?
-11. When is a script better than an agent?
 
 ## Summary {.unnumbered}
 
@@ -577,4 +533,4 @@ eval's scores and a person's reading of every report are recorded; the gate pass
   commands), subagents, hooks, settings and MCP.
 - OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on excessive agency
   and insecure plugin design.
-- ADR 0040 and CR-0036 in the repository; `.claude/README.md`; `measurements/ch44/README.md`.
+

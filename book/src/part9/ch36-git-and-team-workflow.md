@@ -22,30 +22,10 @@ left. The team can show that the code is right, by testing it. It cannot show, f
 records, that the change was reviewed before it was released. Each step was normal Git usage; the
 team had simply never written down what the history must prove, and never checked it.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain what a commit is (a snapshot named by its content, with its parents) and what its name
-   proves and does not prove.
-2. Choose a branching model for a team that maintains released versions, and say what each way of
-   integrating a branch (merge, rebase, squash) does to the record.
-3. Merge three versions of a file, recognize a conflict and say why a clean merge still needs the
-   tests.
-4. Write commit messages that both people and tools can read, with trailers that Git parses.
-5. Write a commit policy, check a range of commits against it in a hook and in CI, and decide
-   where the policy should begin.
-6. Trace a commit to the change request or problem report it implements at the level of a
-   requirement, not of a file.
-7. Say what identity, signatures and protected branches add, and what remains a matter of the
-   team's process.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 16 (change control and the design and development file), Chapter 20 (CI as evidence),
-Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through its history).
-Daily use of Git: commit, branch, merge, push. Reading: about 3 hours. Exercises: 7 hours.
-Milestone: 2 hours. If time is short, do Exercise 36.3.
+**Before you start.** Chapter 16 (change control and the design and development file), Chapter 20
+(CI as evidence), Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through
+its history). Daily use of Git: commit, branch, merge, push. Reading: about 3 hours. Exercises: 7
+hours. Milestone: 2 hours. If time is short, do Exercise 36.3.
 
 ## What a commit is
 
@@ -558,49 +538,27 @@ with team which records your quality system treats as electronic records). S. Ch
 ## Exercises {.unnumbered}
 
 **Exercise 36.1 (E): The trailers git sees.** *Goal:* find the trailers of a commit message as Git
-does, and the values of one key without regard to case. *Starter:*
-`exercises/ch36/e1_trailers/starter/trailers.py`, which takes every line that looks like
-`Key: value`. *Acceptance:* `tests/test_trailers.py` passes: for every message of the tests the
-result equals `git interpret-trailers --parse` (a block of trailers, a review line above a blank
-line, a subject that looks like a trailer, a block with a line of prose, a continuation, trailing
-blank lines, a URL, `Note:` in the body); `value` finds `review:` and `Review:` alike. *Time:* 1
-hour.
+does, and the values of one key without regard to case. *Time:* 1 hour. The starter, the acceptance
+tests and the hints are in `exercises/ch36/e1_trailers/`.
 
 **Exercise 36.2 (M): The name of an object.** *Goal:* compute the names of a blob, a tree and a
-commit, and of a directory on disk. *Starter:* `exercises/ch36/e2_object_names/starter/objects.py`,
-which hashes a file without its header, writes a directory's mode as `040000` and the names as text,
-and sorts the entries by name alone. *Acceptance:* `tests/test_objects.py` passes: blob names equal
-`git hash-object`; tree names equal `git mktree` in any order, with a file `a.txt` next to a
-directory `a`; a directory's name equals `git write-tree`; commit names equal `git commit-tree`
-with fixed dates; one changed byte changes the commit's name. *Time:* 2 hours.
+commit, and of a directory on disk. *Time:* 2 hours. The starter, the acceptance tests and the hints
+are in `exercises/ch36/e2_object_names/`.
 
 **Exercise 36.3 (H): A merge that knows when to stop.** *Goal:* merge two versions of a file with
-their common base, with conflicts written as Git writes them. *Starter:*
-`exercises/ch36/e3_merge3/starter/merge3.py`, which compares the files line by line at the same
-index. *Acceptance:* `tests/test_merge3.py` passes: clean merges equal `git merge-file -p` (changes
-far apart, an insertion and a deletion that shift the lines, the same change on both sides, one side
-unchanged); conflicts are as many as Git counts, each between markers (one line changed twice, a
-deletion against a change, two insertions at one place, two adjacent lines, a conflict with a clean
-change elsewhere, two conflicts). *Time:* 3 hours.
+their common base, with conflicts written as Git writes them. *Time:* 3 hours. The starter, the
+acceptance tests and the hints are in `exercises/ch36/e3_merge3/`.
 
-**Exercise 36.4 (M): A bisection that knows what an untestable commit leaves open.** *Goal:*
-bisect a first-parent history with a test that can answer "skip", and name the first bad commit
-only when the tests pin it down. *Starter:* `exercises/ch36/e4_bisect/starter/first_bad.py`, which
-takes an untestable commit as good. *Acceptance:* `tests/test_first_bad.py` passes: at most 7 tests
-for 100 commits, untestable commits far away changing nothing, one just before the first bad commit
-leaving both open, a broken build of six commits reported whole, nothing tested twice or outside
-the range, and impossible starts refused. Then compare with `git bisect run` and exit code 125 in a
-repository of your own, and answer in `NOTES.md` what the starter's answers would have cost a
-reviewer. *Time:* 1 hour.
+**Exercise 36.4 (M): A bisection that knows what an untestable commit leaves open.** *Goal:* bisect
+a first-parent history with a test that can answer "skip", and name the first bad commit only when
+the tests pin it down. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+`exercises/ch36/e4_bisect/`.
 
-**Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that
-stops another agent from rewriting published history, refusing a `git push` that forces,
-deletes or reaches a branch the session does not own; its eight tests pass, and it says the
-guard covers every form. Check that against git's own syntax. *Given:*
-`exercises/ch36/audit-push-guard/change/` (the specification, the session and the patch).
-*Acceptance:* your tests in `starter/audit.py` pass on the corrected change and fail on the
-agent's change and on each of its defects alone (`tests/test_audit.py`); `REPORT.md` names
-each command that gets through and what it does to the repository. *Time:* 45 minutes.
+**Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that stops
+another agent from rewriting published history, refusing a `git push` that forces, deletes or
+reaches a branch the session does not own; its eight tests pass, and it says the guard covers every
+form. Check that against git's own syntax. *Time:* 45 minutes. The starter, the acceptance tests and
+the hints are in `exercises/ch36/audit-push-guard/`.
 
 ## MiniDAQ milestone: a history that can be checked {.unnumbered}
 
@@ -622,28 +580,6 @@ that does not. **Start:** tag `ch35`. **End:** tag `ch36`.
 **Definition of done.** `tools.commits` passes, including the check of the repository from the
 policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` and `docs.baseline`
 (the seven requirements named by CR-0023) pass; every starter of the chapter fails. Tag `ch36`.
-
-## Check yourself {.unnumbered}
-
-1. What are Git's four kinds of object, and what does each hold?
-2. How is an object's name computed? Why does a commit's name stand for the whole history before
-   it?
-3. What does a commit's name prove, and what does it not prove?
-4. Why is a published history not rewritten, and what is done instead? When is a rewrite
-   justified, and what does it then need?
-5. How does a fix reach a released version in a trunk-based team? What does `cherry-pick -x` add?
-6. What does each of merge, rebase and squash do to the commits a change request cites?
-7. Why do changes of two adjacent lines conflict? Give a clean merge that is wrong.
-8. What is Git's rule for the trailer block? Why was MiniDAQ's review line never a trailer?
-9. Why does the commit policy start at a named commit, and how are exceptions after it recorded?
-10. Why does the check run both in a hook and in CI? What does the CI step check for a pull request,
-    and why not the checked-out commit?
-11. Why is a requirement, and not the SRS file, the unit of control for the trace? What did the
-    file-level rule fire on?
-12. What do signatures, protected branches and required checks each add? What does none of them
-    prove?
-13. Where should the outcome of a review be recorded, and why not only on the pull request?
-14. What three things make a release tag trustworthy?
 
 ## Summary {.unnumbered}
 
@@ -679,8 +615,4 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
 - M. Stevens, E. Bursztein, P. Karpman, A. Albertini and Y. Markov, "The first collision for full
   SHA-1", CRYPTO 2017.
 - T. Pope, "A Note About Git Commit Messages", 2008, on the short subject and the wrapped body.
-- P. Hammant, *Trunk Based Development*, <https://trunkbaseddevelopment.com>.
-- IEC 62304:2006+A1:2015, clause 8 (software configuration management); ISO 13485:2016,
-  clauses 4.2.5 and 7.3.9.
-- IEC 81001-5-1:2021, on the security of the development environment.
-- ADR 0031 and CR-0023 in the repository; `measurements/ch36/README.md`.
+

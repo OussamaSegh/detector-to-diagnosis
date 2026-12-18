@@ -25,31 +25,10 @@ released; a later single at the same picosecond from the slower node arrived aft
 a repeat to the agent's code, and was dropped without a count. Every word of the agent's code was a
 faithful reading of the sentence. The sentence was the defect.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Explain why the coincidence search of a scanner read by several PCs cannot be divided by
-   node, and where it can be divided instead.
-2. Specify a merge of time-ordered streams so that its release rule, its equal times and its late
-   inputs each have one meaning.
-3. Find the words of a requirement that an implementer has to fill in, and replace each with a
-   statement that a test can check.
-4. Use a trusted single-stream implementation as the oracle of a property test over every division
-   of the work.
-5. State where a partition's boundary may lie as a requirement, derived from the window that must
-   not cross it.
-6. Make an interface refuse what it cannot be sure of: a configuration without a topology, a
-   record without its nodes.
-7. Give a specification and its acceptance tests to an agent so that its result is judged by the
-   tests you wrote, not the tests it wrote.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapter 10 (the coincidence sorter), Chapter 12 (the list-mode format), Chapter 14 (testable
-requirements), Chapter 18 (property-based tests), Chapter 37 (an assistant in the repository) and
-Chapter 6 (architecture decisions). Python as in Part VII. Reading: about 3 hours. Exercises: 7
-hours. Milestone: 3 hours. If time is short, do Exercises 41.2 and 41.4.
+**Before you start.** Chapter 10 (the coincidence sorter), Chapter 12 (the list-mode format),
+Chapter 14 (testable requirements), Chapter 18 (property-based tests), Chapter 37 (an assistant in
+the repository) and Chapter 6 (architecture decisions). Python as in Part VII. Reading: about 3
+hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 41.2 and 41.4.
 
 ## The scanner as several readout nodes
 
@@ -446,35 +425,24 @@ and the division of the reconstruction, which Part XII parallelizes over the dat
 
 ## Exercises {.unnumbered}
 
-**Exercise 41.1 (E): A topology check with every rule.** *Goal:* check a schema 3.0 topology so
-that every block is read by exactly one node, every name is of the allowed form and unique, and
-each problem is reported at its JSON Pointer. *Starter:*
-`exercises/ch41/e1_topology_check/starter/topology.py`, which matches names with `re.match`, finds
-a block listed twice only within one node, and never asks whether every block is read.
-*Acceptance:* `tests/test_topology.py` passes: the valid topologies pass and each rule's violation
-is reported at its path. *Time:* 1 hour.
+**Exercise 41.1 (E): A topology check with every rule.** *Goal:* check a schema 3.0 topology so that
+every block is read by exactly one node, every name is of the allowed form and unique, and each
+problem is reported at its JSON Pointer. *Time:* 1 hour. The starter, the acceptance tests and the
+hints are in `exercises/ch41/e1_topology_check/`.
 
 **Exercise 41.2 (M): A watermark merge against the oracle.** *Goal:* merge several nodes' streams,
 releasing a single only when every node has delivered a later time or ended, ties by node, late
-singles counted. *Starter:* `exercises/ch41/e2_watermark_merge/starter/merge.py`, which releases up
-to the largest watermark, with `<=`. *Acceptance:* `tests/test_merge.py` passes: random divisions
-among one to eight nodes, in random chunks with random markers, give exactly the oracle's stream;
-nothing is released while a node has said nothing; equal times are released only when safe and in
-node order; a broken promise is counted. *Time:* 2 hours.
+singles counted. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+`exercises/ch41/e2_watermark_merge/`.
 
 **Exercise 41.3 (M): Slices that no window crosses.** *Goal:* specify where a slice of a run may
-begin so that the slices' coincidences together equal the whole run's, and implement it.
-*Starter:* `exercises/ch41/e3_sliced_search/starter/slices.py`, which cuts at every multiple of the
-slice length. *Acceptance:* `tests/test_slices.py` passes: for random runs, slice lengths and
-windows the sliced search equals the whole search, including windows that straddle a nominal
-boundary, and every boundary is at a gap longer than the window. *Time:* 2 hours.
+begin so that the slices' coincidences together equal the whole run's, and implement it. *Time:* 2
+hours. The starter, the acceptance tests and the hints are in `exercises/ch41/e3_sliced_search/`.
 
-**Exercise 41.4 (A): A merge written from an ambiguous draft.** *Goal:* audit a recorded agent
-merge written from the first draft of the requirement; find the input that shows its defect, name
-what it does wrong and write the second draft. *Starter:*
-`exercises/ch41/e4_audit_ambiguous_merge/starter/audit.py`, which searches with times that never
-repeat. *Acceptance:* `tests/test_audit.py` passes: a valid counterexample that the corrected merge
-gets right, none for the corrected merge, and the findings. Then write the review. *Time:* 2 hours.
+**Exercise 41.4 (A): A merge written from an ambiguous draft.** *Goal:* audit a recorded agent merge
+written from the first draft of the requirement; find the input that shows its defect, name what it
+does wrong and write the second draft. *Time:* 2 hours. The starter, the acceptance tests and the
+hints are in `exercises/ch41/e4_audit_ambiguous_merge/`.
 
 ## MiniDAQ milestone: a scanner read by several PCs, specified {.unnumbered}
 
@@ -499,23 +467,6 @@ that name each single's node.
 `tools.migrate_config` pass; a 2.x file is refused with the migration note and converted by the
 tool; an MDQ-L1 file is still read; every starter of the chapter fails; the trace matrix lists the
 new requirements; the gate passes. Tag `ch41`.
-
-## Check yourself {.unnumbered}
-
-1. Why can the coincidence search not be divided by readout node?
-2. What is a watermark, and why may a merge release only times strictly earlier than it?
-3. Which two decisions of the agent in the day in the life made the loss invisible, and how did the
-   first lead to the second?
-4. Name the items of the checklist for a requirement of a data path.
-5. Why does the oracle test compare coincidences rather than singles, and with the undivided run
-   rather than a sorted copy of the output?
-6. What does the single-node oracle not judge?
-7. How far past a window's opener does the search depend on the singles, and why does a margin of
-   that length still not make a time slice's start correct?
-8. Why is an MDQ-L1 file's node `0xFF` and not 0?
-9. Why is the topology required instead of defaulting to one node?
-10. In what order are a requirement, the acceptance tests and an agent's implementation written,
-    and who may change the tests?
 
 ## Summary {.unnumbered}
 
@@ -548,4 +499,4 @@ new requirements; the gate passes. Tag `ch41`.
   Programs", ICFP 2000, the origin of property-based testing.
 - ISO/IEC/IEEE 29148:2018, *Requirements engineering*, on the characteristics of a well-formed
   requirement.
-- CR-0045, CR-0046, ADRs 0048 and 0049 and `docs/migration-3.0.md` in the repository.
+

@@ -23,24 +23,8 @@ were "written" were still in the kernel's page cache when the power went. A bloc
 device is written when it is on the disk, and the program can say so only if it asked the
 kernel. You will audit that write function in Exercise F4.4.
 
-## Learning objectives {.unnumbered}
-
-After this chapter you can:
-
-1. Start a process with `fork` and `exec`, wait for it and read how it ended, and explain zombies
-   and the difference between a process and a thread.
-2. Use file descriptors correctly: `errno`, short reads and writes, `EINTR`, `O_CLOEXEC`, and
-   `fsync` for data that must survive a crash.
-3. Handle signals safely: masks, async-signal safety, `signalfd`, `SIGPIPE`, and a clean
-   shutdown on `SIGTERM`.
-4. Write an event loop with `poll` or `epoll` that waits for sockets, timers and other threads,
-   and explain level and edge triggering.
-5. Share memory between processes with `mmap`, and write a TCP server and client with framing.
-
-## Prerequisites and estimated time {.unnumbered}
-
-Chapters F1 to F3: classes and RAII, `std::expected`, the shell and `strace`. Reading: about 4
-hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
+**Before you start.** Chapters F1 to F3: classes and RAII, `std::expected`, the shell and `strace`.
+Reading: about 4 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
 
 ## Processes
 
@@ -609,25 +593,22 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 
 **Exercise F4.1 (E): A child process supervisor.** *Goal:* replace `std::system` with `fork`,
 `execv` and `waitpid`, report how a child ended (exit status, signal, or could not start), and
-restart a failing child a limited number of times. *Starter:* `exercises/f4/e1_supervisor/`.
-*Acceptance:* `tests/test_supervisor.cpp`, including an argument with a space, a child killed by
-`SIGKILL`, a missing program and no zombies. *Time:* 45 minutes.
+restart a failing child a limited number of times. *Time:* 45 minutes. The starter, the acceptance
+tests and the hints are in `exercises/f4/e1_supervisor/`.
 
 **Exercise F4.2 (M): An epoll loop with two sockets and a timer.** *Goal:* add a `timerfd` and an
 `eventfd` to an event loop, so that it serves two sockets and a timer on one thread and wakes at
-once when another thread posts work. *Starter:* `exercises/f4/e2_epoll_loop/`. *Acceptance:*
-`tests/test_event_loop.cpp`. *Time:* 90 minutes.
+once when another thread posts work. *Time:* 90 minutes. The starter, the acceptance tests and the
+hints are in `exercises/f4/e2_epoll_loop/`.
 
-**Exercise F4.3 (M): A clean shutdown on SIGTERM.** *Goal:* make a worker finish the block it is
-on, write a summary and exit 0 on `SIGTERM` or `SIGINT`, with no code in a signal handler.
-*Starter:* `exercises/f4/e3_sigterm/`. *Acceptance:* `tests/test_worker.cpp` runs the worker in
-a child process and signals it. *Time:* 60 minutes.
+**Exercise F4.3 (M): A clean shutdown on SIGTERM.** *Goal:* make a worker finish the block it is on,
+write a summary and exit 0 on `SIGTERM` or `SIGINT`, with no code in a signal handler. *Time:* 60
+minutes. The starter, the acceptance tests and the hints are in `exercises/f4/e3_sigterm/`.
 
 **Exercise F4.4 (A): A write loop that loses data.** *Goal:* audit a recorded change whose
-`write_all` calls `write(2)` once and reports success, write the findings in `REVIEW.md`, and
-fix it. *Starter:* `exercises/f4/e4_audit_short_write/` (`CHANGE.md` holds the change).
-*Acceptance:* `tests/test_write_all.cpp`, with an injected disk that takes 3 bytes per call, is
-interrupted, fills up, or writes nothing. *Time:* 45 minutes.
+`write_all` calls `write(2)` once and reports success, write the findings in `REVIEW.md`, and fix
+it. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+`exercises/f4/e4_audit_short_write/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -648,29 +629,6 @@ interrupted, fills up, or writes nothing. *Time:* 45 minutes.
 
 Then read Chapter 4's section on threads and their priorities, and Chapter 12's measurement of
 `fsync`.
-
-## Check yourself {.unnumbered}
-
-1. What does `fork` return in the parent and in the child?
-2. Why may the child call only async-signal-safe functions between `fork` and `exec`?
-3. What is a zombie, and how does a process get rid of its zombies?
-4. How do you tell a child that exited with status 143 from one killed by `SIGTERM`?
-5. When does `write` return fewer bytes than asked, and what must the caller do?
-6. What does `EINTR` mean, and is it an error?
-7. Why should every descriptor be opened with `O_CLOEXEC`?
-8. After `write` returned, is the data on the disk? What makes it so, for a new file?
-9. What may a signal handler do, and why so little?
-10. Why does MiniDAQ's server block `SIGTERM` before it starts any thread?
-11. What does an `eventfd` do in an event loop?
-12. What is the difference between level- and edge-triggered `epoll`?
-13. Two processes share memory with `mmap`. What do they still need?
-14. Why does a TCP protocol need framing?
-15. A parent reads a child's output through a pipe. Why must it close its own write end, and
-    why must it read to the end before it calls `waitpid`?
-16. After `fork`, the parent and the child write to the same descriptor. Why do they not
-    overwrite each other?
-17. A loop tests a stop flag and then blocks in `read`. When is a signal lost, and what fixes it?
-18. In an event loop, which call may wait, and what does `O_NONBLOCK` do for the others?
 
 ## Summary {.unnumbered}
 
