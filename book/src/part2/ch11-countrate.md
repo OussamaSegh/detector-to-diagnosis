@@ -16,8 +16,8 @@ counters say so if it does not? You model the front end with the 1 µs block dea
 electronics engineer quoted, simulate the NEMA phantom from 5 to 1000 MBq, and replay the
 singles through the acquisition software at their real rate. The software saturates near 70 M
 singles per second, beyond anything the front end delivers. The Gigabit link saturates first,
-near 115 MBq, past the NECR peak near 70 MBq, and Chapter 9's counters would show lost packets. You add a second link and attach the model to the
-test plan.
+near 115 MBq, past the NECR peak near 70 MBq, and Chapter 9's counters would show lost packets.
+You add a second link and attach the model to the test plan.
 
 **Before you start.** Chapter 3 (the pipeline and its latency report), Chapter 8 (trues, scatters
 and randoms, the simulator), Chapter 9 (the link budget) and Chapter 10 (the sorter, its windows and
@@ -185,12 +185,12 @@ of the count-loss correction in its own right.
 
 ### What is counted
 
-Chapter 8 split the prompts into *trues* T, *scatters* S (the line of response is wrong) and *randoms* R. On a real scanner the
-truth is unknown. Randoms are estimated from a delayed window or the singles rates (Chapter 10).
-Scatters are estimated from the counts outside the object, or with a scatter model. MiniDAQ's
-simulator knows the truth, so the count-rate harness classifies every prompt the sorter finds by
-looking up its two singles in the simulator's record (`minidaq_sim`, the `classify` snippet of
-Chapter 10).
+Chapter 8 split the prompts into *trues* T, *scatters* S (the line of response is wrong) and
+*randoms* R. On a real scanner the truth is unknown. Randoms are estimated from a delayed window
+or the singles rates (Chapter 10). Scatters are estimated from the counts outside the object, or
+with a scatter model. MiniDAQ's simulator knows the truth, so the count-rate harness classifies
+every prompt the sorter finds by looking up its two singles in the simulator's record
+(`minidaq_sim`, the `classify` snippet of Chapter 10).
 
 The *scatter fraction* SF = S / (T + S) leaves the randoms out. It describes the object and the
 energy window, not the rate, so the standard measures it at low activity.
@@ -228,12 +228,12 @@ noise-free trues. Figure [](#fig-ch11-necr) draws the comparison.
 
 `measurements/ch11/countrate.py` is MiniDAQ's count-rate harness. For thirteen activities from 5
 to 1000 MBq and three front-end models, it runs `minidaq_sim --nema 1` with 10 to 15 million
-decays per point. It sorts with a 4 ns window, a 435 to 585 keV energy window, the kill-all multiples policy, sectors
-at least one apart and a 120 mm field of view, and prints trues, scatters, randoms, scatter
-fraction and NECR. The source follows the NEMA NU 2 count-rate phantom: a line of 1.6 mm radius
-and 700 mm length, 45 mm off the axis of a water cylinder 203 mm across and 700 mm long. Most of
-its length lies outside MiniDAQ's 118 mm axial field of view, as it would in a brain scanner.
-Figure [](#fig-ch11-phantom) draws it to scale.
+decays per point. It sorts with a 4 ns window, a 435 to 585 keV energy window, the kill-all
+multiples policy, sectors at least one apart and a 120 mm field of view, and prints trues,
+scatters, randoms, scatter fraction and NECR. The source follows the NEMA NU 2 count-rate
+phantom: a line of 1.6 mm radius and 700 mm length, 45 mm off the axis of a water cylinder 203
+mm across and 700 mm long. Most of its length lies outside MiniDAQ's 118 mm axial field of view,
+as it would in a brain scanner. Figure [](#fig-ch11-phantom) draws it to scale.
 
 ```{.figure #fig-ch11-phantom src="book/figures/tikz/ch11/phantom.tex" caption="The NEMA-style count-rate phantom of the harness, to scale: a 700 mm water cylinder, 203 mm across, with a line source 45 mm off the axis, in MiniDAQ's ring with its 118 mm axial field of view." alt="Left, a side view: a long rectangle, the water cylinder 700 mm long, with a line source drawn as a line parallel to the axis 45 mm above it, and the ring as a short band 118 mm wide around its middle, so most of the cylinder sticks out on both sides. Right, the view along the axis: a ring of 24 blocks around a circle of 203 mm, with the source a dot 45 mm above the center." width="100%"}
 ```

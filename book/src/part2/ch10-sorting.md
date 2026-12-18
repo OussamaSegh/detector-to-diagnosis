@@ -530,8 +530,8 @@ scanning forward from where the last one started (it only moves forward), and mo
 
 No window is copied. A window is an index range into the buffer, and resolving it reads the
 singles in place. Once enough of the buffer is behind `first_`, one `erase` moves the rest to
-the front. Each single moves an amortized, small constant number of times. The buffer holds about
-one horizon of data, 104 ns: a handful of singles at any realistic rate.
+the front. Each single moves an amortized, small constant number of times. The buffer holds
+about one horizon of data, 104 ns: a handful of singles at any realistic rate.
 
 The multiples policies are one loop over the candidate pairs; the policy decides what to keep:
 

@@ -276,12 +276,13 @@ sequence number 0xFFFFFFF0, sixteen packets before the 32-bit wrap. Bytes 12 and
 words follow, so the datagram must be exactly 16 + 2 × 8 = 32 bytes; a 33-byte datagram is
 rejected as `bad_length`. Bytes 14 and 15 are the reserved zeros. The first word starts at byte
 16. Read as a little-endian 64-bit number, from byte 23 down to byte 16, it is
-0x0701FE00000003E8. Its top 15 bits are crystal 896. The next 11 are energy code 2,040: 1,020
-keV, almost saturated. The low 38 bits are time code 0x3E8 = 1,000: 5,000 ps after the counter's
-last wrap. (`encode_packet` produced these bytes; the first attempt to type them by hand was
-wrong, which is the point.) Decoding one packet by hand against the specification is the fastest
-way to learn whether you and the firmware engineer read the table the same way. Figures
-[](#fig-ch09-packet) and [](#fig-ch09-word) show the same bytes as fields.
+    0x0701FE00000003E8. Its top 15 bits are crystal 896. The next 11 are energy code 2,040:
+    1,020 keV, almost saturated. The low 38 bits are time code 0x3E8 = 1,000: 5,000 ps after the
+    counter's last wrap. (`encode_packet` produced these bytes; the first attempt to type them
+    by hand was wrong, which is the point.) Decoding one packet by hand against the
+    specification is the fastest way to learn whether you and the firmware engineer read the
+    table the same way. Figures [](#fig-ch09-packet) and [](#fig-ch09-word) show the same bytes
+    as fields.
 
 ```{.figure #fig-ch09-packet src="book/figures/tikz/ch09/packet.tex" caption="The worked example's datagram: the 16-byte MDQ-R1 header and its two words. The parser checks the fields from left to right and never reads past the end." alt="A row of boxes for the bytes of an MDQ-R1 datagram with byte offsets above them: magic MDQR at 0 to 3, version 1 at 4, flags 0 at 5, source 2 at 6 and 7, sequence 0xFFFFFFF0 at 8 to 11, count 2 at 12 and 13, reserved 0 at 14 and 15, then word 0 from byte 16 and word 1 from byte 24. A brace marks the 16-byte little-endian header, another the count times 8 bytes of words, with the note that the length must be exactly 16 plus 8 times count." width="100%"}
 ```
@@ -531,9 +532,9 @@ readout node, since a larger scanner has several (Chapter 41):
 ### The sending side and the fault injector
 
 `minidaq_send` plays a readout board. It runs Chapter 8's detector simulator, encodes the
-singles as MDQ-P1 words, cuts them into packets and damages the stream on purpose. It sends either paced in
-detector time (a packet leaves when its first single has "happened") or as fast as possible. The
-damage is reproducible for a given seed:
+singles as MDQ-P1 words, cuts them into packets and damages the stream on purpose. It sends
+either paced in detector time (a packet leaves when its first single has "happened") or as fast
+as possible. The damage is reproducible for a given seed:
 
 ```{.cpp include="minidaq/include/minidaq/sim/readout_link.hpp" snippet="faults"}
 ```
@@ -650,8 +651,8 @@ A readout link is where data integrity, cybersecurity and SOUP meet.
 4. How does the current DAQ detect and report lost data, and what loss rate, if any, is accepted
    for a clinical acquisition?
 5. Which fine-time, walk and energy calibrations does the firmware apply, and which the
-   software? Where are the calibration tables stored, and how is their version recorded
-   with the data?
+   software? Where are the calibration tables stored, and how is their version recorded with the
+   data?
 :::
 
 ## Exercises {.unnumbered}
