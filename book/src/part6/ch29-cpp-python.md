@@ -1,30 +1,24 @@
 # C++ and Python: the projector behind a binding {#ch29}
 
 ::: box-why
-The physicists write their algorithms in Python, and they should: the corrections, the
-reconstruction loop, the analysis and the plots change every week, and NumPy makes them short and
-readable. The loops that take the time are few, and they are where C++ earns its place. Moving
-one of them across the language boundary is a small piece of code and a large responsibility.
-The boundary is where a Python array with the wrong shape or the wrong memory layout becomes a
-C++ pointer that reads the wrong numbers, where an exception must become an error the caller can
-handle, and where two implementations of the same algorithm start to drift apart. This chapter
-moves the projector of Chapter 28 into a C++ library, calls it from Python through pybind11, and
-runs one set of tests on both sides. You will see a first C++ version that was no faster than
-NumPy, an array that the boundary would have read transposed, and a test that passed with a data
-race in it.
+Physicists write their algorithms in Python, and they should: corrections, reconstruction loops,
+analysis and plots change every week, and NumPy keeps them short. The few loops that take the time
+are where C++ earns its place. Moving one across the language boundary is little code and a large
+responsibility. At the boundary a wrongly shaped or laid-out array becomes a C++ pointer that reads
+the wrong numbers, an exception must become an error the caller can handle, and two implementations
+start to drift. This chapter moves Chapter 28's projector into a C++ library, calls it through
+pybind11, and runs one set of tests on both sides. You will see a first C++ version no faster than
+NumPy, an array the boundary would have read transposed, and a test that passed with a data race.
 :::
 
-**A day in the life.** A research group simulates a scan of a digital phantom, drawn from a CT,
-with the clinical projector, which is C code called from Python through `ctypes`. The
-reconstruction shows the hot rod below the center of the image, where the phantom has it to the
-right of the center. The reconstruction is checked, the geometry is checked, and both are right.
-The cause is one line in the script that made the phantom: its image had been transposed with
-`.T` to match the CT's axes, which in NumPy changes how an array is read, not where its numbers
-are in memory. The C code read the memory as rows, so it projected the transpose of the phantom
-the script showed. Nothing failed: the simulated data were consistent, and the reconstruction
-converged to a perfectly plausible image, mirrored on the diagonal. The fix is at the boundary.
-The binding now accepts any layout and converts it, or refuses what it cannot read, and a test
-passes a transposed array and compares the result with a contiguous one.
+**A day in the life.** A research group simulates a scan of a CT-derived digital phantom with the
+clinical projector, C code called from Python through `ctypes`. The reconstruction shows the hot rod
+below the center; the phantom has it to the right. Reconstruction and geometry are both checked and
+right. The cause is one line in the phantom script: `.T`, to match the CT's axes. In NumPy that
+changes how an array is read, not where its numbers sit in memory. The C code read memory as rows,
+so it projected the transpose. Nothing failed: the data were consistent, and the image converged,
+plausible and mirrored on the diagonal. The fix is at the boundary. The binding now converts any
+layout or refuses it, and a test compares a transposed array with a contiguous one.
 
 **Before you start.** Chapter 3 (threads and data races), Chapter 7 (static analysis and
 sanitizers), Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
@@ -33,79 +27,75 @@ Exercises 29.1 and 29.3.
 
 ## What moves, and what stays
 
-Measure first. In Chapter 28's reconstruction almost all of the time is in two functions: the
-forward projection and the backprojection. Everything else, the ratio of counts, the update, the
-subsets, the corrections, is a few array operations per subset. The numpy projector takes 57 ms
-for a forward and 49 ms for a backprojection of MiniDAQ's 2D sinogram on the reference machine,
-and keeps 89 MB of weights for a 128 x 128 image (`measurements/ch29/projector.txt`). A 3D
-reconstruction has the oblique planes as well, many times as many lines, and its weights would
-not fit in memory.
+Measure first. In Chapter 28's reconstruction almost all the time goes to the forward projection and
+the backprojection. The rest (count ratios, the update, subsets, corrections) is a few array
+operations per subset. The numpy projector takes 57 ms forward and 49 ms back for MiniDAQ's 2D
+sinogram on the reference machine, and keeps 89 MB of weights for a 128 x 128 image
+(`measurements/ch29/projector.txt`). A 3D reconstruction adds the oblique planes, many times the
+lines, and its weights would not fit in memory.
 
-So the projector moves, and only the projector. The algorithm stays in Python, where the
-physicists read it, change it and test it. The numpy projector stays too, as the reference: the
-C++ one must give the same numbers, and a test says so on every build (ADR 0024).
+So the projector moves, and only the projector. The algorithm stays in Python, where physicists
+read, change and test it. The numpy projector stays as the reference: the C++ one must give the same
+numbers, and a test checks it on every build (ADR 0024).
 
-There are several ways to call C++ from Python. `ctypes` and `cffi` call a C function with raw
-pointers and lengths; every check of shape, dtype and layout is then written by hand on the
-Python side, where nothing enforces it. Cython is a language of its own. Numba compiles Python
-loops at run time. pybind11 and its smaller successor nanobind generate the conversions between
-Python objects and C++ types from C++ declarations. MiniDAQ uses pybind11 3.1.0, pinned by
-commit like every other dependency, because it lets the C++ side declare what it accepts and
-checks it for every caller.
+There are several ways to call C++ from Python:
+
+- `ctypes` and `cffi` call a C function with raw pointers and lengths; every shape, dtype and layout
+  check is hand-written on the Python side, where nothing enforces it.
+- Cython is a language of its own; Numba compiles Python loops at run time.
+- pybind11 and its smaller successor nanobind generate the conversions between Python objects and
+  C++ types from C++ declarations.
+
+MiniDAQ uses pybind11 3.1.0, pinned by commit like every dependency, because the C++ side declares
+what it accepts and checks it for every caller.
 
 ## The C++ library
 
 ### An interface a binding can call
 
 The library, `recon/`, is plain C++23 with no Python in it. Its interface takes spans and sizes,
-throws standard exceptions for anything that does not fit, and says what it guarantees about
-threads:
+throws standard exceptions for anything that does not fit, and states its thread guarantees:
 
 ```{.cpp include="recon/include/recon/joseph.hpp" snippet="api"}
 ```
 
-Keeping Python out of the library has three advantages. It can be tested with GoogleTest like
-the rest of MiniDAQ, under the sanitizers. It can be called from a C++ program, a future
-reconstruction server, without a Python interpreter. And the binding stays a thin layer that does
-one job: checking and converting.
+Keeping Python out has three advantages. The library is tested with GoogleTest like the rest of
+MiniDAQ, under the sanitizers. A C++ program, such as a future reconstruction server, can call it
+without an interpreter. And the binding stays a thin layer with one job: checking and converting.
 
 ### Weights on the fly
 
-The numpy projector precomputes its weights because NumPy is fast only on whole arrays. C++ has
-no such constraint, and computes each line's weights as it walks along it, so the projector
-keeps nothing but the lines:
+The numpy projector precomputes its weights because NumPy is fast only on whole arrays. C++ computes
+each line's weights as it walks it, and keeps nothing but the lines:
 
 ```{.cpp include="recon/src/joseph.cpp" snippet="walk"}
 ```
 
-`walk` is a template that calls `visit(pixel, weight, t)` for every pixel of a line, `t` being
-the step's position along the line (Chapter 39's time of flight uses it): forward
-gathers with it, back scatters with it, and because both call the same function with the same
-arguments, back is the adjoint of forward by construction. It decides whether to step along
-columns or rows once per view, from the mean direction of the view's lines, exactly as the numpy
-projector does; with that decided per line instead, the two would differ for the lines of a view
-near 45 degrees.
+`walk` is a template that calls `visit(pixel, weight, t)` for every pixel of a line, with `t` the
+step's position along it (Chapter 39's time of flight uses it). Forward gathers with it and back
+scatters with it. Both call the same function with the same arguments, so back is the adjoint of
+forward by construction. `walk` chooses columns or rows once per view, from the view's mean
+direction, as the numpy projector does. Deciding per line would make the two differ near 45 degrees.
 
 ### Threads
 
-The lines are independent, so the forward projection gives each thread a contiguous chunk of them
-and each output value is written by exactly one thread. The backprojection is harder: every
-pixel lies on many lines, so two threads adding into the same image would race on the same
-element. Each thread adds into an image of its own, and the images are summed in thread order:
+The lines are independent, so the forward projection gives each thread a contiguous chunk, and
+exactly one thread writes each output value. The backprojection is harder: every pixel lies on many
+lines, so two threads adding into one image would race. Each thread adds into its own image, and the
+images are summed in thread order:
 
 ```{.cpp include="recon/src/joseph.cpp" snippet="back"}
 ```
 
-The cost is one image per thread, 0.5 MB for four threads at 128 x 128. The gain is that no
-thread waits for another, there is no lock, and the result is the same in every run with the
-same number of threads. Between thread counts it differs only by rounding, because floating-point
-addition is not associative and the partial sums are added in a different grouping:
-`TheThreadsDoNotChangeTheResult` requires bit-for-bit equality for the forward projection, equal
-bits for repeated runs, and 1e-12 between one thread and four for the backprojection. Exercise
-29.2 has you write both halves, and its starter has the two classic mistakes: chunks of
-`count / threads` that lose the remainder, and threads that share one output. The first fails
-the test every time. The second fails it on some runs only; ThreadSanitizer reports it on every
-run, which is why CI runs the library's tests under the `tsan` preset.
+The cost is one image per thread, 0.5 MB for four threads at 128 x 128. The gain: no thread waits,
+there is no lock, and runs with the same thread count give the same result. Between thread counts it
+differs only by rounding, since floating-point addition is not associative.
+`TheThreadsDoNotChangeTheResult` requires bit-for-bit equality for the forward projection, equal bits
+for repeated runs, and 1e-12 between one thread and four for the backprojection. Exercise 29.2 has
+you write both halves. Its starter has the two classic mistakes: chunks of `count / threads` that
+lose the remainder, and threads sharing one output. The first fails the test every time, the second
+only on some runs. ThreadSanitizer reports it on every run, which is why CI runs the library's tests
+under the `tsan` preset.
 
 Figure [](#fig-ch29-threads) shows both schemes.
 
@@ -114,10 +104,10 @@ Figure [](#fig-ch29-threads) shows both schemes.
 
 ### Tests in C++
 
-`recon/tests/test_joseph.cpp` tests the library on a geometry small enough to know the answers:
-the dot-product test, the chords of a disc, the sinusoid of an off-center point, the threads, a
-subset as the rows of its views, and the refusal of every input that does not fit the geometry.
-They run in every preset, including the sanitizers, where the Python module is not built.
+`recon/tests/test_joseph.cpp` tests the library on a geometry small enough to know the answers: the
+dot-product test, a disc's chords, an off-center point's sinusoid, the threads, a subset as its
+views' rows, and the refusal of every input that does not fit. They run in every preset, including
+the sanitizers, where the Python module is not built.
 
 ## The binding
 
@@ -128,20 +118,19 @@ pybind11 is fetched at a pinned commit, like GoogleTest:
 ```{.cmake include="cmake/Dependencies.cmake" from="if(MINIDAQ_BUILD_RECON_PYTHON)" to="=endif()"}
 ```
 
-`pybind11_add_module(recon_cpp python/recon_cpp.cpp)` builds a shared object named for the
-Python that will load it, `recon_cpp.cpython-313-x86_64-linux-gnu.so` on the reference machine.
-A module built for one Python version does not load into another. The option
-`MINIDAQ_BUILD_RECON_PYTHON` is on by default, and off in the sanitizer and fuzzing presets,
-whose instrumented code would be loaded into an uninstrumented Python interpreter.
+`pybind11_add_module(recon_cpp python/recon_cpp.cpp)` builds a shared object named for the Python
+that will load it, `recon_cpp.cpython-313-x86_64-linux-gnu.so` on the reference machine. A module
+built for one Python version does not load into another. `MINIDAQ_BUILD_RECON_PYTHON` is on by
+default and off in the sanitizer and fuzzing presets, whose instrumented code would load into an
+uninstrumented interpreter.
 
 ### Arrays at the boundary
 
-A NumPy array is a block of memory with a dtype, a shape and strides: how many bytes to step for
-the next element along each dimension. Two arrays with the same values can have different
-strides. A C-ordered array has its rows one after the other; `a.T` and `np.asfortranarray(a)`
-have their columns one after the other; `a[::2, ::3]` skips elements. Code that takes the data
-pointer and indexes it as `row * cols + col` reads the right elements only from a C-ordered
-array. That is the mistake of the day in the life, and the starter of Exercise 29.1.
+A NumPy array is a block of memory with a dtype, a shape and strides: the bytes to step for the next
+element along each dimension. Equal values can have different strides. A C-ordered array stores rows
+one after another; `a.T` and `np.asfortranarray(a)` store columns; `a[::2, ::3]` skips elements.
+Indexing the data pointer as `row * cols + col` is right only for a C-ordered array. That is the day
+in the life's mistake, and Exercise 29.1's starter.
 
 Figure [](#fig-ch29-strides) shows the same six values in the two layouts.
 
@@ -153,29 +142,27 @@ The module asks pybind11 for exactly what the C++ reads, and checks the rest its
 ```{.cpp include="recon/python/recon_cpp.cpp" snippet="check"}
 ```
 
-The array type is `py::array_t<double, py::array::c_style | py::array::forcecast>`. With it,
-pybind11 hands the function a C-contiguous float64 array: the caller's own, if it is one, or a
-converted copy, if it is of another dtype or layout. The shape is checked before anything is
-read, and the error names both the expected and the given shape, because the caller needs to know
-which of their arrays was wrong. A list of views is converted to a vector and every view checked
-against the geometry.
+The array type is `py::array_t<double, py::array::c_style | py::array::forcecast>`. pybind11 then
+hands the function a C-contiguous float64 array: the caller's own if it is one, otherwise a converted
+copy. The shape is checked before anything is read, and the error names the expected and given
+shapes, so the caller knows which array was wrong. A list of views becomes a vector, and every view
+is checked against the geometry.
 
 ### Exceptions and the GIL
 
-The C++ throws `std::invalid_argument` and `std::out_of_range`, and pybind11 translates them into
-Python's `ValueError` and `IndexError`: a caller's mistake surfaces as an exception they can
-catch and read, not as a crash of the interpreter. The forward projection then releases the GIL:
+The C++ throws `std::invalid_argument` and `std::out_of_range`; pybind11 turns them into Python's
+`ValueError` and `IndexError`. A caller's mistake becomes an exception they can catch and read, not
+an interpreter crash. The forward projection then releases the GIL:
 
 ```{.cpp include="recon/python/recon_cpp.cpp" snippet="forward"}
 ```
 
-The global interpreter lock lets one thread at a time run Python code. While the projector
-computes, it holds no Python object and calls no Python function, so it releases the lock and
-other Python threads can run, for example one that writes the previous image to disk. The arrays
-it reads stay alive, because the call holds references to them. What the C++ may not do without
-the lock is touch any Python object: create one, change one, raise a Python exception. The output
-array, a new one or the one the caller gives, is allocated or checked before the lock is released
-and returned after it is taken back.
+The global interpreter lock lets one thread at a time run Python code. While computing, the
+projector holds no Python object and calls no Python function, so it releases the lock and other
+Python threads can run, for example one writing the previous image to disk. The arrays it reads stay
+alive, because the call holds references. Without the lock the C++ may not touch any Python object:
+create, change, or raise. The output array is allocated or checked before the lock is released and
+returned after it is retaken.
 
 Figure [](#fig-ch29-boundary) follows one array across the boundary.
 
@@ -192,21 +179,21 @@ Figure [](#fig-ch29-boundary) follows one array across the boundary.
 ```
 
 OSEM, the measurements and the tests take either projector. `load_cpp` finds the module in the
-directory that `MINIDAQ_RECON_CPP` names, which CTest sets to the build directory, so a test
-never picks up a stale module from somewhere else on the path.
+directory `MINIDAQ_RECON_CPP` names, which CTest sets to the build directory, so a test never picks
+up a stale module elsewhere on the path.
 
 ### The same tests
 
-The tests that define the projector are the Python tests of Chapter 28: two angles per view, the
-adjoint, the chords, the sinusoid, the likelihood, noiseless data, unmeasured bins, the subsets.
-`tools/test_recon_cpp.py` runs them again with the C++ projector:
+Chapter 28's Python tests define the projector: two angles per view, the adjoint, the chords, the
+sinusoid, the likelihood, noiseless data, unmeasured bins, the subsets. `tools/test_recon_cpp.py`
+runs them again with the C++ projector:
 
 ```{.python include="tools/test_recon_cpp.py" snippet="same-tests"}
 ```
 
 Each test class of `test_recon.py` builds its projector with `cls.make`, the numpy `Projector` by
-default; the subclasses replace it, and unittest runs every inherited test on the C++ projector.
-A requirement verified on one implementation is now verified on both, with the same code.
+default. The subclasses replace it, and unittest runs every inherited test on the C++ projector. A
+requirement verified on one implementation is now verified on both, with the same code.
 
 Figure [](#fig-ch29-tests) shows how the three kinds of tests fit together.
 
@@ -215,9 +202,9 @@ Figure [](#fig-ch29-tests) shows how the three kinds of tests fit together.
 
 ### The same numbers
 
-The tests prove each projector right on its own. A third set proves them equal: the forward and
-back projections of a random image and a random sinogram on MiniDAQ's geometry, compared line by
-line, and an OSEM image reconstructed with each.
+Those tests prove each projector right on its own. A third set proves them equal: forward and back
+projections of a random image and sinogram on MiniDAQ's geometry, compared line by line, and an OSEM
+image from each.
 
 | Quantity | Largest difference, relative to the largest value |
 |---|---:|
@@ -228,18 +215,17 @@ line, and an OSEM image reconstructed with each.
 
 : The C++ projector against the numpy projector (`measurements/ch29/projector.txt`, section 1).
 
-The differences come from the numpy projector, which keeps its weights in float32, about seven
-significant digits; the C++ one computes them in double. The test's tolerance is 1e-6 relative to
-the largest value: 25 times the largest difference found, and far below the smallest real
-mistake, such as an angle half a view off, which changes the projection by more than 10%. Random
-data matters as much as the tolerance. A centered disc projects to the same profile in every view
-and symmetrically in s, so a comparison on a disc cannot see a wrong angle or a reversed sign;
+The differences come from the numpy projector's float32 weights, about seven significant digits; the
+C++ one uses double. The tolerance is 1e-6 relative to the largest value: 25 times the largest
+difference found, and far below the smallest real mistake. An angle half a view off changes the
+projection by more than 10%. Random data matters as much as the tolerance. A centered disc projects
+to the same symmetric profile in every view, so it cannot reveal a wrong angle or reversed sign;
 Exercise 29.3's starter compares on a disc and accepts both.
 
-The boundary has tests of its own: arrays of the wrong shape and views that do not exist are
-refused with the shapes in the message; a Fortran-ordered, a transposed, a strided and an int32
-array give bit for bit what a C-ordered float64 one gives; the inputs are left unchanged and the
-outputs are new arrays, unless the caller gives one.
+The boundary has its own tests. Wrongly shaped arrays and nonexistent views are refused, with the
+shapes in the message. Fortran-ordered, transposed, strided and int32 arrays give bit for bit what a
+C-ordered float64 one gives. Inputs stay unchanged, and outputs are new arrays unless the caller
+gives one.
 
 ## Projector speed: C++ against numpy
 
@@ -253,17 +239,16 @@ outputs are new arrays, unless the caller gives one.
 : One projection of MiniDAQ's 2D sinogram, 128 x 128 pixels, median of 7 runs on the reference
 machine with 4 CPUs (`measurements/ch29/projector.txt`, section 2).
 
-Four iterations of 8 subsets take 0.18 s with the C++ projector on 4 threads and 1.17 s with
-numpy. The C++ projector keeps no weights, so the 89 MB are gone too, and the 0.3 to 0.6 s the
-numpy one spends computing them.
+Four iterations of 8 subsets take 0.18 s with the C++ projector on 4 threads and 1.17 s with numpy.
+The C++ projector keeps no weights, which also saves the 89 MB and the 0.3 to 0.6 s numpy spends
+computing them.
 
-The first C++ version was not faster. On one thread it took 66 ms for a forward projection, where
-numpy took 62 (`measurements/ch29/first-version.txt`). NumPy's loop over precomputed weights is
-already compiled code, and the first C++ version computed each step's position with two
-divisions. The position across the line is linear in the step, `f_k = f_0 + k df`, and
-computing it that way halved the time. The lesson is the order of the work: the move to C++ made
-the threads and the memory possible, and a measurement found the arithmetic that mattered. A
-claim that C++ is faster is a measurement, not a property of the language.
+The first C++ version was not faster: 66 ms forward on one thread, against numpy's 62
+(`measurements/ch29/first-version.txt`). NumPy's loop over precomputed weights is already compiled,
+and the first C++ version computed each step's position with two divisions. The position across the
+line is linear in the step, `f_k = f_0 + k df`, and computing it so halved the time. The move to C++
+made threads and the memory saving possible; a measurement found the arithmetic that mattered. That
+C++ is faster is a measurement, not a property of the language.
 
 Figure [](#fig-ch29-speed) puts both versions side by side.
 
@@ -272,18 +257,16 @@ Figure [](#fig-ch29-speed) puts both versions side by side.
 
 ## Call overhead between Python and C++, measured
 
-The table above times a whole projection. A reconstruction also pays for each crossing of the
-boundary: the call itself, a conversion of an input pybind11 cannot pass as it is, and the
-allocation of every output. This section measures each, and the GIL that the projector releases
+The table above times whole projections. A reconstruction also pays per crossing: the call, any
+input conversion, and every output allocation. This section measures each, and the GIL release
 (`measurements/ch29/crossing.txt`).
 
 ### An output without a copy
 
-An OSEM loop of 8 subsets allocates a new sinogram and a new image for every subset of every
-iteration. The module's `forward` and `back` take an optional `out`: an array the caller owns,
-into which the projection is written, and which is returned (CR-0034, SRS-REC-009). The C++
-writes through the array's data pointer, the buffer protocol, so the caller's memory is the
-output, with no copy on either side:
+An OSEM loop of 8 subsets allocates a new sinogram and image for every subset of every iteration.
+The module's `forward` and `back` take an optional `out`: a caller-owned array that receives the
+projection and is returned (CR-0034, SRS-REC-009). The C++ writes through the array's data pointer
+(the buffer protocol), so the caller's memory is the output, with no copy on either side:
 
 ```python
 sino = np.empty((192, 227))
@@ -293,16 +276,15 @@ for _ in range(iterations):
     p.back(sino, out=image)
 ```
 
-The rule for an output is the opposite of the rule for an input. An input may be converted,
-because a converted copy has the same values and is only read. An output may not, because the
-projection would go into the converted copy and be thrown away with it: the caller's array would
-keep its old values, and no error would say so. So `out` is never converted. It is accepted only
-if it is already a float64, C-contiguous, writeable NumPy array of the result's shape, and
-anything else is refused with the reason before a value is written. The C-contiguous rows of a
-larger array, `rows[:32]`, are accepted and written in place; a column slice, a Fortran-ordered
-array, a float32 one and a read-only one are refused. One more check is needed: the projector
-reads its input while it writes its output, so the two may not share memory, and an output that
-overlaps the input is refused too. Exercise 29.4 builds the same rules into a function of its own.
+The rule for an output is the opposite of an input's. An input may be converted, because the copy
+has the same values and is only read. An output may not: the projection would go into the copy and
+be thrown away, the caller's array would keep its old values, and no error would say so. So `out` is
+never converted. It must already be a float64, C-contiguous, writeable NumPy array of the result's
+shape; anything else is refused, with the reason, before a value is written. C-contiguous rows of a
+larger array, `rows[:32]`, are written in place. A column slice, a Fortran-ordered array, a float32
+one and a read-only one are refused. The projector reads its input while writing its output, so an
+output that overlaps the input is refused too. Exercise 29.4 builds the same rules into a function of
+its own.
 
 ### What one crossing costs
 
@@ -316,13 +298,11 @@ overlaps the input is refused too. Exercise 29.4 builds the same rules into a fu
 : The cost of a call that computes almost nothing, median of 7 runs of 20,000 calls
 (`measurements/ch29/crossing.txt`, section 1).
 
-A call into the module costs about a microsecond: the arguments are parsed, the array is checked
-and the GIL is released and taken back. That is the cost of one small NumPy operation, and about
-one twenty-thousandth of a projection of MiniDAQ's sinogram, which took 27 ms on one thread in the
-same run. The boundary is cheap when each call does a lot of work, and it would be expensive in
-a loop that called the module once per line: 43,584 lines would add about 50 ms of calls to a
-projection of 27. That is why the module takes a whole image and the views to project, and
-never a line.
+A call costs about a microsecond: parse the arguments, check the array, release and retake the GIL.
+That is one small NumPy operation, and about one twenty-thousandth of a projection of MiniDAQ's
+sinogram (27 ms on one thread in the same run). The boundary is cheap when each call does a lot of
+work. A loop calling the module once per line would add about 50 ms for 43,584 lines to a projection
+of 27. So the module takes a whole image and its views, never a line.
 
 | Image | Its conversion alone | Share of one forward projection |
 |---|---:|---:|
@@ -334,24 +314,21 @@ never a line.
 : The conversion of a 128 x 128 image to C-ordered float64, against one forward projection
 (`measurements/ch29/crossing.txt`, section 2).
 
-A conversion copies the image once. For a 128 x 128 image that is a few microseconds, less than
-the spread of the projection's own time, so the table times the same conversion with
-`np.ascontiguousarray` on its own. A converted input costs nothing worth avoiding here. It would
-on a large volume passed many times, and there the caller can convert once, before the loop, and
-pass the C-ordered array each time.
+A conversion copies the image once: a few microseconds at 128 x 128, less than the projection's own
+spread, so the table times `np.ascontiguousarray` alone. Here it costs nothing worth avoiding. For a
+large volume passed many times, the caller converts once before the loop.
 
-The allocation `out` saves is smaller still. A new 128 x 128 array takes 0.3 µs, and the back
-projection into a new array and into one `out` array took 28.8 and 28.4 ms, within the spread of
-the measurement (section 3). So `out` is not there for speed in this reconstruction. It is
-there for the caller who must decide where the result goes: a slice of a larger array, a buffer
-shared with another program, memory that must not be allocated during an acquisition. The
-measurement says which of the two reasons applies, and here it is the second.
+The allocation `out` saves is smaller still. A new 128 x 128 array takes 0.3 µs, and backprojecting
+into a new array or an `out` array took 28.8 and 28.4 ms, within the spread (section 3). So `out` is
+not there for speed here. It is for the caller who must decide where the result goes: a slice of a
+larger array, a buffer shared with another program, memory that must not be allocated during an
+acquisition. The measurement says which reason applies; here it is the second.
 
 ### The GIL, measured
 
-The projector releases the GIL, and the code says so. A measurement says so from the outside:
-a second Python thread counts as fast as it can while the main thread does something else, and
-the count shows whether that something held the lock.
+The code says the projector releases the GIL. A measurement checks it from outside: a second Python
+thread counts as fast as it can while the main thread works, and the count shows whether that work
+held the lock.
 
 | While the main thread | Counts per second, median of 5 | Against sleeping |
 |---|---:|---:|
@@ -362,31 +339,27 @@ the count shows whether that something held the lock.
 : A Python thread's speed while the main thread sleeps, projects or loops in Python
 (`measurements/ch29/crossing.txt`, section 4).
 
-During the projections the other thread runs almost as fast as when the main thread sleeps: its
-five runs, from 25.0 to 29.4 million, overlap the sleeping ones, from 27.7 to 30.1. During a
-Python loop it runs at less than half
-its speed, because the two threads take turns holding the lock. That is the test of the claim in
-the code: a module that forgot `py::gil_scoped_release` would be expected to put the second row next to
-the third.
+During the projections the other thread runs almost as fast as during sleep: its five runs, 25.0 to
+29.4 million, overlap the sleeping ones, 27.7 to 30.1. During a Python loop it runs at under half
+speed, because the threads take turns with the lock. A module that forgot `py::gil_scoped_release`
+would put the second row next to the third.
 
 ### The module as a wheel
 
-The module is built for the Python of the build directory, and `MINIDAQ_RECON_CPP` points the
-tests at it. A physicist's machine needs it installed instead, with the Python and NumPy it will
-run with. Chapter 32 builds it into a wheel from the same CMake project with scikit-build-core,
-and the test `recon.wheel` (SRS-BLD-003) installs that wheel into an empty directory and runs
-`tools/test_recon_cpp.py` against the installed module, `out` and its refusals included, with
-nothing of the build tree on the path. The tests in the build directory prove the code; the
-test of the wheel proves what is delivered.
+The module is built for the build directory's Python, and `MINIDAQ_RECON_CPP` points the tests at
+it. A physicist's machine needs it installed, for the Python and NumPy it will run with. Chapter 32
+builds a wheel from the same CMake project with scikit-build-core. The test `recon.wheel`
+(SRS-BLD-003) installs it into an empty directory and runs `tools/test_recon_cpp.py` against the
+installed module, `out` and its refusals included, with nothing of the build tree on the path. The
+build-directory tests prove the code; the wheel test proves what is delivered.
 
 ## What the boundary costs
 
-Two implementations of one algorithm must be kept the same. Every change is made in both, or
-the numpy one is retired by a decision that makes the C++ one the reference; until then the
-comparison test is the contract. The build needs the Python headers and pybind11, and a module
-built for one Python version does not load into another, so the module is built for the Python
-of the machine that runs the reconstruction. The sanitizer builds test the library, not the
-module, and the module's own checks are tested from Python.
+Two implementations of one algorithm must be kept the same. Every change goes into both, until a
+decision retires the numpy one and makes the C++ one the reference; until then the comparison test
+is the contract. The build needs the Python headers and pybind11, and the module is built for the
+Python of the machine that runs the reconstruction. The sanitizer builds test the library, not the
+module; the module's own checks are tested from Python.
 
 ::: box-regulated
 - **pybind11 is SOUP.** It is pinned by commit in `cmake/Dependencies.cmake`, listed in section 2
