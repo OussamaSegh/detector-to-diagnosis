@@ -39,9 +39,9 @@ corrections are part of the mean, not the data. `y` stays as measured.
 
 Filtered backprojection inverts the line integrals of a noiseless sinogram exactly: ramp-filter each
 projection, smear it back, add the views. It is linear and fast, but needs pre-corrected data with
-negative bins, and weighs every bin alike, so low-count images streak. Figure
-[](#fig-ch28-backprojection) builds it up: a few views make a star, many unfiltered views a 1/r
-blur, which the ramp removes.
+negative bins, and weighs every bin alike, so low-count images streak.
+Figure [](#fig-ch28-backprojection) builds it up: a few views make a star, many unfiltered views a
+1/r blur, which the ramp removes.
 
 ```{.figure #fig-ch28-backprojection src="book/figures/plots/ch28/backprojection.py" inputs="tools/recon/project.py" caption="Backprojection, view by view, with the chapter's projector: a rod and a point forward-projected over 192 views without noise, then smeared back from 1, 4, 16 and 192 views, and last from 192 ramp-filtered views. Without the filter the sum is the object blurred by 1/r; with it, the object comes back." alt="Six square images in a row on a dark background. The object: a disk upper right and a small bright point lower left. One view summed: two vertical bright bands through the two objects. Four views: a pattern of crossing bands, brightest where they meet at the objects. Sixteen views: a star of thin rays around each object. All 192 views summed: two bright spots, each with a wide halo fading outward. All 192 views ramp-filtered: a sharp disk and a sharp point on a dark background, like the object."}
 ```

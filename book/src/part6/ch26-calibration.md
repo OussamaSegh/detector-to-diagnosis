@@ -40,8 +40,8 @@ an ideal detector. Real crystals differ in three ways:
 
 The crystal number is calibrated first. Where light spreads over several SiPMs (Chapter 8), a flood
 histogrammed by position shows one blob per crystal on an irregular grid, and a lookup table maps
-positions to crystals. MiniDAQ's boards do this; Exercise 26.2 builds the table, and Figure
-[](#fig-ch26-flood) shows its solution.
+positions to crystals. MiniDAQ's boards do this; Exercise 26.2 builds the table, and
+Figure [](#fig-ch26-flood) shows its solution.
 
 ```{.figure #fig-ch26-flood src="book/figures/plots/ch26/floodmap.py" inputs="exercises/ch26/e2_flood_map" caption="The flood map of a 16 by 16 block, drawn with the exercise's solution on a synthetic flood (seed 26). The light sharing compresses the edge crystals and bends the rows; the peaks still come in order, and the lookup table assigns every pixel to its nearest peak." alt="Three square images of the same flood on a dark background, a grid of 16 by 16 bright blobs, closer together near the edges and with rows that sag slightly. Middle: a dot on each blob and white lines joining the dots row by row, each line following its slightly curved row. Right: thin white boundaries between the blobs, the lookup table's regions, one cell around each blob, narrower near the edges." width="100%"}
 ```
@@ -109,8 +109,8 @@ and the server agree.
 
 The table is a JSON document of about 1 MB (`docs/formats/calibration.md`) with a CRC-32. The
 reader is strict (Chapter 17): every key required, no unknown key, every number refused rather than
-rounded when it does not fit its type, and the first five bad values of each array named. Figure
-[](#fig-ch26-table) puts the parts together.
+rounded when it does not fit its type, and the first five bad values of each array named.
+Figure [](#fig-ch26-table) puts the parts together.
 
 ```{.figure #fig-ch26-table src="book/figures/tikz/ch26/table.tex" caption="The calibration table: a header that says what the table is for and until when, four numbers per crystal (the entries shown are examples), and what makes the server refuse the whole table." alt="Left, the header with id CAL-0002 version 2, scanner MDQ-REF-0001, made 2026-11-03 and valid until 2027-02-01, procedure CP-026, 25 degrees, and the CRC-32; below it a table with columns crystal, a, b, q and offset in ps for crystals 0, 1 and 18431, and the two formulas. Right, five reasons the server refuses a table: a CRC that does not match, another scanner, expired, an entry outside the limits, a missing or unknown key." width="85%"}
 ```
@@ -174,8 +174,8 @@ single at 1,000 ps with offset -300 ps becomes 1,300 ps; one at 1,100 ps with of
 coincidences.
 
 A single can come out at most the spread of the offsets earlier than one already seen. So the sort
-stage holds back the singles within that spread of the newest one for the next batch. Figure
-[](#fig-ch26-reorder) shows the example.
+stage holds back the singles within that spread of the newest one for the next batch.
+Figure [](#fig-ch26-reorder) shows the example.
 
 ```{.figure #fig-ch26-reorder src="book/figures/tikz/ch26/reorder.tex" caption="A time correction reorders the singles. A arrives first and is corrected to later; B arrives later and is corrected to earlier. The sort stage holds back every single within the offsets' spread of the newest corrected time." alt="Two time axes from 600 to 1400 ps. On the reported axis, A at 1000 ps with offset minus 300 and B at 1100 ps with offset plus 400. Arrows take A to 1300 and B to 700 on the corrected axis. Below, a bar shows the singles older than the newest corrected time minus the spread of the offsets as free to go, and those within the spread as held for the next batch." width="90%"}
 ```

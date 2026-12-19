@@ -277,8 +277,8 @@ Two limits remain. The tails hold nearly six randoms per scatter count (23,976 a
 randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14 times the truth, 1.01
 with the true randoms. And one slice's tails hold about 66 scatters among 431 prompts, so a scale
 per slice is 42% noisy; one scale for all slices is 14%. A patient's tails are also cut by the bed
-and shoulders. Both model and scale need validation with phantoms (Chapter 30). Figure
-[](#fig-ch27-scatter) plots the four estimates.
+and shoulders. Both model and scale need validation with phantoms (Chapter 30).
+Figure [](#fig-ch27-scatter) plots the four estimates.
 
 ```{.figure #fig-ch27-scatter src="book/figures/plots/ch27/scatter.py" caption="Scatter estimates by tail fitting over the true scatter, at five positions across the projection. The Gaussian is fitted where the tails are and is wrong everywhere else; the model's shape is right, and its remaining 14% comes from the randoms left in the tails." alt="Ratio of estimate to true scatter on a log scale against s from 0 to 95 mm. The Gaussian runs from 3.8 at the center down to 0.76 at 80 mm. The model with a scale per slice and with one scale stay near 1.15. The model with the true randoms subtracted stays near 1.0. The tail region near 95 mm is shaded." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```
@@ -335,8 +335,8 @@ must end flat inside the source:
 The prompts rise by 60% from center to edge, because central chords cross more water. Randoms and
 normalization change little; scatter, which fills the center most, steepens it; attenuation makes
 it flat: 1.9% rms, against 1.1% for the true trues. The difference is the 14% high scatter. The
-normalization's error shows only as noise and patterns in an image (Chapter 28). Figure
-[](#fig-ch27-profile) draws the profiles.
+normalization's error shows only as noise and patterns in an image (Chapter 28).
+Figure [](#fig-ch27-profile) draws the profiles.
 
 ```{.figure #fig-ch27-profile src="book/figures/plots/ch27/profile.py" caption="The radial profile of the phantom's central slices after each correction, scaled to a mean of 1. Only the attenuation correction makes it flat, to 1.9% rms against the truth's 1.1%; the drop at 75 mm is the detector's resolution at the source's edge, in the truth too." alt="Profile against s from 0 to 75 mm for six steps. Prompts as measured, minus randoms and normalized rise from about 0.85 at the center to 1.25 at 60 mm; minus scatter is steeper, 0.79 to 1.32. Attenuation corrected is flat near 1 to 60 mm, then drops to 0.70 at 75 mm, following the dotted truth." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```

@@ -98,8 +98,8 @@ Depth-of-interaction measurement would reduce both; MiniDAQ has none.
 
 The center's width adds in quadrature (Moses, 2011) half the crystal width, 2.45 mm / 2 = 1.23 mm,
 and non-collinearity, about 0.0022 times the diameter for 0.5 degrees FWHM, 0.69 mm at 312 mm:
-about 1.4 mm. A real scanner adds positron range and crystal-finding error. Figure
-[](#fig-ch30-resolution) draws sections 1 and 2.
+about 1.4 mm. A real scanner adds positron range and crystal-finding error.
+Figure [](#fig-ch30-resolution) draws sections 1 and 2.
 
 ```{.figure #fig-ch30-resolution src="book/figures/plots/ch30/resolution.py" caption="Point sources in air. Left, FBP: the radial width grows with the distance from the axis (parallax), the tangential one barely, and 2 mm pixels hide both. Right, OSEM: the widths settle within an iteration or two and differ from FBP's (hollow markers)." alt="Left: FWHM in mm against the point's distance from the axis, 10, 50 and 100 mm. With 0.25 mm pixels the radial width rises from 0.76 to 4.8 mm and the tangential from 1.65 to 2.3 mm; with 2 mm pixels both start near 3.7 mm. Right: OSEM widths against iterations 1 to 32 for points at 10, 50 and 100 mm, nearly flat at about 1.5, 1.7 and 2.6, and 2.0 and 5.3 mm, with FBP's values as hollow markers." width="100%" inputs="measurements/ch30/quality.txt"}
 ```

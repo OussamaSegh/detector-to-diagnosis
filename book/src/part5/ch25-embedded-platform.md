@@ -196,8 +196,8 @@ with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
 
 Then Chapter 21's crash path runs: `SIGABRT`, a crash report showing the slow-control thread in
 the register read, and a restart 2 s later. After the third failure within five minutes the unit
-stays failed: endless restarts would hide the problem and fill the disk with core dumps. Figure
-[](#fig-ch25-service) shows the whole life cycle.
+stays failed: endless restarts would hide the problem and fill the disk with core dumps.
+Figure [](#fig-ch25-service) shows the whole life cycle.
 
 ```{.figure #fig-ch25-service src="book/figures/tikz/ch25/service.tex" caption="The service's life under systemd. READY=1 makes it active and the confirmation follows; a missed ping or a crash restarts it; the third failure in five minutes fails the unit and starts the rollback." alt="State diagram. Starting goes to active on READY=1, then to version confirmed by ExecStartPost. From active, no watchdog ping within 10 s or a crash leads to killed with a crash report, which restarts after 2 s. The third kill in five minutes leads to unit failed, OnFailure starts the rollback unit, which starts the good version, or exits with 3 and waits for a person." width="85%"}
 ```
