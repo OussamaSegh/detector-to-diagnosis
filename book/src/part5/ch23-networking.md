@@ -2,21 +2,19 @@
 
 ::: box-why
 Chapter 9 left one result open: the last packets of a burst could vanish with no counter saying so.
-On a scanner the link is a 10-Gigabit card, a driver, interrupts, a softirq, IP, UDP and a socket,
-and each can drop a datagram for its own reason, with its own counter. When a run's numbers are
-wrong, the engineer who can say *where* the data was lost fixes it in an hour. This chapter names
-every queue on the receive path and its counter, makes MiniDAQ count the drops at its socket, sizes
-a buffer from measurement, and decides with numbers about kernel bypass.
+On a scanner the link is a card, a driver, a softirq, IP, UDP and a socket, and each can drop a
+datagram with its own counter. The engineer who can say *where* data was lost fixes it in an hour.
+This chapter names every queue and its counter, makes MiniDAQ count its socket's drops, sizes a
+buffer from measurement, and decides about kernel bypass with numbers.
 :::
 
 **A day in the life.** On the second day of a new scanner's acceptance tests, the count-rate test at
 the highest activity is 3% short of the reference. Every run is marked complete: no `packets_lost`,
-no fault. The physicist suspects the dead-time model. Beside the run records you compare
-`netstat -su` before and after a run: 2,041 more `receive buffer errors`. At each stop the boards
-flush their FIFOs, tens of milliseconds of data in a few. The receive buffer, sized for the steady
-rate, overflowed, and the dropped datagrams were the run's last, so no later sequence number showed
-a gap. By the afternoon MiniDAQ counts its socket's drops in the verdict, and the buffer is sized
-for the flush. The test passes the next morning.
+no fault. You compare `netstat -su` before and after a run: 2,041 more `receive buffer errors`.
+At each stop the boards flush their FIFOs in a few milliseconds. The buffer, sized for the steady
+rate, overflowed, and the dropped datagrams were the run's last, so no sequence gap showed it. By
+the afternoon MiniDAQ counts its socket's drops in the verdict, and the buffer is sized for the
+flush.
 
 **Before you start.** Chapter 4 (scheduling and latency), Chapter 5 (measuring performance), Chapter
 9 (the readout link and MDQ-R1), Chapter 15 (the fault tree of H-01) and Chapter 22 (how Linux
@@ -28,12 +26,10 @@ Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is short, do Exercises 
 
 ### The intuition
 
-A datagram from the wire to MiniDAQ waits in a row of queues. Each queue has a size,
-something that fills it, something that empties it, and a counter for what did not fit. A drop
-happens where filling outpaces emptying for longer than the queue can absorb, and that queue's
-counter is the only record of it. So, to find a loss, read the counters in the order the datagram
-meets the queues. To prevent one, find the queue whose emptying stalls, and make it larger or its
-emptying more regular.
+A datagram waits in a row of queues on its way to MiniDAQ. Each has a size, a filler, an emptier,
+and a counter for what did not fit. A drop happens where filling outpaces emptying for longer than
+the queue absorbs, and that counter is its only record. To find a loss, read the counters in path
+order. To prevent one, make the stalling queue larger or its emptying more regular.
 
 | Where | Filled by | Emptied by | Counter of what did not fit | Sized by |
 |---|---|---|---|---|
@@ -51,49 +47,41 @@ Figure [](#fig-ch23-path) draws the table as the row of queues a datagram passes
 
 ### The card and its ring
 
-A network card does not interrupt the CPU for every frame. The driver gives it a *ring* of receive
-descriptors, each pointing to a buffer. The card writes each frame into the next free buffer by
-DMA, marks the descriptor used, and raises an interrupt at most as often as its *interrupt
-coalescing* settings allow (`ethtool -c`). The interrupt handler only masks the card's interrupt
-and schedules the *NAPI* poll. That poll runs in a softirq and takes frames off the ring until the
-ring is empty or the poll's budget is spent. While the CPU does not run the poll, the card keeps
-filling the ring; when it is full, the card drops frames and counts them. Rings hold a few hundred
-to a few thousand descriptors (`ethtool -g` shows the current and the maximum). At a million frames
-per second, a ring of 1,024 descriptors is one millisecond of traffic.
+The driver gives the card a *ring* of receive descriptors, each pointing to a buffer. The card
+writes each frame into the next free buffer by DMA and interrupts at most as often as its
+*interrupt coalescing* allows (`ethtool -c`). The handler only schedules the *NAPI* poll, which runs
+in a softirq and empties the ring until it is empty or its budget is spent. When the ring is full,
+the card drops frames and counts them. Rings hold a few hundred to a few thousand descriptors
+(`ethtool -g`). At a million frames per second, a ring of 1,024 is one millisecond of traffic.
 
-A card with several receive queues spreads flows over them by a hash of addresses and ports
-(*receive side scaling*, RSS), each queue with its own interrupt, so several CPUs receive at once.
-A readout link is usually one flow, one board's address and port to one socket, so it lands on one
-queue and one CPU whatever the card has. Several boards are several flows and can be spread.
+A card with several queues spreads flows over them by a hash of addresses and ports (*receive
+side scaling*, RSS). A readout link from one board is one flow, so it lands on one queue and one
+CPU. Several boards are several flows and can be spread.
 
 ### The softirq and the backlog
 
 The NAPI poll runs in the `NET_RX` softirq, on the CPU that took the interrupt. Each softirq run has
 a budget: `net.core.netdev_budget` packets (300 by default) and `net.core.netdev_budget_usecs`
-microseconds (8,000 on the book's machine). When it runs out with packets waiting, it gives the CPU
-back and counts a `time_squeeze` in the third column of `/proc/net/softnet_stat`. A rising
-`time_squeeze` means the receiving CPU cannot keep up with the card: a warning before the ring
+microseconds (8,000 on the book's machine). When it runs out with packets waiting, it counts a
+`time_squeeze` in the third column of `/proc/net/softnet_stat`: a warning before the ring
 overflows.
 
-With *receive packet steering* (RPS), which spreads packets over CPUs in software for one-queue
-cards, and on the loopback interface, packets reach a CPU through a per-CPU *backlog* of
+With *receive packet steering* (RPS, software spreading for one-queue cards) and on loopback,
+packets reach a CPU through a per-CPU *backlog* of
 `net.core.netdev_max_backlog` packets (1,000 by default). A full backlog drops the packet and counts
 it in the second column of `/proc/net/softnet_stat`.
 
 ### IP, UDP and the socket buffer
 
-The softirq passes the packet through IP and UDP: header checks, the UDP checksum (`InCsumErrors`
-when wrong), and the lookup of the socket bound to the destination port (`NoPorts` when there is
-none, as for a datagram that arrives before MiniDAQ has bound its port). Then the datagram joins the
-socket's receive queue, unless the queue is full. That drop is counted as `RcvbufErrors` in
-`/proc/net/snmp`, for the whole host, and in the drops column of the socket's own line in
-`/proc/net/udp`.
+The softirq checks the IP and UDP headers and checksum (`InCsumErrors`) and looks up the socket
+bound to the port (`NoPorts` when there is none yet). Then the datagram joins the socket's receive
+queue, unless it is full. That drop is counted as `RcvbufErrors` in `/proc/net/snmp` for the host,
+and in the drops column of the socket's line in `/proc/net/udp`.
 
-The queue's size is set with `SO_RCVBUF` and is not what it seems. Chapter 9 found that the kernel
-silently caps the request at `net.core.rmem_max` and stores twice the value it grants. The second
-surprise: the limit is compared not with the payload but with each datagram's *truesize*, the
-memory the kernel holds for it (the socket buffer structure and the driver's allocation for the
-frame). This chapter's measurement filled a socket that nobody read and counted what it kept:
+The queue's size, `SO_RCVBUF`, is not what it seems. Chapter 9 found that the kernel caps it at
+`net.core.rmem_max` and stores twice the value granted. And the limit is compared with each
+datagram's *truesize*, the memory the kernel holds for it, not with the payload. This chapter
+filled a socket that nobody read and counted what it kept:
 
 | Datagram | Buffer granted | Datagrams queued | Bytes charged per datagram |
 |---:|---:|---:|---:|
@@ -113,52 +101,45 @@ datagram of 1,024 words is charged twice its payload, because its allocation is 
 
 ### The application
 
-Last, your receiving thread takes datagrams with `recv`, `recvmsg` or `recvmmsg`, which copies each
-into your buffer and frees the kernel's memory. From then on your own counters account for it
-(Chapter 3). A receiving thread that is not scheduled lets the socket buffer fill. A higher-priority
-thread may hold its CPU, the softirq itself may keep the CPU busy, or a virtual machine's host may
-not run the virtual CPU. This is the most common cause of loss on a DAQ PC, and the next section
-shows how to see it.
+Your receiving thread copies datagrams out with `recv`, `recvmsg` or `recvmmsg`, and your own
+counters take over (Chapter 3). A receiving thread that is not scheduled lets the socket buffer
+fill: a higher-priority thread, the softirq or a virtual machine's host holds its CPU. This is the
+most common cause of loss on a DAQ PC.
 
 ## Every drop has a counter
 
 ### The host's counters
 
-Linux keeps the receive path's counters in files any user can read. They are cumulative since boot,
-so what matters is the difference between readings at the start and end of a run. `netstat -su`
-and `nstat` print them in words; a program reads the files. `/proc/net/snmp` has a pair of lines
-per protocol, names then values, and the columns are found by name, because kernels have added
-columns over the years:
+The counters are in files any user can read, cumulative since boot, so a run is judged by the
+difference of two readings. `netstat -su` and `nstat` print them. `/proc/net/snmp` has a pair of
+lines per protocol, names then values; find columns by name, because kernels add them:
 
 ```{.cpp include="minidaq/src/net/host_counters.cpp" snippet="snmp"}
 ```
 
-MiniDAQ's module `minidaq/net/host_counters` (core layer: it reads text and files and includes no
-socket header) parses the four sources of the table above into these structures:
+MiniDAQ's module `minidaq/net/host_counters` (core layer, no socket header) parses the four
+sources of the table into these structures:
 
 ```{.cpp include="minidaq/include/minidaq/net/host_counters.hpp" snippet="counters"}
 ```
 
 Two rules shape it:
 
-- **An unreadable counter is left out, never reported as zero.** A zero claims that nothing was
-  dropped, which nobody measured. The parsers return nothing for a file they do not understand,
-  and the difference of two readings holds only the counters both have.
-- **The host's counters are host-wide.** `RcvbufErrors` counts the drops of every socket, the card's
-  counters every flow. They explain a loss; they do not decide whether *this* run lost data.
+- **An unreadable counter is left out, never reported as zero.** A zero claims a measurement
+  nobody made. The difference of two readings holds only the counters both have.
+- **The host's counters are host-wide.** They explain a loss; they do not decide whether *this*
+  run lost data.
 
 ### One socket's drops
 
-For its own socket MiniDAQ has two exact sources. The first is `/proc/net/udp`, one line per UDP
-socket of the host, ending with the socket's drop count. The socket is found by its inode number,
-which `fstat` on its descriptor gives:
+MiniDAQ has two exact sources for its own socket. The first is `/proc/net/udp`, one line per UDP
+socket, ending with its drop count, found by the inode that `fstat` gives:
 
 ```{.cpp include="minidaq/src/net/host_counters.cpp" snippet="proc-net-udp"}
 ```
 
-The second travels with the data. With the socket option `SO_RXQ_OVFL` (socket(7), since Linux
-2.6.33), the kernel attaches the socket's drop count to every datagram it queues, as a control
-message that `recvmsg` and `recvmmsg` return next to the payload:
+The second travels with the data. With `SO_RXQ_OVFL` (socket(7), since Linux 2.6.33), the kernel
+attaches the socket's drop count to every queued datagram as a control message:
 
 ```{.cpp include="minidaq/src/control/udp_detector.cpp" snippet="rxq-ovfl"}
 ```
@@ -166,14 +147,12 @@ message that `recvmsg` and `recvmmsg` return next to the payload:
 ```{.cpp include="minidaq/src/control/udp_detector.cpp" snippet="dropped-so-far"}
 ```
 
-Reading it costs no system call. And it says *where* in the stream the drops happened: right before
-the first datagram with a larger count. Its limit follows: the count is written into a datagram when
-it is queued, so no datagram carries the drops after the last one queued.
+It costs no system call and says *where* the drops happened: right before the first datagram with
+a larger count. But no datagram carries the drops after the last one queued.
 
 ### The tail of a burst
 
-That limit is the hole Chapter 9 found. A dropped datagram leaves a gap in the sequence numbers only
-when a later datagram arrives. The last datagrams of a burst, or of a run, leave no gap and no
+That is the hole Chapter 9 found: the last datagrams of a burst leave no sequence gap and no
 `SO_RXQ_OVFL` count. So the UDP adapter reports the larger of its two sources, because
 `/proc/net/udp` has the count at any time:
 
@@ -186,9 +165,9 @@ and the integrity verdict of Chapter 15 now counts `socket_drops` as a loss, nex
 ```{.cpp include="minidaq/src/control/run_integrity.cpp" snippet="assess"}
 ```
 
-The deciding measurement repeats Chapter 9's burst: one simulated second at 5 MBq, 12,291 datagrams
-of 182 words, sent over the loopback interface as fast as the sender can, into receive buffers of
-four sizes, three times each. One of the three repetitions:
+The deciding measurement repeats Chapter 9's burst: 12,291 datagrams of 182 words (one second at
+5 MBq), sent over loopback as fast as possible into four buffer sizes, three times each. One
+repetition:
 
 | Scenario | Buffer granted | Sent | Delivered | Lost (gaps) | Socket drops | Delivered + drops |
 |----------------------|----------:|-------:|----------:|--------:|---------:|----------:|
@@ -204,22 +183,18 @@ four sizes, three times each. One of the three repetitions:
 drops in every run.
 
 *Every datagram is accounted for.* In all 18 runs, delivered plus socket drops equals sent,
-exactly. Loopback has no card and no wire. A datagram could still be lost in the per-CPU backlog
-queue that loopback delivery passes through (length `net.core.netdev_max_backlog`, drops in
-`/proc/net/softnet_stat`), but the exact sum says none was. The socket buffer was the only place of
-loss, and the kernel's count is complete.
+exactly. Loopback could still lose in the per-CPU backlog, but the exact sum says it did not: the
+socket buffer was the only place of loss.
 
 *The sequence gaps undercount, by the tail.* In the 64 KiB run, the gaps showed 2,216 lost packets
 and the socket dropped 4,287: the other 2,071 were the end of the burst, after the last queued
-datagram. Before this chapter that run would have been judged incomplete for the wrong number. A
-run whose drops were *all* at the end, as a flush at the stop produces, would have been judged
-complete.
+datagram. A run whose drops were *all* at the end, as a flush at the stop produces, would have
+been judged complete.
 
 *A buffer does not make a burst safe.* The 4 MiB buffer that kept all 12,291 datagrams in runs 2
 and 3 dropped 180 in run 1 (82 in gaps, 98 in the tail). The 1 MiB buffer kept everything in run 1
-and dropped 5,109 in run 3. The capacity is fixed; what varies is how long the receiving thread was
-not reading, on a virtual machine whose four virtual CPUs the sender, the receiver, the pipeline and
-the softirq share. The next section turns that into arithmetic. Figure [](#fig-ch23-drops) shows
+and dropped 5,109 in run 3. What varies is how long the receiving thread was not reading, on four
+virtual CPUs shared with the sender, the pipeline and the softirq. Figure [](#fig-ch23-drops) shows
 all twelve burst runs, with the tail drawn apart from the gaps.
 
 ```{.figure #fig-ch23-drops src="book/figures/plots/ch23/drops.py" caption="Where the datagrams of a burst went, every run of every buffer size. Delivered plus dropped is always the number sent; the red tail is what the sequence gaps never show." alt="Stacked bars for twelve runs, three per buffer size of 64 KiB, 256 KiB, 1 MiB and 4 MiB, each totalling 12,291 datagrams. Green is delivered, orange hatched is dropped with a sequence gap, red dotted is dropped at the tail. Small buffers lose 3,000 to 5,000 per run; the same buffer size varies widely between runs, and even 4 MiB lost 180 once." width="85%" inputs="measurements/ch23/drop_accounting.txt"}
@@ -227,29 +202,25 @@ all twelve burst runs, with the tail drawn apart from the gaps.
 
 ### What the counters cannot see
 
-No host counter sees loss on the network after the last datagram that reaches the host: a switch
-that drops a run's last packets leaves no gap, no socket drop, no card counter. The only remedy is
-the sender's own count, sent in-band: a final packet that says how many came before it, or periodic
-packets with the running count. That belongs to the firmware interface of Chapter 24. ADR 0018
-recorded it as a residual of H-01; register map 1.2 closes it with a counter of the datagrams each
-board sent, which the slow control reads every cycle (Chapter 24, release 1.3.0).
+No host counter sees a switch drop a run's last packets. The only remedy is the sender's own
+count. ADR 0018 recorded this as a residual of H-01; register map 1.2 closes it with a counter of
+the datagrams each board sent, read by the slow control every cycle (Chapter 24, release 1.3.0).
 
 ## Sizing the socket buffer
 
-The socket buffer holds datagrams while the receiving thread is not reading. It must hold
-everything that arrives during the longest pause, at the rate that arrives *during* the pause:
+The socket buffer must hold everything that arrives during the receiving thread's longest pause,
+at the rate *during* the pause:
 
     capacity (datagrams) = 2 x granted / bytes charged per datagram
     longest stall        = capacity / datagram rate during the stall
 
 At the measured 2,305 bytes per datagram, a 4 MiB buffer holds 3,639 datagrams:
 
-- For Chapter 9's real-time link at 2 MBq, 4,923 datagrams per second, that is 0.74 s of stall. A
-  receiving thread with real-time priority never waits that long: Chapter 4 measured a worst
-  wake-up latency of 8.4 ms under load on the book's virtual machine, and published figures for
-  bare metal with `PREEMPT_RT` and isolated CPUs are tens of microseconds.
-- For the same data sent as a burst at 470,000 datagrams per second, it is 7.7 ms, less than that
-  worst case. That is why the bursts above dropped data on some runs and not on others.
+- For Chapter 9's real-time link at 2 MBq, 4,923 datagrams per second, that is 0.74 s of stall,
+  far above Chapter 4's worst wake-up of 8.4 ms under load on the book's virtual machine (bare
+  metal with `PREEMPT_RT` reaches tens of microseconds).
+- For a burst at 470,000 datagrams per second, it is 7.7 ms, less than that worst case. That is why
+  the bursts dropped data on some runs and not on others.
 
 Exercise 23.3 turns the formulas into code, including the smallest request for a given stall.
 Figure [](#fig-ch23-stall) draws both rates against the buffer size.
@@ -257,27 +228,21 @@ Figure [](#fig-ch23-stall) draws both rates against the buffer size.
 ```{.figure #fig-ch23-stall src="book/figures/plots/ch23/stall.py" caption="The longest stall of the receiving thread a buffer absorbs, at 2,305 bytes charged per datagram. For the real-time link a 4 MiB buffer covers the worst wake-up by far; for a burst it does not." alt="Log-log chart of the longest stall absorbed in milliseconds against the receive buffer from 64 KiB to 8 MiB, for two rates. The real-time link's line runs from about 11 ms to 1.5 s; the burst's from about 0.1 to 15 ms. A dotted line at 8.4 ms marks Chapter 4's worst wake-up; a vertical line marks rmem_max at 4 MiB, where the burst line is just under 8 ms." width="70%"}
 ```
 
-So ask for the longest burst, its rate, and the receiving thread's longest stall. The firmware team
-knows how the boards send: as they measure, or from a FIFO that empties in bursts, as at the end of
-a run. A switch between the boards and the PC may add bursts of its own. The stall is yours, and
-Chapter 4 showed how to bound it: a receiving thread with `SCHED_FIFO` priority on a CPU that runs
-nothing else. MiniDAQ's receiving thread is the pipeline's source stage, which Chapter 4's real-time
-profile already places.
+So ask the firmware team for the longest burst and its rate; a switch may add bursts of its own.
+The stall is yours to bound, as Chapter 4 showed: `SCHED_FIFO` on a CPU that runs nothing else.
+MiniDAQ's receiving thread is the source stage, which Chapter 4's real-time profile places.
 
-The request also needs the host's permission. `net.core.rmem_max` caps every request (4 MiB on the
-book's machine, 212,992 bytes on many default installations). Raising it is a platform setting in
-the system's controlled configuration (Chapter 25), recorded with the installation and verified on
-every start: MiniDAQ reports the granted size and warns when it is smaller than requested (Chapter
-9). A process with `CAP_NET_ADMIN` can exceed the cap with `SO_RCVBUFFORCE`; MiniDAQ's server does
-not run with that capability, and should not.
+`net.core.rmem_max` caps every request (4 MiB on the book's machine, 212,992 bytes on many
+default installations). Raising it is a controlled platform setting (Chapter 25); MiniDAQ reports
+the granted size and warns when it is smaller (Chapter 9). `SO_RCVBUFFORCE` needs
+`CAP_NET_ADMIN`, which MiniDAQ's server does not have, and should not.
 
 ## The cost of receiving
 
-A receive costs a system call, the kernel's release of the datagram's memory, and a copy of the
-payload. Chapter 9 receives with `recvmmsg`, 32 datagrams per system call, on the reasoning that
-system calls are expensive. The benchmark `bm_udp_receive` measures it: it fills a loopback socket
-with 128 datagrams while the timer is stopped, then drains them, with `recv` one at a time or with
-`recvmmsg` in batches.
+A receive costs a system call, freeing the kernel's memory, and a copy. Chapter 9 uses
+`recvmmsg`, 32 datagrams per call, assuming system calls are expensive. The benchmark
+`bm_udp_receive` fills a loopback socket with 128 datagrams with the timer stopped, then drains them
+with `recv` or `recvmmsg`.
 
 | Call | Datagram | ns per datagram (min / median / max) | Payload at the median |
 |---|---:|---|---:|
@@ -295,97 +260,71 @@ virtual CPUs at 2.1 GHz (measurements/ch23/receive_cost.txt). The kernel's work 
 datagrams is not included.
 
 Batching saved about 5% for full-size MDQ-R1 packets and nothing for jumbo ones, where batches of
-32 and 64 were slower: 32 buffers of 8 KiB no longer fit in the first-level cache. On this machine
-a system call is cheap next to the copy and the memory management, so per-datagram work, not
-per-call work, sets the cost. Two conclusions follow, and neither is "batching does not matter".
+32 and 64 were slower: 32 buffers of 8 KiB no longer fit in the first-level cache. Per-datagram
+work, not the system call, sets the cost. Two conclusions follow.
 
 *The cost is per datagram, so larger datagrams are the lever.* A 1,024-word datagram costs about
-twice a 182-word one and carries 5.6 times the words: 0.6 ns per word instead of 1.7. On a real
-network the card's interrupts and the softirq's work are per frame too. Jumbo frames need every
-device on the path to accept them (the card, the switch, the board's firmware), and they make each
-lost frame cost more data; ask before you assume them.
+twice a 182-word one and carries 5.6 times the words: 0.6 ns per word instead of 1.7. Jumbo
+frames need every device on the path to accept them, and each lost frame costs more data; ask
+before you assume them.
 
 *At MiniDAQ's rates, receiving is cheap.* Chapter 9's link budget gives 54,945 datagrams per second
 at 10 M singles per second. At 300 ns each, the receiving thread spends 16 ms per second, under 2%
-of one core, so the receive stage that Chapter 5 left unmeasured is not the bottleneck. Batching
-stays, because it costs nothing and helps where system calls are expensive: on CPUs whose security
-mitigations flush state on every kernel entry, a system call can cost several times what it costs
-here (measure it on the target PC with `bm_udp_receive`). Figure [](#fig-ch23-cost) shows the spread
-behind the medians.
+of one core: not the bottleneck. Batching stays, because it costs nothing and helps on CPUs whose
+security mitigations make a system call several times dearer (measure with `bm_udp_receive`).
+Figure [](#fig-ch23-cost) shows the spread behind the medians.
 
 ```{.figure #fig-ch23-cost src="book/figures/plots/ch23/cost.py" caption="The receiving thread's cost per datagram. Batching changes little; the size of the datagram decides." alt="Dot and range chart of nanoseconds per datagram for recv and recvmmsg with batches of 8, 32 and 64. Datagrams of 1,472 bytes cost about 300 ns in every case; datagrams of 8,208 bytes cost 620 to 740 ns, with larger batches slightly slower and wider ranges." width="70%" inputs="measurements/ch23/receive_cost.txt"}
 ```
 
 ## Tuning a receive host
 
-With the counters in place, tuning is a loop: run the scanner's highest rate, read the counters in
-path order, change the setting of the first queue that drops, and run again. The settings, in that
-order:
+Tuning is a loop: run the highest rate, read the counters in path order, change the first queue
+that drops, run again. The settings, in that order:
 
-- **The card's ring** (`ethtool -G IF rx N`): raise it toward the maximum when
-  `rx_missed_errors` or `rx_fifo_errors` grow. A larger ring absorbs longer softirq delays at the
-  cost of memory and, slightly, of cache behavior.
-- **Interrupt coalescing** (`ethtool -C`): fewer interrupts per second for less CPU, at the cost of
-  latency. A DAQ whose latency budget is in milliseconds (Chapter 4) can afford tens of
-  microseconds of coalescing; measure the end-to-end latency after a change.
-- **Interrupt affinity**: bind the card's receive interrupt to a chosen CPU
-  (`/proc/irq/N/smp_affinity_list`) and keep `irqbalance` from moving it; the softirq then runs on
-  that CPU. Whether the receiving thread shares that CPU (warm caches) or uses a neighbor (no
-  competition with the softirq) depends on the load, so measure both. Keep both off the CPUs that
-  Chapter 4 isolated for the pipeline's other stages.
+- **The card's ring** (`ethtool -G IF rx N`): raise it when `rx_missed_errors` or
+  `rx_fifo_errors` grow.
+- **Interrupt coalescing** (`ethtool -C`): less CPU for more latency. A millisecond budget
+  (Chapter 4) affords tens of microseconds; measure end-to-end latency after a change.
+- **Interrupt affinity** (`/proc/irq/N/smp_affinity_list`, with `irqbalance` kept away): the
+  softirq runs on that CPU. Measure whether the receiving thread does better on it or beside it,
+  and keep both off the CPUs Chapter 4 isolated.
 - **The softirq's budget** (`netdev_budget`, `netdev_budget_usecs`): raise it when `time_squeeze`
   grows and the CPU has room.
 - **The socket buffer** (`SO_RCVBUF`, `rmem_max`): sized as in the previous section.
-- **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the receiving thread polls the card's
-  queue itself instead of waiting for the softirq. It lowers latency and jitter at the price of a
-  spinning CPU; worth it when latency matters more than a core, which in a PET DAQ it rarely does.
+- **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the thread polls the card's queue
+  itself. Lower jitter for a spinning core, rarely worth it in a PET DAQ.
 
-Every one of these settings belongs to the installed system, not to MiniDAQ's code. It goes in the
-platform's configuration, applied by the image (Chapter 25), recorded with the installation, and
-checked at start. A tuning that lives in an engineer's shell history is lost at the first
-reinstallation, and the counters will say so only after a patient's scan.
+Every setting belongs to the platform configuration, applied by the image (Chapter 25) and
+checked at start. A tuning in an engineer's shell history is lost at the first reinstallation.
 
 ::: box-mistakes
-- **Raising every buffer at once.** It hides the queue that actually overflowed and wastes memory
-  in the others. Read the counters in path order and change one setting at a time.
-- **Trusting `packets_lost == 0`.** The sequence gaps miss the last datagrams of a burst. Count the
-  socket's drops too, and judge runs by the integrity verdict.
-- **Sizing for the average rate.** The buffer must hold the burst. Ask how the boards send, and size
-  for the flush at the end of a run, not for the steady rate in the middle.
-- **Sizing with the payload.** The kernel charges truesize: 2,305 bytes for a 1,472-byte datagram
-  on loopback, other amounts on other drivers. Measure it on the target.
-- **Reporting an unreadable counter as zero.** A zero is a claim that nothing was dropped.
-- **Tuning by hand on the installed system.** Settings that are not in the platform's configuration
-  disappear with the next update.
+- **Raising every buffer at once.** It hides the queue that overflowed and wastes memory in the
+  others.
+- **Reading one run as the answer.** The same buffer kept everything in one run and dropped 5,109
+  in another. Repeat each measurement and size for the worst.
 :::
 
 ## Kernel bypass, and when it is worth its cost
 
-The alternative to the kernel's network stack is to bypass it: the application takes frames from the
-card's ring directly, without the softirq, the socket and the copy. Two forms are common on Linux:
+Kernel bypass takes frames from the card's ring directly, without the softirq, the socket and the
+copy. Two forms are common:
 
-- **AF_XDP** (in the kernel since 4.18): an XDP program, a small verified program that runs in the
-  driver for every frame, redirects the readout flow to a socket that shares a memory region with
-  the application. Other traffic continues through the normal stack. It needs a driver with XDP
-  support for full speed, and the application manages the frames' memory itself.
-- **DPDK**: a user-space framework whose drivers take the card (or some of its queues) away from
-  the kernel and poll it from dedicated cores. It reaches the highest packet rates and needs the
-  most: a supported card, hugepages, cores that spin at 100%, and its own tools in place of the
-  kernel's.
+- **AF_XDP** (since Linux 4.18): a small verified program in the driver redirects the readout
+  flow to a socket that shares memory with the application; other traffic uses the normal stack.
+  It needs XDP driver support, and the application manages the frames' memory.
+- **DPDK**: user-space drivers take the card from the kernel and poll it from dedicated cores. It
+  reaches the highest rates and needs a supported card, hugepages and cores spinning at 100%.
 
-They give packet rate: millions of packets per second per core, where the kernel's stack manages
-perhaps one to a few million with careful tuning (measure it on the target). They cost everything
-this chapter relied on: the kernel's counters, `tcpdump`, the socket's accounting, and a stack that
-every Linux distribution maintains and patches. In a regulated product they also move the receive
-path from platform SOUP into code and SOUP that you maintain, verify and patch for the product's
-lifetime (Chapters 7 and 17).
+They give millions of packets per second per core, where the kernel manages perhaps one to a few
+million when tuned. They cost the kernel's counters, `tcpdump` and a stack the distribution
+patches. In a regulated product they move the receive path into code and SOUP you maintain for the
+product's lifetime (Chapters 7 and 17).
 
-MiniDAQ's decision is ADR 0018: no kernel bypass now. At this project's rates the measured receive
-cost is under 2% of a core, and every drop the measurements found was at the socket buffer. The
-remedy there is a buffer sized for the burst and a receiving thread scheduled in time. The ADR
-states the evidence that would reopen it: a measurement on the target PC, with its card, at the
-scanner's highest rate, that shows the receive path using more than a quarter of a core, or drops
-at the card or the backlog that tuning does not remove. Figure [](#fig-ch23-bypass) compares the
+MiniDAQ's decision is ADR 0018: no kernel bypass now. The receive cost is under 2% of a core, and
+every drop was at the socket buffer. The ADR names what would reopen it: on the target PC at the
+highest rate, more than a quarter of a core spent receiving, or drops at the card or backlog that
+tuning does not remove. Figure [](#fig-ch23-bypass) compares the
 three paths.
 
 ```{.figure #fig-ch23-bypass src="book/figures/tikz/ch23/bypass.tex" caption="The kernel's receive path against AF_XDP and DPDK. Bypass trades the kernel's layers, counters and maintenance for packet rate." alt="Three stacks side by side above a card. Kernel stack: application, socket with recvmmsg copy, IP and UDP, softirq, driver. AF_XDP: application, shared memory without copy, an XDP program that redirects, driver with XDP support. DPDK: application over a user-space driver with polling cores and hugepages, the kernel not involved. Notes below compare counters and tools, other traffic, and maintenance." width="75%"}
@@ -480,18 +419,15 @@ datagram delivered or counted in every run; every starter of the chapter fails. 
 
 ## Summary {.unnumbered}
 
-- A datagram waits in the card's ring, possibly a per-CPU backlog, and the socket's receive buffer.
-  Each queue drops what does not fit and counts it in its own place.
-- Read the counters as differences over a run, in path order, and fix the first queue that drops.
-  Report an unreadable counter as unknown, never as zero.
+- Each queue on the receive path drops what does not fit and counts it in its own place. Read the
+  counters as differences over a run, in path order; an unreadable one is unknown, not zero.
 - Sequence gaps miss the tail of a burst. Count the socket's drops (`SO_RXQ_OVFL`,
   `/proc/net/udp`) in the integrity verdict.
-- The kernel charges each datagram its truesize, not its payload. Size the buffer for the burst
-  rate over the longest stall, and record `rmem_max` with the platform.
+- The kernel charges truesize, not payload. Size the buffer for the burst rate over the longest
+  stall, and record `rmem_max` with the platform.
 - Receiving costs per datagram, so larger datagrams are the lever; at MiniDAQ's rates it is cheap.
-  Tune one setting at a time, following the counters.
-- Kernel bypass buys packet rate with dedicated hardware, cores and SOUP; record the evidence for
-  the decision and what would reopen it.
+- Kernel bypass buys packet rate with hardware, cores and SOUP; record the evidence and what would
+  reopen the decision.
 
 ## Further reading {.unnumbered}
 
