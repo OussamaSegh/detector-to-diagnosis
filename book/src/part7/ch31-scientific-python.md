@@ -1,24 +1,19 @@
 # The scientific Python package: analysis you can defend {#ch31}
 
 ::: box-why
-Every PET group has analysis scripts: a photopeak fit, a timing histogram, a count rate plot. For
-exploration, quick answers are right. The trouble starts when a script's number becomes evidence:
+Every PET group has analysis scripts. The trouble starts when a script's number becomes evidence:
 the daily check that releases the scanner, a detector module's acceptance test, a verification
-report's figure. Then three things matter that scripts rarely have. The number must be right, which
-for a fit of a few hundred counts is not what `curve_fit` gives by default. It must be reproducible:
-the same code and library versions next year. And it must be traceable to the files and code that
-produced it. This chapter builds MiniDAQ's analysis as a package with all three, and measures what
-goes wrong without them.
+report's figure.
+Then the number must be right, which `curve_fit` is not by default for a few hundred counts. It must
+be reproducible next year, and traceable to the files and code that produced it. This chapter builds
+MiniDAQ's analysis as a package with all three, and measures what goes wrong without them.
 :::
 
-**A day in the life.** A detector physicist runs the morning QC on a point source and sees an energy
-resolution of 11.6%, better than last week's 12.1%. Nothing changed on the scanner, and a detector
-does not improve by itself, so the physicist looks at the analysis. A colleague had "cleaned up" the
-QC script on Friday. The fit range moved from 440 to 580 keV to 460 to 560 keV, cutting the peak's
-tails, and a rebuilt environment brought a newer SciPy whose least squares stopped at a slightly
-different point. Neither change was wrong alone. Both changed the number, nobody recorded either,
-and the week's records could not be compared with the baseline. The fix took an hour; finding the
-cause took two days, because the reports did not name their code or protocol.
+**A day in the life.** The morning QC on a point source shows an energy resolution of 11.6%, better
+than last week's 12.1%. A detector does not improve by itself. A colleague had "cleaned up" the QC
+script on Friday: the fit range moved from 440 to 580 keV to 460 to 560 keV, and a rebuilt
+environment brought a newer SciPy. Both changed the number and nobody recorded either. The fix took
+an hour; finding the cause took two days, because the reports did not name their code or protocol.
 
 **Before you start.** Chapter 12 (the MDQ-L1 list-mode format), Chapter 26 (the energy and time
 calibration) and Chapter 29 (Python and C++ in one build). Some statistics: the Poisson
@@ -27,21 +22,13 @@ Milestone: 6 hours. If time is short, do Exercises 31.1 and 31.2.
 
 ## From scripts to a package
 
-MiniDAQ's Python lived in `tools/`: the calibration procedure (Chapter 26), the corrections and the
-reconstruction (Chapters 27 to 30). Each tool read MDQ-L1 with its own reader and fitted its own
-peaks. That was the right start, and the tools have tests. A QC analysis differs in one way: its
-output is a record that decides whether the scanner is used, read by people who did not write it.
-ADR 0026 records the choice of form.
+MiniDAQ's Python lived in `tools/` (Chapters 26 to 30), each tool with its own MDQ-L1 reader and
+peak fits. A QC analysis differs in one way: its output decides whether the scanner is used, and
+people who did not write it read it. ADR 0026 records the choice of form.
 
-A notebook is the usual form of an analysis, and good for exploration. As a QC record it has three
-problems:
-
-- its state depends on the order its cells ran, so one notebook can give two results;
-- its file is JSON with embedded outputs, so a review sees a diff of base64 images;
-- nothing in the build runs, types or lints its code.
-
-Exploration belongs in a notebook; code that produces evidence belongs in a package, which a
-notebook can import.
+A notebook is good for exploration but a poor QC record. Its state depends on the order its cells
+ran, a review sees a diff of base64 images, and nothing in the build runs, types or lints it. Code
+that produces evidence belongs in a package, which a notebook can import.
 
 The package is `analysis/`, called `minidaq_analysis` when imported:
 
@@ -66,46 +53,35 @@ analysis/
 
 Three choices in that tree are worth stating.
 
-- **The `src` layout** puts the package one directory down, so a test imports it only as installed
-  or by an explicit path, never by accident from the current directory. A test that passes because
-  it found the source next to it tests the wrong thing.
-- **`pyproject.toml`** is the one place for the package's metadata and its tools' settings (pytest,
-  mypy, ruff). Its build backend is scikit-build-core with CMake off, since the package is pure
-  Python. The same backend builds a compiled part with CMake when needed, as Chapter 32 does for the
-  projector's wheel.
-- **`py.typed`** says the type hints are meant for callers: mypy in strict mode checks the package,
-  and a caller's mypy checks its use.
+- **The `src` layout** means a test imports the package only as installed, never by accident from
+  the current directory.
+- **`pyproject.toml`** holds the metadata and the tools' settings. Its backend is scikit-build-core
+  with CMake off; Chapter 32 turns CMake on for the projector's wheel.
+- **`py.typed`** says the type hints are meant for callers, whose mypy checks their use.
 
 ### An environment you can rebuild
 
-`pyproject.toml` states what the package needs: `numpy>=1.26`, `scipy>=1.11`, `matplotlib>=3.6`.
-Ranges are right for a library others install beside their own packages, but they are not an
-environment. Two installs a month apart get different SciPy versions, and the day in the life shows
-what that does to a number.
+`pyproject.toml` states ranges: `numpy>=1.26`, `scipy>=1.11`, `matplotlib>=3.6`. Ranges suit a
+library, but they are not an environment: two installs a month apart get different SciPy versions.
 
 `requirements.lock` is the environment: every package, direct and indirect, at one exact version
 (NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2 and the nine packages Matplotlib needs besides NumPy,
-pytest, mypy and ruff with theirs, Numba and llvmlite, scikit-build-core). CI's job `python` creates
-a virtual environment, installs exactly that list, and runs `pip check`, which fails if any
-package's requirements are unmet. It then builds the simulator and runs the three CTest tests with
-`MINIDAQ_ANALYSIS_REQUIRED=1`, so a missing package fails instead of skipping. A developer's machine
-without the environment skips the three tests with CTest's status 77, and says why, rather than
-running them against the system's NumPy.
+pytest, mypy and ruff with theirs, Numba and llvmlite, scikit-build-core). CI's job `python`
+installs exactly that list in a virtual environment and runs `pip check`. It then runs the three
+CTest tests with `MINIDAQ_ANALYSIS_REQUIRED=1`, so a missing package fails instead of skipping. A
+developer's machine without the environment skips them with status 77 and says why.
 
-Every locked package is SOUP of a tool: none ships in the product, but its results become evidence.
-The SOUP list's section 2 names them with the lock file as their pin. The tool list records what
-each is trusted for: the package itself (TL-33), NumPy, SciPy and Matplotlib (TL-34), pytest, mypy
-and ruff (TL-35), and Numba, used only by a measurement (TL-36). Each tool class rests on a test
-that shows the tool can fail. For TL-34 it is the dip test that must find one lost block; for TL-33,
-the test that shows least squares biased where the package's fit is not. A lock file also costs
-maintenance: every upgrade is a change with a SOUP review, and its wheels are for one Python
-version.
+Every locked package is SOUP of a tool: none ships, but its results become evidence. The SOUP
+list's section 2 pins them by the lock file, and the tool list records what each is trusted for,
+from the package itself (TL-33) to Numba, used only by a measurement. Each tool class rests on a
+test that shows the tool can fail, such as the dip test that must find one lost block. The cost:
+every upgrade is a change with a SOUP review, and the wheels are for one Python version.
 
 ## Reading runs larger than memory
 
 A scanner run is many list-mode files of up to 1 GiB each. The corrections tool's reader,
-`tools/recon/listmode.py`, reads and decodes a whole file in memory. That suits a 2D reconstruction
-of a short run, not a QC pass over a long run on a laptop.
+`tools/recon/listmode.py`, decodes a whole file in memory: fine for a short run, not for a QC pass
+over a long run on a laptop.
 
 ### Structured dtypes: the format, in NumPy
 
@@ -116,13 +92,12 @@ exactly, and the MDQ-L1 record as the same fields without the last three:
 ```{.python include="analysis/src/minidaq_analysis/listmode.py" snippet="dtypes"}
 ```
 
-An array of `RECORD` is the file's bytes seen as records. `records["crystal_a"]` is a view of every
-record's crystal field with a stride of 20 bytes; no Python loop touches a record. Each field's `<`
-says little-endian, as the format specifies, so the reader is correct on a big-endian machine too.
-The `assert` after the definitions checks the sizes against the specification: one field of the
-wrong width would shift every later field, and every value would be silently wrong. For the same
-reason the reader picks the dtype from the file's major version and refuses a record size that is
-not that version's.
+An array of `RECORD` is the file's bytes seen as records. `records["crystal_a"]` is a view with a
+stride of 20 bytes; no Python loop touches a record. Each field's `<` says little-endian, so the
+reader is correct on a big-endian machine too. The `assert` checks the sizes against the
+specification, because one field of the wrong width would silently shift every later one. For the
+same reason the reader picks the dtype from the file's major version and refuses any other record
+size.
 
 ### A memory map, block by block
 
@@ -134,11 +109,9 @@ headers:
 ```{.python include="analysis/src/minidaq_analysis/listmode.py" snippet="walk"}
 ```
 
-The walk is as strict as the format: each block's magic and header CRC, the sequence numbers,
-sensible record counts and flags, records that fit in the file, the payload CRC (unless
-`verify=False`), a closing block, and nothing after it. Any failure is a `FormatError` naming the
-file, block and reason. A truncated file from a crashed acquisition is an error, not a shorter run;
-recovering it is a separate step that needs a person (Exercise 12.5).
+The walk checks everything the format states, from each block's magic and CRCs to a closing block
+with nothing after it. Any failure is a `FormatError` naming the file, block and reason. A truncated
+file is an error, not a shorter run; recovering it needs a person (Exercise 12.5).
 
 A block's records are a NumPy view of the mapped bytes, no copy:
 
@@ -146,9 +119,8 @@ A block's records are a NumPy view of the mapped bytes, no copy:
 np.frombuffer(self._map, dtype=RECORD, count=count, offset=offset)
 ```
 
-The view is valid because each block's records follow its 32-byte header, at a file offset that is a
-multiple of 8, so the records sit whole where the dtype expects them. Padding inside a record, or
-records split across blocks, would need a copy.
+The view is valid because each block's records follow its 32-byte header at an offset that is a
+multiple of 8. Padding inside a record, or records split across blocks, would need a copy.
 
 `chunks()` gives the coincidences of consecutive whole blocks, about a million records at a time,
 decoded into the fields a caller uses:
@@ -156,11 +128,9 @@ decoded into the fields a caller uses:
 ```{.python include="analysis/src/minidaq_analysis/listmode.py" snippet="chunks"}
 ```
 
-Decoding applies the format once, in one place. The delayed bit is split from crystal A, tags
-(crystal 0x7FFF) are counted and dropped, each record's time is its block's base time plus its
-offset, and energies are scaled from 1/32 keV. A `Run` joins the files its run record lists. It
-checks that every file but the last ends with "end of file" and the last with "end of run", so a
-missing middle file is an error too.
+Decoding applies the format once, in one place: the delayed bit, tags (crystal 0x7FFF), block base
+times and energies in 1/32 keV. A `Run` joins the files its run record lists and checks that only
+the last ends with "end of run", so a missing middle file is an error too.
 
 ### Where the memory goes
 
@@ -176,26 +146,20 @@ the same size holds a fifth fewer records, 20 bytes each instead of 16:
 | `RunHistograms` over chunks, without pair counts | 6.6 | 179 | 1,067 |
 | Open and check every payload CRC, decode nothing | 0.6 | 15 | 1,040 |
 
-The two kinds of memory mean different things. Private (anonymous) memory is what the process
-allocated: arrays, objects. File-backed pages are the mapped file in the page cache: counted against
-the process while mapped, but owned by the kernel, shared, and dropped first under pressure. Mapping
-a 1 GiB file shows about 1 GiB of file pages whatever the pass does; the private memory decides
-whether it fits on a laptop.
+Private memory is what the process allocated. File-backed pages are the mapped file in the page
+cache, owned by the kernel and dropped first under pressure. Mapping 1 GiB always shows about
+1 GiB of file pages; the private memory decides whether the pass fits on a laptop.
 
-Decoding the whole file through the map costs 3.7 GiB. The decoded fields take 29 bytes per record
-(the time in 64 bits, the crystals, the time difference and the energies in 32, the delayed flag in
-one), 1.8 GiB for the file. `coincidences()` holds the decoded chunks and their concatenation at
-once, which doubles it. The corrections tool's reader costs 6 GiB with its intermediate arrays. The
-chunked pass costs 179 MiB, one chunk's arrays plus the histograms, and would cost the same for a
-100 GiB run. The pair-count row is the lesson. Counting coincidences per crystal pair keeps one
-entry per distinct pair, and an extended source over the whole ring has tens of millions of them, so
-that memory grows with the run, not the chunk. The first version also merged pair counts after every
-chunk, re-sorting the growing total each time, which took minutes. Merging every sixteen chunks
-fixed the time, and `count_pairs=False` lets a pass skip them.
+Decoding the whole file through the map costs 3.7 GiB. The decoded fields take 29 bytes per
+record, 1.8 GiB for the file, and `coincidences()` holds the
+chunks and their concatenation at once, which doubles it. The chunked pass costs 179 MiB, one
+chunk's arrays plus the histograms, and would cost the same for a 100 GiB run. The pair-count row is
+the lesson. An extended source has tens of millions of distinct crystal pairs, so that memory grows
+with the run, not the chunk. The first version also re-sorted the growing total after every chunk,
+which took minutes. Merging every sixteen chunks fixed the time, and `count_pairs=False` skips them.
 
-The CRC check of the whole file takes 0.6 s from the page cache, reading every byte once in order.
-That is why `verify=True` is the default: a damaged block is an error at open, before any number is
-computed.
+The CRC check of the whole file takes 0.6 s from the page cache. That is why `verify=True` is the
+default: a damaged block is an error at open, before any number is computed.
 
 Figure [](#fig-ch31-readers) puts the five readers on one plane.
 
@@ -204,38 +168,32 @@ Figure [](#fig-ch31-readers) puts the five readers on one plane.
 
 ## Fitting counts
 
-A QC report reduces histograms to a few numbers: the photopeak's position and width, the timing
-peak's width and center. Each comes from a fit to counts, and each needs an uncertainty. A limit of
+A QC report reduces histograms to a few fitted numbers, and each needs an uncertainty. A limit of
 14% on the energy resolution means one thing for 13.9% ± 0.04% and another for 13.9% ± 1%.
 
 ### A model of expected counts per bin
 
-A histogram bin holds the events between its edges, so its model should give the expected number in
-that interval, not the density at the bin center times its width. For a Gaussian the error function
-gives the integral exactly:
+A bin's model should give the expected number of events between its edges, not the density at its
+center times its width. For a Gaussian the error function gives the integral exactly:
 
 ```{.python include="analysis/src/minidaq_analysis/fitting.py" snippet="models"}
 ```
 
-The difference matters when bins are not small against the peak. A 300 ps FWHM timing peak in 20 ps
-bins is fine either way; a 1.2 keV-wide feature in 1 keV bins is not. Integrating also keeps the
-area parameter in counts, so the fitted area is the number of events in the peak.
+It matters when bins are not small against the peak: a 300 ps peak in 20 ps bins is fine either
+way, a 1.2 keV feature in 1 keV bins is not. Integrating also keeps the area in counts.
 
-The background under the photopeak is a straight line, with a trap. Written as `b0 + b1 * x`, a line
-can go negative at one end of the range even with both parameters inside simple bounds, and a
-negative expected count is impossible for a Poisson likelihood. `gaussian_plus_line` writes the line
-by its values at the two ends of the range, `b_low` and `b_high`. Bounding both at zero keeps the
-whole line non-negative.
+The background is a straight line, with a trap. Written as `b0 + b1 * x`, it can go negative at one
+end even with both parameters bounded, and a Poisson likelihood cannot take a negative expected
+count. `gaussian_plus_line` writes the line by its values at the two ends, `b_low` and `b_high`, and
+bounds both at zero.
 
 ### Why least squares weighted by the counts is wrong
 
-The usual histogram fit is least squares weighted by each bin's own count:
-`curve_fit(model, x, n, sigma=np.sqrt(n))`. It minimizes Neyman's chi-square, the sum of
-`(n - mu)^2 / n`. It looks reasonable, since a Poisson count's variance equals its mean, and `n`
-estimates the mean. The flaw: each bin's variance comes from the very count being fitted. A bin that
-fluctuated low gets a small variance and a large weight, and pulls the fit down; a high bin gets a
-small weight. Empty bins need a fudge (MiniDAQ's code uses one count, a common choice) and still
-pull. The result is biased low, more so as counts per bin fall.
+The usual histogram fit is `curve_fit(model, x, n, sigma=np.sqrt(n))`, which minimizes Neyman's
+chi-square, the sum of `(n - mu)^2 / n`. The flaw: each bin's variance comes from the very count
+being fitted. A bin that fluctuated low gets a large weight and pulls the fit down. Empty bins need a
+fudge (MiniDAQ's code uses one count) and still pull. The result is biased low, more so as counts
+per bin fall.
 
 `measurements/ch31/analysis.txt` measures it: a Gaussian peak at 511 keV with sigma 26 keV on a flat
 background, fitted from 440 to 580 keV in 1 keV bins, 400 histograms for each number of counts:
@@ -249,12 +207,10 @@ background, fitted from 440 to 580 keV in 1 keV bins, 400 histograms for each nu
 | 10,000 | 153.4 | 0.0% | +0.2% | 0.98 | 0.99 |
 | 100,000 | 1,534 | 0.0% | 0.0% | 0.95 | 0.95 |
 
-At 1,000 counts, a short QC acquisition's peak or one crystal's spectrum, least squares
-underestimates the area by 13%, and its estimates spread 1.26 times what its errors say: the error
-bars are too small as well as the value. At 10,000 counts the two fits agree. That is why the bias
-goes unnoticed: the fits people check by eye are of strong peaks. At 100 counts even maximum
-likelihood is a few percent biased, a property of so few counts, not the method: no fit makes 1.5
-counts per bin into a precise width.
+At 1,000 counts, a short QC peak or one crystal's spectrum, least squares underestimates the area
+by 13%, and its estimates spread 1.26 times what its errors say. At 10,000 counts the two fits
+agree, which is why the bias goes unnoticed: people check strong peaks by eye. At 100 counts even
+maximum likelihood is a few percent biased; no fit makes 1.5 counts per bin into a precise width.
 
 Figure [](#fig-ch31-fits) draws the table.
 
@@ -268,11 +224,10 @@ minimizes the deviance:
 
 D = 2 sum over bins of (mu - n + n ln(n / mu)), with n ln(n / mu) taken as 0 where n = 0.
 
-The deviance is minus twice the log likelihood plus a constant that makes it zero for a perfect fit;
-astronomers call it the Cash statistic. Empty bins are exact: they contribute `2 mu`, pushing the
-model down where nothing was seen by the right amount. When most bins expect several counts, the
-minimum deviance is roughly chi-square with bins minus parameters degrees of freedom, so `D / ndf`
-near one says the model fits.
+The deviance is minus twice the log likelihood plus a constant; astronomers call it the Cash
+statistic. Empty bins contribute exactly `2 mu`. When most bins expect several counts, the minimum
+deviance is roughly chi-square with bins minus parameters degrees of freedom, so `D / ndf` near one
+says the model fits.
 
 The package minimizes the deviance by Fisher scoring, Newton's method with the expected curvature
 instead of the exact one:
@@ -282,44 +237,33 @@ instead of the exact one:
 
 With `J` the derivative of the expected counts with respect to the parameters, the score
 `U = J^T (n / mu - 1)` is the log likelihood's gradient and `I = J^T diag(1 / mu) J` is the Fisher
-information, the expected curvature. A step solves `I step = U`. Three details make it robust:
+information, the expected curvature. A step solves `I step = U`. Three details make it robust: a
+step that does not lower the deviance is halved; a parameter on a bound whose score pushes outward
+is held there, so a zero background is a valid answer; and the fit starts from the least squares
+solution when that is valid.
 
-- a step that does not lower the deviance is halved until it does;
-- parameters are projected onto their bounds, and one on a bound whose score pushes outward is held
-  there, so a zero background at one end is a valid answer, not a failure;
-- the fit starts from the least squares solution when that is valid, because maximum likelihood
-  needs a start near its minimum, and a background guessed from a peak's tails is not always one.
+That start came from a failure. The first version ran SciPy's general minimizer L-BFGS-B from a
+guessed start. On one histogram it stopped at a deviance per degree of freedom of 8.5, with the
+mean at 509.8 keV instead of 511. Fisher scoring uses the problem's structure, and its convergence
+test means something: the deviance fall a full step predicts, `U . step`.
 
-That last detail came from a failure. The first version used SciPy's general minimizer L-BFGS-B on
-the deviance from a guessed start. On one histogram it stopped at a deviance per degree of freedom
-of 8.5, with the peak's mean at 509.8 keV instead of 511. A general minimizer knows nothing about
-the problem. Fisher scoring uses its structure (the curvature is cheap and positive definite
-wherever the model is valid), and its convergence test means something: the deviance fall a full
-step predicts, `U . step`.
+A second failure taught more. On seed 2 of the five QC runs below, the timing fit stopped with "fit
+cannot lower the deviance": at its minimum to every visible digit, predicted fall 8e-8, yet no step
+helped. `J` comes from central differences, with a step of 1e-6 of the parameter's value, or of 1e-3 for a smaller one. The timing
+mean was 0.016 ps, so its step was 1.6e-8 ps, where the difference of two model values is mostly
+rounding, and the Newton step pointed uphill. The fix gives every step a floor of 1e-5 of a unit
+(`_step` in `fitting.py`); the fit then converges with a predicted fall of 7e-12. A defensive change
+also accepts a fit no step can improve once its predicted fall is below 5e-5. A stuck fit far from
+its minimum still raises an error.
 
-A second failure taught more. On seed 2 of the five simulated QC runs below, the timing fit stopped
-with "fit cannot lower the deviance". It sat at its minimum to every visible digit, but the
-predicted fall was 8e-8 and no step lowered the deviance. The derivatives were the cause. `J` comes
-from central differences, and the first version's step was 1e-6 of the parameter's value, or of 1e-3
-for a smaller value. The timing mean was 0.016 ps, so its step was 1.6e-8 ps, where the difference
-of two model values is mostly rounding. The mean's score changed sign with the step size, and the
-Newton step pointed uphill. The fix gives every step a floor of 1e-5 of a unit (`_step` in
-`fitting.py`), and the fit converges normally, with a predicted fall of 7e-12. A second, defensive
-change accepts a fit no step can improve when its predicted fall is already below 5e-5, far below
-any parameter's error. A stuck fit far from its minimum still raises an error.
-
-The regression test is that run's real timing histogram, stored in
-`analysis/tests/data/timing-seed2.json`: it fails with the old code and passes with either change. A
-synthetic histogram of the same size did not reproduce the failure, because its mean was not close
-enough to zero.
+The regression test is that run's real timing histogram, `analysis/tests/data/timing-seed2.json`.
+A synthetic histogram of the same size did not fail, because its mean was not close enough to zero.
 
 Better derivatives broke another test, for a good reason.
 `test_a_fit_that_cannot_work_raises_instead_of_returning_a_number` fits a Gaussian to a flat
-histogram, where the area goes to zero and mean and width mean nothing. With the old step their
-derivatives were exactly zero, the curvature was singular, and the fit raised an error. With the new
-step they were tiny but not zero, and the fit returned a mean of 511 ± 5e12 keV. The test had passed
-by accident. The fit now raises an error when a parameter's error exceeds everything its bounds
-allow, the real condition: the data do not determine it.
+histogram. With the old step the curvature was singular and the fit raised an error; with the new
+one it returned a mean of 511 ± 5e12 keV. The test had passed by accident. The fit now raises an
+error when a parameter's error exceeds everything its bounds allow: the data do not determine it.
 
 ### Errors from the Fisher information
 
@@ -329,52 +273,42 @@ information at the minimum:
 ```{.python include="analysis/src/minidaq_analysis/fitting.py" snippet="fit"}
 ```
 
-Each standard error is the square root of a diagonal element of the inverse, not one over the square
-root of a diagonal element of `I`. The inverse accounts for correlations, which are strong for a
-peak on a background: a wider peak with less background fits nearly as well as a narrower one with
-more. Exercise 31.2 asks you to show the difference.
+Each standard error is the square root of a diagonal element of the inverse, not of one over `I`'s
+diagonal. The inverse accounts for correlations, which are strong for a peak on a background
+(Exercise 31.2).
 
-A test can check the errors. Fit many synthetic histograms with known truth and compute each fit's
-pull, (estimate - truth) / error. Right errors give pulls with mean near zero and standard deviation
-near one. `test_the_errors_are_the_spread_of_the_estimates` does this for every parameter, and
-SRS-ANA-002 states the bounds: mean between -0.15 and 0.15, standard deviation between 0.85 and
-1.15. The table above shows the Neyman fit failing the same check at low counts.
+A test checks the errors through pulls, (estimate - truth) / error, over many synthetic histograms.
+`test_the_errors_are_the_spread_of_the_estimates` requires, as SRS-ANA-002 states, a mean between
+-0.15 and 0.15 and a standard deviation between 0.85 and 1.15. The Neyman fit fails it at low counts.
 
-A derived quantity's error comes from propagating the covariance. The energy resolution is
-`2.3548 sigma / mean`, with error `sqrt(g^T C g)`, where `g` is its gradient with respect to the
-parameters, computed numerically by `FitResult.derived`. Treating the errors of sigma and mean as
-independent gives a different number whenever they correlate;
-`test_derived_errors_include_the_correlation` checks the package does not.
+A derived quantity's error propagates the covariance. The energy resolution is
+`2.3548 sigma / mean`, with error `sqrt(g^T C g)`, where `FitResult.derived` computes the gradient
+`g` numerically; `test_derived_errors_include_the_correlation` checks it.
 
-Finally, a fit that does not converge raises `RuntimeError`. It never returns its last parameters
-with a flag a caller may forget to read. For a QC report that is the difference between "the run
-cannot be analyzed" and a plausible wrong number.
+A fit that does not converge raises `RuntimeError`, never a flag a caller may forget to read. For a
+QC report that is the difference between "the run cannot be analyzed" and a plausible wrong number.
 
 ## The time difference that does not fold
 
 The coincidence time resolution (CTR) is the FWHM of the time difference between a true
-coincidence's two singles, from a source at the center. MDQ-L1 stores `dt_ps` as the later single's
-time minus the earlier's, never negative. Its histogram is half the timing peak folded onto the
-other half: its width is not the CTR, and its center is not the time offset between the scanner's
-two sides.
+coincidence's two singles. MDQ-L1 stores `dt_ps` as later minus earlier, never negative, so its
+histogram folds the peak onto itself: its width is not the CTR, and its center is not the offset
+between the scanner's two sides.
 
 The fix is to order the pair by something other than time:
 
 ```{.python include="analysis/src/minidaq_analysis/histograms.py" snippet="signed_dt"}
 ```
 
-The lower-numbered crystal's time minus the higher-numbered one's is signed, and its distribution is
-the whole peak, centered on the source's time of flight: zero for a centered point. Delayed
-coincidences, which estimate the randoms, carry the delay in their `dt_ps`. It is removed first, so
-the delayed histogram shows the randoms' flat distribution in the same window. The timing fit is a
-Gaussian on a flat background, because randoms are uniform in time difference.
+The lower-numbered crystal's time minus the higher-numbered one's is signed, and shows the whole
+peak, centered on the source's time of flight. Delayed coincidences have their delay removed first,
+so their histogram shows the randoms' flat distribution in the same window. The timing fit is
+therefore a Gaussian on a flat background.
 
-One pass, chunk by chunk, fills the run's histograms: the energy spectrum of both singles of every
-prompt, the signed time differences of prompts and delayeds, the counts per crystal, the pair
-counts, and the prompt and delayed counts per 10 ms. Histograms add, so the result does not depend
-on how the run was cut; `test_the_histograms_do_not_depend_on_the_chunks` checks chunk sizes from 1
-to the whole file. The pass also counts coincidences out of time order, within and across chunks.
-Chapter 10's sorter writes them in order, so a reset or a misplaced file shows here.
+One pass, chunk by chunk, fills all the run's histograms, including counts per crystal and per
+10 ms. Histograms add, so the result does not depend on how the run was cut;
+`test_the_histograms_do_not_depend_on_the_chunks` checks chunk sizes from 1 to the whole file. The
+pass also counts coincidences out of time order, so a reset or a misplaced file shows here.
 
 Figure [](#fig-ch31-fold) shows the difference on simulated prompts.
 
@@ -383,27 +317,22 @@ Figure [](#fig-ch31-fold) shows the difference on simulated prompts.
 
 ## Is the rate constant?
 
-A QC acquisition of a long-lived source should have a constant prompt rate over a few seconds. A
-drift or drop means trouble: a block that stopped sending, data lost on the way to disk, a source
-that moved. Two tests look for different failures:
+A QC acquisition of a long-lived source should have a constant prompt rate. A drift or drop means a
+block stopped sending, data were lost, or the source moved. Two tests look for different failures:
 
 ```{.python include="analysis/src/minidaq_analysis/rates.py" snippet="rate_check"}
 ```
 
-The dispersion test asks whether the counts per bin vary more than a constant rate's Poisson counts
-would. Its statistic, the sum of `(n - mean)^2 / mean`, is chi-square with one fewer degree of
-freedom than bins, so `p_constant` is uniform between 0 and 1 for a constant rate. At a limit of
-0.001, one good run in a thousand fails. `test_a_constant_rate_is_rejected_at_the_stated_rate`
-checks the uniformity over 2,000 synthetic runs: 5% must fall below 0.05, within the binomial spread
-(one in a thousand would need far more runs to test).
+The dispersion test asks whether the counts per bin vary more than Poisson counts would. Its
+statistic, the sum of `(n - mean)^2 / mean`, is chi-square with one fewer degree of freedom than
+bins, so `p_constant` is uniform for a constant rate. At a limit of 0.001, one good run in a
+thousand fails. `test_a_constant_rate_is_rejected_at_the_stated_rate` checks over 2,000 synthetic
+runs that 5% fall below 0.05.
 
-The dispersion test is weak against one bad bin among many: a bin that lost 16% of its counts adds
-little to a sum over 200 bins. The dip test looks at the lowest bin. It takes the probability that a
-Poisson count with the run's mean is at most that low, times the number of bins (a Bonferroni
-correction, since the lowest of 200 bins is low by chance more often than any one bin). At 1,000
-counts per bin, losing one block of 160 coincidences in one bin gives a dip test p far below 0.001,
-and SRS-ANA-004 requires the package to find it. The run's last bin is partial and left out of both
-tests.
+One bin that lost 16% adds little to a sum over 200 bins, so the dip test looks at the lowest bin.
+It takes the Poisson probability of a count that low, times the number of bins (a Bonferroni
+correction). At 1,000 counts per bin, one lost block of 160 gives a p far below 0.001, and
+SRS-ANA-004 requires the package to find it. The last, partial bin is left out of both tests.
 
 Figure [](#fig-ch31-rate) runs both tests on a constant run and on one with a lost block.
 
@@ -418,10 +347,10 @@ read by the standard library's `tomllib`, with a built-in default:
 ```{.python include="analysis/src/minidaq_analysis/report.py" snippet="protocol"}
 ```
 
-A protocol has a name and a version, which the report records, so every report says which limits it
-was checked against. A site tightens a limit by writing a file, not by changing code. These limits
-are the book's, set from the simulator's resolutions; a real scanner's come from its specification
-and baseline (Chapter 30, assumption: confirm with team).
+The report records the protocol's name and version, so it says which limits it was checked
+against. A site tightens a limit by writing a file, not code. These limits come from the simulator;
+a real scanner's come from its specification and baseline (Chapter 30, assumption: confirm with
+team).
 
 `quality_control` fills the histograms, fits, and turns every result into a check with its value,
 error, limit and verdict:
@@ -429,17 +358,15 @@ error, limit and verdict:
 ```{.python include="analysis/src/minidaq_analysis/report.py" snippet="qc"}
 ```
 
-Two checks are not about the detector. The prompts in the files must equal the number in the run
-record, which the server counted while writing; a lost file, or another run's record, shows here.
-And no coincidence may be out of time order. Fit quality is a check too: a deviance per degree of
-freedom above 2 says the model does not describe the peak, so its width is not a resolution.
+Two checks are not about the detector: the prompts in the files must equal the run record's count,
+and no coincidence may be out of time order. Fit quality is a check too: a deviance per degree of
+freedom above 2 means the width is not a resolution.
 
-`minidaq-qc RUN.run.json OUT_DIR` writes `report.json` for scripts, `report.md` for people,
-`provenance.json`, and three figures. Each figure draws the fit over its histogram with a residual
-panel below, where a fit wrong in its tails is easier to see. The exit status is `0` when every
-check passes, `1` when one fails, and `2` when the run cannot be analyzed (a damaged file, a fit
-that does not converge). In the last case it writes no report, because a report with a missing
-number is easy to misread as a pass. A morning QC script branches on the status, not on parsed text.
+`minidaq-qc RUN.run.json OUT_DIR` writes `report.json`, `report.md`, `provenance.json`, and three
+figures with a residual panel under each fit. The exit status is `0` when every check passes, `1`
+when one fails, and `2` when the run cannot be analyzed. In the last case it writes no report,
+because a report with a missing number is easy to misread as a pass. A QC script branches on the
+status, not on parsed text.
 
 ### Five runs of the simulator
 
@@ -455,23 +382,19 @@ resolution at 511 keV and blurs each single's time to give pairs 300 ps FWHM:
 | 4 | pass | 511.02 ± 0.07 | 11.963 ± 0.036 | 303.9 ± 0.6 | +0.34 ± 0.35 |
 | 5 | pass | 510.99 ± 0.07 | 11.993 ± 0.037 | 302.9 ± 0.6 | +0.95 ± 0.35 |
 
-The energy resolution comes back as 11.975%, within its error of the simulator's 12%: the analysis
-measures what the detector was made to do. The five values spread by 0.020% against a reported error
-of 0.037%. Five values are too few to call that a disagreement: the sample standard deviation of
-five draws is below 0.55 of the true one about one time in eight.
+The energy resolution comes back as 11.975%, within its error of the simulator's 12%. The five
+values spread by 0.020% against a reported error of 0.037%; five draws are too few to call that a
+disagreement (their standard deviation is below 0.55 of the true one about one time in eight).
 
-The CTR comes back as 303.4 ps, not 300, with errors of 0.6 ps, so the 3 ps are real. They are the
-depth of interaction. Run with `--ctr 0`, no time blur, the simulator's time differences have a
-standard deviation of 101 ps, from the photons' flight inside the crystals before they interact.
-Most of that is in long tails (the quartiles are at -14 and +14 ps), and a fit of the peak's core
-weighs tails less than a standard deviation does. So the 101 ps add 3 ps to the core's FWHM, not the
-83 ps that adding variances would suggest. A real scanner's CTR includes the same effect, one reason
-it is wider than two small crystals' on a bench.
+The CTR comes back as 303.4 ps ± 0.6, so the 3 ps are real: the depth of interaction. With
+`--ctr 0` the simulator's time differences have a standard deviation of 101 ps, from the photons'
+flight inside the crystals. Most of that is in long tails (quartiles at -14 and +14 ps), which a fit
+of the core barely weighs, so it adds 3 ps, not the 83 ps that adding variances would suggest. A
+real scanner's CTR includes the same effect.
 
-The timing centers average +0.46 ps, about three standard errors from zero. Half a picosecond is
-fifty times below the 25 ps limit and below anything a time calibration resolves, and its cause was
-not investigated. A measurement that finds something small and unexplained should say so instead of
-rounding it away.
+The timing centers average +0.46 ps, about three standard errors from zero, fifty times below the
+25 ps limit; its cause was not investigated. A measurement that finds something small and
+unexplained should say so instead of rounding it away.
 
 Figure [](#fig-ch31-qc) shows the two resolutions seed by seed.
 
@@ -486,19 +409,15 @@ data and which code. `provenance.json` answers both:
 ```{.python include="analysis/src/minidaq_analysis/provenance.py" snippet="manifest"}
 ```
 
-The manifest lists every input by path relative to the run's directory, size and SHA-256.
-`verify_manifest` later compares it with the files on disk and names each missing or changed one; a
-renamed or re-copied run is recognized by content. The manifest's own SHA-256, over its canonical
-JSON, names the dataset in one string independent of file order. The environment record holds the
-package version, the git commit of its code (with `-dirty` if the checkout had changes), the
-versions of Python, NumPy, SciPy and Matplotlib, the platform, the command line and the time.
+The manifest lists every input by relative path, size and SHA-256; `verify_manifest` later names
+each missing or changed file. The manifest's own SHA-256 names the dataset in one string. The
+environment record holds the package version, the git commit (with `-dirty` for local changes), the
+library versions, the platform, the command line and the time.
 
-Tools such as DVC automate this for many datasets and pipelines; for a run of a few files the
-manifest is enough. It proves which bytes were read, not who wrote them. The threat model's gap "QC
-reports are not signed" recorded that an edited report, or one computed from files changed with
-recomputed CRCs, looks like any other. Release 1.3.0 narrowed it: with `--keys` the tool refuses a
-run whose signed record or files do not verify, and with `--sign` it signs the report's files
-(Chapter 25, ADR 0034).
+Tools such as DVC automate this for many datasets; for a run of a few files the manifest is enough.
+It proves which bytes were read, not who wrote them: the threat model's gap "QC reports are not
+signed". Release 1.3.0 narrowed it: with `--keys` the tool refuses a run whose signed record or
+files do not verify, and with `--sign` it signs the report's files (Chapter 25, ADR 0034).
 
 Figure [](#fig-ch31-provenance) shows what the report records.
 
@@ -519,27 +438,22 @@ implementations on 10 million entries, one thread:
 | Numba `@njit`, after a 0.26 s compilation | 19 | 1.9 | 8.7x |
 | C++ through pybind11 | 39 | 3.8 | 4.4x |
 
-All four give the same counts, bin for bin. NumPy is ten times faster than the Python loop and four
-to nine times slower than the compiled loops: its version makes four temporary arrays of 10 million
-entries (an int64 copy, the bins, a mask, the keys), each a full pass through memory. The C++ is
-twice as slow as Numba, for reasons outside the language. Built as a plain module outside the
-project, the same source took 32 to 34 ms with GCC and 28 ms with Clang. LLVM, which Numba and Clang
-use, divides in 32 bits when the operands fit, and GCC's 64-bit division is the loop's slowest
-instruction. With a 32-bit division the GCC build took 26 ms, against 22 ms for Numba with the same
-values passed as arguments. The rest of the gap was not found. A loop is not faster for being in
-C++.
+All four give the same counts. NumPy makes four temporary arrays of 10 million entries, each a full
+pass through memory, so the compiled loops beat it four to nine times. The C++ is twice as slow as
+Numba for reasons outside the language. Built outside the project, the same source took 32 to 34 ms
+with GCC and 28 ms with Clang. LLVM, which Numba and Clang use, divides in 32 bits when the operands
+fit; GCC's 64-bit division is the loop's slowest instruction. With a 32-bit division GCC took 26 ms,
+against 22 ms for Numba with the same arguments. The rest of the gap was not found. A loop is not
+faster for being in C++.
 
 This package needs none of them: 0.2 s of NumPy per 10 million coincidences is small next to reading
-them. The package stays pure Python and installs anywhere; Numba appears only in the measurement.
-Before compiling anything, ask Chapter 29's question: what does the profile say, and what does the
-speed cost in build, binding and dependencies?
+them, so it stays pure Python. Before compiling anything, ask Chapter 29's question: what does the
+profile say, and what does the speed cost?
 
 ## What this leaves out
 
-The package checks one run against fixed limits; trending reports over weeks is the site's QC
-program (Chapter 30's run rules). Moving the earlier tools onto `ListModeFile`, adding
-normalization, count rate and sensitivity protocols, or fitting energy and time jointly or every
-crystal at once are each changes of their own.
+The package checks one run against fixed limits; trending over weeks is the site's QC program
+(Chapter 30). More protocols, joint fits and per-crystal fits are changes of their own.
 
 ::: box-regulated
 - **A tool whose output is evidence.** The package is tool TL-33: QC records and acceptance results
@@ -565,20 +479,10 @@ crystal at once are each changes of their own.
 :::
 
 ::: box-mistakes
-- **`curve_fit` with `sigma=np.sqrt(counts)` on low counts.** It biases a weak peak low and makes
-  its errors too small. Fit counts by Poisson maximum likelihood.
-- **Errors from the diagonal of the curvature.** Invert the whole matrix; the correlations of a peak
-  and its background are strong.
-- **Trusting a fit because it returned.** Check the deviance per degree of freedom, look at the
-  residuals, and make a failed fit an error.
-- **The CTR from `dt_ps`.** It is never negative, and its histogram folds the peak. Order the pair
-  by crystal.
-- **Reading a whole run into memory.** Map it and pass over it in chunks; check what grows with the
-  run (the pair counts did).
-- **A view of bytes that are not where the dtype expects.** Check the dtype's size against the
-  format, and the alignment of what you view.
-- **An environment from version ranges.** Two installs a month apart differ. Pin every package in a
-  lock file and rebuild it in CI.
+- **Changing a fit range without a new protocol version.** The number moves and nobody can tell
+  why; a range is a limit like any other.
+- **Checking only strong peaks by eye.** Least squares looks right there; test the fit at the counts
+  a QC run really has.
 - **A synthetic regression test.** When a real input failed, keep the real input as the test.
 :::
 
@@ -651,17 +555,12 @@ every starter of the chapter fails. Tag `ch31`.
 
 ## Summary {.unnumbered}
 
-- Analysis whose numbers are evidence lives in a package with tests, strict typing, linting and a
-  lock file of exact versions that CI rebuilds.
-- `ListModeFile` checks every header, CRC and sequence number at open and views records in place; a
-  chunked pass over 1 GiB takes 179 MiB of private memory.
-- Least squares weighted by the counts underestimates a 1,000-count peak by 13% with errors too
-  small. Poisson maximum likelihood by Fisher scoring is within 1%, with pulls near one; derived
-  errors propagate the full covariance, and a fit that does not converge is an error.
-- The CTR is measured on the time difference ordered by crystal, not the folded `dt_ps`.
-- The rate is tested for constancy and for a dip; a lost block of 160 in 1,000 is found.
-- The QC report checks a versioned TOML protocol and exits 0, 1 or 2.
-- A manifest of SHA-256 and an environment record make a report traceable, not authentic.
+- Analysis whose numbers are evidence lives in a tested, typed package with a lock file CI rebuilds.
+- A memory-mapped, chunked pass checks every CRC and reads 1 GiB in 179 MiB.
+- Least squares underestimates a 1,000-count peak by 13%; Poisson maximum likelihood is within 1%,
+  with pulls near one, and a failed fit is an error.
+- The CTR comes from the time difference ordered by crystal; the rate is tested for drift and dips.
+- A versioned protocol, exit statuses and a SHA-256 manifest make a report traceable, not authentic.
 
 ## Further reading {.unnumbered}
 
