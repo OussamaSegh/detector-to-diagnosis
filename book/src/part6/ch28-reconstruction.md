@@ -377,22 +377,19 @@ TOF kernels, resolution modeling and compiled projectors on many cores or a GPU 
 
 **Exercise 28.1 (M): A backprojector that is the adjoint of its projector.** *Goal:* write the
 backprojection and the sensitivity that MLEM needs for a given projector, so that the pair is
-exactly a matrix and its transpose. *Time:* 60 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch28/e1_adjoint/`.
+exactly a matrix and its transpose. *Time:* 60 minutes. Files: `exercises/ch28/e1_adjoint/`.
 
 **Exercise 28.2 (M): The corrections in the model.** *Goal:* reconstruct counts with multiplicative
 and additive corrections per bin, with the corrections in the model, and measure what correcting the
-data first costs. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+data first costs. *Time:* 60 minutes. Files:
 `exercises/ch28/e2_model/`.
 
 **Exercise 28.3 (E): Ordered subsets.** *Goal:* speed up MLEM with subsets, chosen and weighted so
-that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Time:* 45 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch28/e3_subsets/`.
+that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Time:* 45 minutes. Files: `exercises/ch28/e3_subsets/`.
 
 **Exercise 28.4 (M): When to stop OSEM, from a noise target.** *Goal:* choose the number of
 iterations the way the chapter does, from the noise of a uniform region after each iteration, and
-refuse subsets too small to be fair. *Time:* 1 hour. The starter, the acceptance tests and the hints
-are in `exercises/ch28/e4_stopping/`.
+refuse subsets too small to be fair. *Time:* 1 hour. Files: `exercises/ch28/e4_stopping/`.
 
 ## MiniDAQ milestone: the reconstruction {.unnumbered}
 

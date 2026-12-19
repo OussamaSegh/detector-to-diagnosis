@@ -610,31 +610,25 @@ A latency report means something only when it states:
 
 **Exercise 4.1 (E): Measure your machine with cyclictest.** *Goal:* measure wake-up latency under
 the normal scheduler and `SCHED_FIFO`, idle and loaded, and write the parser that turns cyclictest's
-histogram into percentiles. *Time:* 60 minutes plus measurement. The starter, the acceptance tests
-and the hints are in `exercises/ch04/e1_cyclictest/`.
+histogram into percentiles. *Time:* 60 minutes plus measurement. Files: `exercises/ch04/e1_cyclictest/`.
 
 **Exercise 4.2 (M): Pin the pipeline stages and compare the tail.** *Goal:* parse Linux CPU lists,
 place the five stages on the CPUs you may use, generate a real-time profile, and measure the
-end-to-end p99.9 with and without pinning and `SCHED_FIFO`, idle and loaded. *Time:* 2 hours. The
-starter, the acceptance tests and the hints are in `exercises/ch04/e2_pin_stages/`.
+end-to-end p99.9 with and without pinning and `SCHED_FIFO`, idle and loaded. *Time:* 2 hours. Files: `exercises/ch04/e2_pin_stages/`.
 
 **Exercise 4.3 (H): Per-stage latency you can query while it runs.** *Goal:* one histogram per
 stage, snapshots from any thread, percentiles over the interval between two snapshots without
-resetting anything, and exact JSON for the control API. *Time:* 3 hours. The starter, the acceptance
-tests and the hints are in `exercises/ch04/e3_stage_histograms/`.
+resetting anything, and exact JSON for the control API. *Time:* 3 hours. Files: `exercises/ch04/e3_stage_histograms/`.
 
 **Exercise 4.4 (M, extra): An arena that never page-faults on the hot path.** *Goal:* a bump arena
-whose pages are faulted in, and optionally locked, when it is created. *Time:* 90 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch04/e4_prefault_arena/`.
+whose pages are faulted in, and optionally locked, when it is created. *Time:* 90 minutes. Files: `exercises/ch04/e4_prefault_arena/`.
 
 **Exercise 4.5 (E, extra): A calibrated TSC clock.** *Goal:* read the TSC, detect an invariant TSC
-from `/proc/cpuinfo`, and calibrate ticks against `CLOCK_MONOTONIC`. *Time:* 60 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch04/e5_tsc_clock/`.
+from `/proc/cpuinfo`, and calibrate ticks against `CLOCK_MONOTONIC`. *Time:* 60 minutes. Files: `exercises/ch04/e5_tsc_clock/`.
 
 **Exercise 4.6 (M, extra): Coordinated omission.** *Goal:* simulate a closed-loop load generator
 with one stall, and show that the naive measurement hides it while measuring from the intended start
-and the HdrHistogram-style correction both expose it. *Time:* 90 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch04/e6_coordinated_omission/`.
+and the HdrHistogram-style correction both expose it. *Time:* 90 minutes. Files: `exercises/ch04/e6_coordinated_omission/`.
 
 ## MiniDAQ milestone: deterministic acquisition on Linux {.unnumbered}
 

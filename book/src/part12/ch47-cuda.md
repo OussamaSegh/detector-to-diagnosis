@@ -273,21 +273,21 @@ under `compute-sanitizer --tool racecheck`.
 
 **Exercise 47.1 (E): An energy histogram with shared memory.** *Goal:* histogram the 12-bit energies
 of single events into 64 channels with one global atomic per channel per block. *Time:* 60 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch47/e1_histogram/`.
+Files: `exercises/ch47/e1_histogram/`.
 
 **Exercise 47.2 (M): A convolution with a tile in shared memory.** *Goal:* smooth a signal with a
 9-tap kernel, reading each input from global memory about once, with the bits of the CPU's
-convolution. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+convolution. *Time:* 90 minutes. Files:
 `exercises/ch47/e2_tiled_convolution/`.
 
 **Exercise 47.3 (M): Overlap copies and kernels with streams.** *Goal:* model a GPU's engines and
 streams, predict what overlap saves, and see why the issue order matters with one copy engine.
-*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 60 minutes. Files:
 `exercises/ch47/e3_overlap/`.
 
 **Exercise 47.4 (A): Review an agent's block reduction.** *Goal:* review a reduction kernel that a
 coding agent wrote and tested twenty times on a GPU, find what is wrong with it and with its test,
-and correct it. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+and correct it. *Time:* 90 minutes. Files:
 `exercises/ch47/e4_audit_reduction/`.
 
 ## MiniDAQ milestone: the GPU build in CI, without a GPU {.unnumbered}

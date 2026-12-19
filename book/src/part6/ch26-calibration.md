@@ -408,23 +408,20 @@ daily quality control it is a reason to recalibrate.
 
 **Exercise 26.1 (M): Find a crystal's photopeak.** *Goal:* fit the 511 keV photopeak of one
 crystal's spectrum as a Gaussian on a straight background, and turn its center into the crystal's
-gain. *Time:* 75 minutes. The starter, the acceptance tests and the hints are in
+gain. *Time:* 75 minutes. Files:
 `exercises/ch26/e1_photopeak/`.
 
 **Exercise 26.2 (M): A flood map and its crystal lookup table.** *Goal:* find the 256 crystals of a
 16 by 16 block in a flood with compressed edges and bent rows, order them, and build the lookup
-table that names the crystal of every pixel. *Time:* 90 minutes. The starter, the acceptance tests
-and the hints are in `exercises/ch26/e2_flood_map/`.
+table that names the crystal of every pixel. *Time:* 90 minutes. Files: `exercises/ch26/e2_flood_map/`.
 
 **Exercise 26.3 (H): Channel delays by least squares.** *Goal:* solve the delays of a four-ring
 scanner from its coincident pairs by conjugate gradients without a matrix, refuse pairs that do not
-connect every crystal, and set random coincidences aside. *Time:* 2 hours. The starter, the
-acceptance tests and the hints are in `exercises/ch26/e3_time_offsets/`.
+connect every crystal, and set random coincidences aside. *Time:* 2 hours. Files: `exercises/ch26/e3_time_offsets/`.
 
 **Exercise 26.4 (M): A second energy line.** *Goal:* write the check that sees a wrong saturation
 energy, which puts every photopeak at 511 keV and passes every criterion above, and find the
-saturation energy from two lines. *Time:* 45 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch26/e4_second_line/`.
+saturation energy from two lines. *Time:* 45 minutes. Files: `exercises/ch26/e4_second_line/`.
 
 ## MiniDAQ milestone: a calibrated detector {.unnumbered}
 

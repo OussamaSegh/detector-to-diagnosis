@@ -521,38 +521,36 @@ lighter records: they do not ship, but a defect in them can hide one in MiniDAQ.
 findings.** *Goal:* triage every clang-tidy finding in a small piece of legacy code (option parsing
 and a record file), fix each one without an unjustified suppression, and make the behavior tests
 pass, which catch bugs that clang-tidy does not report. *Time:* 2 hours. MiniDAQ itself is at zero:
-run `tools/static_analysis.sh` after every change you make in this chapter. The starter, the
-acceptance tests and the hints are in `exercises/ch07/e1_tidy_zero/`.
+run `tools/static_analysis.sh` after every change you make in this chapter. Files: `exercises/ch07/e1_tidy_zero/`.
 
 **Exercise 7.2 (M): Fuzz a packet parser, then fuzz the single decoder for one hour.** *Goal:* write
 a libFuzzer target with properties for a readout packet parser, fix every crash it finds, keep each
 crash input as a regression test; then run `fuzz_decoder` for one hour and report the campaign.
-*Time:* 2 hours plus one hour of fuzzing. The starter, the acceptance tests and the hints are in
+*Time:* 2 hours plus one hour of fuzzing. Files:
 `exercises/ch07/e2_fuzz_packets/`.
 
 **Exercise 7.3 (E): Generate an SBOM (CycloneDX) for MiniDAQ, then review a change to it.** *Goal:*
 generate and validate MiniDAQ's SBOM and explain its fields; then write `sbom_diff.py`, which lists
 added and removed components and changes of version, license, scope and hash between two SBOMs.
-*Time:* 1 hour. The starter, the acceptance tests and the hints are in
+*Time:* 1 hour. Files:
 `exercises/ch07/e3_sbom_diff/`.
 
 **Exercise 7.4 (M, extra): Read a file whose name you did not choose.** *Goal:* a function
 `read_untrusted_file(path, max_bytes)` that cannot be made to block, to read forever, or to follow a
-planted symbolic link. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+planted symbolic link. *Time:* 1.5 hours. Files:
 `exercises/ch07/e4_untrusted_path/`.
 
 **Exercise 7.5 (E, extra): A strict duration parser.** *Goal:* `parse_duration("250ms")` that
 accepts exactly the documented grammar, computes exact nanoseconds with integer arithmetic, and
 refuses to overflow. *Time:* 1 hour. An agent writes a parser like this one reliably once the
 grammar is stated: if time is short, read its tests as an example of a strict grammar written down,
-and spend the hour on Exercise 7.6 instead. The starter, the acceptance tests and the hints are in
+and spend the hour on Exercise 7.6 instead. Files:
 `exercises/ch07/e5_strict_duration/`.
 
 **Exercise 7.6 (A): Audit an agent's change to a reader of untrusted input.** *Goal:* an agent added
 a floating-point setting and a second schema version to a settings reader that must never throw; its
 change passes its own five tests, and it says the reader still never throws. Find out whether it
-does, with what a fuzzer would send, and write the tests that prove it. *Time:* 1 hour. The starter,
-the acceptance tests and the hints are in `exercises/ch07/audit-settings-reader/`.
+does, with what a fuzzer would send, and write the tests that prove it. *Time:* 1 hour. Files: `exercises/ch07/audit-settings-reader/`.
 
 ## MiniDAQ milestone: static analysis, fuzzing and SBOM in CI {.unnumbered}
 

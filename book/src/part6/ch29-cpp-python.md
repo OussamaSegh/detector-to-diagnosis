@@ -333,22 +333,19 @@ builds test the library, not the module, whose checks are tested from Python.
 
 **Exercise 29.1 (M): A Python boundary that checks what it is given.** *Goal:* write a C++ function
 that Python calls through pybind11, and make the boundary safe for any array a caller passes.
-*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 60 minutes. Files:
 `exercises/ch29/e1_boundary/`.
 
 **Exercise 29.2 (M): Work shared between threads.** *Goal:* share a loop between threads so that
 every index is processed exactly once, and add many contributions into one output from several
-threads without a data race and with a reproducible result. *Time:* 60 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch29/e2_threads/`.
+threads without a data race and with a reproducible result. *Time:* 60 minutes. Files: `exercises/ch29/e2_threads/`.
 
 **Exercise 29.3 (E): Is the second implementation the same?** *Goal:* write the check that a second
-implementation of a projector does what the reference does. *Time:* 45 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch29/e3_equivalence/`.
+implementation of a projector does what the reference does. *Time:* 45 minutes. Files: `exercises/ch29/e3_equivalence/`.
 
 **Exercise 29.4 (M): Write into the caller's array, without a copy and without the GIL.** *Goal:*
 add into an array the Python caller owns, in place, while other Python threads run, and refuse every
-output the C++ could only write by converting it. *Time:* 45 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch29/e4_in_place/`.
+output the C++ could only write by converting it. *Time:* 45 minutes. Files: `exercises/ch29/e4_in_place/`.
 
 ## MiniDAQ milestone: the projector in C++ {.unnumbered}
 

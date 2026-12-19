@@ -490,22 +490,20 @@ Applied to MiniDAQ's board:
 
 **Exercise 24.1 (M): Check a valid/ready handshake.** *Goal:* from a recorded stream, count the
 transfers, stalls and idle cycles and the longest back-pressure, and report every violation of the
-handshake's rules 2 and 3 with its cycle. *Time:* 45 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch24/e1_handshake/`.
+handshake's rules 2 and 3 with its cycle. *Time:* 45 minutes. Files: `exercises/ch24/e1_handshake/`.
 
 **Exercise 24.2 (E): Gray code across clock domains.** *Goal:* encode and decode Gray code, count
 the bits that change, and compute how many words the read side of an asynchronous FIFO may read from
-a synchronized write pointer. *Time:* 30 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch24/e2_gray_code/`.
+a synchronized write pointer. *Time:* 30 minutes. Files: `exercises/ch24/e2_gray_code/`.
 
 **Exercise 24.3 (M): The board's output FIFO, cycle by cycle.** *Goal:* model
 `hw/rtl/feb_out_fifo.sv` in C++, edge by edge, and compute the time to fill, the drain time and the
-depth for a burst. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+depth for a burst. *Time:* 60 minutes. Files:
 `exercises/ch24/e3_out_fifo/`.
 
 **Exercise 24.4 (M): A counter wider than a register.** *Goal:* read a 64-bit counter exposed as two
 32-bit registers while it keeps counting, without ever returning a torn value. *Time:* 45 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch24/e4_split_counter/`.
+Files: `exercises/ch24/e4_split_counter/`.
 
 ## MiniDAQ milestone: the boards' firmware under contract {.unnumbered}
 

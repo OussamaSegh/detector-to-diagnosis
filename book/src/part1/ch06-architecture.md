@@ -536,27 +536,25 @@ so. Section 11 lists the test behind each architectural claim. Chapter 14 builds
 
 **Exercise 6.1 (E): Draw the MiniDAQ component diagram and its acquisition state machine.** *Goal:*
 the two diagrams a newcomer needs, as Graphviz files that a test compares with the code. *Time:* 90
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch06/e1_diagrams/`.
+minutes. Files: `exercises/ch06/e1_diagrams/`.
 
 **Exercise 6.2 (M): Implement the state machine with illegal-transition tests.** *Goal:* a state
 machine built from a written specification that adds a calibrating state to MiniDAQ's, correct for
-all 42 state/event pairs and under concurrent events. *Time:* 2 hours. The starter, the acceptance
-tests and the hints are in `exercises/ch06/e2_state_machine/`.
+all 42 state/event pairs and under concurrent events. *Time:* 2 hours. Files: `exercises/ch06/e2_state_machine/`.
 
 **Exercise 6.3 (M): Write three ADRs: queue choice, file format, control protocol.** *Goal:* three
 decision records in the format of ADR 0001, and a linter that keeps every future record in that
-format. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+format. *Time:* 3 hours. Files:
 `exercises/ch06/e3_adrs/`.
 
 **Exercise 6.4 (M, extra): Framing a binary protocol.** *Goal:* a reader for length-prefixed frames
 that survives every chunking of the stream, refuses hostile lengths from the header alone, and costs
-time linear in the bytes received. *Time:* 2 hours. The starter, the acceptance tests and the hints
-are in `exercises/ch06/e4_frame_reader/`.
+time linear in the bytes received. *Time:* 2 hours. Files: `exercises/ch06/e4_frame_reader/`.
 
 **Exercise 6.5 (H, extra): Inject faults through the detector port.** *Goal:* an adapter that wraps
 any `DetectorPort` and makes it fail like real readout (link down, corrupted words, a stall,
 out-of-order data), and end-to-end tests of MiniDAQ's reaction with the real service. *Time:* 3
-hours. The starter, the acceptance tests and the hints are in `exercises/ch06/e5_fault_injection/`.
+hours. Files: `exercises/ch06/e5_fault_injection/`.
 
 ## MiniDAQ milestone: control API, state machine and architecture document v1 {.unnumbered}
 

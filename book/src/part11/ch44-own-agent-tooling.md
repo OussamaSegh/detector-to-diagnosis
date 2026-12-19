@@ -263,20 +263,18 @@ principles.
 
 **Exercise 44.1 (E): A hook that fails closed.** *Goal:* refuse a forced push, a recursive forced
 removal and a read of a secrets file before an agent's shell command runs, by the command's words,
-not its substrings. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+not its substrings. *Time:* 1 hour. Files:
 `exercises/ch44/e1_hook_guard/`.
 
 **Exercise 44.2 (M): A tool server that gives data, not a shell.** *Goal:* write the dispatch of a
-read-only MCP tool server over a set of records. *Time:* 2 hours. The starter, the acceptance tests
-and the hints are in `exercises/ch44/e2_tool_server/`.
+read-only MCP tool server over a set of records. *Time:* 2 hours. Files: `exercises/ch44/e2_tool_server/`.
 
 **Exercise 44.3 (M): A skill's steps and its permissions.** *Goal:* check that a skill may run
-exactly the commands its steps name. *Time:* 2 hours. The starter, the acceptance tests and the
-hints are in `exercises/ch44/e3_skill_permissions/`.
+exactly the commands its steps name. *Time:* 2 hours. Files: `exercises/ch44/e3_skill_permissions/`.
 
 **Exercise 44.4 (A): An agent that widened its own permissions.** *Goal:* audit a recorded agent
 change to the agent files, whose specification asked for two small improvements. *Time:* 2 hours.
-The starter, the acceptance tests and the hints are in `exercises/ch44/e4_audit_agent_files/`.
+Files: `exercises/ch44/e4_audit_agent_files/`.
 
 ## MiniDAQ milestone: the team's own agent tooling {.unnumbered}
 

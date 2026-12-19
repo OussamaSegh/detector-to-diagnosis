@@ -421,22 +421,22 @@ the loops.
 
 **Exercise 38.1 (E): A clock's offset from four time stamps.** *Goal:* compute a slave clock's
 offset and the path delay from one PTP exchange, and estimate the offset from many exchanges whose
-delays include queueing. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+delays include queueing. *Time:* 1 hour. Files:
 `exercises/ch38/e1_ptp_offset/`.
 
 **Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* a proportional-integral servo
 that brings a clock's offset to zero, steps an offset too large to slew, and does not wind up at its
-limit. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+limit. *Time:* 2 hours. Files:
 `exercises/ch38/e2_clock_servo/`.
 
 **Exercise 38.3 (H): Block offsets with closure.** *Goal:* one clock offset per block from the
 shifts of pairs, with uncertainties, groups and chi-square, as MiniDAQ's `solve_block_offsets` does.
-*Time:* 3 hours. The starter, the acceptance tests and the hints are in
+*Time:* 3 hours. Files:
 `exercises/ch38/e3_closure/`.
 
 **Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* the overlapping Allan
 deviation of a clock from its time error, checked on clocks whose answer is known. *Time:* 1 hour.
-The starter, the acceptance tests and the hints are in `exercises/ch38/e4_allan/`.
+Files: `exercises/ch38/e4_allan/`.
 
 ## MiniDAQ milestone: a time base that is watched {.unnumbered}
 

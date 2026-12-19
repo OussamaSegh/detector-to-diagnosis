@@ -308,22 +308,21 @@ reading has starting points.
 
 **Exercise 51.1 (M): An estimate from your own history.** *Goal:* scale a new estimate by the
 quantiles of the team's past ratios of actual to estimate, and simulate the total of several tasks.
-*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 60 minutes. Files:
 `exercises/ch51/e1_estimates/`.
 
 **Exercise 51.2 (M): Decisions and actions that survive the meeting.** *Goal:* check meeting notes
 for decisions without reasons, decisions taken again under their own ID, actions without an owner or
 a date, overdue actions and stray DONE lines, and list the decisions in force. *Time:* 75 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch51/e2_decision_log/`.
+Files: `exercises/ch51/e2_decision_log/`.
 
 **Exercise 51.3 (E): Review comments an author can act on.** *Goal:* parse review comments with the
 checklist's labels, report blocking findings without a reason, belittling words, remarks about the
-author and questions that order, and give the verdict. *Time:* 40 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch51/e3_review_comments/`.
+author and questions that order, and give the verdict. *Time:* 40 minutes. Files: `exercises/ch51/e3_review_comments/`.
 
 **Exercise 51.4 (M): Who else knows this item?** *Goal:* from the history, each item's authors with
 their share of its commits, the bus factor, and the items one person carries. *Time:* 60 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch51/e4_knowledge_map/`.
+Files: `exercises/ch51/e4_knowledge_map/`.
 
 ## MiniDAQ milestone: how the team decides and reviews {.unnumbered}
 

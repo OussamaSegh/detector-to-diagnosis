@@ -689,28 +689,26 @@ What the regulated setting adds to this chapter's examples:
 **Exercise 17.1 (M): Threat model a status page before it is built.** *Goal:* the service team asks
 for a read-only status page that the scanner room's display can show (`GET /status` over HTTPS);
 model its threats with STRIDE before anyone writes it, and finish the checker that keeps such a
-model honest. *Time:* 2 hours. The starter, the acceptance tests and the hints
-are in `exercises/ch17/e1_threat_model/`.
+model honest. *Time:* 2 hours. Files: `exercises/ch17/e1_threat_model/`.
 
 **Exercise 17.2 (M): A token store that fails closed.** *Goal:* write the core of MiniDAQ's
 authentication yourself, the role of each command and a store of token digests, without OpenSSL; the
-TLS part is the chapter's worked example. *Time:* 90 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch17/e2_token_roles/`.
+TLS part is the chapter's worked example. *Time:* 90 minutes. Files: `exercises/ch17/e2_token_roles/`.
 
 **Exercise 17.3 (E): Triage a vulnerability scan.** *Goal:* the CI job reported six findings for
 MiniDAQ's SBOM, with made-up identifiers; decide each one in VEX states, and finish the rules that
-check decisions. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+check decisions. *Time:* 1 hour. Files:
 `exercises/ch17/e3_vuln_triage/`.
 
 **Exercise 17.4 (M, extra): Compute what an attack tree says.** *Goal:* write the evaluator that
 finds the minimal attacks left once a tree's leaves are marked, and the controls whose failure alone
 opens an attack; check it against the threat model's tree, then draw your own for changing a scan's
-data unnoticed. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+data unnoticed. *Time:* 2 hours. Files:
 `exercises/ch17/e4_attack_tree/`.
 
 **Exercise 17.5 (H, extra): Secure defaults for IPv4 and IPv6.** *Goal:* write the start-up check of
 SRS-SEC-005 for IPv4 and IPv6, where "loopback" has more spellings than `127.0.0.1`. *Time:* 2
-hours. The starter, the acceptance tests and the hints are in `exercises/ch17/e5_secure_bind/`.
+hours. Files: `exercises/ch17/e5_secure_bind/`.
 
 ## MiniDAQ milestone: threat model, security requirements, authenticated control API {.unnumbered}
 

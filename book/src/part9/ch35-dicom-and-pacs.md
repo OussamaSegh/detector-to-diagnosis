@@ -506,19 +506,19 @@ and the standard itself is more readable than its size suggests.
 
 **Exercise 35.1 (E): A number a reader gets back.** *Goal:* write a slice's rescale slope as a
 Decimal String and store its values so that a reader gets each back within half a slope. *Time:* 1
-hour. The starter, the acceptance tests and the hints are in `exercises/ch35/e1_decimal_string/`.
+hour. Files: `exercises/ch35/e1_decimal_string/`.
 
 **Exercise 35.2 (M): Where is this pixel in the patient?** *Goal:* compute Image Position, Image
 Orientation and Pixel Spacing for an exported slice, for head first and feet first. *Time:* 2 hours.
-The starter, the acceptance tests and the hints are in `exercises/ch35/e2_image_plane/`.
+Files: `exercises/ch35/e2_image_plane/`.
 
 **Exercise 35.3 (H): Messages out of fragments.** *Goal:* reassemble DIMSE messages from P-DATA-TF
-PDUs, as an archive does. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+PDUs, as an archive does. *Time:* 3 hours. Files:
 `exercises/ch35/e3_pdata/`.
 
 **Exercise 35.4 (M): UIDs that are valid, and derived UIDs that cannot collide.** *Goal:* check a
 UID's syntax, write a UUID under 2.25, and derive UIDs that no two different lists of parts share.
-*Time:* 1 hour. The starter, the acceptance tests and the hints are in `exercises/ch35/e4_uids/`.
+*Time:* 1 hour. Files: `exercises/ch35/e4_uids/`.
 
 ## MiniDAQ milestone: the image reaches the archive {.unnumbered}
 

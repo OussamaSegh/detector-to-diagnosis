@@ -670,32 +670,30 @@ need tests.
 
 **Exercise 21.1 (M): Review a change with the checklist.** *Goal:* review a proposed rate meter for
 the readout link with the code review checklist and write findings as its section 7 says. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch21/e1_review/`.
+minutes. Files: `exercises/ch21/e1_review/`.
 
 **Exercise 21.2 (E): A crash from the field, from the core dump.** *Goal:* find why a recursive
 parser dies on a configuration file from a site, from its core dump, and make the input an error.
-*Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 30 minutes. Files:
 `exercises/ch21/e2_postmortem/`.
 
 **Exercise 21.3 (H): A flight recorder that never shows half an event.** *Goal:* write a ring of 64
 events for one writer with a seqlock per slot, and a snapshot that any thread can take at any time.
-*Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 90 minutes. Files:
 `exercises/ch21/e3_flight_recorder/`.
 
 **Exercise 21.4 (M): What went wrong first.** *Goal:* from the status snapshots of a simulated
 incident, find the stage that slowed first and when, and when data loss began. *Time:* 60 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch21/e4_incident_data/`.
+Files: `exercises/ch21/e4_incident_data/`.
 
 **Exercise 21.5 (E): Bisect a regression through commits that do not build.** *Goal:* find the first
 bad commit with `git bisect run` in a history with untestable commits, and report the candidates
-when bisect cannot decide. *Time:* 30 minutes. The starter, the acceptance tests and the hints are
-in `exercises/ch21/e5_bisect/`.
+when bisect cannot decide. *Time:* 30 minutes. Files: `exercises/ch21/e5_bisect/`.
 
 **Exercise 21.6 (A): Audit an agent's version rules.** *Goal:* an agent implemented the rules that
 keep VERSION honest, the version every crash report names; its five tests pass, and it says its rule
 is more robust than the specification's. Decide whether a crash report can still send an
-investigator to the wrong code. *Time:* 45 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch21/audit-version-check/`.
+investigator to the wrong code. *Time:* 45 minutes. Files: `exercises/ch21/audit-version-check/`.
 
 ## MiniDAQ milestone: a server that says what happened {.unnumbered}
 

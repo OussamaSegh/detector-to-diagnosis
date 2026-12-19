@@ -563,21 +563,18 @@ next step with the costs named above; `clang-tidy` is in Chapter 7.
 
 **Exercise 32.1 (M): Make a library installable.** *Goal:* turn the library `pulse` into a CMake
 package that another project finds with `find_package(pulse 1.2 REQUIRED)` and links as
-`pulse::pulse`, from any directory it is installed to. *Time:* 60 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch32/e1_install/`.
+`pulse::pulse`, from any directory it is installed to. *Time:* 60 minutes. Files: `exercises/ch32/e1_install/`.
 
 **Exercise 32.2 (E): One command per configuration.** *Goal:* write the presets of a small project
 so that `cmake --workflow --preset dev` and `cmake --workflow --preset asan` each configure, build
-and test it. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+and test it. *Time:* 30 minutes. Files:
 `exercises/ch32/e2_presets/`.
 
 **Exercise 32.3 (M): A header that costs a rebuild.** *Goal:* make a change to `config.hpp`
-recompile only the three sources that use the configuration. *Time:* 30 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch32/e3_rebuild/`.
+recompile only the three sources that use the configuration. *Time:* 30 minutes. Files: `exercises/ch32/e3_rebuild/`.
 
 **Exercise 32.4 (M): A dependency pinned by its bytes.** *Goal:* fetch a library pinned by the
-SHA-256 of its archive, with its headers outside the project's warnings. *Time:* 60 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch32/e4_pin/`.
+SHA-256 of its archive, with its headers outside the project's warnings. *Time:* 60 minutes. Files: `exercises/ch32/e4_pin/`.
 
 ## MiniDAQ milestone: the build as an interface {.unnumbered}
 

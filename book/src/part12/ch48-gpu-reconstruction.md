@@ -289,21 +289,21 @@ Exercises 48.1, 48.2 and 48.4 run on Chapter 47's emulator, with the CPU oracles
 
 **Exercise 48.1 (E): The forward projection as a kernel.** *Goal:* write Joseph's forward projection
 as a ray-driven kernel with one thread per line and the bits of the CPU's projection. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch48/e1_forward_gpu/`.
+minutes. Files: `exercises/ch48/e1_forward_gpu/`.
 
 **Exercise 48.2 (H): The backprojection as a gather, the exact adjoint.** *Goal:* write the
 backprojection as a voxel-driven kernel that gives each line exactly the weight its forward walk
-gives the pixel. *Time:* 2.5 hours. The starter, the acceptance tests and the hints are in
+gives the pixel. *Time:* 2.5 hours. Files:
 `exercises/ch48/e2_voxel_back/`.
 
 **Exercise 48.3 (M): OSEM with the image on the device.** *Goal:* port OSEM so that the sinogram
 crosses the bus once, the image stays on the device, and the copies do not grow with the iterations.
-*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 60 minutes. Files:
 `exercises/ch48/e3_osem_on_device/`.
 
 **Exercise 48.4 (A): Review an agent's list-mode backprojection.** *Goal:* review an agent's GPU
 kernel for the list-mode backprojection with time of flight, find what is wrong with it and with
-its test, and correct it. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+its test, and correct it. *Time:* 2 hours. Files:
 `exercises/ch48/e4_audit_listmode/`.
 
 ## MiniDAQ milestone: the GPU projector, with the CPU as its oracle {.unnumbered}

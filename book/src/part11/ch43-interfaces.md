@@ -287,21 +287,19 @@ order.
 
 **Exercise 43.1 (E): The guarantees as a checker.** *Goal:* check the lines one client received
 against the guarantees of ADR 0047: sequence numbers, responses after their events, the verdict
-before the state, lost events announced. *Time:* 1 hour. The starter, the acceptance tests and the
-hints are in `exercises/ch43/e1_event_order/`.
+before the state, lost events announced. *Time:* 1 hour. Files: `exercises/ch43/e1_event_order/`.
 
 **Exercise 43.2 (E): A refusal that keeps old clients safe.** *Goal:* write the version check of
 control API 4.0 and its refusal, with the code, the request's id and the migration note. *Time:* 1
-hour. The starter, the acceptance tests and the hints are in `exercises/ch43/e2_version_refusal/`.
+hour. Files: `exercises/ch43/e2_version_refusal/`.
 
 **Exercise 43.3 (M): A lock order checked from a trace.** *Goal:* check a recorded trace of lock
 operations against the declared order and find the cycles across threads that can deadlock. *Time:*
-2 hours. The starter, the acceptance tests and the hints are in `exercises/ch43/e3_lock_order/`.
+2 hours. Files: `exercises/ch43/e3_lock_order/`.
 
 **Exercise 43.4 (A): A compatible change that is not.** *Goal:* audit a recorded agent change to API
 4.0 that claims to be compatible and to keep the lock order: compare the interface before and after,
-apply the version rule, and run the changed code under recording locks. *Time:* 2 hours. The
-starter, the acceptance tests and the hints are in `exercises/ch43/e4_audit_api_change/`.
+apply the version rule, and run the changed code under recording locks. *Time:* 2 hours. Files: `exercises/ch43/e4_audit_api_change/`.
 
 ## MiniDAQ milestone: pushed events on a decided interface {.unnumbered}
 

@@ -366,29 +366,27 @@ three paths.
 
 **Exercise 23.1 (E): Where did the datagrams go?** *Goal:* from two readings of the host's counters,
 before and after a run, report the drops of each layer of the receive path and the first layer that
-dropped anything. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+dropped anything. *Time:* 45 minutes. Files:
 `exercises/ch23/e1_where_dropped/`.
 
 **Exercise 23.2 (M): Read the kernel's drop count.** *Goal:* read `SO_RXQ_OVFL` from the control
 messages of a received datagram and turn the 32-bit cumulative count into drops since the socket was
-created. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+created. *Time:* 45 minutes. Files:
 `exercises/ch23/e2_rxq_ovfl/`.
 
 **Exercise 23.3 (E): Size a receive buffer.** *Goal:* compute the capacity of a receive buffer from
 the bytes the kernel charges per datagram, the longest stall it survives, and the smallest request
-for a given stall. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+for a given stall. *Time:* 30 minutes. Files:
 `exercises/ch23/e3_buffer_sizing/`.
 
 **Exercise 23.4 (H): A batch receiver.** *Goal:* write a receive loop with `recvmmsg` into buffers
 allocated once, that recognizes a datagram that is too long, keeps the kernel's drop count of each
-datagram, and keeps the error of a failed receive. *Time:* 90 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch23/e4_batch_receiver/`.
+datagram, and keeps the error of a failed receive. *Time:* 90 minutes. Files: `exercises/ch23/e4_batch_receiver/`.
 
 **Exercise 23.5 (A): Audit an agent's loss counter.** *Goal:* an agent finished the loss counter of
 a readout link, the numbers an operator reads to judge whether a scan is complete; its six tests
 pass, and it says no edge case is left. Check that every counter means what the specification says,
-for everything a network and a link do to datagrams. *Time:* 1 hour. The starter, the acceptance
-tests and the hints are in `exercises/ch23/audit-loss-counter/`.
+for everything a network and a link do to datagrams. *Time:* 1 hour. Files: `exercises/ch23/audit-loss-counter/`.
 
 ## MiniDAQ milestone: every drop is counted {.unnumbered}
 

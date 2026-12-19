@@ -596,28 +596,25 @@ The baseline gate stays in the release checks (CAPA-0004), against the performan
 ## Exercises {.unnumbered}
 
 **Exercise 20.1 (E): A manifest that notices.** *Goal:* write the manifest of a release package and
-its verification, reporting every changed, missing and added file at once. *Time:* 45 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch20/e1_manifest/`.
+its verification, reporting every changed, missing and added file at once. *Time:* 45 minutes. Files: `exercises/ch20/e1_manifest/`.
 
 **Exercise 20.2 (M): Make a build reproducible.** *Goal:* make a small program's build give the same
 bytes from two checkouts, built in different seconds, while it keeps its debug information and its
-version. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+version. *Time:* 60 minutes. Files:
 `exercises/ch20/e2_reproducible/`.
 
 **Exercise 20.3 (M): Test the gate, then test the test.** *Goal:* write a self-test for a small
 source-file gate, and make it strong enough that none of seven broken versions of the gate passes
-it. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+it. *Time:* 60 minutes. Files:
 `exercises/ch20/e3_gate_selftest/`.
 
 **Exercise 20.4 (H, extra): A/B on a machine that drifts.** *Goal:* find out what the order of
 benchmark runs does to a regression gate on a drifting machine, and build a paired comparison that
-sees a regression through the drift. *Time:* 2 hours. The starter, the acceptance tests and the
-hints are in `exercises/ch20/e4_ab_drift/`.
+sees a regression through the drift. *Time:* 2 hours. Files: `exercises/ch20/e4_ab_drift/`.
 
 **Exercise 20.5 (M): How sure is "not flaky"?** *Goal:* put numbers on a flaky test: an exact
 interval for its failure rate, the reruns needed to claim it is below 1%, whether a change made it
-worse, and what retries hide. *Time:* 60 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch20/e5_flaky_triage/`.
+worse, and what retries hide. *Time:* 60 minutes. Files: `exercises/ch20/e5_flaky_triage/`.
 
 ## MiniDAQ milestone: a reproducible release and a pipeline shown to work {.unnumbered}
 

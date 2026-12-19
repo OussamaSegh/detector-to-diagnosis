@@ -232,19 +232,17 @@ Every exercise is numpy Python that runs in seconds on a laptop, without a GPU o
 
 **Exercise 49.1 (M): Backpropagation through a convolution.** *Goal:* derive and write the backward
 pass of a 3 × 3 convolution with padding, and test it against finite differences. *Time:* 90
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch49/e1_backprop/`.
+minutes. Files: `exercises/ch49/e1_backprop/`.
 
 **Exercise 49.2 (M): A denoiser for low-count images.** *Goal:* train a residual convolutional
-network with Adam in numpy and measure it on phantoms it has not seen. *Time:* 90 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch49/e2_denoiser/`.
+network with Adam in numpy and measure it on phantoms it has not seen. *Time:* 90 minutes. Files: `exercises/ch49/e2_denoiser/`.
 
 **Exercise 49.3 (E): A validation set without leakage.** *Goal:* split subjects, not slices, and
-measure how much a random split flatters a model. *Time:* 45 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch49/e3_leakage/`.
+measure how much a random split flatters a model. *Time:* 45 minutes. Files: `exercises/ch49/e3_leakage/`.
 
 **Exercise 49.4 (A): Review an agent's choice of denoiser.** *Goal:* review how a coding agent chose
 and reported a denoiser, find what its evaluation cannot see, and correct the choice. *Time:* 60
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch49/e4_audit_lesion/`.
+minutes. Files: `exercises/ch49/e4_audit_lesion/`.
 
 ## MiniDAQ milestone: learned methods as tested research code {.unnumbered}
 

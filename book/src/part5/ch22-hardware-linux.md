@@ -543,23 +543,22 @@ block.
 
 **Exercise 22.1 (M): Generate a register map.** *Goal:* write a generator that checks a register map
 in TOML and writes a C++ header of constants (address, mask and shift of every field). *Time:* 60
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch22/e1_regmap/`.
+minutes. Files: `exercises/ch22/e1_regmap/`.
 
 **Exercise 22.2 (M): A bias controller with limits and alarms.** *Goal:* write the decision of one
 slow-control cycle for one board: the bias for the temperature, clamped to limits, a warning with
 hysteresis, an alarm that latches until acknowledged, and a reading that is not believed. *Time:* 60
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch22/e2_bias_control/`.
+minutes. Files: `exercises/ch22/e2_bias_control/`.
 
 **Exercise 22.3 (E): Decode a temperature sensor.** *Goal:* decode the temperature and the device ID
 registers of a TMP117 as its datasheet describes them, and refuse the reading it gives before its
-first conversion. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+first conversion. *Time:* 30 minutes. Files:
 `exercises/ch22/e3_tmp117/`.
 
 **Exercise 22.4 (H): Fail safe when a supply stops answering.** *Goal:* write the guard around a
 bias supply with a command interface: bounded retries of idempotent commands only, a deadline for
 reaching the setpoint, a fail-safe state that is entered once and left only by an acknowledgment,
-and an honest report when even the switch-off cannot be confirmed. *Time:* 90 minutes. The starter,
-the acceptance tests and the hints are in `exercises/ch22/e4_supply_guard/`.
+and an honest report when even the switch-off cannot be confirmed. *Time:* 90 minutes. Files: `exercises/ch22/e4_supply_guard/`.
 
 ## MiniDAQ milestone: the detectors stay at their gain {.unnumbered}
 

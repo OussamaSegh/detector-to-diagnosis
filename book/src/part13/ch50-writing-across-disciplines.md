@@ -325,23 +325,23 @@ J. Bizup's book on style is the best single guide to sentences.
 
 **Exercise 50.1 (E): A number with its uncertainty.** *Goal:* round an uncertainty by the Particle
 Data Group's rule, state a value with it, and compare two measurements with their uncertainties
-added in quadrature. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+added in quadrature. *Time:* 45 minutes. Files:
 `exercises/ch50/e1_uncertainty/`.
 
 **Exercise 50.2 (M): One timeline from three clocks.** *Goal:* merge the server's log, a board's
 console and the operator's notes into one timeline in UTC, with declared offsets, known clock errors
-and gaps. *Time:* 75 minutes. The starter, the acceptance tests and the hints are in
+and gaps. *Time:* 75 minutes. Files:
 `exercises/ch50/e2_incident_timeline/`.
 
 **Exercise 50.3 (M): A status update a reader can act on.** *Goal:* check a status update for its
 state, its length, its ask and the ask's date, relative times and undefined abbreviations. *Time:*
-60 minutes. The starter, the acceptance tests and the hints are in
+60 minutes. Files:
 `exercises/ch50/e3_status_update/`.
 
 **Exercise 50.4 (A): Audit an agent's release status.** *Goal:* an agent wrote the function that
 writes a release candidate's status for the release meeting; its test passes and its summary is
 fluent. Find what the status would make the meeting wrongly believe, and correct it. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in
+minutes. Files:
 `exercises/ch50/e4_audit_release_summary/`.
 
 ## MiniDAQ milestone: the shapes of what the team writes {.unnumbered}

@@ -512,27 +512,23 @@ S. Chacon and B. Straub's *Pro Git* covers the Git side.
 ## Exercises {.unnumbered}
 
 **Exercise 36.1 (E): The trailers git sees.** *Goal:* find the trailers of a commit message as Git
-does, and the values of one key without regard to case. *Time:* 1 hour. The starter, the acceptance
-tests and the hints are in `exercises/ch36/e1_trailers/`.
+does, and the values of one key without regard to case. *Time:* 1 hour. Files: `exercises/ch36/e1_trailers/`.
 
 **Exercise 36.2 (M): The name of an object.** *Goal:* compute the names of a blob, a tree and a
-commit, and of a directory on disk. *Time:* 2 hours. The starter, the acceptance tests and the hints
-are in `exercises/ch36/e2_object_names/`.
+commit, and of a directory on disk. *Time:* 2 hours. Files: `exercises/ch36/e2_object_names/`.
 
 **Exercise 36.3 (H): A merge that knows when to stop.** *Goal:* merge two versions of a file with
-their common base, with conflicts written as Git writes them. *Time:* 3 hours. The starter, the
-acceptance tests and the hints are in `exercises/ch36/e3_merge3/`.
+their common base, with conflicts written as Git writes them. *Time:* 3 hours. Files: `exercises/ch36/e3_merge3/`.
 
 **Exercise 36.4 (M): A bisection that knows what an untestable commit leaves open.** *Goal:* bisect
 a first-parent history with a test that can answer "skip", and name the first bad commit only when
-the tests pin it down. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+the tests pin it down. *Time:* 1 hour. Files:
 `exercises/ch36/e4_bisect/`.
 
 **Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that stops
 another agent from rewriting published history, refusing a `git push` that forces, deletes or
 reaches a branch the session does not own; its eight tests pass, and it says the guard covers every
-form. Check that against git's own syntax. *Time:* 45 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch36/audit-push-guard/`.
+form. Check that against git's own syntax. *Time:* 45 minutes. Files: `exercises/ch36/audit-push-guard/`.
 
 ## MiniDAQ milestone: a history that can be checked {.unnumbered}
 

@@ -478,21 +478,18 @@ someone must decide what to do with it.
 
 **Exercise 25.1 (E): What systemd asks of a service.** *Goal:* read the watchdog settings from
 `WATCHDOG_USEC` and `WATCHDOG_PID` with every rule of the protocol, and split a notification
-datagram into its assignments. *Time:* 30 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch25/e1_watchdog_env/`.
+datagram into its assignments. *Time:* 30 minutes. Files: `exercises/ch25/e1_watchdog_env/`.
 
 **Exercise 25.2 (M): Which version is newer.** *Goal:* parse versions and compare their precedence
-exactly as Semantic Versioning 2.0.0 defines it. *Time:* 45 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch25/e2_semver/`.
+exactly as Semantic Versioning 2.0.0 defines it. *Time:* 45 minutes. Files: `exercises/ch25/e2_semver/`.
 
 **Exercise 25.3 (H): Survive a power cut at any step.** *Goal:* install, confirm and roll back on a
 model of the disk so that a power failure after any write leaves a system that starts a checked
-version, and repair what each cut leaves. *Time:* 90 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch25/e3_power_cut/`.
+version, and repair what each cut leaves. *Time:* 90 minutes. Files: `exercises/ch25/e3_power_cut/`.
 
 **Exercise 25.4 (M): Check an unpacked tree against its manifest.** *Goal:* compare a directory with
 its `MANIFEST.sha256` in both directions, without following links, and refuse listed paths that
-leave the tree. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+leave the tree. *Time:* 60 minutes. Files:
 `exercises/ch25/e4_verify_tree/`.
 
 ## MiniDAQ milestone: a platform, a watchdog and signed updates {.unnumbered}

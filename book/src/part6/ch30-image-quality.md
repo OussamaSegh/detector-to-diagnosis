@@ -332,26 +332,22 @@ scanner's design verification includes).
 ## Exercises {.unnumbered}
 
 **Exercise 30.1 (E): A width that does not depend on the pixels.** *Goal:* measure a FWHM and a FWTM
-from a parabolic peak and linear interpolation. *Time:* 30 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch30/e1_width/`.
+from a parabolic peak and linear interpolation. *Time:* 30 minutes. Files: `exercises/ch30/e1_width/`.
 
 **Exercise 30.2 (E): Contrast and noise from regions of interest.** *Goal:* compute a contrast
-recovery coefficient and a background variability from regions. *Time:* 30 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch30/e2_regions/`.
+recovery coefficient and a background variability from regions. *Time:* 30 minutes. Files: `exercises/ch30/e2_regions/`.
 
 **Exercise 30.3 (M): Acceptance limits and a trend.** *Goal:* review weekly results against limits
-from a fixed baseline, and find a small shift by its run. *Time:* 45 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch30/e3_qc/`.
+from a fixed baseline, and find a small shift by its run. *Time:* 45 minutes. Files: `exercises/ch30/e3_qc/`.
 
 **Exercise 30.4 (E): The uniformity of a uniform cylinder.** *Goal:* measure the integral and
 differential uniformity of an image of a uniform cylinder so that a gradient or a defect shows and
-the noise and the blurred edge do not. *Time:* 45 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch30/e4_uniformity/`.
+the noise and the blurred edge do not. *Time:* 45 minutes. Files: `exercises/ch30/e4_uniformity/`.
 
 **Exercise 30.5 (A): Audit an agent's reader of run metadata.** *Goal:* an agent implemented what
 the daily QC report reads from a run's metadata; its five tests pass, and it says every failure ends
 in a clean message. Decide what the technologist who runs the report sees for every run it could be
-given. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+given. *Time:* 45 minutes. Files:
 `exercises/ch30/audit-qc-metadata/`.
 
 ## MiniDAQ milestone: image quality {.unnumbered}

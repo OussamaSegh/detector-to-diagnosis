@@ -359,22 +359,20 @@ and formal languages such as TLA+, which a team with a larger protocol should kn
 
 **Exercise 41.1 (E): A topology check with every rule.** *Goal:* check a schema 3.0 topology so that
 every block is read by exactly one node, every name is of the allowed form and unique, and each
-problem is reported at its JSON Pointer. *Time:* 1 hour. The starter, the acceptance tests and the
-hints are in `exercises/ch41/e1_topology_check/`.
+problem is reported at its JSON Pointer. *Time:* 1 hour. Files: `exercises/ch41/e1_topology_check/`.
 
 **Exercise 41.2 (M): A watermark merge against the oracle.** *Goal:* merge several nodes' streams,
 releasing a single only when every node has delivered a later time or ended, ties by node, late
-singles counted. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+singles counted. *Time:* 2 hours. Files:
 `exercises/ch41/e2_watermark_merge/`.
 
 **Exercise 41.3 (M): Slices that no window crosses.** *Goal:* specify where a slice of a run may
 begin so that the slices' coincidences together equal the whole run's, and implement it. *Time:* 2
-hours. The starter, the acceptance tests and the hints are in `exercises/ch41/e3_sliced_search/`.
+hours. Files: `exercises/ch41/e3_sliced_search/`.
 
 **Exercise 41.4 (A): A merge written from an ambiguous draft.** *Goal:* audit a recorded agent merge
 written from the first draft of the requirement; find the input that shows its defect, name what it
-does wrong and write the second draft. *Time:* 2 hours. The starter, the acceptance tests and the
-hints are in `exercises/ch41/e4_audit_ambiguous_merge/`.
+does wrong and write the second draft. *Time:* 2 hours. Files: `exercises/ch41/e4_audit_ambiguous_merge/`.
 
 ## MiniDAQ milestone: a scanner read by several PCs, specified {.unnumbered}
 

@@ -549,21 +549,18 @@ What the regulatory landscape means for your daily work as a DAQ engineer:
 
 **Exercise 13.1 (E): The standards map.** *Goal:* draw, as one Graphviz diagram, how the regulations
 and standards that apply to a PET scanner's software depend on each other, with labeled arrows for
-"requires", "references", "presumption" and "guidance". *Time:* 45 minutes. The starter, the
-acceptance tests and the hints are in `exercises/ch13/e1_standards_map/`.
+"requires", "references", "presumption" and "guidance". *Time:* 45 minutes. Files: `exercises/ch13/e1_standards_map/`.
 
 **Exercise 13.2 (M): What a software change triggers.** *Goal:* write a one-page brief, "What a
 software change in your scanner triggers, regulatory-wise", for moving the acquisition PC from
-Ubuntu 22.04 to Ubuntu 24.04, with no change to the DAQ's source code. *Time:* 2 hours. The starter,
-the acceptance tests and the hints are in `exercises/ch13/e2_change_brief/`.
+Ubuntu 22.04 to Ubuntu 24.04, with no change to the DAQ's source code. *Time:* 2 hours. Files: `exercises/ch13/e2_change_brief/`.
 
 **Exercise 13.3 (E, extra): Which class is it?** *Goal:* encode the MDR classification rules that
-decide a PET scanner's class, and its software's, in a small Python model. *Time:* 45 minutes. The
-starter, the acceptance tests and the hints are in `exercises/ch13/e3_classification/`.
+decide a PET scanner's class, and its software's, in a small Python model. *Time:* 45 minutes. Files: `exercises/ch13/e3_classification/`.
 
 **Exercise 13.4 (M, extra): The vigilance clock.** *Goal:* turn the reporting deadlines of MDR
 Article 87, 21 CFR 803 and the PSUR of Article 86 into tested code, and plan the reports for one
-incident. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+incident. *Time:* 1 hour. Files:
 `exercises/ch13/e4_vigilance_clock/`.
 
 ## MiniDAQ milestone: an intended-use statement and a regulatory context page {.unnumbered}

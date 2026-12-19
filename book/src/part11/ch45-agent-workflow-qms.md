@@ -264,19 +264,18 @@ Debugging is the same whoever wrote the code (Chapter 21), with three habits add
 
 **Exercise 45.1 (M): The provenance of an agent's change.** *Goal:* check that an assisted commit
 names what it implements, its tests, and a passed gate since the commit it started from, in trailers
-that git reads. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+that git reads. *Time:* 1.5 hours. Files:
 `exercises/ch45/e1_provenance/`.
 
 **Exercise 45.2 (H): A leak the gate cannot see.** *Goal:* judge a soak's memory trend with a slope
-pooled within its blocks, with three verdicts. *Time:* 2.5 hours. The starter, the acceptance tests
-and the hints are in `exercises/ch45/e2_leak_the_gate_misses/`.
+pooled within its blocks, with three verdicts. *Time:* 2.5 hours. Files: `exercises/ch45/e2_leak_the_gate_misses/`.
 
 **Exercise 45.3 (M): Is the gate shown to fail?** *Goal:* read a gate matrix as a validation
-argument needs it. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+argument needs it. *Time:* 1.5 hours. Files:
 `exercises/ch45/e3_gate_shown_to_fail/`.
 
 **Exercise 45.4 (A): What the agent said it did.** *Goal:* audit the incident's recorded session
-against its own record. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+against its own record. *Time:* 2 hours. Files:
 `exercises/ch45/e4_audit_agent_session/`.
 
 ## MiniDAQ milestone: the workflow on the record {.unnumbered}

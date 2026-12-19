@@ -523,29 +523,28 @@ server, a limit the decision record states and the sorter's own tests cover.
 
 **Exercise 33.1 (E): Counts that add up.** *Goal:* write the sorter's conservation equations as a
 function that names every equation that does not hold, from its counters and the coincidences it
-wrote. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+wrote. *Time:* 60 minutes. Files:
 `exercises/ch33/e1_counts_add_up/`.
 
 **Exercise 33.2 (M): An acceptance verdict that cannot be fooled.** *Goal:* give each criterion a
 verdict (PASS, FAIL, MISSING, STALE) from a JSON evidence file, and accept a candidate only when
-every criterion passes. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+every criterion passes. *Time:* 2 hours. Files:
 `exercises/ch33/e2_acceptance_verdict/`.
 
 **Exercise 33.3 (M): A requirements freeze that sees every change, and only changes.** *Goal:*
 compare an SRS with its frozen baseline and list every difference that no approved or implemented
-change request names. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+change request names. *Time:* 2 hours. Files:
 `exercises/ch33/e3_requirements_freeze/`.
 
 **Exercise 33.4 (M): What a soak's intervals above the limit show.** *Goal:* bound the fraction of
 intervals above the latency limit with exact binomial bounds, and give a verdict that says when a
-soak was too short to tell. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+soak was too short to tell. *Time:* 1 hour. Files:
 `exercises/ch33/e4_soak_verdict/`.
 
 **Exercise 33.5 (A): Audit an agent's count checks.** *Goal:* an agent wrote the two checks that
 make the end-to-end run's counts add up, the singles recorded and the sorter's partition of them;
 its tests pass, and both checks pass on this chapter's three runs. Decide whether a damaged run
-could pass them, or a good run fail them. *Time:* 45 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch33/audit-run-counts/`.
+could pass them, or a good run fail them. *Time:* 45 minutes. Files: `exercises/ch33/audit-run-counts/`.
 
 ## MiniDAQ milestone: MiniDAQ 1.0, end to end {.unnumbered}
 

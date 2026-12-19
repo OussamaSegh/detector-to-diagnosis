@@ -415,22 +415,20 @@ verification of the loss detection with a model checker.
 **Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection of
 SRS-MRG-008 on its own, on the steady clock in nanoseconds: lost after the timeout while another
 node delivers, never while every node is silent, and the silence counted from the end of an idle
-period. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+period. *Time:* 1 hour. Files:
 `exercises/ch42/e1_loss_detector/`.
 
 **Exercise 42.2 (M): What a partial run keeps.** *Goal:* judge a run of several nodes from its
 status as MiniDAQ's integrity verdict does, and cut its coincidences at the complete-until time.
-*Time:* 2 hours. The starter, the acceptance tests and the hints are in
+*Time:* 2 hours. Files:
 `exercises/ch42/e2_partial_verdict/`.
 
 **Exercise 42.3 (M): Mutants of the changed lines.** *Goal:* mutate only the lines a change touched,
-run a suite on each mutant, and report the survivors. *Time:* 2 hours. The starter, the acceptance
-tests and the hints are in `exercises/ch42/e3_changed_line_mutants/`.
+run a suite on each mutant, and report the survivors. *Time:* 2 hours. Files: `exercises/ch42/e3_changed_line_mutants/`.
 
 **Exercise 42.4 (A): A loss detection that passes its own tests.** *Goal:* audit a recorded agent
 change with three defects, finding each with a different method: a measurement, a probe of one rule
-and a differential test against a reference. *Time:* 2 hours. The starter, the acceptance tests and
-the hints are in `exercises/ch42/e4_audit_node_loss/`.
+and a differential test against a reference. *Time:* 2 hours. Files: `exercises/ch42/e4_audit_node_loss/`.
 
 ## MiniDAQ milestone: a lost node ends the run with what is complete {.unnumbered}
 

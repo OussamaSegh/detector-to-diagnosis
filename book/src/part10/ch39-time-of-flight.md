@@ -517,21 +517,21 @@ Vandenberghe and colleagues, and by Schaart in the further reading cover each.
 
 **Exercise 39.1 (E): Where along the line.** *Goal:* place an annihilation along its line of
 response from the two arrival times, and find the TOF bin the histogrammer puts it in. *Time:* 1
-hour. The starter, the acceptance tests and the hints are in `exercises/ch39/e1_where_on_the_line/`.
+hour. Files: `exercises/ch39/e1_where_on_the_line/`.
 
 **Exercise 39.2 (M): The TOF kernel.** *Goal:* the weights with which a projector with time of
 flight spreads a point on a line over the line's TOF bins, checked against a simulation of the
-timing error. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+timing error. *Time:* 2 hours. Files:
 `exercises/ch39/e2_tof_kernel/`.
 
 **Exercise 39.3 (H): Block clock offsets from a point source.** *Goal:* measure each block's clock
 offset from the coincidences of a point source at a known place, the measurement behind a timing
-calibration. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+calibration. *Time:* 3 hours. Files:
 `exercises/ch39/e3_block_offsets/`.
 
 **Exercise 39.4 (M): How much time of flight should gain, and where.** *Goal:* the estimate of the
 gain at every point of a uniform cylinder, from the chords of the lines through it, and for the
-measurement's regions. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+measurement's regions. *Time:* 1 hour. Files:
 `exercises/ch39/e4_tof_gain/`.
 
 ## MiniDAQ milestone: time of flight on a trusted time base {.unnumbered}

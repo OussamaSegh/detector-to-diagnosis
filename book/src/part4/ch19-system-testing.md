@@ -544,28 +544,24 @@ What the regulated setting adds to this chapter's examples:
 
 **Exercise 19.1 (E): Account for every packet.** *Goal:* write the accounting identities of a
 damaged readout stream: what `minidaq_send` reports it did, against what the server's link counters
-say happened. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+say happened. *Time:* 45 minutes. Files:
 `exercises/ch19/e1_link_accounting/`.
 
 **Exercise 19.2 (M): What the golden comparison can see.** *Goal:* compute the smallest change of a
 rate that MiniDAQ's comparison with golden data finds with 90% power, check it by simulation, and
-report it for the golden run. *Time:* 90 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch19/e2_golden_power/`.
+report it for the golden run. *Time:* 90 minutes. Files: `exercises/ch19/e2_golden_power/`.
 
 **Exercise 19.3 (M): Reading a soak test.** *Goal:* turn the samples of a soak run into a verdict:
 memory growth and latency drift after the warm-up, judged against noise; counters that go down;
-stalls; losses; faults; and runs too short to judge. *Time:* 90 minutes. The starter, the acceptance
-tests and the hints are in `exercises/ch19/e3_soak_analysis/`.
+stalls; losses; faults; and runs too short to judge. *Time:* 90 minutes. Files: `exercises/ch19/e3_soak_analysis/`.
 
 **Exercise 19.4 (M, extra): The test that finds an integration defect.** *Goal:* write tests of a
 batcher and a pairer put together that each of five seeded mistakes fails; four are in how the units
-work across batch boundaries. *Time:* 2 hours. The starter, the acceptance tests and the hints are
-in `exercises/ch19/e4_batching_test/`.
+work across batch boundaries. *Time:* 2 hours. Files: `exercises/ch19/e4_batching_test/`.
 
 **Exercise 19.5 (H, extra): Record a readout link and replay it.** *Goal:* write a tool that records
 the datagrams a board sends and replays them with the recorded timing, and show with it that two
-replays of a damaged stream into `minidaq_server` give identical runs. *Time:* 3 hours. The starter,
-the acceptance tests and the hints are in `exercises/ch19/e5_udp_replay/`.
+replays of a damaged stream into `minidaq_server` give identical runs. *Time:* 3 hours. Files: `exercises/ch19/e5_udp_replay/`.
 
 ## MiniDAQ milestone: system tests, golden data, a soak and a signed report {.unnumbered}
 

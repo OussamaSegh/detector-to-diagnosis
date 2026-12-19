@@ -396,21 +396,20 @@ patient is the validation of the image chain (Chapter 30).
 
 **Exercise 27.1 (M): Crystal efficiencies from a normalization scan.** *Goal:* find each crystal's
 relative efficiency from the coincidences of a normalization scan, for a source whose projection you
-know, and normalize another scan with it. *Time:* 90 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch27/e1_normalization/`.
+know, and normalize another scan with it. *Time:* 90 minutes. Files: `exercises/ch27/e1_normalization/`.
 
 **Exercise 27.2 (M): The randoms of every line.** *Goal:* estimate the randoms of every line from
 the singles rates and from the delayed coincidences with their noise removed. *Time:* 90 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch27/e2_randoms/`.
+Files: `exercises/ch27/e2_randoms/`.
 
 **Exercise 27.3 (E): A head outline and the decay of a frame.** *Goal:* compute the attenuation
 correction of an elliptical head outline, off center and turned, and the decay factor of a frame.
-*Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 60 minutes. Files:
 `exercises/ch27/e3_attenuation/`.
 
 **Exercise 27.4 (M): The kind of dead time, and its tau, from a decaying source.** *Goal:* find a
 unit's dead-time model and tau from the recorded rates of a decaying source, and invert each model
-for the true rate. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+for the true rate. *Time:* 60 minutes. Files:
 `exercises/ch27/e4_dead_time/`.
 
 ## MiniDAQ milestone: the corrections and their inputs {.unnumbered}

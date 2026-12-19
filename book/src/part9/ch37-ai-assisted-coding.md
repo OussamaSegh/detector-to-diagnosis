@@ -285,25 +285,21 @@ security of assistant-written code.
 
 **Exercise 37.1 (E): Nothing of the patient leaves.** *Goal:* de-identify an image header before it
 goes into an assistant's context or a bug report: keep what the problem needs, pseudonymize the
-patient, shift dates, remap UIDs, drop everything else. *Time:* 1 hour. The starter, the acceptance
-tests and the hints are in `exercises/ch37/e1_deidentify/`.
+patient, shift dates, remap UIDs, drop everything else. *Time:* 1 hour. Files: `exercises/ch37/e1_deidentify/`.
 
 **Exercise 37.2 (M): A context file that stays true.** *Goal:* check that a context file names only
-paths that exist, patterns that match and tests that are defined. *Time:* 2 hours. The starter, the
-acceptance tests and the hints are in `exercises/ch37/e2_context_file/`.
+paths that exist, patterns that match and tests that are defined. *Time:* 2 hours. Files: `exercises/ch37/e2_context_file/`.
 
 **Exercise 37.3 (H): A review written as tests.** *Goal:* review an assistant-written coincidence
-check on a wrapping 40-bit counter by testing it against its requirement. *Time:* 3 hours. The
-starter, the acceptance tests and the hints are in `exercises/ch37/e3_review_by_tests/`.
+check on a wrapping 40-bit counter by testing it against its requirement. *Time:* 3 hours. Files: `exercises/ch37/e3_review_by_tests/`.
 
 **Exercise 37.4 (M): A dependency an assistant suggests.** *Goal:* check a suggested requirement
 against the lock file and the SOUP list: pinned, approved, a look-alike of an approved package,
-already locked or in conflict. *Time:* 1 hour. The starter, the acceptance tests and the hints are
-in `exercises/ch37/e4_suggested_dependency/`.
+already locked or in conflict. *Time:* 1 hour. Files: `exercises/ch37/e4_suggested_dependency/`.
 
 **Exercise 37.5 (A): A fix that does more than it says.** *Goal:* audit the change of this chapter's
 day in the life against the request it was given: fix a race in a test's fixture and change nothing
-else. *Time:* 1.5 hours. The starter, the acceptance tests and the hints are in
+else. *Time:* 1.5 hours. Files:
 `exercises/ch37/e5_scope_audit/`.
 
 ## MiniDAQ milestone: the assistant's part on the record {.unnumbered}

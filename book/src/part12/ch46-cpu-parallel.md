@@ -236,21 +236,20 @@ them, and `std::reduce` leaves its order unspecified) and MPI. The further readi
 **Exercise 46.1 (M): The projector with OpenMP, and its scaling curve.** *Goal:* run a Joseph
 projector on an OpenMP team (the forward projection under `parallel for`, the backprojection on your
 own chunks) with the bits of the C++ projector for any thread count, with or without OpenMP; then
-measure its scaling curve. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+measure its scaling curve. *Time:* 2 hours. Files:
 `exercises/ch46/e1_openmp_projector/`.
 
 **Exercise 46.2 (M): A parallel sum with the same bits on any number of threads.** *Goal:* a sum of
 a million doubles on several threads whose result does not depend on the thread count and stays
-accurate when large values cancel. *Time:* 90 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch46/e2_reproducible_sum/`.
+accurate when large values cancel. *Time:* 90 minutes. Files: `exercises/ch46/e2_reproducible_sum/`.
 
 **Exercise 46.3 (M): A roofline of the backprojector.** *Goal:* count what the backprojector
 computes and moves, place it on your machine's roofline, and say what limits it. *Time:* 90 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch46/e3_roofline/`.
+Files: `exercises/ch46/e3_roofline/`.
 
 **Exercise 46.4 (A): Review an agent's parallel backprojection.** *Goal:* review a change that a
 coding agent proposed, find what is wrong with it and with the test that let it through, and correct
-it. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+it. *Time:* 2 hours. Files:
 `exercises/ch46/e4_audit_race/`.
 
 ## MiniDAQ milestone: the projector on OpenMP, with the same bits {.unnumbered}

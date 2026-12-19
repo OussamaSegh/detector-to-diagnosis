@@ -526,30 +526,29 @@ What the regulated setting adds to this chapter's examples:
 
 **Exercise 18.1 (E): Fifteen tests for the timestamp rollover.** *Goal:* write at least fifteen unit
 tests of the time unwrapper from its specification, so that each of seven plausible mistakes in it
-fails at least one test. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+fails at least one test. *Time:* 60 minutes. Files:
 `exercises/ch18/e1_unwrap_tests/`.
 
 **Exercise 18.2 (M): Properties of a coincidence sorter.** *Goal:* write property-based tests of a
 fixed-window sorter with MiniDAQ's harness, among them that every prompt is inside the window and
 that each single is used at most once, strong enough that each of eight seeded mistakes breaks a
-property. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+property. *Time:* 2 hours. Files:
 `exercises/ch18/e2_sorter_properties/`.
 
 **Exercise 18.3 (M): Branch coverage of the sinogram.** *Goal:* write unit tests of the sinogram
 histogrammer from its header that take at least 90% of the branches of `sinogram.cpp` both ways, and
-account for every branch still open. *Time:* 90 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch18/e3_branch_coverage/`.
+account for every branch still open. *Time:* 90 minutes. Files: `exercises/ch18/e3_branch_coverage/`.
 
 **Exercise 18.4 (M, extra): A detector that fails on purpose.** *Goal:* write a `DetectorPort`
 decorator that injects a fault after N words, drops every n-th word and stalls, and use it to show
 that the service ends the run in a fault and that a dropped word makes the run incomplete. *Time:*
-90 minutes. The starter, the acceptance tests and the hints are in
+90 minutes. Files:
 `exercises/ch18/e4_fault_injection/`.
 
 **Exercise 18.5 (H, extra): Kill the survivors.** *Goal:* run `tools/mutation_test.py` on the
 sequence tracker (the template code of `readout_packet.hpp`) with MiniDAQ's tracker tests and yours,
 write a test for every survivor a test can kill, and argue for each one left that it is equivalent.
-*Time:* 3 hours. The starter, the acceptance tests and the hints are in
+*Time:* 3 hours. Files:
 `exercises/ch18/e5_kill_survivors/`.
 
 ## MiniDAQ milestone: a unit test suite with properties, coverage and requirement tags {.unnumbered}

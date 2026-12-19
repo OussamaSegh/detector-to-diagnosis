@@ -442,21 +442,19 @@ and a rewritten, squashed or mixed history tells the survey less.
 
 **Exercise 34.1 (E): Files that change together.** *Goal:* from `git log --name-only`, list the
 pairs of files changed in the same commits, with the number of shared commits and the share of the
-less often changed file's commits. *Time:* 60 minutes. The starter, the acceptance tests and the
-hints are in `exercises/ch34/e1_change_coupling/`.
+less often changed file's commits. *Time:* 60 minutes. Files: `exercises/ch34/e1_change_coupling/`.
 
 **Exercise 34.2 (M): Who owns this file?** *Goal:* give every file its software item by the longest
-matching prefix, and report what the item map gets wrong. *Time:* 2 hours. The starter, the
-acceptance tests and the hints are in `exercises/ch34/e2_item_map/`.
+matching prefix, and report what the item map gets wrong. *Time:* 2 hours. Files: `exercises/ch34/e2_item_map/`.
 
 **Exercise 34.3 (M): Pin down what legacy code does.** *Goal:* write characterization tests of a
 legacy count-rate function strong enough that each of seven changes, mistakes and well-meant fixes
-alike, fails them. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+alike, fails them. *Time:* 2 hours. Files:
 `exercises/ch34/e3_characterize/`.
 
 **Exercise 34.4 (M): Hotspots, and what a threshold leaves out.** *Goal:* rank files by commits
 times code lines without the commits that touch everything, following each file through its renames,
-within a window. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+within a window. *Time:* 1 hour. Files:
 `exercises/ch34/e4_hotspots/`.
 
 ## MiniDAQ milestone: a map for the next maintainer {.unnumbered}

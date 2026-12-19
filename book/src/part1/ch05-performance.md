@@ -616,30 +616,28 @@ code the product calls.
 **Exercise 5.1 (M): Benchmark three energy-window filters on 100 M singles.** *Goal:* implement a
 branchy, a branchless and a SIMD filter, prove that they compute the same result, measure them on
 100 million singles with random and with sorted energies at 10%, 50% and 90% acceptance, and explain
-every number. *Time:* 3 hours. The starter, the acceptance tests and the hints are in
+every number. *Time:* 3 hours. Files:
 `exercises/ch05/e1_energy_filters/`.
 
 **Exercise 5.2 (M): Produce a flame graph of MiniDAQ under load and fix the top hotspot.** *Goal:*
 the flame graph above shows the synthetic event source as the widest box. A copy of it,
 `ex::EventSource`, is correct and slow (about 53 ns per single). Profile it with
 `tools/flamegraph.sh`, find the three widest frames, and make it at least three times faster without
-changing its statistics. *Time:* 2 to 3 hours. The starter, the acceptance tests and the hints are
-in `exercises/ch05/e2_hotspot/`.
+changing its statistics. *Time:* 2 to 3 hours. Files: `exercises/ch05/e2_hotspot/`.
 
 **Exercise 5.3 (H): Add a CI job that fails if throughput regresses more than 5%.** *Goal:* a
 regression gate that fails on a real 5% slowdown and passes on noise: the exact one-sided
 Mann-Whitney test, the comparison of medians, and a CI job that runs it on a dedicated runner.
-*Time:* 3 to 4 hours. The starter, the acceptance tests and the hints are in
+*Time:* 3 to 4 hours. Files:
 `exercises/ch05/e3_perf_gate/`.
 
 **Exercise 5.4 (M, extra): An energy spectrum, fast.** *Goal:* fill a 2,048-bin spectrum from energy
 codes, simply and with four sub-histograms, and measure uniform codes, a photopeak and a constant
-code. *Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+code. *Time:* 90 minutes. Files:
 `exercises/ch05/e4_energy_spectrum/`.
 
 **Exercise 5.5 (E, extra): Prove a speedup is real.** *Goal:* a percentile-bootstrap confidence
-interval for the ratio of medians of two sets of benchmark runs. *Time:* 60 minutes. The starter,
-the acceptance tests and the hints are in `exercises/ch05/e5_speedup_ci/`.
+interval for the ratio of medians of two sets of benchmark runs. *Time:* 60 minutes. Files: `exercises/ch05/e5_speedup_ci/`.
 
 ## MiniDAQ milestone: a benchmark suite and a performance budget {.unnumbered}
 

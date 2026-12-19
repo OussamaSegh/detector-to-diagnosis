@@ -489,28 +489,26 @@ FDA's regulations and guidance, and Montgomery's book in the further reading cov
 
 **Exercise 40.1 (E): The kind of release a change needs.** *Goal:* decide whether a change may ship
 in a patch, needs a minor or needs a major release, by the maintenance plan's rules, and give the
-next version. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+next version. *Time:* 1 hour. Files:
 `exercises/ch40/e1_kind_of_release/`.
 
 **Exercise 40.2 (M): The support matrix.** *Goal:* the release lines supported on a given day, the
-newest release of a line, and the SOUP items that need an end-of-support plan. *Time:* 2 hours. The
-starter, the acceptance tests and the hints are in `exercises/ch40/e2_support_matrix/`.
+newest release of a line, and the SOUP items that need an end-of-support plan. *Time:* 2 hours. Files: `exercises/ch40/e2_support_matrix/`.
 
 **Exercise 40.3 (H): Which releases contain a defect.** *Goal:* from a commit history, the release
 tags, the introducing commit and the fix, the released versions that contain the defect. *Time:* 3
-hours. The starter, the acceptance tests and the hints are in
+hours. Files:
 `exercises/ch40/e3_affected_releases/`.
 
 **Exercise 40.4 (M): Is the version we ship affected?** *Goal:* decide whether an installed package
 is affected by an advisory: OpenSSL's versions with their letters, package versions compared as dpkg
-compares them, and the distribution's advisory deciding when it has spoken. *Time:* 1 hour. The
-starter, the acceptance tests and the hints are in `exercises/ch40/e4_affected_version/`.
+compares them, and the distribution's advisory deciding when it has spoken. *Time:* 1 hour. Files: `exercises/ch40/e4_affected_version/`.
 
 **Exercise 40.5 (A): Audit an agent's reader of an update store's state.** *Goal:* an agent finished
 the reader of state.json, which tells a scanner's updater which slot holds the good release and
 which is on trial; its six tests pass, and it says every malformed file gives `Damaged`. Years after
 the release a field engineer may have edited the file by hand: decide what the updater does with
-every file it could find. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+every file it could find. *Time:* 45 minutes. Files:
 `exercises/ch40/audit-update-state/`.
 
 ## MiniDAQ milestone: a maintained product {.unnumbered}

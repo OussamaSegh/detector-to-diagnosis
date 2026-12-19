@@ -600,29 +600,26 @@ crystal at once are each changes of their own.
 **Exercise 31.1 (E): Coincidences per crystal pair, through a memory map.** *Goal:* count the prompt
 coincidences of each crystal pair of an MDQ-L1 file (the 16-byte records of the files written before
 release 3.0) through `np.memmap` and a structured dtype, without decoding records one by one.
-*Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 45 minutes. Files:
 `exercises/ch31/e1_pair_counts/`.
 
 **Exercise 31.2 (M): A timing fit you can trust at low counts.** *Goal:* fit a Gaussian on a flat
 background, integrated over each bin, by Poisson maximum likelihood with only NumPy, with errors
-that are the real spread of the estimates. *Time:* 2 hours. The starter, the acceptance tests and
-the hints are in `exercises/ch31/e2_timing_fit/`.
+that are the real spread of the estimates. *Time:* 2 hours. Files: `exercises/ch31/e2_timing_fit/`.
 
 **Exercise 31.3 (H): The per-crystal timing histogram in C++, behind a Python boundary.** *Goal:*
 write the histogram in C++ called through pybind11, with the bin edges exactly those of NumPy and a
-safe boundary. *Time:* 2 hours. The starter, the acceptance tests and the hints are in
+safe boundary. *Time:* 2 hours. Files:
 `exercises/ch31/e3_histogram/`.
 
 **Exercise 31.4 (M): The mean and spread of each crystal over a run read in chunks.** *Goal:* keep
 the count, mean and variance of every crystal in one pass over a run read block by block, with the
-numbers of two passes in memory. *Time:* 1.5 hours. The starter, the acceptance tests and the hints
-are in `exercises/ch31/e4_running_stats/`.
+numbers of two passes in memory. *Time:* 1.5 hours. Files: `exercises/ch31/e4_running_stats/`.
 
 **Exercise 31.5 (A): Audit an agent's check of an output array.** *Goal:* an agent wrote the check
 that decides whether a caller's NumPy array can take a projector's output in place; its tests pass,
 and it says the check is exact. Decide which arrays a scientist really passes and whether the check
-accepts each one it should. *Time:* 45 minutes. The starter, the acceptance tests and the hints are
-in `exercises/ch31/audit-output-array/`.
+accepts each one it should. *Time:* 45 minutes. Files: `exercises/ch31/audit-output-array/`.
 
 ## MiniDAQ milestone: the analysis package {.unnumbered}
 
