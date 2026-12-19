@@ -159,8 +159,8 @@ with `seq_cst`. A one-in-200,000 event happens many times per second in a DAQ.
 An SPSC queue does not need `seq_cst`, because it never relies on store-then-load ordering across
 *different* variables in one thread. Each decision ("is there data?", "is there space?") depends
 on one index written by one thread: exactly message passing. Algorithms that do rely on it, such
-as Dekker-style mutual exclusion or some hazard-pointer schemes, need `seq_cst` or fences. Figure
-[](#fig-ch03-storebuffer) shows the store-buffering case.
+as Dekker-style mutual exclusion or some hazard-pointer schemes, need `seq_cst` or fences.
+Figure [](#fig-ch03-storebuffer) shows the store-buffering case.
 
 ```{.figure #fig-ch03-storebuffer src="book/figures/tikz/ch03/storebuffer.tex" caption="Store buffering. Each thread stores one variable and then loads the other; while the stores wait in the cores' store buffers, both loads can read 0 under acquire/release, never under seq_cst." alt="Two threads side by side. Thread 1 does x.store(1) then r1 = y.load(); thread 2 does y.store(1) then r2 = x.load(). Each store goes into a store buffer drawn between them, x equals 1 in store buffer 1 and y equals 1 in store buffer 2. Below: with acquire/release, r1 and r2 can both be 0, 2 to 11 times per million trials here; with seq_cst at least one thread sees the other's store, 0 times." width="75%"}
 ```
@@ -284,8 +284,8 @@ isolated cores (Chapter 4). A result that changes by 4x between repetitions is n
 report the spread with the median (Chapter 5).
 
 Exercise 3.1 asks for 50 M singles per second between two pinned threads. The reference solution's
-per-item median was 33 M/s on this VM, and batches of 64 reached 314 M/s. Figure
-[](#fig-ch03-spsc) shows the table on a log scale, with the spread of every variant.
+per-item median was 33 M/s on this VM, and batches of 64 reached 314 M/s.
+Figure [](#fig-ch03-spsc) shows the table on a log scale, with the spread of every variant.
 
 ```{.figure #fig-ch03-spsc src="book/figures/plots/ch03/spsc.py" caption="Hand-off rates between two pinned threads (ten repetitions; bar the median, line from min to max). The memory order is worth almost ten times, and batching more than that again." alt="Horizontal bars on a log scale of million items per second, with a line from min to max. Mutex and deque 5.2; ring with seq_cst 7.1; ring with acquire/release 61.7, spread from 36 to 140; SpscRing with cached indices 51.6; MpmcQueue with one producer 28.7; SpscRing with batches of 16, 159; with batches of 256, 386.8." width="90%"}
 ```
@@ -399,8 +399,8 @@ accounting.
 
 **Stages inside the PC always block.** If the writer falls behind, the pair stage waits for an
 empty batch, then the sort stage, and so on back to the source, where the policy decides. Nothing
-drops silently in the middle, and an alarm is raised when the drop counter moves. Figure
-[](#fig-ch03-backpressure) shows the one decision point.
+drops silently in the middle, and an alarm is raised when the drop counter moves.
+Figure [](#fig-ch03-backpressure) shows the one decision point.
 
 ```{.figure #fig-ch03-backpressure src="book/figures/tikz/ch03/backpressure.tex" caption="Back-pressure inside the PC, one decision at the entry. When the writer falls behind, every stage waits for an empty batch in turn, back to the source; only there does the policy choose between stalling the boards and dropping with a count." alt="A row: the boards' FIFOs, the source highlighted, decode, sort, pair, and write marked as falling behind. Arrows under the row run backwards from write to the source: inside the PC every stage blocks, and waiting propagates back. A dashed arrow from the source back to the boards says waits propagate to hardware. Under the source: the decision point; back-pressure waits and stalls the boards when they fill, drop reads, discards and counts." width="95%"}
 ```

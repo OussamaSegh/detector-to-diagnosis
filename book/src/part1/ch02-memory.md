@@ -50,8 +50,8 @@ three runs, `build/release/benchmarks/bm_latency --benchmark_repetitions=3`):
 
 The fastest and slowest rows differ by over 100. A loop that misses to DRAM on every event
 processes at most about five million events per second on one core. This server's L3 is a big
-shared mesh; a desktop CPU gives 10 to 15 ns. Run the benchmark on your acquisition PC. Figure
-[](#fig-ch02-ladder) draws the table on a log scale.
+shared mesh; a desktop CPU gives 10 to 15 ns. Run the benchmark on your acquisition PC.
+Figure [](#fig-ch02-ladder) draws the table on a log scale.
 
 ```{.figure #fig-ch02-ladder src="book/figures/plots/ch02/ladder.py" caption="Load latency by working set on the book's VM (pointer chase, mean of three runs). Each level is several times slower than the one above; from L1 to DRAM the ratio is over 100." alt="Horizontal bars on a log scale of latency per dependent load. 16 KiB in L1: 1.7 ns, about 4 cycles. 512 KiB in L2: 5.9 ns, about 13 cycles. 8 MiB in L3: 36 ns, about 83 cycles. 64 MiB in far L3 and DRAM: 138 ns, about 320 cycles. 1 GiB in DRAM with TLB misses: 204 ns, about 470 cycles." width="85%"}
 ```
@@ -364,8 +364,8 @@ once with the counters adjacent (same line) and once padded to separate lines:
 | Same cache line | 6.2 ms | 36.1 ms |
 | Padded to separate lines | 5.9 ms | 5.9 ms |
 
-Same work per thread, six times slower, with no data shared at all. Figure
-[](#fig-ch02-falsesharing) shows why.
+Same work per thread, six times slower, with no data shared at all.
+Figure [](#fig-ch02-falsesharing) shows why.
 
 ```{.figure #fig-ch02-falsesharing src="book/figures/tikz/ch02/falsesharing.tex" caption="False sharing. Two cores write two different counters that share one cache line, so the line moves between their caches on every write; padded to separate lines, each line stays in one cache." alt="Left, same line, 36.1 ms: core 0 writes counter a and core 1 writes counter b, both in one 64-byte line, and a double arrow between the cores says the line moves on every write. Right, padded, 5.9 ms: counter a and counter b each sit at the start of their own line, aligned to 64 bytes, and each line stays in one cache." width="100%"}
 ```
