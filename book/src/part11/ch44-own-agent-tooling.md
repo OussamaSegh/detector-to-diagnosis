@@ -10,10 +10,9 @@ every piece as software the team writes, tests, versions and reviews.
 
 **A day in the life.** A complaint investigation asks which recorded runs a latency defect could
 have touched. An agent with a shell writes a script and answers in two minutes: 22 runs. The script
-matched release folders by substring, so one run was counted twice and four runs that belong to no
-release were given to the newest one; on the way, the agent left the main working tree on an old
-tag. Two weeks later the same question gets a different script and a different table. The agent
-needed a tool that answers a query over records the same way every time, and nothing else.
+matched release folders by substring, so one run was counted twice and four runs of no release went
+to the newest one; on the way, the agent left the main working tree on an old tag. Two weeks later
+the same question gets a different script and table.
 
 **Before you start.** Chapters 6, 16, 18, 20, 36 and 37; Python as in Part VII. Reading: about 2
 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 44.1 and 44.4.
@@ -129,11 +128,10 @@ The command tells the agent to run it, then to write the part that needs reading
 ```
 
 `disable-model-invocation: true` means only a person starts it, and `allowed-tools` names the tool
-and its check. The safety judgment is left open on purpose: `safety_relevant` is `null` and the
-decision says `TODO(record)`, so the record fails its check until a person has judged it; a default
-of "not relevant to safety" would make the most important field the one nobody decided. A tool takes
-the next free number in one working tree, and parallel branches take the same one, so Part XI's
-workstreams assigned numbers at merge: a command cannot fix the process.
+and its check. The safety judgment is left open: `safety_relevant` is `null` and the decision says
+`TODO(record)`, so the record fails its check until a person has judged it. Parallel branches would
+take the same next free number, so Part XI's workstreams assigned numbers at merge: a command cannot
+fix the process.
 
 ## A tool server that gives data, not a shell
 
@@ -196,12 +194,11 @@ repeatable and its method visible, without interpreting the question.
 }
 ```
 
-Claude Code asks a person before using a server a project names; its tools appear as
-`mcp__minidaq-run-records__list_runs` and so on, and allowing them without asking is a change to the
-agent files and the policy. The official MCP SDKs write the protocol for you (the Python SDK's
-`FastMCP` makes each tool a decorated function), but the design stays: read-only tools, ids that are
-keys and not paths, and tests that run the server as an agent does. Figure [](#fig-ch44-server)
-shows the server's boundary.
+Claude Code asks a person before using a server a project names; allowing its tools
+(`mcp__minidaq-run-records__list_runs` and so on) without asking changes the agent files and the
+policy. The official MCP SDKs write the protocol for you (the Python SDK's `FastMCP`), but the
+design stays: read-only tools, ids that are keys, and tests that run the server as an agent does.
+Figure [](#fig-ch44-server) shows the server's boundary.
 
 ```{.figure #fig-ch44-server src="book/figures/tikz/ch44/server.tex" caption="The tool server's boundary. The agent sends JSON-RPC lines; the server answers from an index of the run records and the file of problem reports, read-only; an unknown method or tool is a protocol error, a mistake in a call is a result the agent reads, and nothing outside the index is opened." alt="Left, the agent. Arrows to the right labelled tools/list and tools/call carry JSON-RPC lines on standard input to the server box, which holds six tools: list_runs, get_run, run_integrity, list_problem_reports, get_problem_report, runs_affected_by. From the server, read-only arrows go to the run records under measurements and to problem-reports.json. Crossed-out arrows to a shell, to a write and to a path outside the index. Return arrows carry a result with content and structuredContent, or isError for the agent, or a JSON-RPC error for the client." width="95%"}
 ```
@@ -222,11 +219,10 @@ the agent and itself, and its first failures need a person's reading before they
 
 ## Composing them, and when not to
 
-The pieces compose because each has one job. A command runs a tested tool and leaves the judgment
-open; the skill stops at the hand-over; the subagent reviews and reports; the hooks hold whatever
-any of them decides; the server answers without a shell. None approves, merges, tags or decides a
-safety question, and every change to an agent file, above all to its permissions, is reviewed in its
-diff (Exercise 44.4).
+The pieces compose because each has one job: a command runs a tested tool, the skill stops at the
+hand-over, the subagent reports, the hooks hold whatever any of them decides, the server answers
+without a shell. None approves, merges, tags or decides a safety question, and every change to an
+agent file, above all its permissions, is reviewed in its diff (Exercise 44.4).
 
 Build none of it **if every step is deterministic and its result can be checked: write a script.**
 An agent earns its cost where the work is reading and judging text.

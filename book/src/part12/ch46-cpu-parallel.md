@@ -9,8 +9,8 @@ cores cannot be verified once and trusted after.
 
 **A day in the life.** A colleague's twenty-line change makes the reconstruction three times faster,
 and the tests pass. A month later, two reconstructions of one phantom on two machines differ by up
-to 4%, and the uniformity test blames the detector. The change had every thread add into one image;
-the test used a 5% tolerance "for rounding" and ran on the build server's single core.
+to 4%, and the uniformity test blames the detector. Every thread added into one image; the test used
+a 5% tolerance "for rounding" on the build server's single core.
 
 **Before you start.** Chapters 3, 5, 28 and 29; threads and ThreadSanitizer from zero are in Chapter
 F5. Reading: about 1.5 hours. Exercises: 7 hours. Milestone: 2 hours. If time is short, do Exercise
@@ -35,22 +35,20 @@ If a fraction f of the run time cannot be shared, p cores give at best
 
 S(p) = 1 / (f + (1 − f) / p).
 
-The speed-up never exceeds 1 / f, however many cores (G. Amdahl, 1967). Turned around, the law
-measures f from a speed-up: f = (p / S − 1) / (p − 1). The projections give f near 0.05, a ceiling
-of about 20. OSEM gives f = 0.21, a ceiling of 4.7, because numpy works on one core between
-projections. The projector no longer limits the reconstruction; the code around it does. Measure the
-whole before you optimize a part again.
+The speed-up never exceeds 1 / f (G. Amdahl, 1967), and f follows from a measured speed-up: f = (p /
+S − 1) / (p − 1). The projections give f near 0.05, a ceiling of about 20; OSEM gives f = 0.21, a
+ceiling of 4.7, because numpy works on one core between projections. The code around the projector
+now limits the reconstruction: measure the whole before you optimize a part again.
 
 The rows are not a smooth curve, because other guests share the virtual machine's cores. Fit the law
 to the whole table, and repeat a run before you trust a difference of 10% (Chapter 5).
 
 ### Gustafson's law
 
-Amdahl fixes the problem and adds cores. Gustafson (1988) fixes the time and grows the problem: S(p)
-= f + (1 − f) p. Strong scaling asks how much faster one problem gets; weak scaling, how large a
-problem fits in the same time. With 48 views per thread, the projector took 13.6 ms on one thread
-and 20.5 ms on four, an efficiency of 0.66: the threads share the memory system, which the law
-ignores.
+Amdahl fixes the problem and adds cores; Gustafson (1988) fixes the time and grows the problem: S(p)
+= f + (1 − f) p. In weak scaling, unlike strong scaling, the problem grows with the threads: with 48
+views per thread, the projector took 13.6 ms on one thread and 20.5 ms on four, an efficiency of
+0.66. The threads share the memory system, which the law ignores.
 
 ### The roofline
 
@@ -201,10 +199,9 @@ made a test pass; 1% hides a lost addition.
 
 ## False sharing
 
-Two threads that write different variables in one 64-byte cache line slow each other down (Chapter
-F7). Four threads each incrementing its own counter 10^8^ times took 0.278 s with the counters
-adjacent and 0.033 s with each `alignas(64)`. Each projector thread's partial image is its own
-allocation; watch for a small per-thread array written in a hot loop, and on two sockets for
+Two threads writing different variables in one 64-byte cache line slow each other down (Chapter F7):
+four threads each incrementing its own counter 10^8^ times took 0.278 s adjacent and 0.033 s with
+`alignas(64)`. Watch for a small per-thread array written in a hot loop, and on two sockets for
 first-touch NUMA placement (`OMP_PROC_BIND`, `OMP_PLACES`).
 
 ## Finding a race

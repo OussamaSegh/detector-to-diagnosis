@@ -32,10 +32,10 @@ zero-padded neighborhood laid out as a row, the convolution is a matrix product:
 ```{.python include="exercises/ch49/e1_backprop/solution/nn.py" snippet="conv"}
 ```
 
-One linear layer trained on noisy and clean pairs becomes the Wiener filter, which, like every
-linear filter, treats an edge and a noise fluctuation of the same size alike. With activations, a
-network can average widely in a uniform region and along an edge but not across it. It learns such
-rules from the training data, with no guarantee they suit an image unlike the training images.
+One linear layer trained on noisy and clean pairs becomes the Wiener filter, which treats an edge
+and a noise fluctuation of the same size alike. With activations, a network can average widely in a
+uniform region and along an edge but not across it, rules it learns from the training data and that
+may not suit an image unlike them.
 
 ## Learning as optimization
 
@@ -120,10 +120,10 @@ new, before anything is computed from the data.
 
 ## Judging an image by its task
 
-MSE and its logarithmic form, PSNR, average over pixels, and a lesion is a few pixels: a denoiser
-that erases it improves thousands of pixels, spoils a dozen, and the average improves. Judge it, as
-Chapter 30 does, by the task. The *contrast recovery* of a lesion is (lesion mean / background mean
-− 1) / (true ratio − 1): 1 when it keeps its contrast, 0 when it has vanished.
+MSE and its logarithmic form, PSNR, average over pixels: a denoiser that erases a lesion improves
+thousands of pixels, spoils a dozen, and the average improves. Judge it by the task (Chapter 30).
+The *contrast recovery* of a lesion is (lesion mean / background mean − 1) / (true ratio − 1): 1
+when it keeps its contrast, 0 when it has vanished.
 
 ```{.python include="exercises/ch49/e4_audit_lesion/solution/select_model.py" snippet="select"}
 ```
@@ -144,10 +144,10 @@ Chosen by PSNR, as the exercise's agent chose, the best is σ = 0.75, with a thi
 contrast gone. Among the filters that keep 80% of the contrast, σ = 0.5 still gains 3.4 dB. The 80%
 comes from a clinical requirement: what the scan must show.
 
-A network can also *invent* a lesion. Given an ambiguous input, it produces what its training images
-usually contain: it can sharpen noise into a lesion-like spot, or remove a real lesion as noise.
-These *hallucinations* do not show in an average error; finding them takes phantoms with lesions of
-known size, contrast and position, and noise realizations without any.
+A network can also *invent* a lesion: given an ambiguous input, it produces what its training images
+usually contain, sharpening noise into a lesion-like spot or removing a real lesion as noise. Such
+*hallucinations* do not show in an average error; finding them takes phantoms with lesions of known
+size, contrast and position, and noise realizations without any.
 
 ::: box-mistakes
 - **Validating on data without what matters.** Without small lesions, no measure sees them lost.
