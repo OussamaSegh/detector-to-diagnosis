@@ -641,7 +641,7 @@ it slow when its queue fills. In the exercise's model, the writer slows to 30% o
 30 s. Then the writer's rate falls at 31 s, the pair stage's at 37 s, the sort stage's at 42 s, the
 decoder's at 48 s and the source's at 53 s, and the source begins to drop data at 52 s. Someone who
 looks at 55 s sees every stage slow, and the stage losing data did nothing wrong. The order of the
-onsets is the evidence. Figure [](#fig-ch21-cascade) draws them.
+onsets, in the rates and the queue depths, is the evidence. Figure [](#fig-ch21-cascade) draws them.
 
 ```{.figure #fig-ch21-cascade src="book/figures/tikz/ch21/cascade.tex" caption="Diagnosing from data: Exercise 21.4's model. The writer slows at 30 s and each stage before it slows in turn; at 55 s every stage is slow, and the source, which did nothing wrong, is the one losing data." alt="Five horizontal bars for writer, pair, sort, decode and source from 28 to 57 seconds, green before and orange after their onset of slowing at 31, 37, 42, 48 and 53 seconds. A blue line at 30 s marks the writer slowing to 30 percent; a dashed line at 55 s marks when someone looks. A note says the source drops data from 52 s." width="95%"}
 ```
