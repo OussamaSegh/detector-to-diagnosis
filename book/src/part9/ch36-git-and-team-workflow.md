@@ -1,24 +1,22 @@
 # Git and the workflow of a regulated team {#ch36}
 
 ::: box-why
-A regulated team keeps its history as a record. The change request names the commits that
-implemented it, the release record names the commit it was built from, and the review record says
-who looked at a change against which checklist. An auditor may ask for any of them years later. In
-most teams all of it lives in Git, or points into it, and Git does not care what a commit means.
-This chapter treats the history as a record and checks MiniDAQ's own against a policy. It finds that
-a line written in 191 commits as the record of review was never read by Git at all.
+A regulated team's history is a record. Change requests name commits, release records name the
+commit they were built from, and an auditor may ask for any of them years later. All of it points
+into Git, and Git does not care what a commit means. This chapter checks MiniDAQ's history against a
+policy, and finds that a line written in 191 commits as the record of review was never read by Git
+at all.
 :::
 
-**A day in the life.** An auditor picks a requirement at random: the coincidence window of release
-2.3. Its change request names two commits. The first is not in the repository: its branch was
-rebased before the merge. The second is a squash merge made on the hosting service's web page,
-"Sorter fixes (#212)", authored under the personal address of an engineer who left two years ago.
-The review discussion was on a service the company has since left. The team can show the code is
-right by testing it. It cannot show, from its own records, that the change was reviewed.
+**A day in the life.** An auditor picks the coincidence window of release 2.3. Its change request
+names two commits. The first is gone: its branch was rebased before the merge. The second is a web
+squash merge, "Sorter fixes (#212)", under the personal address of an engineer who left two years
+ago, and the review discussion was on a service the company has since left. The team can show the
+code is right by testing it, but not, from its own records, that it was reviewed.
 
-**Before you start.** Chapter 16 (change control and the design and development file), Chapter 20
-(CI as evidence), Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through
-its history). Daily use of Git: commit, branch, merge, push. Reading: about 3 hours. Exercises: 7
+**Before you start.** Chapter 16 (change control), Chapter 20 (CI and the release procedure),
+Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through its history).
+Daily use of Git. Reading: about 3 hours. Exercises: 7
 hours. Milestone: 2 hours. If time is short, do Exercise 36.3.
 
 ## What a commit is
@@ -42,31 +40,24 @@ data = open("VERSION", "rb").read()
 print(hashlib.sha1(b"blob %d\0" % len(data) + data).hexdigest())  # = git hash-object VERSION
 ```
 
-The chapter's measurement does that for MiniDAQ's `VERSION` file and gets the name
-`git hash-object` prints. Changing one bit of the file changes all 20 bytes of the name
-(`measurements/ch36/`). A tree holds the names of its entries, and a commit the names of its tree
-and parents. So a commit's name stands for every byte of its snapshot and, through its parents, for
-every earlier commit. Change one byte anywhere in the past and every later commit gets another name.
+Changing one bit of MiniDAQ's `VERSION` file changes all 20 bytes of its name
+(`measurements/ch36/`). A tree holds its entries' names, and a commit its tree's and parents', so a
+commit's name stands for every byte of its snapshot and every earlier commit. Exercise 36.2 builds
+these names by hand; the order of a tree's entries and a directory's mode `40000` are the usual
+traps.
 
-Exercise 36.2 builds these names by hand and checks them against `git hash-object`, `git mktree`
-and `git commit-tree`. Small details break an implementation: the order of a tree's entries, a
-directory's mode written as `40000`, the binary form of the names.
+So a release record that names a commit is a strong record: anyone can check out exactly the
+release's files, and a rewrite shows because the name no longer resolves. MiniDAQ's release records
+give full names; its change requests give at least seven characters, which `docs.changes` resolves.
 
-So a release record that names a commit is a strong record. Anyone with the repository can check
-out that commit and get exactly the release's files. Anyone can tell when a history was rewritten,
-because the name no longer resolves, or resolves to something else. MiniDAQ's release records name
-a full commit name. Its change requests name abbreviated ones, at least seven characters, which
-`docs.changes` resolves in the repository.
+A name proves *which content*, and no more: not who (the author field is whatever the maker's
+configuration said), not when (the maker's clock), not that anything was reviewed.
 
-A name proves *which content*, and no more. It does not prove who wrote the commit: the author and
-committer fields hold whatever the maker's configuration said. It does not prove when: the times
-come from the maker's clock. It does not prove that anything was reviewed or tested.
-
-SHA-1 is also no longer collision resistant: in 2017 a team from CWI Amsterdam and Google published
-two different PDF files with the same SHA-1. Since version 2.13 Git uses a hardened SHA-1 that
-detects such constructed collisions. It can also create SHA-256 repositories
-(`git init --object-format=sha256`), but hosting services' support has lagged, so check yours. The
-names protect against accidents; against an adversary you need signatures, later in this chapter.
+SHA-1 is no longer collision resistant: in 2017 a team from CWI Amsterdam and Google published two
+PDF files with the same SHA-1. Since version 2.13 Git uses a hardened SHA-1 that detects such
+collisions, and it can create SHA-256 repositories (`git init --object-format=sha256`), though
+hosting support has lagged. Names protect against accidents; against an adversary you need
+signatures.
 
 Figure [](#fig-ch36-objects) draws the objects behind one commit.
 
@@ -75,11 +66,9 @@ Figure [](#fig-ch36-objects) draws the objects behind one commit.
 
 ## The history as a record
 
-ISO 13485 asks for records that stay legible, identifiable and retrievable, with identifiable
-changes. IEC 62304 clause 8 asks for configuration management: identify each configuration item and
-its version, control changes to them, and keep a history that shows what went into each release.
-Git does most of the mechanical work. It cannot decide what the history should prove. For MiniDAQ
-the answer is in four places:
+ISO 13485 asks for retrievable records with identifiable changes, and IEC 62304 clause 8 for
+configuration management. Git does the mechanical work but cannot decide what the history should
+prove. For MiniDAQ that is in four places:
 
 - **Change requests** (Chapter 16) list, in their field `Commits`, the commits that implemented
   them. `tools/check_changes.py` checks that those commits exist.
@@ -92,54 +81,40 @@ the answer is in four places:
   record (items 1 to 7 since the checklist gained an item for agent changes in Chapter 45).
 - **Problem reports** (`docs/regulatory/problem-reports.json`) name the commits that fixed them.
 
-One rule matters more than the others: **a published history is not rewritten.** Every name above
-points into it. A rebase, an amended commit or a filter of the whole history makes new commits with
-new names. Every change request, release record and tag that named the old ones now names nothing.
+One rule matters most: **a published history is not rewritten.** A rebase, an amend or a filter
+makes new commits with new names, and every record that named the old ones names nothing.
 
-MiniDAQ's history was rewritten once, early, to remove personal data. The same operation had to
-remap 188 commit names cited in its documents, with a script, a review, and a check from a fresh
-clone that every cited name resolved. That is what a rewrite costs a project with a few hundred
-commits and no customers. It is sometimes necessary, for a secret or personal data committed by
-mistake. Then it is a change with a change request, an impact analysis listing every record that
-names a commit, and a decision by someone who can make it.
-
-Short of that, a mistake in a published commit is corrected by another commit. `git revert` makes a
-commit that undoes an earlier one and names it. The earlier commit stays, with its review record,
-and so does the record that it was undone.
+MiniDAQ's history was rewritten once, early, to remove personal data, and 188 cited commit names
+had to be remapped by script, reviewed, and checked from a fresh clone. A rewrite is sometimes
+necessary, for a secret committed by mistake; then it is a change with a request, an impact
+analysis of every record that names a commit, and a decision. Otherwise `git revert` corrects a
+published commit with another commit that names it, and both records stay.
 
 ## Branches and the shape of the work
 
-A branching model answers two questions: where does finished work go, and where do fixes for
-released versions go?
+A branching model says where finished work goes and where fixes for released versions go.
 
-**Trunk-based development** answers the first with one main branch. Each change is a short-lived
-branch, reviewed and merged within a day or two. The main branch is always releasable, and CI runs
-on every merge. Long-lived feature branches diverge: the longer a branch lives, the larger its merge
-and the less its review covered what the merged code does.
+**Trunk-based development** has one main branch, always releasable, and short-lived branches merged
+within a day or two. The longer a branch lives, the less its review covered what the merged code
+does.
 
-**Release branches** answer the second. Once version 2.3 is installed at sites, someone will need
-2.3.1 with one fix and nothing else. The usual practice:
+**Release branches** carry fixes: once 2.3 is at sites, someone will need 2.3.1 with one fix and
+nothing else.
 
 1. Make the fix on the main branch first, through the normal review.
 2. Create `release/2.3` from the release's tag, if it does not exist.
 3. Bring the fix over with `git cherry-pick -x`. The `-x` adds `(cherry picked from commit ...)` to
    the message, the trace from copy to original.
 
-The release branch gets its own CI, release checks and release record. A fix that cannot go on the
-main branch first, because the code changed too much, is a separate change with its own review, and
-the change request says why.
+The release branch gets its own CI, release checks and record. A fix that cannot go on main first
+is a separate change with its own review. **Git flow**, with develop, feature, release and hotfix branches, suits scheduled releases.
+Whichever you use, write it in the development plan and check the history against it.
 
-**Git flow**, with develop, feature, release and hotfix branches, is a fuller version for
-scheduled releases. Whichever model you use, write it in the development plan and check the history
-against it.
-
-MiniDAQ is the simplest case: one main branch and no maintained release. Each Part's independent
-review (Chapter 37) was a branch with a pull request, merged into `main` with `git merge --no-ff`,
-so the merge commit marks where the review's work entered. The measurement counts 260 commits, 6
-merges, and 249 commits on the first-parent line of `main`. That line follows only the first
-parent of each merge: the sequence of states `main` was actually in. `git log --first-parent` and
-`git bisect --first-parent` (Chapter 21) walk it. If every first-parent commit passed CI, a
-bisection on that line never lands in the middle of someone's unfinished branch.
+MiniDAQ has one main branch and no maintained release. Each Part's review (Chapter 37) was merged
+with `git merge --no-ff`, so a merge commit marks where it entered. The measurement counts 260
+commits, 6 merges, and 249 commits on `main`'s first-parent line, the states `main` was actually in.
+If every first-parent commit passed CI, `git bisect --first-parent` (Chapter 21) never lands in
+someone's unfinished branch.
 
 ## Merging, rebasing and squashing
 
@@ -153,10 +128,9 @@ Three ways bring a reviewed branch into the main branch, and each leaves a diffe
 - **A squash** makes one new commit with the combined change and discards the branch's commits. The
   history is short, and what each commit said about itself is reduced to one message.
 
-None is wrong in itself. What is wrong is choosing one after records already name the commits it
-will discard. A team that rebases or squashes writes the change request's commits after the merge;
-a team that cites commits during review merges. MiniDAQ merges, and writes the field `Commits` when
-a change request is implemented.
+None is wrong in itself; choosing one after records name the commits it will discard is. A team
+that rebases or squashes cites commits after the merge. MiniDAQ merges, and writes the field
+`Commits` when a change request is implemented.
 
 Figure [](#fig-ch36-integrate) puts the three side by side.
 
@@ -171,30 +145,22 @@ the merge base, the last commit both sides share, and compares it with each side
 - where both changed the same region differently, it stops and writes a **conflict**, both versions
   between markers, for a person to resolve.
 
-Exercise 36.3 writes that merge for lines. Its starter compares the three files line by line at the
-same index and lets the side that changed win. That works for a one-line change in place. It fails
-the moment one side inserts or deletes a line: every later line is compared with the wrong one, and
-the merged file is silently nonsense. The solution diffs the base against each side to find the
-lines both kept; between two such stable lines, the cases above decide.
+Exercise 36.3 writes that merge for lines. Its starter compares lines at the same index, which
+fails silently the moment one side inserts a line; the solution diffs the base against each side to
+find the lines both kept.
 
-Two cases surprise people. Changes to two **adjacent** lines conflict, because no unchanged line
-separates them. And a **clean** merge is not a correct program. One side renames a function; the
-other adds a call under the old name elsewhere in the file. Git merges both without a word, and the
-result does not compile. Worse, one side changes a time from microseconds to nanoseconds and the
-other adds a comparison with a constant in microseconds: the result compiles and is wrong.
+Two cases surprise people. Changes to two **adjacent** lines conflict. And a **clean** merge is not
+a correct program: one side changes a time from microseconds to nanoseconds, the other adds a
+comparison with a constant in microseconds, and the result compiles and is wrong.
 
-So the merged result is new software that nobody has reviewed as a whole. Two practices follow. CI
-runs on the merge, not only on the branch; on a pull request, GitHub's checkout is a merge of the
-branch into the current main branch, made for the run. And a long-lived branch, or one whose merge
-needed conflicts resolved, gets its merged result reviewed, not only its diff. Resolving a conflict
+So CI runs on the merged result, which GitHub builds for a pull request, and a long-lived branch,
+or one whose merge needed conflicts resolved, gets its merged result reviewed. Resolving a conflict
 is writing code.
 
 ## Messages that people and tools can read
 
-A commit message has two readers. A person reads it in `git log`, in a review or in a bisection
-three years later, and wants to know what changed and why. A tool reads it to find the change
-request, the reviewer and the co-authors. One form serves both (an invented example; the number and
-the test are placeholders):
+A commit message has two readers: a person in `git log`, who wants what changed and why, and a tool, which wants
+the change request and the reviewer. One form serves both (an invented example):
 
 ```
 Sorter: drop a pair whose second single is late (MDQ-PR-nnn)
@@ -208,20 +174,15 @@ Review: change control checklist, items 1 to 6.
 Reviewed-by: J. Reviewer <reviewer@example.org>
 ```
 
-- The **subject** says what the commit does, in one line. The common limit is 72 characters, with
-  50 a common target; it fits `git log --oneline` and every hosting service's list.
-- The **body**, after a blank line, says why, wrapped at 72 so that `git log` can indent it within
-  80 columns. It says what the diff cannot: the defect, the reason for the approach, the test that
-  shows it, the request it implements.
-- The last paragraph holds **trailers**: `Key: value` lines, as in an e-mail header.
+- The **subject** says what, in at most 72 characters (50 is a common target).
+- The **body**, after a blank line, says why, wrapped at 72: the defect, the approach, the test.
+- The last paragraph holds **trailers**: `Key: value` lines.
 
-Git has one precise rule for trailers, used by `git interpret-trailers`, by
-`git log --format=%(trailers)` and by every tool that asks Git. The trailer block is the message's
-last paragraph, never the subject. It counts if every line is a trailer or a continuation (a line
-starting with white space). It also counts if it holds a line Git generates itself (`Signed-off-by:`
-or `(cherry picked from commit ...)`) and at least a quarter of its lines are trailers. Anything
-else is prose, however much it looks like a header. MiniDAQ's check implements the rule and tests
-it against Git's own parser on messages at its edges:
+Git has one precise rule for trailers, used by `git interpret-trailers` and
+`git log --format=%(trailers)`. The trailer block is the message's last paragraph, never the
+subject. It counts if every line is a trailer or a continuation, or if it holds a line Git generates
+(`Signed-off-by:` or `(cherry picked from commit ...)`) and at least a quarter of its lines are
+trailers. MiniDAQ's check implements the rule and tests it against Git's own parser:
 
 ```{.python include="tools/check_commits.py" snippet="trailers"}
 ```
@@ -236,24 +197,19 @@ Review: change control checklist, items 1 to 6.
 Co-Authored-By: ...
 ```
 
-The blank line makes the review line a paragraph of its own, and only the last paragraph is the
-trailer block. The measurement found the review line in 191 of the 260 commits, and Git parses it
-as a trailer in none: `git log --format='%(trailers:key=Review)'` prints nothing for every one.
-Nobody had noticed, because nobody had asked Git; people read the line and saw a record. A record
-no tool can find is a record no check enforces: a CI job counting reviewed commits would have found
-zero. The fix is one line less. From Chapter 36 on, MiniDAQ's commits end with one paragraph:
+The blank line makes the review line its own paragraph. The measurement found it in 191 of the 260
+commits, and Git parses it as a trailer in none: `git log --format='%(trailers:key=Review)'` prints
+nothing. People read the line and saw a record; a CI job counting reviewed commits would have found
+zero. From Chapter 36 on, MiniDAQ's commits end with one paragraph:
 
 ```
 Review: change control checklist, items 1 to 6.
 Co-Authored-By: ...
 ```
 
-Exercise 36.1 writes the simpler half of Git's rule and tests it against `git interpret-trailers`.
-Its starter takes any `Key: value` line, so it finds a "trailer" in a subject such as `Fix: the
-sorter`, in a URL (the key `https`) and in a sentence starting with `Note:`. The URL also shows that
-an oracle has a version: git 2.43 takes `https` for a key, and git 2.56, on CI's runners, does not.
-MiniDAQ's parser and the exercise follow the newer rule, and their tests leave that case out when
-the installed git is older. CI failed on exactly this line before the tests knew it.
+Exercise 36.1's starter takes any `Key: value` line, so it finds a "trailer" in `Fix: the sorter`
+or in a URL. The URL also shows that an oracle has a version: git 2.43 takes `https` for a key, and
+git 2.56, on CI's runners, does not. CI failed on exactly this line before the tests knew it.
 
 Figure [](#fig-ch36-message) labels the three parts on one of the project's own messages.
 
@@ -262,22 +218,18 @@ Figure [](#fig-ch36-message) labels the three parts on one of the project's own 
 
 ## A policy the history is checked against
 
-A rule nobody checks drifts. All of MiniDAQ's commit conventions were unchecked: the review line,
-the no-reply identity and the trace to a change request. (Chapter 32's pre-commit hook checks the
-staged changes for addresses, not the commit's author field.) Chapter 36 writes them down as a
-**commit policy**, `tools/commit_policy.json`, with six rules, and a tool that checks a range of
-commits against it, `tools/check_commits.py` (TL-46):
+A rule nobody checks drifts, and all of MiniDAQ's commit conventions were unchecked. Chapter 36
+writes them down as a **commit policy**, `tools/commit_policy.json`, with six rules, checked over a
+range of commits by `tools/check_commits.py` (TL-46):
 
 ```{.python include="tools/check_commits.py" snippet="rules"}
 ```
 
-- **identity:** the author's and committer's addresses are no-reply or placeholder addresses. The
-  repository is public, and an address in a commit is published in every clone, forever. The report
-  does not repeat the address it found.
+- **identity:** no-reply or placeholder addresses only, since an address in a public commit is
+  published forever. The report does not repeat the address it found.
 - **subject** and **layout:** the form above, and no `fixup!`, `squash!` or work-in-progress commit
-  on the main branch. Those are notes to oneself, meant to be folded in before the merge.
-- **review:** a `Review:` trailer that Git parses, and a message that says so when the line is there
-  but outside the block.
+  on the main branch.
+- **review:** a `Review:` trailer that Git parses.
 - **reference:** the trace to a change request or problem report (next section).
 - **merge:** a merge has two parents and a subject that says what it merges.
 
@@ -285,35 +237,22 @@ Two rules came later in the same policy: **assisted**, an assisted commit names 
 (Chapter 37), and **gate**, an assisted commit's `Gate:` trailer names the commit the agent gate
 judged against (Chapter 45).
 
-The first decision is **where the policy begins.** Over the whole history, the check reports these
-counts of commits breaking each rule: identity 3, subject 91, layout 151, review 254, reference 3
-(`measurements/ch36/`). Almost all of it is the old convention: bodies wrapped at about 100
-characters, and the review line above a blank line. None of it can be fixed without rewriting the
-history. A gate that fails every run on things nobody can fix is a gate people learn to ignore.
+The first decision is **where the policy begins.** Over the whole history, commits breaking each
+rule number: identity 3, subject 91, layout 151, review 254, reference 3 (`measurements/ch36/`).
+Almost all of it is the old convention, which only a rewrite could fix, and a gate that always
+fails gets ignored. So the policy has a field `since`, and the check covers `since..HEAD` (ADR
+0031). Later exceptions are explicit: the list `accepted` names a commit, the one rule it may break
+and the reason.
 
-So the policy has a field `since`, the last commit before the policy, and the check covers
-`since..HEAD` by default (ADR 0031). The old history is measured, its numbers kept, and left as it
-is. Later exceptions are explicit: the policy's list `accepted` names a commit, the one rule it may
-break and the reason. A commit that breaks another rule still fails.
+The second decision is **where the check runs.** A commit-msg hook, `tools/hooks/commit-msg`,
+installed with Chapter 32's pre-commit hook, checks the message and the identities Git will record
+(`git var GIT_AUTHOR_IDENT`) when a mistake is cheapest to fix. But `--no-verify` skips it and a web
+merge never runs it, so CI is the gate, with the whole history fetched (`fetch-depth: 0`).
 
-The second decision is **where the check runs.** In two places:
-
-- **A commit-msg hook**, `tools/hooks/commit-msg`, installed with Chapter 32's pre-commit hook by
-  `git config core.hooksPath tools/hooks`. It checks the message and the identities Git will record
-  (`git var GIT_AUTHOR_IDENT`) against the four rules that need no history, after removing the
-  comment lines Git removes. It answers when a mistake is cheapest to fix.
-- **CI**, in the job that already checks document control, with the whole history fetched
-  (`fetch-depth: 0`). A hook belongs to the developer: `git commit --no-verify` skips it, and a
-  commit made on a hosting service's web page never runs it. CI is the gate.
-
-Two details of the CI step matter. For a pull request, GitHub checks out a merge made for the run,
-which will never be part of the history. So the step checks up to the branch's own head
-(`github.event.pull_request.head.sha`), and the test of the repository's own history skips itself
-on that checkout. And a shallow clone, the default of many CI systems, lacks the policy's first
-commit. The check then exits with status 2 and says to fetch the whole history, instead of checking
-an empty range and passing.
-
-It takes about a second over all 260 commits, so it runs on every push.
+For a pull request, the CI step checks up to the branch's own head
+(`github.event.pull_request.head.sha`), not GitHub's merge made for the run. A shallow clone lacks
+the policy's first commit, so the check exits with status 2 instead of passing on an empty range.
+It takes about a second over all 260 commits.
 
 Figure [](#fig-ch36-policy) shows what the check found when it was first run on this repository.
 
@@ -326,51 +265,38 @@ The rule **reference** is the trace from the history to change control. A commit
 something under change control names the change request or problem report it implements
 (`CR-0022`, `MDQ-PR-059`), and that record exists in the repository.
 
-The first version of the rule put files under control: any commit that changed the SRS, the risk
-file, the software items, the SOUP list or the threat model had to name a request. Over the 194
-commits since the first change request, it fired on eleven. Not one changed a requirement, a hazard
-or a class. They updated a requirement's verification evidence (a service unit's measured exposure
-went from 1.8 to 1.7), reworded the risk management plan, bumped the SRS version line at a release,
-or updated the SOUP list at a periodic review. Chapter 16's procedure routes none of these through a
-change request. A rule that fires on them gets satisfied with request numbers that mean nothing,
-which is worse than no rule.
+The rule's first version put files under control. Over the 194 commits since the first change
+request, it fired on eleven, and not one changed a requirement, a hazard or a class: they updated
+evidence (a service unit's measured exposure from 1.8 to 1.7), reworded the risk management plan, or bumped a version line. A rule
+that fires on these gets satisfied with request numbers that mean nothing.
 
-So the unit of control is what the procedure controls: a requirement's text, item or methods; the
-hazards and risk controls; the software items and their classes. For the SRS, the check parses the
-file before and after the commit with the trace matrix's own parser, and compares requirements, not
-lines:
+So the unit of control is what Chapter 16's procedure controls: a requirement's text, item or
+methods, the hazards and risk controls, the items and their classes. For the SRS, the check parses
+the file before and after with the trace matrix's parser and compares requirements, not lines:
 
 ```{.python include="tools/check_commits.py" snippet="controlled"}
 ```
 
 With that unit, the rule fires on no commit since the first change request, and on three before
-it, when there was no change control. The SOUP list and the threat model are left out: they change
-at every periodic review, which their own history tables record. The policy names the controlled
-files; a team whose procedure differs changes the policy, not the tool.
+it. The SOUP list and threat model are left out, since they change at every periodic review. A team
+whose procedure differs changes the policy, not the tool.
 
-The trace works in **either direction.** Most of MiniDAQ's chapter commits do not name their change
-request; the request names them, in its field `Commits`. The check accepts a commit that names an
-existing request or report, or one that a request lists. It does not check that the trace is true:
-a commit can name `CR-0022` and do something else. That is what the review is for. A tool that
-checks the trace exists and a person who checks it is right are better than either alone.
+The trace works in **either direction**: a commit names an existing request, or a request's field
+`Commits` lists the commit. The check does not prove the trace true; a commit can name `CR-0022` and
+do something else. That is what the review is for.
 
 ## Identity, signatures and who may push
 
-The rule **identity** found three commits, all merges, authored under a personal address. They were
-made on the hosting service's web page, which used the address from the account's settings, not the
-no-reply one. The pre-commit hook could not see them, since the service does not run your hooks, and
-no check looked at authors. The owner chose to leave them in the history. MiniDAQ's pull requests
-have been merged locally since, with the no-reply identity, and the policy now fails such a merge in
-CI.
+The rule **identity** found three web merges authored under the account's personal address, which no
+hook could see. The owner left them in the history; MiniDAQ's pull requests are merged locally since,
+and the policy now fails such a merge in CI.
 
-The author field is text. `git -c user.name=... -c user.email=... commit` writes whatever it is
-given, and so does a script, a bot or an assistant. To make authorship more than a claim, sign the
-commit. Git signs commits and tags with GPG, X.509 certificates or, since version 2.34, SSH keys
-(`gpg.format = ssh`, a key in `user.signingkey`, `commit.gpgSign = true`). `git log
---show-signature` or `git verify-commit` checks a signature against trusted keys
-(`gpg.ssh.allowedSignersFile` for SSH). A signature proves that someone holding the key made the
-commit, not that they reviewed it. It is worth as much as the team's key management: who has keys,
-how they are revoked when someone leaves, where the list of allowed signers lives.
+The author field is text that any script or assistant can set. To make authorship more than a
+claim, sign the commit: Git signs with GPG, X.509 or, since version 2.34, SSH keys
+(`gpg.format = ssh`, `user.signingkey`, `commit.gpgSign = true`), and `git verify-commit` checks a
+signature against trusted keys (`gpg.ssh.allowedSignersFile`). A signature proves someone holding
+the key made the commit, not that they reviewed it, and is worth as much as the team's key
+management.
 
 The hosting service adds controls a repository alone cannot have:
 
@@ -381,15 +307,13 @@ The hosting service adds controls a repository alone cannot have:
   sorter);
 - a rule that commits on the branch be signed.
 
-They are a service's settings, outside the repository's change control. A team records them in its
+They are settings outside the repository's change control, so a team records them in its
 development plan and checks them at each release (assumption: confirm with team which of them your
 repository uses, and who can change them).
 
-MiniDAQ, a teaching project with one maintainer, uses none of them, and its threat model says so.
-Chapter 36 reviews its gap "The build runs the repository's code" (version 11). The commit policy
-now checks what each commit says, but not who pushed it; protected branches and verified signatures
-would make an unreviewed change harder to land. A scanner's repository is part of its supply chain,
-and IEC 81001-5-1 asks for the development environment's security to be managed. These settings are
+MiniDAQ, with one maintainer, uses none of them, and its threat model's gap "The build runs the
+repository's code" (version 11) says so. A scanner's repository is part of its supply chain, and
+IEC 81001-5-1 asks for the development environment's security to be managed; these settings are
 where that starts.
 
 Figure [](#fig-ch36-identity) puts the three layers in order.
@@ -399,13 +323,9 @@ Figure [](#fig-ch36-identity) puts the three layers in order.
 
 ## Review in the workflow
 
-Chapter 21 teaches how to review a change. In a Git workflow the review usually happens on a **pull
-request**: a branch, a description, a discussion, approvals and CI on the merged result. That is a
-good place to review and a poor place to keep the record. The discussion lives in the hosting
-service's database, not in the repository. It moves when the team changes services and is gone when
-the service deletes the project; the squash merge in the day in the life kept nothing of it.
-
-So the review's outcome goes where the history goes:
+Chapter 21 teaches how to review a change. A **pull request** is a good place to review and a poor
+place to keep the record: the discussion lives in the hosting service's database, and is gone when
+the team changes services. So the review's outcome goes where the history goes:
 
 - The review trailer in each commit says the checklist was applied.
 - The change request records the decision and lists the commits.
@@ -415,34 +335,25 @@ So the review's outcome goes where the history goes:
 - A pull request template (`.github/pull_request_template.md` on GitHub) asks for the change
   request, the items and classes touched, and the checklist, while the author still knows.
 
-After each Part's release, an independent reviewer read the whole Part and opened a pull request
-with fixes, which were reviewed again before the merge. Those reviews found defects the author's own
-checks had passed: a sorter partition that dropped a class of singles from an accounting test,
-and an acceptance rule that matched a commit by a single character. Records: MDQ-PR-059,
-MDQ-PR-060. Each became a problem report and a commit that names it, recorded in the
-repository, not on a web page. Chapter 51 covers giving and receiving a review as colleagues.
+Each Part's independent review found defects the author's checks had passed, such as an acceptance
+rule that matched a commit by a single character. Each became a problem report and a commit that
+names it, in the repository. Records: MDQ-PR-059, MDQ-PR-060. Chapter 51 covers giving and
+receiving a review as colleagues.
 
 ## Releases from the history
 
-Chapter 20 teaches the release procedure: release checks on a clean checkout of one commit, a
-release record with that commit's full name, then an annotated tag such as `book-v0.8.0`. Three
-details make the tag trustworthy as a record:
+Chapter 20 teaches the release procedure, ending in an annotated tag such as `book-v0.8.0`. Three
+details make the tag trustworthy:
 
-- **The tag is made after CI is green on the commit.** Tags are never moved: a moved tag means two
-  releases with one name, and `git fetch` does not update a tag a clone already has unless forced.
-- **A tag is itself a reviewed change.** A workflow (`.github/workflows/tags.yml`) creates MiniDAQ's
-  tags from a list in the repository (`.github/tags.txt`). Adding a line is a commit like any other,
-  and the workflow, not a person's machine, makes the tag. A team can allow only that workflow to
-  create release tags.
-- **The tag can be checked against the record.** `git rev-parse book-v0.8.0^{commit}` must print the
-  name the release record gives. Chapter 33's acceptance tool refuses evidence from release checks
-  that ran on another commit.
+- **It is made after CI is green, and never moved.** `git fetch` does not update a tag a clone
+  already has unless forced.
+- **It is a reviewed change.** A workflow (`.github/workflows/tags.yml`) creates MiniDAQ's tags from
+  a list in the repository (`.github/tags.txt`), so adding a tag is a commit.
+- **It can be checked against the record.** `git rev-parse book-v0.8.0^{commit}` must print the name
+  the release record gives.
 
-`git describe` names any commit relative to the nearest tag:
 `git describe --match 'book-v*' 34cf130` prints `book-v0.8.0-7-g34cf130`, 7 commits after the tag.
-MiniDAQ takes its version from the file `VERSION` instead, so that a build from a source archive
-without `.git` still knows it. A product that also embeds the commit's name in its binaries can say
-exactly what a running program was built from.
+MiniDAQ takes its version from `VERSION` instead, so a build from a source archive still knows it.
 
 Figure [](#fig-ch36-releases) draws the releases from the CHANGELOG itself.
 
@@ -450,31 +361,17 @@ Figure [](#fig-ch36-releases) draws the releases from the CHANGELOG itself.
 ```
 
 ::: box-mistakes
-- **Rewriting a published history** with rebase, amend or a filter: every commit name a record
-  cites stops resolving. Revert instead; rewrite only with a change request.
-- **Squashing or rebasing after records cite the branch's commits.** Decide how branches are
-  integrated before anyone writes a commit name down.
-- **Trusting a clean merge.** Run CI on the merged result and review the result of a long branch.
-- **A record line that is not a trailer.** Ask Git (`git interpret-trailers --parse`) what it sees.
-- **Merging on the hosting service's web page** in a public repository without checking which
-  address it will use.
-- **A gate on the whole old history.** It fails forever and gets ignored; start the policy at a
-  named commit and keep the measurement of what came before.
-- **A file as the unit of control.** It fires on evidence updates and wording; control what the
-  procedure controls.
-- **A shallow clone in CI** for a check of history: it passes on an empty range. Fail instead.
-- **Taking the author field as proof of authorship.** It is text; signatures and the service's
-  rules are what make it more.
-- **Moving a tag.** A release has one name and the name has one commit.
+- **`git push --force` to "fix" a pushed commit.** Others may have fetched it, and records may
+  cite it; revert instead.
+- **A commit that mixes a refactor with a fix.** The review and a later bisection both lose the
+  fix in the noise; make two commits.
 :::
 
 ## What this leaves out
 
-Large files and Git LFS, submodules, monorepositories, partial clones, server-side review systems
-such as Gerrit, and signing release artifacts with Sigstore are left out. So are electronic records
-rules such as the FDA's 21 CFR Part 11, which can apply to records kept in these systems
-(assumption: confirm with team which records your quality system treats as electronic records).
-S. Chacon and B. Straub's *Pro Git* covers the Git side.
+Git LFS, submodules, monorepositories, Gerrit and Sigstore are left out, and so is the FDA's
+21 CFR Part 11 on electronic records (assumption: confirm with team which records your quality
+system treats as electronic records). *Pro Git* covers the Git side.
 
 ::: box-regulated
 - **Configuration management.** IEC 62304 clause 8: the repository identifies every configuration
@@ -512,27 +409,23 @@ S. Chacon and B. Straub's *Pro Git* covers the Git side.
 ## Exercises {.unnumbered}
 
 **Exercise 36.1 (E): The trailers git sees.** *Goal:* find the trailers of a commit message as Git
-does, and the values of one key without regard to case. *Time:* 1 hour. The starter, the acceptance
-tests and the hints are in `exercises/ch36/e1_trailers/`.
+does, and the values of one key without regard to case. *Time:* 1 hour. Files: `exercises/ch36/e1_trailers/`.
 
 **Exercise 36.2 (M): The name of an object.** *Goal:* compute the names of a blob, a tree and a
-commit, and of a directory on disk. *Time:* 2 hours. The starter, the acceptance tests and the hints
-are in `exercises/ch36/e2_object_names/`.
+commit, and of a directory on disk. *Time:* 2 hours. Files: `exercises/ch36/e2_object_names/`.
 
 **Exercise 36.3 (H): A merge that knows when to stop.** *Goal:* merge two versions of a file with
-their common base, with conflicts written as Git writes them. *Time:* 3 hours. The starter, the
-acceptance tests and the hints are in `exercises/ch36/e3_merge3/`.
+their common base, with conflicts written as Git writes them. *Time:* 3 hours. Files: `exercises/ch36/e3_merge3/`.
 
 **Exercise 36.4 (M): A bisection that knows what an untestable commit leaves open.** *Goal:* bisect
 a first-parent history with a test that can answer "skip", and name the first bad commit only when
-the tests pin it down. *Time:* 1 hour. The starter, the acceptance tests and the hints are in
+the tests pin it down. *Time:* 1 hour. Files:
 `exercises/ch36/e4_bisect/`.
 
 **Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that stops
 another agent from rewriting published history, refusing a `git push` that forces, deletes or
 reaches a branch the session does not own; its eight tests pass, and it says the guard covers every
-form. Check that against git's own syntax. *Time:* 45 minutes. The starter, the acceptance tests and
-the hints are in `exercises/ch36/audit-push-guard/`.
+form. Check that against git's own syntax. *Time:* 45 minutes. Files: `exercises/ch36/audit-push-guard/`.
 
 ## MiniDAQ milestone: a history that can be checked {.unnumbered}
 
@@ -557,21 +450,14 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
 
 ## Summary {.unnumbered}
 
-- A commit's name stands for its whole snapshot and every earlier commit. It proves which content,
-  not who, when, or whether anyone reviewed it.
-- Records point into the history, so a published history is not rewritten: revert, and treat a
-  necessary rewrite as a change with its own request.
-- Trunk-based development with release branches and `cherry-pick -x`, written in the development
-  plan.
-- Merge, rebase and squash leave different records; choose before anyone cites a commit. A clean
-  merge is unreviewed code, so CI runs on the merged result.
+- A commit's name proves which content, not who, when, or whether anyone reviewed it; records
+  point into the history, so a published history is not rewritten.
+- Choose merge, rebase or squash before anyone cites a commit; CI runs on the merged result.
 - Trailers are the last paragraph by Git's rule; ask Git what it parses.
-- The commit policy starts after a named commit, runs in a hook and in CI, and fails on a shallow
-  clone.
-- Control what the procedure controls: requirements, hazards and items, not files.
-- An author is a claim; signatures and the service's protected branches, reviews and checks make it
-  more.
-- Review on a pull request; record the outcome in the repository.
+- The commit policy starts at a named commit, runs in a hook and in CI, and controls what the
+  procedure controls, not files.
+- An author is a claim; signatures and protected branches make it more, and the review's outcome
+  is recorded in the repository.
 
 ## Further reading {.unnumbered}
 

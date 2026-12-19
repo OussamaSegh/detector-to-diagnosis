@@ -8,10 +8,9 @@
 
 ::: box-why
 A scanner's acquisition computer runs Linux, and so do its build servers and test benches. There
-you will build, read logs, and find out why a service did not start, why a program cannot find
-its library, and what a stuck process is doing. None of that is C++, and all of it decides how
-quickly you reach the C++ problem. This chapter is the working knowledge of the shell, the system
-and the toolchain that the rest of the book assumes.
+you will find out why a service did not start, why a program cannot find its library, and what a
+stuck process is doing. None of that is C++, and all of it decides how quickly you reach the C++
+problem.
 :::
 
 **A day in the life.** A test bench's nightly release job fails, and next morning the bench's home
@@ -30,7 +29,7 @@ and Chapter F1's compilation model. Reading: about 4 hours, best done at a termi
 
 The shell reads a line, splits it into words, expands what it finds in them, and runs the result.
 Every beginner's surprise comes from that middle step: the line you typed is not the command that
-runs. Learn what the shell does to a line, and you can predict what it will run.
+runs.
 
 ### Files, directories and permissions
 
@@ -45,8 +44,8 @@ $ ls -l build/debug/minidaq/apps/minidaq_server packaging/minidaq.env
 ```
 
 The first column is the type (`-` a file, `d` a directory, `l` a link) and the permissions, read
-below. `chmod 0750 dir` sets them and `chown` changes the owner. A process may do what its user and
-groups allow. `root` may do anything, which is why services should not run as root.
+below. `chmod 0750 dir` sets them and `chown` changes the owner. `root` may do anything, which is
+why services should not run as root.
 
 The commands you will use every day: `cp`, `mv`, `rm`, `mkdir -p`, `ln -s` (a symbolic link),
 `cat`, `less`, `head`, `tail -f` (follow a growing log), `du -sh` and `df -h` (disk use), `file`
@@ -56,40 +55,32 @@ The commands you will use every day: `cp`, `mv`, `rm`, `mkdir -p`, `ln -s` (a sy
 
 Three habits make the terminal less of a memory test:
 
-- **Ask the tool.** `man grep` opens the manual page (`/word` searches, `q` leaves), and
-  `grep --help` prints the short form. `man 2 open` is the system call and `man 3 printf` the
-  library function: the number is the manual's section, as in `open(2)`. `apropos socket` lists
-  the pages that mention a word.
-- **Let the shell type.** Tab completes a command, a file name or, with the completion package, a
-  `git` branch or a `systemctl` unit. Press it twice to see the choices. A name that does not
-  complete does not exist where you think it does.
-- **Use the history.** The up arrow walks back through earlier commands, Ctrl-R searches them, and
-  `!!` is the previous command (`sudo !!` repeats it as root). `history | grep cmake` finds last
-  week's line.
+- **Ask the tool.** `man grep` opens the manual page (`/word` searches, `q` leaves). `man 2 open`
+  is the system call and `man 3 printf` the library function, as in `open(2)`. `apropos socket`
+  lists the pages that mention a word.
+- **Let the shell type.** Tab completes a command, a file name, a `git` branch or a `systemctl`
+  unit. A name that does not complete does not exist where you think it does.
+- **Use the history.** Ctrl-R searches earlier commands, and `!!` is the previous one (`sudo !!`).
 
-Four key presses control a running command. Ctrl-C sends `SIGINT`, which ends most programs.
-Ctrl-D ends a program's terminal input, and logs you out of an idle shell. Ctrl-Z suspends the
-command; `fg` continues it in the foreground and `bg` in the background. A command ended with `&`
-starts in the background, `jobs` lists them, and `kill %1` ends the first.
+Ctrl-C sends `SIGINT`, which ends most programs. Ctrl-D ends a program's terminal input. Ctrl-Z
+suspends the command; `fg` and `bg` continue it in the foreground or background. A command ended
+with `&` starts in the background, `jobs` lists them, and `kill %1` ends the first.
 
 ### Reading permissions
 
 Take the line `-rwxr-x--- 1 minidaq daq 5309400 Nov 27 15:02 minidaq_server` apart. After the
 type come three groups: `rwx` for the owner (`minidaq`), `r-x` for the group (`daq`), `---` for
 everyone else. Each group is one octal digit, with read 4, write 2 and execute 1, so this mode is
-`0750`. The kernel uses the first group that applies: the owner gets the first group even if the
-second would allow more.
+`0750`. The kernel uses the first group that applies, even if a later one would allow more.
 
 For a directory, `r` lists the names, `w` creates, renames and deletes entries, and `x` lets a
-process pass through. Two consequences surprise everyone once. Deleting a file needs write
-permission on its *directory*, not on the file. And a world-readable file is unreachable if any
-directory on its path lacks `x` for you. When "Permission denied" makes no sense,
-`namei -l /var/lib/minidaq/runs/0042.mdql` prints the permissions of each step.
+process pass through. So deleting a file needs write permission on its *directory*, and a
+world-readable file is unreachable if any directory on its path lacks `x`. When "Permission
+denied" makes no sense, `namei -l /var/lib/minidaq/runs/0042.mdql` prints each step's permissions.
 
-A new file gets the mode its creator asks for, less the bits in the process's **umask**: with the
-usual `022`, a file asked for as `0666` is created `0644`. A service that writes patient-related
-data sets a stricter one (`UMask=0027` in its unit file), so other users can read nothing it
-creates.
+A new file gets the mode its creator asks for, less the process's **umask**: with the usual `022`,
+`0666` becomes `0644`. A service that writes patient-related data sets `UMask=0027` in its unit
+file, so other users can read nothing it creates.
 
 ### Pipes and redirection
 
@@ -105,9 +96,8 @@ $ journalctl -u minidaq | grep -i error | tail -n 20
 ```
 
 A **pipe** `|` connects one program's standard output to the next one's standard input, and both
-run at the same time. Small tools combined with pipes are the Unix way: `grep` selects lines,
-`sed` edits them, `cut` and `awk` take fields, `sort` and `uniq -c` count, `xargs` turns lines
-into arguments, and `find` walks directories:
+run at once. `grep` selects lines, `sed` edits them, `cut` and `awk` take fields, `sort` and
+`uniq -c` count, `xargs` turns lines into arguments, and `find` walks directories:
 
 ```text
 $ find measurements -name '*.run.json' -newer VERSION | xargs grep -l '"fault"'
@@ -115,9 +105,8 @@ $ find measurements -name '*.run.json' -newer VERSION | xargs grep -l '"fault"'
 
 ### A pipeline, built one stage at a time
 
-Build a pipeline from the left, look at the output after each stage, and add the next. The
-question: which three boards dropped the most packets in tonight's log? Among thousands of other
-lines, the log has these:
+Build a pipeline from the left, look at the output after each stage, and add the next. Which three
+boards dropped the most packets in tonight's log? Among thousands of other lines, it has these:
 
 ```text
 2026-11-27T02:14:07 link board=12 dropped=3 reason=sequence_gap
@@ -142,15 +131,13 @@ $ grep ' dropped=' run.log | awk '{print $3, $4}' | tr -d 'a-z=' \
 2 4
 ```
 
-`awk` splits each line into fields (`$1`, `$2`...) and runs its program once per line. The last
-stage keeps a sum per board and prints the sums at the end. `sort -rn` sorts numerically, largest
-first. `head` after each trial stage keeps the screen readable.
+`awk` splits each line into fields (`$1`, `$2`...) and runs its program once per line; the last
+stage keeps a sum per board. `sort -rn` sorts numerically, largest first.
 
-Two cautions. A pipeline answers a question once. When the question comes back every week, or
-its answer goes into a record, it becomes a script or a Python program with tests (Exercise
-F3.1). And a pipeline counts what its first `grep` lets through: if the log format changes, the
-answer silently becomes "no drops". Check the first stage's line count before you trust the
-last.
+Two cautions. A question that comes back every week, or whose answer goes into a record, becomes
+a script or a Python program with tests (Exercise F3.1). And a pipeline counts what its first
+`grep` lets through: if the log format changes, the answer silently becomes "no drops". Check the
+first stage's line count.
 
 ### How the shell reads a line
 
@@ -177,16 +164,14 @@ everything. **Quote every variable**, `"$x"`, unless you want it split, which is
 ### Variables and the environment
 
 `x=5` sets a shell variable (no spaces around `=`). `export x` puts it in the **environment**,
-the `NAME=value` strings every program inherits from its parent. Programs read it with `getenv`;
-MiniDAQ's service reads its site settings from `/etc/minidaq/minidaq.env` that way. `env` prints
-the environment, and `NAME=value command` sets a variable for one command. `PATH` lists the
-directories searched for a command; `which g++` shows which one was found.
+the `NAME=value` strings every program inherits and reads with `getenv`. `NAME=value command` sets
+a variable for one command. `PATH` lists the directories searched for a command; `which g++` shows
+which one was found.
 
 ### Exit status, conditions and loops
 
 Every command ends with an **exit status** from 0 to 255: 0 is success, anything else a failure.
-`$?` holds the last one. `if` does not test a boolean; it runs a command and looks at its
-status.
+`if` runs a command and looks at its status.
 
 ```bash
 if grep -q '"state": "fault"' "$record"; then     # -q: no output, only the status
@@ -221,19 +206,17 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT              # runs when the script ends, for any reason
 ```
 
-Functions keep a script readable. `check_record() { local path="$1"; ...; }` takes `$1`, `$2`,
-returns a status with `return`, and declares its variables `local`, because every other variable
-is global.
+A function, `check_record() { local path="$1"; ...; }`, declares its variables `local`, because
+every other variable is global.
 
-Know where the shell stops. For arithmetic beyond small integers, structured data (JSON, CSV with
-quoted fields), more than about fifty lines, or logic that needs a test, write Python. In
-MiniDAQ's `tools/`, shell scripts start programs and Python programs make decisions.
+Know where the shell stops. For structured data (JSON, quoted CSV), more than about fifty lines,
+or logic that needs a test, write Python. In MiniDAQ's `tools/`, shell scripts start programs and
+Python programs make decisions.
 
 ### A script that is safe
 
 By default the shell carries on after a failed command, treats an unset variable as empty, and
-judges a pipeline by its last command. Every script in this book starts with three options that
-change that:
+judges a pipeline by its last command. Every script in this book starts by changing that:
 
 ```{.bash include="exercises/f3/e1_most_drops/solution/most_drops.sh" snippet="script"}
 ```
@@ -241,20 +224,14 @@ change that:
 `set -e` stops at the first failed command, `set -u` makes an unset variable an error, and
 `set -o pipefail` fails a pipeline when any command in it fails. `set -e` has exemptions: a
 failure in an `if` or `while` condition, before `&&` or `||`, after `!`, or in a function called
-from such a place does not stop the script. It is a safety net, not a substitute for checking the
-commands that matter. Beyond those:
-
-- Check the arguments and say how to use the script.
-- Send messages to standard error and results to standard output.
-- Exit non-zero on any failure; the caller decides from it.
-- Never parse `ls`. `find -print0` with `read -d ''` handles every file name, even with newlines.
-- Run `shellcheck` on every script; it finds most of these mistakes.
+from such a place does not stop the script, so still check the commands that matter. Beyond
+those, check the arguments, send messages to standard error and results to standard output, exit
+non-zero on any failure, and never parse `ls` (`find -print0` with `read -d ''` handles every
+name). Run `shellcheck` on every script.
 
 ::: box-mistakes
-- An unquoted variable in a path, especially in `rm`, `cp` or `mv`.
 - `cd somewhere` without checking it worked, followed by a destructive command.
-- `for f in $(ls)`, or `for f in $(cat list)`: both split names at spaces.
-- A script that prints "ERROR" and exits with status 0.
+- `for f in $(cat list)`: it splits names at spaces.
 :::
 
 ## Packages and the system
@@ -276,9 +253,8 @@ package that installed a file. Where things go follows the Filesystem Hierarchy 
 | `/run`, `/tmp` | Files that disappear at reboot | The service's runtime directory |
 | `/proc`, `/sys` | The kernel's view of processes and devices | Chapter 22's device files and counters |
 
-`/proc` and `/sys` are not on disk: the kernel produces their contents when you read them.
-`/proc/cpuinfo` describes the processors, `/proc/<pid>/` one process, and
-`/sys/class/net/<if>/statistics/` a network interface's counters (Chapter 23).
+`/proc` and `/sys` are not on disk: the kernel produces their contents when you read them
+(`/proc/cpuinfo`, `/proc/<pid>/`, `/sys/class/net/<if>/statistics/`).
 
 ### Services: systemd and the journal
 
@@ -294,8 +270,7 @@ $ journalctl -u minidaq -f          # follow it
 ```
 
 A service writes its messages to standard output or error, and systemd puts them in the
-**journal** with a timestamp, the service name and the process id. There are no log files to
-rotate, and `journalctl` filters by unit, time or priority.
+**journal** with a timestamp, the service name and the process id; `journalctl` filters them.
 
 A minimal unit file for a server (a comment is a line of its own; systemd accepts none after a
 value):
@@ -325,38 +300,31 @@ WantedBy=multi-user.target
 
 `systemctl start` runs `ExecStart` as the user `daq` with the environment from the file.
 `systemctl stop` sends `SIGTERM` and waits up to `TimeoutStopSec` before `SIGKILL`: the time a
-server has to finish a run cleanly (Chapter F4 writes that shutdown). `enable` makes the unit
-start at boot and `disable` undoes it; neither acts now. After editing a unit file, run
-`systemctl daemon-reload`; forgetting it is the usual reason a change "does nothing".
+server has to finish a run cleanly (Chapter F4). `enable` makes the unit start at boot but does
+not start it. After editing a unit file, run `systemctl daemon-reload`; forgetting it is the usual
+reason a change "does nothing".
 
-When a service fails to start, read its status in this order: the `Active:` line (failed, since
-when), the `Process:` line with the exit status or signal, and the journal lines below. Exit
-status 203 means systemd could not execute `ExecStart` at all (a wrong path, no execute
-permission), and 217 that the `User=` does not exist. Neither comes from the program, so its own
-log is empty.
+When a service fails to start, read the `Active:` line, then the `Process:` line with the exit
+status, then the journal. Status 203 means systemd could not execute `ExecStart` (a wrong path, no
+execute permission), and 217 that the `User=` does not exist. Neither comes from the program, so
+its own log is empty.
 
 ### Users, groups and `sudo`
 
-Each process runs as a user and a set of groups, checked against every file it touches. `id`
-prints yours. `sudo command` runs one command as root, after checking `/etc/sudoers`. A service
-gets its own user (MiniDAQ's `minidaq`, created by `packaging/sysusers/minidaq.conf`), so a flaw
-in it gives an attacker that user's rights and nothing more. Device files are reached through
-group membership: a udev rule (`packaging/udev/90-minidaq-feb.rules`) gives the `minidaq` group
-the front-end boards' register windows, so the service needs no root. Chapter 17 treats least
-privilege as a security control.
+Each process runs as a user and a set of groups (`id` prints yours). `sudo command` runs one
+command as root. A service gets its own user (MiniDAQ's `minidaq`, created by
+`packaging/sysusers/minidaq.conf`), so a flaw in it gives an attacker that user's rights and
+nothing more. A udev rule (`packaging/udev/90-minidaq-feb.rules`) gives the `minidaq` group the
+front-end boards' register windows, so the service needs no root (Chapter 17).
 
 ## The toolchain
 
 ### What `g++` runs
 
-`g++` is a **driver** that runs other programs (`g++ -v` shows them). The compiler proper,
-`cc1plus`, preprocesses and compiles C++ into assembly. The assembler `as` turns that into an
-object file. For a program, the linker `ld` (through `collect2`) joins the object files and
-libraries into an executable. `-E`, `-S` and `-c` stop after the preprocessed source, the
-assembly and the object file.
-
-Object files and executables are in **ELF** format: sections of code and data with a symbol
-table. Four tools read them:
+`g++` is a **driver** (`g++ -v` shows what it runs). `cc1plus` preprocesses and compiles C++ into
+assembly, `as` turns that into an object file, and the linker `ld` joins object files and
+libraries into an executable. `-E`, `-S` and `-c` stop after each of the first three steps.
+Object files and executables are in **ELF** format, which four tools read:
 
 | Tool | Question it answers | Example |
 |--------------|-------------------------------------------------|----------------------------------------|
@@ -395,27 +363,23 @@ $ g++ gain.o -o calib                                # 4. link: fails, and says 
 gain.cpp:(.text+0xf): undefined reference to `gain_for(int)'
 ```
 
-Each step's output explains an error message you will meet. After step 1 the macro is gone: the
-compiler never sees `NOMINAL`, which is why a macro has no type, no scope and, without extra
-options, no presence in a debugger. In step 2 the function has its **mangled** name,
-`_Z8gain_fori`; `nm -C` and `c++filt` turn it back. Step 3's symbol table shows what the file
-*offers* (`T`) and *needs* (`U`); `.LC0` is the constant 511.0, in a read-only section. Step 4 is
-the linker matching every `U` with a `T`, with the two errors Chapter F1 described.
+After step 1 the macro is gone: the compiler never sees `NOMINAL`, so a macro has no type, no
+scope and no presence in a debugger. In step 2 the function has its **mangled** name,
+`_Z8gain_fori` (`c++filt` turns it back). Step 3 shows what the file *offers* (`T`) and *needs*
+(`U`); `.LC0` is the constant 511.0. Step 4 is the linking of Chapter F1.
 
-One more rule saves an afternoon. The linker reads its arguments left to right, and takes from a
-static library only the object files that resolve a symbol *already* missing. So a library comes
-after the files that use it: `g++ main.o -lcalib` works, and `g++ -lcalib main.o` reports
-undefined references to functions in the library. CMake orders the line from the targets'
-dependencies, one more reason to state them (Chapter 32).
+The linker reads its arguments left to right, and takes from a static library only the object
+files that resolve a symbol *already* missing. So a library comes after the files that use it:
+`g++ main.o -lcalib` works, and `g++ -lcalib main.o` reports undefined references. CMake orders
+the line from the targets' dependencies (Chapter 32).
 
 ### Static and shared libraries
 
-A **static library** (`libcalib.a`) is an archive of object files. The linker copies the ones a
-program needs into the executable, so the library is not needed at run time. A **shared library**
-(`libcalib.so`) is linked at run time. The executable records that it needs the library, and the
+A **static library** (`libcalib.a`) is an archive of object files; the linker copies the ones a
+program needs into the executable. A **shared library** (`libcalib.so`) is linked at run time: the
 dynamic loader (`ld-linux-x86-64.so.2`) finds it, maps it and resolves the symbols at start-up.
-Many programs share one copy, and an update reaches them all without relinking. That is also the
-risk: the program depends on a file outside itself.
+An update reaches every program without relinking. That is also the risk: the program depends on
+a file outside itself.
 
 ```text
 $ ldd calibrate
@@ -430,26 +394,24 @@ $ readelf -d calibrate | grep -E 'NEEDED|RUNPATH'
 ```
 
 The loader searches for each `NEEDED` library in `LD_LIBRARY_PATH`, then the executable's **run
-path** (`RUNPATH`, which CMake sets to the build directory and rewrites on install), then the
-`ldconfig` cache and the system directories. `ld.so(8)` gives the whole order, including the older
-`RPATH`. "cannot open shared object file" means that search failed; `ldd` shows which library and
-where it looked.
+path** (`RUNPATH`, which CMake sets), then the `ldconfig` cache and the system directories
+(`ld.so(8)` adds the older `RPATH`). "cannot open shared object file" means that search failed; `ldd` shows which
+library.
 
 ### Symbols, visibility and the missing symbol
 
-The most common link error of a shared library is Exercise F3.2's. A library is built from some
-of its source files but not all. A shared library may have undefined symbols (another library
-might provide them at load time), so it links. The error appears only when a program links
-against it:
+The most common link error of a shared library is Exercise F3.2's: a library built from some of
+its source files but not all. A shared library may have undefined symbols, so it links; the error
+appears only when a program links against it:
 
 ```text
 /usr/bin/ld: libcalib.so: undefined reference to `gain_for(int)'
 ```
 
 `nm -C` on the object files finds the file that uses `gain_for` (`U`) and shows that none defines
-it (`T`). The exercise's second lesson is what a shared library **exports**. By default every
-function with external linkage is visible, and everything visible becomes interface: someone will
-call it. `-fvisibility=hidden` and an explicitly marked interface keep the internals internal:
+it (`T`). The second lesson is what a shared library **exports**. By default every function with
+external linkage is visible, and everything visible becomes interface: someone will call it.
+`-fvisibility=hidden` and an explicitly marked interface keep the internals internal:
 
 ```{.cmake include="exercises/f3/e2_shared_library/solution/CMakeLists.txt" snippet="lib"}
 ```
@@ -464,18 +426,14 @@ C++ runtimes, OpenSSL). Chapter 32 explains why.
 
 ### Sanitizers and warnings are compiler options
 
-The sanitizers of Chapters 1, 2 and 3 are compiler and linker options that add checking code:
-`-fsanitize=address,undefined` for memory errors and undefined behavior, `-fsanitize=thread` for
-data races. The program runs slower (about twice for AddressSanitizer, five to fifteen times for
-ThreadSanitizer) and reports the first error with a stack trace. Warnings are options too:
-`-Wall -Wextra -Wpedantic -Wconversion -Werror` is a contract the build enforces. MiniDAQ's
-presets name these combinations, so you type `cmake --preset asan-ubsan`.
+The sanitizers of Chapters 1 to 3 are compiler options: `-fsanitize=address,undefined` for memory
+errors and undefined behavior, `-fsanitize=thread` for data races. The program runs slower (about
+twice for AddressSanitizer, five to fifteen times for ThreadSanitizer). Warnings are options too.
+MiniDAQ's presets name these combinations, so you type `cmake --preset asan-ubsan`.
 
 ::: box-mistakes
 - Fixing "cannot open shared object file" with a global `LD_LIBRARY_PATH` in a login script. It
   hides the problem on your machine and nowhere else.
-- Exporting every symbol of a shared library and later discovering that a customer's program
-  calls an internal function.
 - Mixing object files compiled with different `-std=` or ABI-changing flags in one program.
 :::
 
@@ -483,10 +441,8 @@ presets name these combinations, so you type `cmake --preset asan-ubsan`.
 
 ### Processes and `/proc`
 
-`ps aux` lists every process with its user, process id (PID), CPU and memory use and command line.
-`ps -eLf` adds threads, and `pgrep -a minidaq` finds processes by name. `top` (or `htop`) shows
-them live; `H` toggles threads and `1` shows each CPU. Everything `ps` knows comes from
-`/proc/<pid>/`:
+`ps aux` lists every process with its user, process id (PID), CPU and memory use. `ps -eLf` adds
+threads, and `pgrep -a minidaq` finds processes by name. `top` or `htop` shows them live. Everything `ps` knows comes from `/proc/<pid>/`:
 
 | File | What it holds |
 |-------------------------|----------------------------------------------------------|
@@ -501,10 +457,10 @@ with their processes. Run both when a service says "address already in use".
 
 ### `strace`: the conversation with the kernel
 
-A program does nothing outside its own memory without a **system call** to the kernel: open a
-file, read a socket, start a thread, sleep. `strace` prints each system call with its arguments
-and result. It is the fastest answer to "what is it doing?" for a program you cannot rebuild. The
-start of `minidaq_server` under `strace -f -tt` (follow threads, print times), shortened:
+A program does nothing outside its own memory without a **system call**: open a file, read a
+socket, start a thread, sleep. `strace` prints each one with its arguments and result, the fastest
+answer to "what is it doing?". The start of `minidaq_server` under `strace -f -tt` (follow
+threads, print times), shortened (`ltrace` does the same for library calls):
 
 ```text
 28617 rt_sigaction(SIGSEGV, {sa_handler=0x559fd9d2984b, ...}, NULL, 8) = 0
@@ -527,35 +483,29 @@ polls both descriptors every 100 ms. When SIGTERM arrives, the main thread recei
 `rt_sigtimedwait` and writes 8 bytes to descriptor 4, which wakes the control thread at once.
 Chapter F4 explains each call, and Exercise F3.3 reads the whole trace with a program.
 
-Useful options: `-e trace=network` (or `file`, `process`, `signal`) for one family of calls,
-`-p <pid>` to attach to a running process, `-c` to count calls and time, `-o file` to write to a
-file. `strace` slows the program considerably; never leave it attached to an acquisition.
-`ltrace` does the same for calls into shared libraries.
+Useful options: `-e trace=network` (or `file`, `process`, `signal`), `-p <pid>` to attach, `-c` to
+count calls and time, `-o file`. `strace` slows the program considerably; never leave it attached
+to an acquisition.
 
 ### Core dumps
 
-When a program dies of a fatal signal (a segmentation fault, an abort), the kernel can write a
-**core dump**, an image of its memory, for a debugger to open later. On Ubuntu, `systemd-coredump`
-collects them: `coredumpctl list` shows the crashes and `coredumpctl gdb <pid>` opens one in `gdb`.
-Elsewhere, `ulimit -c unlimited` allows a core file and `/proc/sys/kernel/core_pattern` says where
-it goes. Chapter 21 uses core dumps to find where the server hung.
+When a program dies of a fatal signal, the kernel can write a **core dump**, an image of its
+memory, for a debugger. On Ubuntu `systemd-coredump` collects them: `coredumpctl list` shows the
+crashes and `coredumpctl gdb <pid>` opens one in `gdb`. Chapter 21 uses core dumps to find where the server hung.
 
 ### Working on a machine that is somewhere else
 
 A scanner's acquisition computer is in a cabinet, reached over the network. `ssh daq@scanner-07`
-opens a shell there after checking your key. `ssh-keygen` makes a key pair: the public half goes
-into `~/.ssh/authorized_keys` on the remote machine, and the private half never leaves yours.
-`scp file daq@scanner-07:/tmp/` copies a file, and `rsync -av dir/ daq@scanner-07:dir/` copies a
-directory, sending only what changed.
+opens a shell there after checking your key; `ssh-keygen` makes the pair, and the private half
+never leaves your machine. `rsync -av dir/ daq@scanner-07:dir/` copies only what changed.
 
-A command started over `ssh` dies when the connection drops, which on a hospital network it will.
-Start long work inside `tmux`: `tmux new -s soak` opens a session, Ctrl-B then D detaches, and
-`tmux attach -t soak` reattaches the next morning, output intact. A service does not need this; a
-four-hour measurement started by hand does.
+A command started over `ssh` dies when the connection drops. Start long work inside `tmux`: `tmux
+new -s soak` opens a session, Ctrl-B then D detaches, and `tmux attach -t soak` reattaches the
+next morning, output intact.
 
-On a medical device, every session is an access somebody answers for. Expect named accounts, keys
-instead of passwords, a log of who connected, and a rule about what may leave the machine. Ask
-before you copy a data file to your laptop: it may hold patient data (Chapter 12).
+On a medical device, every session is an access somebody answers for: named accounts, keys, a log
+of who connected. Ask before you copy a data file to your laptop: it may hold patient data
+(Chapter 12).
 
 ::: box-askteam
 How are core dumps collected on your scanner's acquisition computer, and who may read them? A
@@ -580,30 +530,28 @@ A colleague installs a new build on a bench, and the service fails. Ask these qu
 
 Had the program itself failed, the next step is `strace -f -o trace.txt` on a manual start. Search
 the trace for `= -1 E`, each failed system call with its error: `ENOENT` a missing file, `EACCES`
-a permission, `EADDRINUSE` a port in use. Then `ss -ltnp` or `ls -l` on what the call named. Most
-"it does not start" problems end there, before any debugger.
+a permission, `EADDRINUSE` a port in use. Most "it does not start" problems end there.
 
 ## Exercises {.unnumbered}
 
 **Exercise F3.1 (E): The run with the most dropped blocks.** *Goal:* turn a one-liner that works on
 its author's directory into a script that works on every directory: names with spaces, summaries
 without the line, numbers compared as numbers, an empty directory and a missing argument reported
-with an exit status. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+with an exit status. *Time:* 45 minutes. Files:
 `exercises/f3/e1_most_drops/`.
 
 **Exercise F3.2 (M): A shared library, built, loaded and fixed.** *Goal:* fix the link error of a
 shared library from the linker's message and `nm`, then make the library export only its interface.
-*Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 45 minutes. Files:
 `exercises/f3/e2_shared_library/`.
 
 **Exercise F3.3 (M): An strace of the server, read line by line.** *Goal:* read a recorded `strace
 -f` of `minidaq_server` by eye, then write a reader that answers the same questions for any trace:
-calls, failures, threads, signals, exit codes and open descriptors. *Time:* 90 minutes. The starter,
-the acceptance tests and the hints are in `exercises/f3/e3_strace_reader/`.
+calls, failures, threads, signals, exit codes and open descriptors. *Time:* 90 minutes. Files: `exercises/f3/e3_strace_reader/`.
 
 **Exercise F3.4 (A): A release script that deletes the wrong directory.** *Goal:* audit a recorded
 change that adds `rm -rf ./$STAGE/*` to a release script, write the findings in `REVIEW.md` and fix
-the script. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+the script. *Time:* 45 minutes. Files:
 `exercises/f3/e4_audit_rm_empty/`.
 
 ## Reading MiniDAQ {.unnumbered}
@@ -626,16 +574,12 @@ Then read Chapter 4's introduction on scheduling, and Chapter 21's section on co
 ## Summary {.unnumbered}
 
 - The shell splits, expands, splits again and globs before it runs a command. Quote every
-  variable, start every script with `set -euo pipefail`, and treat names as data.
-- Small tools connected by pipes, and exit statuses that tell the truth, are how Unix programs
-  are combined.
-- Packages go under `/usr`, configuration under `/etc`, state under `/var/lib`, an application
-  under `/opt`. `/proc` and `/sys` are the kernel's live view. Services run under systemd, log to
-  the journal and run as their own user.
-- `g++` drives the preprocessor and compiler, the assembler and the linker. `nm`, `objdump`,
-  `readelf` and `ldd` answer most questions about what was built and what it needs.
-- A shared library is found at run time by its run path and the loader's search; export only its
-  interface.
+  variable and start every script with `set -euo pipefail`.
+- Configuration lives under `/etc`, state under `/var/lib`, an application under `/opt`. Services
+  run under systemd, log to the journal and run as their own user.
+- `nm`, `objdump`, `readelf` and `ldd` answer most questions about what was built and what it
+  needs.
+- A shared library is found at run time by the loader's search; export only its interface.
 - `ps`, `/proc`, `lsof`, `ss` and `strace` show what a running program is doing; a core dump shows
   where it died.
 

@@ -10,9 +10,7 @@
 An acquisition program spends its life talking to the kernel. It reads packets, writes list-mode
 files, waits for a command, a timer and a detector at once, starts helpers, and stops cleanly when
 systemd asks. Each is a system call with rules the C++ library hides: a write that writes only
-part of the data, a signal that interrupts a call, a descriptor that leaks into a child. This
-chapter teaches those rules, and how to wrap each call so the rest of the program cannot get them
-wrong.
+part of the data, a signal that interrupts a call, a descriptor that leaks into a child.
 :::
 
 **A day in the life.** After a power cut on a test bench, a run's last list-mode file is too
@@ -28,47 +26,43 @@ Reading: about 4 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
 
 ### The intuition
 
-A process is a running program with its own memory, descriptors and process id. The kernel keeps
-processes apart: one cannot read another's memory, and if it crashes, the others go on. A thread
-runs *inside* a process and shares its memory and descriptors, so a crash in one thread ends them
-all. MiniDAQ is one process with several threads, because its stages share buffers of millions of
-events. A supervisor that runs an untrusted decoder would start a process instead.
+A process is a running program with its own memory, descriptors and process id; if it crashes,
+the others go on. A thread runs *inside* a process and shares its memory, so a crash in one thread
+ends them all. MiniDAQ is one process with several threads, because its stages share buffers of
+millions of events. A supervisor that runs an untrusted decoder would start a process instead.
 
 ### `fork`, `exec` and `wait`
 
-Unix makes a new process in two steps. `fork()` copies the calling process; the two copies differ
-only in what `fork` returned, 0 in the child and the child's pid in the parent. `execv(path,
-argv)` then replaces the child's program, and returns only if it failed. The parent calls
-`waitpid` to learn how the child ended. `execvp` would search `PATH` in the child, which the child
-must not do, so the listing searches `PATH` in the parent.
+Unix makes a new process in two steps. `fork()` copies the calling process, returning 0 in the
+child and the child's pid in the parent. `execv(path, argv)` then replaces the child's program,
+and returns only if it failed. The parent calls `waitpid` to learn how the child ended. The
+listing searches `PATH` in the parent, because the child must not (see below).
 
 ```{.cpp include="exercises/f4/e1_supervisor/solution/supervisor.hpp" snippet="run"}
 ```
 
 Three things in that listing are rules, not style:
 
-- **The child does almost nothing between `fork` and `exec`.** The child's memory copy includes
-  any lock another parent thread held at that moment, and that lock is never released. Allocating
-  may need it. So the child calls only *async-signal-safe* functions (`execv`, `write`, `_exit`;
-  see `signal-safety(7)`), and everything else, the program's path included, is prepared before
-  `fork`. `execvp` is not on that list, because it may allocate. `posix_spawnp` searches `PATH`
-  and starts the child safely.
+- **The child does almost nothing between `fork` and `exec`.** Its memory copy includes any lock
+  another parent thread held at that moment, never to be released, and allocating may need it. So
+  the child calls only *async-signal-safe* functions (`execv`, `write`, `_exit`; see
+  `signal-safety(7)`). `execvp` may allocate; `posix_spawnp` searches `PATH` and starts the child
+  safely.
 - **`_exit`, not `exit`.** `exit` flushes the `stdio` buffers copied from the parent, so the same
   output would be written twice.
 - **Every child is waited for.** An ended child stays in the process table as a *zombie* (`Z` in
   `ps`) until its parent reads its status. A supervisor that forgets leaks one per restart.
 
-Macros decode the status from `waitpid`. `WIFEXITED(s)` is true for a normal exit, and
-`WEXITSTATUS(s)` is the exit value (0 to 255). `WIFSIGNALED(s)` is true when a signal ended the
-child, and `WTERMSIG(s)` names it. The shell reports a child killed by signal 15 as 143 (128 +
-15), so a script cannot tell `kill -TERM` from `exit 143`; a program can.
+Macros decode the status: `WIFEXITED(s)` and `WEXITSTATUS(s)` for a normal exit and its value,
+`WIFSIGNALED(s)` and `WTERMSIG(s)` for a signal. Read `WEXITSTATUS` only after `WIFEXITED`: a
+killed child "exits with 0". The shell reports a child killed by signal 15 as 143 (128 + 15), so a
+script cannot tell `kill -TERM` from `exit 143`; a program can.
 
 ### Pipes: reading what a child prints
 
-A supervisor often wants what the child printed. A *pipe* is a pair of descriptors with a kernel
-buffer between them: bytes written to one end are read from the other, in order. A read on an
-empty pipe blocks until something is written or every write end is closed. The shell's `a | b`
-does this with `a`'s standard output and `b`'s standard input. A program does it by hand:
+A *pipe* is a pair of descriptors with a kernel buffer between them: bytes written to one end are
+read from the other, in order. A read on an empty pipe blocks until something is written or every
+write end is closed. A supervisor reads what its child prints this way:
 
 ```cpp
 int fds[2];                                    // fds[0]: read end, fds[1]: write end
@@ -99,7 +93,7 @@ int status = 0;
 ::waitpid(pid, &status, 0);
 ```
 
-Read it for three details, which come back with every pipe and which `popen` hides:
+Three details come back with every pipe, and `popen` hides them:
 
 - `dup2(a, b)` makes descriptor `b` refer to `a`'s open file, closing what `b` was. The copy
   lacks `O_CLOEXEC`, as the child's standard output should.
@@ -111,16 +105,14 @@ Read it for three details, which come back with every pipe and which `popen` hid
 ### Exit codes are an interface
 
 systemd, a CI job and a supervisor all judge a program by its exit status. Most MiniDAQ tools use
-0 for success, 1 when a check found a problem, and 2 for a usage error. A program that prints an
-error and exits 0 tells every caller it worked. A program killed by `SIGKILL` or `SIGSEGV` has no
-exit status, which is why Chapter 21 writes a crash report from the signal handler.
+0 for success, 1 when a check found a problem, and 2 for a usage error. A program killed by
+`SIGKILL` or `SIGSEGV` has no exit status, which is why Chapter 21 writes a crash report from the
+signal handler.
 
 ::: box-mistakes
 - `system("prog " + arg)`: the argument goes through the shell, is split at spaces and globbed,
   and a `;` in it runs a second command. Use `fork` and `execv`, or `posix_spawnp`, with an
   argument array.
-- Reading `WEXITSTATUS` without checking `WIFEXITED` first: a killed child "exits with 0".
-- `fork` in a program with threads, then calling `printf`, `malloc` or a logger in the child.
 :::
 
 ## File descriptors
@@ -128,10 +120,9 @@ exit status, which is why Chapter 21 writes a crash report from the signal handl
 ### Everything is a file, almost
 
 A file descriptor is a small integer that names an open file, pipe, socket, device, timer, event
-counter or directory. `open`, `socket`, `pipe`, `eventfd` and `timerfd_create` return one; `read`,
-`write` and `close` take one. 0, 1 and 2 are standard input, output and error. A process has a
-limit (`ulimit -n`, often 1024). A program that forgets to close descriptors eventually gets
-`EMFILE` from `open`.
+counter or directory; `open`, `socket`, `pipe`, `eventfd` and `timerfd_create` return one. A
+process has a limit (`ulimit -n`, often 1024), and a program that forgets
+to close descriptors eventually gets `EMFILE` from `open`.
 
 A failed system call returns -1 and sets the thread-local `errno` (`ENOENT`, `EACCES`,
 `EINTR`...). The next call, even a successful `printf`, may change `errno`, so copy it at once:
@@ -149,19 +140,13 @@ descriptor (like Chapter F1's `File`). Nothing above that layer sees an `errno`.
 
 ### What a descriptor refers to
 
-Three levels stand behind the small integer. The *descriptor* indexes a table of the process.
-Each entry points to an *open file description* in the kernel, which holds the offset and the
-`open` flags. That points to the file itself, the *inode*. Two consequences surprise people:
+The *descriptor* indexes a table of the process. Each entry points to an *open file description*
+in the kernel, which holds the offset and the flags, and that points to the *inode*. After `fork`
+or `dup`, two descriptors share *one* description and its offset. Two `open` calls on one path
+give two offsets, and two writers overwrite each other unless they use `O_APPEND`.
 
-- After `fork` or `dup`, two descriptors share *one* open file description and its offset. So a
-  parent and child can append to one log without overwriting each other.
-- Two `open` calls on one path give two descriptions with two offsets. Two processes writing that
-  file overwrite each other's bytes unless they open with `O_APPEND`, which sends every write to
-  the end.
-
-`close` removes the table entry; the description goes with its last descriptor. The next `open`
-reuses the number at once, so a second `close` can close a file another thread just opened. Own
-every descriptor with a class, and the bug cannot be written:
+The next `open` reuses a closed number at once, so a second `close` can close a file another
+thread just opened. Own every descriptor with a class, and the bug cannot be written:
 
 ```cpp
 class Fd {
@@ -181,8 +166,7 @@ class Fd {
 };
 ```
 
-It is move-only (declaring the moves removes the copies), a moved-from `Fd` holds -1, and the
-destructor closes once. Every descriptor in this chapter's exercises lives in one.
+It is move-only, a moved-from `Fd` holds -1, and the destructor closes once.
 
 ### Short reads and short writes
 
@@ -217,35 +201,29 @@ std::expected<std::size_t, int> read_exactly(int fd, std::span<std::byte> buf) {
 }
 ```
 
-The caller compares the result with what it asked for. A reader of a 4,096-byte block that gets
-4,096 has a block, and 0 is a clean end. 1,300 means the file was cut mid-block: say so, and do
-not pass 1,300 bytes on as a block. MiniDAQ's readers handle the three outcomes on three lines.
+A reader of a 4,096-byte block that gets 4,096 has a block, and 0 is a clean end. 1,300 means the
+file was cut mid-block: say so, and do not pass 1,300 bytes on as a block.
 
 Local disks rarely return short writes, so the bug survives every test on a developer's machine.
-MiniDAQ's `FileOps` contract says "possibly fewer bytes than asked", and its tests inject a disk
-that takes a few bytes per call (Chapter 18).
+MiniDAQ's tests inject a disk that takes a few bytes per call (Chapter 18).
 
 ### `O_CLOEXEC`
 
-By default a descriptor survives `exec`, so a child inherits every descriptor the parent had
-open. A server that starts a helper passes it its listening socket, and the port stays busy after
-the server is gone. Open every descriptor with `O_CLOEXEC` (`SOCK_CLOEXEC`, `EFD_CLOEXEC`...)
-unless the child needs it. Give the flag at creation: setting it later with `fcntl` leaves a
+By default a child inherits every descriptor the parent had open: a helper keeps the server's
+listening socket, and the port stays busy after the server is gone. Open every descriptor with
+`O_CLOEXEC` (`SOCK_CLOEXEC`, `EFD_CLOEXEC`...) at creation; setting it later with `fcntl` leaves a
 window in which another thread can `fork`.
 
 ### Durable before acknowledged
 
-When `write` returns, the data is in the kernel's page cache. The disk gets it later. If the power
-goes in between, the data is lost, and the "run saved" message was wrong. `fsync(fd)` waits until
-the file's data and metadata are on stable storage. A new file or a rename is a directory entry,
-so the directory needs its own `fsync` too.
+When `write` returns, the data is in the kernel's page cache; the disk gets it later. `fsync(fd)`
+waits until the file's data and metadata are on stable storage. A new file or a rename is a
+directory entry, so the directory needs its own `fsync` too.
 
-MiniDAQ's list-mode sink writes `name.part`, calls `fsync` on it, closes it, renames it to its
-final name (failing rather than replacing a file) and calls `fsync` on the directory. Only then
-is the file reported as written. A crash at any step leaves no file or a `.part` the next start
-recognizes, never a file that looks complete and is not. Chapter 12 measures the cost.
-
-To check an order, crash at each point in turn and ask what the next start finds:
+MiniDAQ's list-mode sink writes `name.part`, calls `fsync` on it, closes it, renames it (failing
+rather than replacing a file) and calls `fsync` on the directory. Only then is the file reported as
+written (Chapter 12 measures the cost). To check an order, crash at each point in turn and ask what
+the next start finds:
 
 | The power fails after | On the disk at the next start | What the program had reported |
 |---|---|---|
@@ -256,8 +234,8 @@ To check an order, crash at each point in turn and ask what the next start finds
 | the report "written" | `name`, complete | written |
 
 No row has a report without a complete file under its final name. Report before the directory's
-`fsync`, and a row appears in which the operator was told "written" and the next start finds a
-`.part`. This table takes ten minutes, and it is the review of any code that claims durability.
+`fsync`, and the operator can be told "written" while the next start finds a `.part`. This table
+is the review of any code that claims durability.
 
 ::: box-regulated
 "The data is saved" is a claim that a hazard analysis relies on: a run whose data was lost must be
@@ -272,21 +250,16 @@ at a chosen block and check that the run is never reported as a clean stop.
 
 ### What a signal is
 
-A signal is the kernel's way to interrupt a process:
-
-- `SIGTERM`: please stop (systemd, `kill`). `SIGINT`: Ctrl-C.
-- `SIGSEGV`: an invalid memory access. `SIGPIPE`: a write to a pipe or socket whose reader is gone.
-- `SIGCHLD`: a child ended. `SIGKILL`: stop now; it cannot be caught.
-
-Most default actions end the process. A program can ignore most signals, catch them with a
-handler, or *block* them.
+A signal is the kernel's way to interrupt a process: `SIGTERM` asks it to stop (systemd, `kill`),
+`SIGINT` is Ctrl-C, `SIGSEGV` an invalid memory access, `SIGPIPE` a write to a pipe or socket
+whose reader is gone, `SIGCHLD` a child's end. `SIGKILL` cannot be caught. Most default actions
+end the process; a program can ignore, catch or *block* most signals.
 
 ### What a handler may do
 
-A handler runs between two instructions of whatever the program was doing: inside `malloc` while
-it holds its lock, or inside `printf` with its buffer half updated. A handler that calls them may
-deadlock or corrupt their state. Only async-signal-safe functions are allowed; `printf`, `exit`,
-`new`, `std::mutex` and every logging library are not. An always-correct handler does one of two
+A handler runs between two instructions of whatever the program was doing, perhaps inside
+`malloc` while it holds its lock. So only async-signal-safe functions are allowed; `printf`,
+`exit`, `new`, `std::mutex` and every logging library are not. A correct handler does one of two
 things:
 
 - it sets a flag, `volatile std::sig_atomic_t` or a lock-free `std::atomic<bool>`, that the main
@@ -322,21 +295,18 @@ int main() {
 }
 ```
 
-The handler does one store. The shutdown happens after the loop, on the main thread, where every
-function may be called. The design has one weakness, which explains the next section. A signal
-that arrives while the loop blocks in `read` interrupts the call with `EINTR` (`SA_RESTART` is not
-set), and the loop sees the flag. But a signal that arrives just *before* `read`, after the flag
-test, sets the flag, and `read` then blocks with nobody to interrupt it. It is Chapter F5's
-check-then-act gap, between a program and its own handler. A flag is enough when the loop never
-blocks for long. A loop that waits needs the signal as a descriptor it can wait *for*.
+The handler does one store; the shutdown happens after the loop, where every function may be
+called. One weakness remains. A signal during `read` interrupts it with `EINTR` (`SA_RESTART` is
+not set). But a signal just *before* `read`, after the flag test, sets the flag, and `read` then
+blocks with nobody to interrupt it: Chapter F5's check-then-act gap. A loop that waits needs the
+signal as a descriptor it can wait *for*.
 
 ### Masks, `sigwait` and `signalfd`
 
-Every thread has a *signal mask*, the signals it does not want delivered now. A blocked signal
-stays pending until unblocked or taken with `sigwait`. A new thread inherits its creator's mask.
-So the cleanest design is to block `SIGTERM` and `SIGINT` in `main` before any thread exists, and
-let one thread wait for them. MiniDAQ's server does exactly that: `pthread_sigmask` at the top of
-`main`, `sigwait` at the end, and a shutdown in normal code.
+Every thread has a *signal mask*, the signals it does not want delivered now; a blocked signal
+stays pending until taken with `sigwait`. A new thread inherits its creator's mask. So block
+`SIGTERM` and `SIGINT` in `main` before any thread exists, and let one thread wait for them, as
+MiniDAQ's server does with `pthread_sigmask` and `sigwait`.
 
 On Linux, `signalfd` turns pending signals into a descriptor that `poll` or `epoll` can watch. A
 worker checks it between two blocks:
@@ -347,36 +317,27 @@ worker checks it between two blocks:
 ### `SIGPIPE`
 
 A write to a socket whose peer has closed raises `SIGPIPE`, which by default ends the process. A
-server must not die because a client left. Block or ignore `SIGPIPE`, or send with
-`MSG_NOSIGNAL`, and handle the resulting `EPIPE`. MiniDAQ's control server blocks it in its
-thread, because OpenSSL writes to the socket with `write`.
+server must not die because a client left: block or ignore it, or send with `MSG_NOSIGNAL`, and
+handle `EPIPE`. MiniDAQ's control server blocks it in its thread, because OpenSSL calls `write`.
 
 ::: box-mistakes
-- A handler that logs, allocates or locks a mutex.
 - `signal()` instead of `sigaction()`: its behavior after the first signal differs between
   systems.
-- Blocking signals after the threads have started: some thread still receives them.
-- Forgetting `SIGPIPE` until the first client disconnects in the middle of a reply.
 :::
 
 ## Waiting for many things
 
 ### Blocking, and why one thread cannot block on two things
 
-A `read` on a socket blocks until data arrives. A server with two clients, a timer and a command
-queue cannot block on any one of them. Either run a thread per source, or ask the kernel to wait
-for all of them and say which is ready.
+A server with two clients, a timer and a command queue cannot block on any one of them. Either
+run a thread per source, or ask the kernel to wait for all of them and say which is ready.
 
 ### `poll` and `epoll`
 
-`poll` takes an array of descriptors with the events wanted (`POLLIN`, `POLLOUT`) and a timeout,
-and returns when at least one is ready. It is simple and portable, but each call passes the whole
-array, so its cost grows with the count. MiniDAQ's control server uses it for a handful of
-connections.
-
-`epoll` keeps the set in the kernel. `epoll_ctl` adds or removes a descriptor once, and
-`epoll_wait` returns only the ready ones, so idle connections cost nothing. Servers with thousands
-of connections use it.
+`poll` takes an array of descriptors with the events wanted and a timeout, and returns when one is
+ready. Each call passes the whole array, so its cost grows with the count; MiniDAQ's control
+server uses it for a handful of connections. `epoll` keeps the set in the kernel (`epoll_ctl` adds a descriptor once) and returns
+only the ready ones, so idle connections cost nothing.
 
 Two descriptors make everything an event. A `timerfd` becomes readable when a timer expires, and
 reading it returns the expirations since the last read. An `eventfd` is a counter that becomes
@@ -417,25 +378,21 @@ The order matters. The client is served first, while its `revents` still belong 
 first would overwrite the connected client's descriptor, leak it, and read stale `revents` for
 the new one.
 
-`events` is what you ask about, and `revents` is the kernel's answer, refilled by every call.
-`POLLIN` on a listening socket means `accept` will not block. On a connection it means `read` will
-not block, including when the peer has closed and `read` returns 0. `POLLHUP` and `POLLERR` are
-always reported, and a loop that ignores them spins. An entry with a negative `fd` is skipped,
-the simplest optional member. The return value counts entries with something in `revents`, 0
-after the timeout.
+`events` is what you ask about, and `revents` is the kernel's answer. `POLLIN` means `accept` or
+`read` will not block, including when the peer has closed and `read` returns 0. `POLLHUP` and
+`POLLERR` are always reported, and a loop that ignores them spins. An entry with a negative `fd`
+is skipped.
 
-The loop is correct only if nothing inside it blocks. `serve` must read what is there and return,
-or one slow client stops the service for all. That is what `O_NONBLOCK` is for: with nothing to
-read, `read` fails at once with `EAGAIN`, so a handler reads *until* `EAGAIN` and is never stuck.
+The loop is correct only if nothing inside it blocks, or one slow client stops the service for
+all. With `O_NONBLOCK`, `read` fails at once with `EAGAIN`, so a handler reads *until* `EAGAIN`.
 The rule for an event loop: the only call that waits is the `poll` at the top.
 
 ### Level and edge triggering
 
 By default `epoll` is *level-triggered*: a descriptor is reported on every wait while data is
 waiting, so a handler may read part of it. With `EPOLLET` it is *edge-triggered*: reported once
-per arrival. That saves wake-ups, but every handler must then read until `EAGAIN`, or the rest
-waits for an arrival that may never come. Start with level triggering; switch when a measurement
-says so.
+per arrival, so every handler must read until `EAGAIN`, or the rest waits for an arrival that may
+never come. Start with level triggering.
 
 ::: box-mistakes
 - Not reading a ready `timerfd` or `eventfd`: a level-triggered loop spins at 100 % CPU.
@@ -446,13 +403,11 @@ says so.
 
 ## Sharing memory between processes
 
-`mmap` maps a file into the address space, and the kernel loads pages on demand. Two processes
-that map one file with `MAP_SHARED` see each other's writes. `shm_open` and `memfd_create` give a
-file that lives only in memory. Nothing is copied, so this is the fastest way to pass large data,
-such as a 100 MB sinogram, between processes.
+`mmap` maps a file into the address space. Two processes that map one file with `MAP_SHARED` see
+each other's writes, and `shm_open` and `memfd_create` give a file that lives only in memory.
+Nothing is copied: the fastest way to pass a 100 MB sinogram between processes.
 
-Sharing gives no synchronization. Two processes writing the same bytes race as two threads do
-(Chapter F5). The memory needs a protocol: a lock-free ring buffer with atomic indices, a
+Sharing gives no synchronization, so the memory needs a protocol: a lock-free ring buffer, a
 process-shared mutex (`pthread_mutexattr_setpshared`), or a pipe that says "block 7 is ready". It
 also needs a plan for a writer that crashes mid-write, which a shared mutex survives only with
 `PTHREAD_MUTEX_ROBUST`.
@@ -460,9 +415,8 @@ also needs a plan for a writer that crashes mid-write, which a shared mutex surv
 ## Sockets, the first step
 
 A TCP connection is a byte stream: two writes may arrive in one read, or in three. A protocol needs
-*framing* to know where a message ends. MiniDAQ's control protocol sends one JSON object per line;
-a binary protocol puts the length first. The server side is a sequence of calls, each of which can
-fail:
+*framing*: MiniDAQ's control protocol sends one JSON object per line, and a binary protocol puts
+the length first. The server side is a sequence of calls, each of which can fail:
 
 ```text
 socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC)   a descriptor for a TCP endpoint
@@ -473,12 +427,10 @@ accept4(..., SOCK_CLOEXEC | SOCK_NONBLOCK)    one descriptor per client
 read / write                                  until read returns 0: the client closed
 ```
 
-The client calls `socket` and `connect`. Chapter 17 adds message limits, deadlines and TLS to
-MiniDAQ's control protocol, and Chapter 23 moves detector data at full rate. Bind to `127.0.0.1`
-until the protocol has authentication; `0.0.0.0` accepts the whole hospital network.
-
-Most first servers go wrong cutting messages out of the stream. The connection keeps a buffer
-across reads, cuts complete lines out of it, and keeps the rest:
+The client calls `socket` and `connect`. Bind to `127.0.0.1` until the protocol has
+authentication (Chapter 17); `0.0.0.0` accepts the whole hospital network. Most first servers go
+wrong cutting messages out of the stream. The connection keeps a buffer across reads, cuts
+complete lines out of it, and keeps the rest:
 
 ```cpp
 // Appends what arrived and calls on_line once for each complete line. Returns false when the
@@ -500,10 +452,9 @@ bool Connection::on_readable() {
 ```
 
 Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. In one read, the loop calls
-`on_line` twice. As `{"cmd":"sta` and then the rest, the first pass finds no newline and keeps
-eleven bytes. A server that treats each `read` as a message passes every loopback test and fails
-on a real network. The limit at the end matters as much: without it, a client that never sends a
-newline makes the server store everything.
+`on_line` twice. As `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server
+that treats each `read` as a message passes every loopback test and fails on a real network. The
+limit at the end stops a client that never sends a newline.
 
 ### Which mechanism for which job
 
@@ -551,21 +502,19 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 
 **Exercise F4.1 (E): A child process supervisor.** *Goal:* replace `std::system` with `fork`,
 `execv` and `waitpid`, report how a child ended (exit status, signal, or could not start), and
-restart a failing child a limited number of times. *Time:* 45 minutes. The starter, the acceptance
-tests and the hints are in `exercises/f4/e1_supervisor/`.
+restart a failing child a limited number of times. *Time:* 45 minutes. Files: `exercises/f4/e1_supervisor/`.
 
 **Exercise F4.2 (M): An epoll loop with two sockets and a timer.** *Goal:* add a `timerfd` and an
 `eventfd` to an event loop, so that it serves two sockets and a timer on one thread and wakes at
-once when another thread posts work. *Time:* 90 minutes. The starter, the acceptance tests and the
-hints are in `exercises/f4/e2_epoll_loop/`.
+once when another thread posts work. *Time:* 90 minutes. Files: `exercises/f4/e2_epoll_loop/`.
 
 **Exercise F4.3 (M): A clean shutdown on SIGTERM.** *Goal:* make a worker finish the block it is on,
 write a summary and exit 0 on `SIGTERM` or `SIGINT`, with no code in a signal handler. *Time:* 60
-minutes. The starter, the acceptance tests and the hints are in `exercises/f4/e3_sigterm/`.
+minutes. Files: `exercises/f4/e3_sigterm/`.
 
 **Exercise F4.4 (A): A write loop that loses data.** *Goal:* audit a recorded change whose
 `write_all` calls `write(2)` once and reports success, write the findings in `REVIEW.md`, and fix
-it. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+it. *Time:* 45 minutes. Files:
 `exercises/f4/e4_audit_short_write/`.
 
 ## Reading MiniDAQ {.unnumbered}
@@ -590,18 +539,13 @@ Then read Chapter 4's section on threads and their priorities, and Chapter 12's 
 
 ## Summary {.unnumbered}
 
-- A process is started with `fork` and `exec`, and every child is waited for. The status says
-  whether it exited, with which value, or which signal ended it.
-- A system call fails with -1 and `errno`; copy `errno` at once and wrap each call in a function
-  that returns `std::expected` or a class that owns the descriptor.
+- Wrap each system call in a function that returns `std::expected`, or a class that owns the
+  descriptor; open descriptors with `O_CLOEXEC`.
 - `read` and `write` may move fewer bytes than asked, and `EINTR` means "try again": loop.
-- Open descriptors with `O_CLOEXEC`. Data is durable after `fsync` of the file and of its
-  directory, not after `write`.
-- A signal handler only sets a flag or writes a byte. Better, block the signals before any
-  thread starts and read them with `sigwait` or `signalfd`. Handle `SIGPIPE`.
-- One thread waits for many things with `poll` or `epoll`; `timerfd` and `eventfd` make timers and
-  other threads into descriptors.
-- Shared memory needs a protocol, and TCP needs framing.
+- Data is durable after `fsync` of the file and of its directory, not after `write`.
+- Block the signals before any thread starts and read them with `sigwait` or `signalfd`.
+- One thread waits for many things with `poll` or `epoll`; shared memory needs a protocol, and
+  TCP needs framing.
 
 ## Further reading {.unnumbered}
 

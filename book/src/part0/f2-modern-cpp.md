@@ -10,16 +10,14 @@
 C++ changes every three years, and code written to different standards reads like different
 languages. Medical device software lives for a decade, so its codebase holds all of them: a loop
 from 2008 next to a range pipeline from 2022. You will review all of it, and decide which features
-your team may use on which compiler. This chapter walks the standards in order on one running
-example, and ends with what your compiler actually supports.
+your team may use on which compiler.
 :::
 
 **A day in the life.** A teammate replaces a helper with `std::ranges::to`, a C++23 feature. The
 build passes on their machine and fails on the build server: `'to' is not a member of
-'std::ranges'`. Both compile with `-std=c++23`. The difference is the standard library: GCC 14's
-on theirs, GCC 13's on the server. A library ships a standard's features over several releases.
-The fix is a decision, not a patch: which compiler the project uses, and what the code does where
-a feature is missing.
+'std::ranges'`. Both compile with `-std=c++23`; the standard libraries differ, GCC 14's against
+GCC 13's. The fix is a decision, not a patch: which compiler the project uses, and what the code
+does where a feature is missing.
 
 **Before you start.** Chapter F1, or the equivalent: classes, RAII, templates, the containers and
 lambdas. Reading: about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 minutes.
@@ -28,10 +26,10 @@ lambdas. Reading: about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 mi
 
 ### The intuition
 
-Every feature in this chapter was added to make real code shorter, safer or faster. To see what
-a feature is for, watch it replace the code it was made for. The running example is the first
-thing anyone computes from a list-mode file: the energy spectrum of the singles in a range, and
-the fraction of them in the 511 keV photopeak.
+Every feature in this chapter was added to make real code shorter, safer or faster, so watch each
+replace the code it was made for. The running example is the first thing anyone computes from a
+list-mode file: the energy spectrum of the singles in a range, and the fraction in the 511 keV
+photopeak.
 
 ### Before 2011
 
@@ -50,9 +48,9 @@ std::vector<int> spectrum(const std::vector<Single>& singles, float lo, float hi
 }
 ```
 
-It works, and most C++ was written this way for twenty years. The reader must check the
-spelled-out iterator type, the loop bounds, the filter and bin arithmetic mixed in one body, and a
-return that may copy. Each standard since has removed one of these.
+It works, and most C++ was written this way for twenty years. A reviewer must check the iterator
+type, the loop bounds, the filter and bin arithmetic mixed in one body, and a return that may
+copy. Each standard since has removed one of these.
 
 ## C++11 to C++17: the modern baseline
 
@@ -61,18 +59,14 @@ reviewer expects these features.
 
 ### Move semantics and smart pointers
 
-Chapter F1 showed moves: an rvalue reference `T&&` binds to a temporary or to an object cast with
-`std::move`. The practical consequence: returning a vector by value costs nothing.
-The compiler either builds the result in the caller's variable (**copy elision**, guaranteed
-since C++17 for a returned temporary) or moves it. Output parameters "to avoid the copy" are a
-C++98 habit; return values.
+Chapter F1 showed moves: an rvalue reference `T&&` binds to a temporary or a `std::move`d
+object. The practical consequence: returning a vector by value costs nothing.
+The compiler builds the result in the caller's variable (**copy elision**, guaranteed since C++17
+for a returned temporary) or moves it. Output parameters "to avoid the copy" are a C++98 habit.
 
-`std::unique_ptr<T>` is the single owner of a heap object, as small and fast as a raw pointer.
-`std::make_unique<T>(args...)` (C++14) creates one. `std::shared_ptr<T>` counts its owners and
-deletes the object with the last one. The count is atomic, so a copy costs a contended memory
-operation, and nobody can say when the object dies. MiniDAQ uses `unique_ptr` for owned
-polymorphic objects (a source, a sink). It uses `shared_ptr` only where ownership is really
-shared, such as a signing key read by several runs.
+`std::unique_ptr<T>` (made with `std::make_unique`, C++14) is a single owner, as cheap as a raw
+pointer. `std::shared_ptr<T>` counts its owners atomically, so a copy costs a contended memory
+operation and nobody can say when the object dies. Chapter 1 says which to use when.
 
 ### `auto`, range-based `for`, lambdas and uniform initialization
 
@@ -88,21 +82,17 @@ std::vector<int> spectrum(const std::vector<Single>& singles, float lo, float hi
 }
 ```
 
-`auto` deduces a variable's type from its initializer. Use it where the type is obvious or
-unspeakable (a lambda, an iterator); spell the type where it documents something (a unit, a width).
-The range-based `for` needs no iterator. A lambda names a piece of logic (`bin_of`) where it is
-used. Brace initialization (`Single s{1, 2, 3.0F}`) works for almost every type and refuses
-narrowing conversions, such as a `double` into an `int`. Its trap: braces prefer a
-`std::initializer_list` constructor, so `std::vector<int> v{10, 0}` holds 10 and 0, while `v(10, 0)`
-holds ten zeros.
+`auto` deduces a type from the initializer. Use it where the type is obvious or unspeakable (a
+lambda, an iterator); spell the type where it documents something (a unit, a width). Brace
+initialization (`Single s{1, 2, 3.0F}`) refuses narrowing conversions, such as a `double` into an
+`int`. Its trap: braces prefer a `std::initializer_list` constructor, so `std::vector<int> v{10,
+0}` holds 10 and 0, while `v(10, 0)` holds ten zeros.
 
 ### `constexpr`, `static_assert` and `enum class`
 
-`constexpr` (C++11, extended in C++14 and C++20) marks a function that can run at compile time
-on constant arguments. `static_assert` checks a condition at compile time. An `enum class` does
-not convert to `int` by accident or leak its names into the surrounding scope. Chapter 1 builds a
-compile-time lookup table of crystal positions with them, and MiniDAQ uses `static_assert` to
-keep `Single` at exactly 16 bytes.
+`constexpr` marks a function that can run at compile time on constant arguments, and
+`static_assert` checks a condition at compile time. An `enum class` neither converts to `int` by
+accident nor leaks its names into the surrounding scope. Chapter 1 uses all three.
 
 ### C++17: structured bindings, `std::optional`, `std::variant`, `std::string_view`
 
@@ -121,12 +111,11 @@ if (auto pos = find_crystal(batch, 17); pos) {     // if with an initializer
 }
 ```
 
-`std::variant<A, B, C>` is a type-safe union of several types. `std::visit` calls the right
-function for the one it holds (Chapter F6 builds a request handler with it). `std::string_view`
-is a pointer and a length into characters someone else owns: cheap to pass, and, like every view,
-able to dangle (Exercise F2.4). `if constexpr` picks a branch at compile time inside a template.
-**Class template argument deduction** allows `std::vector v{1, 2, 3}` and `std::pair p{3, 4.5}`
-without the template arguments.
+`std::variant<A, B, C>` is a type-safe union; `std::visit` calls the function for the type it
+holds (Chapter F6). `std::string_view` is a pointer and a length into characters someone else
+owns: cheap to pass, and able to dangle (Exercise F2.4). `if constexpr` picks a branch at compile
+time. **Class template argument deduction** allows `std::vector v{1, 2, 3}` without the template
+arguments.
 
 ::: box-mistakes
 - `std::move` on a `const` object: it cannot move, so it silently copies.
@@ -137,9 +126,8 @@ without the template arguments.
 
 ## C++20: the second modernization
 
-C++20 is as large a change as C++11. Four features change everyday code: concepts, ranges,
-`std::span` and `std::format`. Two others, coroutines and modules, change how code can be
-structured, and are worth knowing before you use them.
+C++20 is as large a change as C++11. Concepts, ranges, `std::span` and `std::format` change
+everyday code; coroutines and modules change how code can be structured.
 
 ### Concepts
 
@@ -159,9 +147,9 @@ std::size_t run(P& p, std::span<const Single> batch) {
 ```
 
 A type without a `process` member now fails with one line that names `SingleProcessor`. The
-library defines the common concepts, such as `std::integral`, `std::invocable` and
-`std::ranges::range`. The short form `void f(std::integral auto x)` constrains an `auto`
-parameter. Exercise 1.6 of Chapter 1 constrains MiniDAQ's event processors this way.
+library defines the common concepts (`std::integral`, `std::invocable`, `std::ranges::range`),
+and `void f(std::integral auto x)` constrains an `auto` parameter. Chapter 1 constrains MiniDAQ's
+event processors this way.
 
 ### Ranges and views
 
@@ -180,31 +168,27 @@ Views compose with `|` into a pipeline that reads in the order the data flows:
 ```{.cpp include="exercises/f2/e1_ranges_spectrum/solution/spectrum.hpp" snippet="spectrum"}
 ```
 
-Nothing is computed when the pipeline is built. Each element flows through `transform`,
-`filter` and `transform` as the `for` loop asks for it. The standard views include `filter`,
-`transform`, `take`, `drop`, `reverse`, `iota`, `split` and `join`. C++23 adds `zip`,
-`enumerate`, `chunk`, `slide` and `stride`.
+Nothing is computed when the pipeline is built: each element flows through `transform`, `filter`
+and `transform` as the `for` loop asks for it. C++23 adds `zip`, `enumerate`, `chunk`, `slide`
+and `stride` to the standard views.
 
-Views have two traps. A view that outlives its source dangles, like a `string_view`. And some
-views keep state: a `filter_view` caches the position of its first element on the first
-`begin()`. So a `const` filter view cannot be iterated (the loop does not compile), and iterating
-again after changing the filtered elements surprises the reader. Build views where you use them,
+Views have two traps. A view that outlives its source dangles. And some views keep state: a
+`filter_view` caches its first position on the first `begin()`, so a `const` one cannot be
+iterated, and a second pass after changing the elements surprises. Build views where you use them,
 use them once, and do not store them.
 
 ### `std::span`
 
-`std::span<T>` is a pointer and a length: a view of any contiguous sequence or a part of one. It
-replaces the pair `(const T* data, std::size_t n)` in every interface that reads or writes
-elements without owning them:
+`std::span<T>` is a pointer and a length over any contiguous sequence. It replaces the pair
+`(const T* data, std::size_t n)` in every interface that uses elements without owning them:
 
 ```cpp
 std::size_t decode(std::span<const std::byte> in, std::span<Single> out);
 ```
 
-The caller passes a vector, an array or a `subspan`, and the length travels with the pointer, so
-a range-based `for` stays inside it. The span does not check an index: `operator[]` past the end
-is undefined behavior (C++26 adds a checked `at()`). Check an index computed from data against
-`size()`. MiniDAQ uses spans wherever data crosses a boundary without changing owner.
+The caller passes a vector, an array or a `subspan`, and the length travels with the pointer. The
+span does not check an index: `operator[]` past the end is undefined behavior (C++26 adds `at()`),
+so check an index computed from data against `size()`.
 
 ### `std::format`, and comparison with `<=>`
 
@@ -214,9 +198,8 @@ is undefined behavior (C++26 adds a checked `at()`). Check an index computed fro
 std::string line = std::format("run {:>6}: {:10.3f} kcps, {} lost", run, rate_kcps, lost);
 ```
 
-It checks the format string against the arguments at compile time and cannot overflow a buffer
-like `sprintf`. The **three-way comparison** `<=>` with `= default` writes all six comparison
-operators of a class from its members, in order:
+It checks the format string at compile time and cannot overflow a buffer like `sprintf`. The
+**three-way comparison** `<=>` with `= default` writes all six comparisons from the members:
 
 ```cpp
 struct Version {
@@ -230,10 +213,9 @@ must be initialized at compile time) complete C++20's compile-time tools.
 
 ### Coroutines: the idea
 
-A **coroutine** is a function that can pause and resume, keeping its local variables in a frame
-of its own. Any function containing `co_yield`, `co_await` or `co_return` is one. C++20 provides
-only the machinery; you need a library type to use it. The most common is a generator, which
-produces a sequence one value at a time, as the caller asks.
+A **coroutine** is a function that can pause and resume, keeping its locals in a frame of its own;
+any function containing `co_yield`, `co_await` or `co_return` is one. C++20 gives only the
+machinery. The most common library type is a generator, which produces values as the caller asks.
 
 ```{.cpp include="exercises/f2/e3_generator/solution/listmode.hpp" snippet="singles"}
 ```
@@ -248,20 +230,16 @@ hides. Its core is the **promise type** the compiler talks to:
 
 `initial_suspend` returning `std::suspend_always` makes the generator lazy, `yield_value` stores
 the value and pauses, and the iterator's `++` resumes the coroutine. You will rarely write a
-promise type, but a debugger will show you one. Coroutines also drive asynchronous I/O
-(`co_await` on a socket) with a library such as Asio. MiniDAQ uses threads and an event loop
-instead (Chapters F4 and 6).
+promise type, but a debugger will show you one. MiniDAQ does its asynchronous I/O with threads and
+an event loop, not coroutines (Chapters F4 and 6).
 
 ### Modules: the promise, and why MiniDAQ waits
 
-A **module** replaces the text pasting of `#include` with a compiled interface. `import
-minidaq.core;` reads a binary description of the module's exports once, instead of re-parsing
-headers in every translation unit. Modules promise faster builds and no macro leakage. In
-practice the compiler, the build system and every dependency must agree on how module interfaces
-are built and found. CMake supports C++20 modules with Ninja since 3.28, and GCC 15 and Clang 21
-compile named modules. But `import std;` (C++23) is still experimental in GCC 15 and CMake, and
-every dependency would have to follow. So ADR 0046 keeps modules out of MiniDAQ; revisit it with
-each change of compiler.
+A **module** replaces the text pasting of `#include` with a compiled interface, read once instead
+of re-parsed in every translation unit: faster builds and no macro leakage. But the compiler, the
+build system and every dependency must agree on how interfaces are built. CMake 3.28 with Ninja,
+GCC 15 and Clang 21 compile named modules, yet `import std;` is still experimental. So ADR 0046
+keeps modules out of MiniDAQ; revisit it with each change of compiler.
 
 ## C++23: finishing C++20
 
@@ -271,8 +249,8 @@ follows except `std::mdspan`. The last section says how to check.
 
 ### `std::expected` and its monadic operations
 
-`std::expected<T, E>` holds a value of type `T` or an error of type `E`. A function returns it
-when it can fail for a reason the caller should handle:
+`std::expected<T, E>` holds a value or an error, for a failure the caller should handle
+(Chapter 1 builds MiniDAQ's error handling on it):
 
 ```cpp
 enum class ParseError { truncated, negative_time, crystal_out_of_range };
@@ -314,9 +292,8 @@ class Run {
 };  // one function serves const Run&, Run& and Run&&
 ```
 
-It also lets a lambda call itself recursively, and replaces many uses of the curiously recurring
-template pattern (Chapter F6). GCC 14 and Clang 18 support it. MiniDAQ uses it where it removes a
-twin, in `Batch<T>::view()`, not as a style rule.
+It also replaces many uses of the curiously recurring template pattern (Chapter F6). MiniDAQ uses
+it where it removes a twin, in `Batch<T>::view()`, not as a style rule.
 
 ### `std::print` and `std::ranges::to`
 
@@ -327,13 +304,11 @@ or a `FILE*`, with no intermediate string:
 std::println("run {}: {} singles, {:.1f}% in the photopeak", run, n, 100.0 * fraction);
 ```
 
-The format string is checked at compile time, so a `%zu` that should have been `%llu` cannot
-happen. MiniDAQ's command-line programs print this way. One difference matters: `std::print`
-throws `std::system_error` when it cannot write, where `printf` returned a value nobody checked.
-So a program's last defence against an exception must not itself call `std::print`.
+The format string is checked at compile time. One difference from `printf` matters: `std::print`
+throws `std::system_error` when it cannot write, so a program's last defence against an exception
+must not itself call it.
 
-`std::ranges::to<C>` (GCC 14) collects a range into a container. In C++20 every pipeline ended in
-a loop or an iterator-pair constructor:
+`std::ranges::to<C>` (GCC 14) collects a range into a container, where C++20 needed a loop:
 
 ```cpp
 auto energies = batch | std::views::filter(in_peak) | std::views::transform(&Single::energy_kev)
@@ -347,10 +322,9 @@ Exercise F2.1 uses it where the library has it, and falls back where it does not
 
 ### `std::mdspan` and the multidimensional subscript
 
-An image or a sinogram is a multidimensional array in one flat buffer. C++23 adds the syntax and
-the type to index it. `operator[]` may take several parameters (GCC 12), so `sino[angle, bin]` is
-valid C++. `std::mdspan` is a non-owning view of a flat buffer as an array of any rank, with a
-choice of layout:
+An image or a sinogram is a multidimensional array in one flat buffer. In C++23 `operator[]` may
+take several parameters, so `sino[angle, bin]` is valid, and `std::mdspan` views a flat buffer as
+an array of any rank:
 
 ```cpp
 std::vector<float> data(n_angles * n_bins);
@@ -367,11 +341,9 @@ two where the library has `<mdspan>`:
 
 ### `std::flat_map` and the small utilities
 
-`std::flat_map<K, V>` (GCC 15) is a sorted map stored in two vectors, of keys and of values.
-Lookup is a binary search on contiguous memory, much faster than a tree for small and medium maps,
-at the price of linear-time insertion. Chapter F7 measures it against `std::map`.
-
-Each small addition replaces a helper that every project used to write:
+`std::flat_map<K, V>` (GCC 15) is a sorted map in two vectors: binary search on contiguous
+memory, faster than a tree for small maps, with linear-time insertion (Chapter F7 measures it).
+Each small addition below replaces a helper every project used to write:
 
 | Feature | What it does |
 |-------------------------------|----------------------------------------------------------------|
@@ -382,13 +354,11 @@ Each small addition replaces a helper that every project used to write:
 | `if consteval` | Takes one branch when evaluated at compile time, the other at run time |
 | `static operator()` | A function object without a `this` pointer, slightly cheaper to call |
 
-MiniDAQ's coding standard warns about `std::unreachable` (rule 1). For a value from outside the
-program (a register, a file, a datagram), "this cannot happen" is a belief. Undefined behavior
-turns a wrong belief and a bad packet into anything at all. Keep a defined fallback for such
-values.
+MiniDAQ's coding standard warns about `std::unreachable` (rule 1). For a value from a register, a
+file or a datagram, "this cannot happen" is a belief, and undefined behavior turns a wrong belief
+into anything at all. Keep a defined fallback.
 
 ::: box-mistakes
-- `std::unreachable()` in the `default` of a `switch` over a value read from hardware.
 - Ending every `std::expected` chain in `.value()`, which throws on an error and defeats the
   point; handle the error.
 - A coroutine that takes a parameter by reference to a temporary: the frame outlives the
@@ -400,13 +370,11 @@ values.
 
 ### Standards ship in pieces
 
-A standard is published once, but compilers and libraries implement it over several releases.
-The compiler (GCC, Clang) and the library (libstdc++, libc++) are separate projects. Clang on Linux
-uses GCC's libstdc++ by default, so "Clang 21" has Clang 21's *language* features and the
-*library* features of the installed libstdc++. The table gives each feature's first release, from
-cppreference's support tables at the time of writing. It also shows what MiniDAQ's older platform
-(Ubuntu 24.04, GCC 13) and its current one (Ubuntu 26.04, GCC 15 and Clang 21 with libstdc++ 15)
-report:
+A standard is published once, but compilers implement it over several releases. The compiler and
+the library (libstdc++, libc++) are separate projects, and Clang on Linux uses GCC's libstdc++. So
+"Clang 21" has Clang 21's *language* features and the installed libstdc++'s *library* features.
+The table gives each feature's first release (cppreference, at the time of writing) and what
+MiniDAQ's older (GCC 13) and current (Ubuntu 26.04) platforms report:
 
 | Feature | Standard | First GCC (libstdc++) | First Clang (libc++) | GCC 13 | Ubuntu 26.04 |
 |---------------------------------|-------|-----------|------------------|-------|-------|
@@ -427,8 +395,7 @@ report:
 | `std::mdspan` | C++23 | after 15 | libc++ 17 (partial) | no | no |
 
 The last two columns were checked with the feature-test macros of the next section (GCC 15.2
-and Clang 21.1 gave the same answers). Check the release notes of your Ubuntu release, and the
-cppreference tables, which follow each compiler release.
+and Clang 21.1 gave the same answers).
 
 One combination caught MiniDAQ up to 2.3: **Clang 18 with libstdc++ 13 has no
 `std::expected`**, although both "support" it. libstdc++ enables `<expected>` only when the
@@ -454,8 +421,7 @@ template <typename T, typename E> using Expected = std::expected<T, E>;
 The macros for this chapter are `__cpp_lib_format`, `__cpp_lib_expected`,
 `__cpp_lib_ranges_to_container`, `__cpp_lib_print`, `__cpp_lib_generator`, `__cpp_lib_mdspan`,
 `__cpp_lib_flat_map`, `__cpp_explicit_this_parameter` and `__cpp_multidimensional_subscript`.
-A program that prints them takes a minute to write, and answers "does our compiler have X?" on
-the build server, not on your laptop.
+A program that prints them answers "does our compiler have X?" on the build server itself.
 
 ### A policy, not a preference
 
@@ -499,30 +465,26 @@ if (auto h = spectrum(batch, {0.0F, 800.0F, 80})) {
 }
 ```
 
-Compare it with the C++98 version. The input is a span, so any contiguous sequence can be passed.
-The binning is a named type, and a bad binning is reported with its reason instead of dividing by
-zero. The filter and the bin arithmetic are separate and named. The result is returned, never
-copied. Each feature removes a line a reviewer would otherwise check. (`std::ranges::fold_left` is
-C++23 too, in GCC 13.)
+Compare it with the C++98 version. The input is a span. The binning is a named type, and a bad
+one is reported with its reason instead of dividing by zero. The filter and the bin arithmetic are
+separate. The result is returned, never copied. (`std::ranges::fold_left` is C++23 too.)
 
 ## Exercises {.unnumbered}
 
 **Exercise F2.1 (E): The spectrum with ranges and std::ranges::to.** *Goal:* the energies in a
 window, an energy histogram and the photopeak fraction, written with views, with a `to_vector` that
-uses `std::ranges::to` where the library has it. *Time:* 45 minutes. The starter, the acceptance
-tests and the hints are in `exercises/f2/e1_ranges_spectrum/`.
+uses `std::ranges::to` where the library has it. *Time:* 45 minutes. Files: `exercises/f2/e1_ranges_spectrum/`.
 
 **Exercise F2.2 (M): A sinogram view in the shape of std::mdspan.** *Goal:* a non-owning
 two-dimensional view with C++23's `v[angle, bin]`, a checked `at`, and `row` as a span. *Time:* 60
-minutes. The starter, the acceptance tests and the hints are in `exercises/f2/e2_sinogram_view/`.
+minutes. Files: `exercises/f2/e2_sinogram_view/`.
 
 **Exercise F2.3 (M): A generator over a list-mode file.** *Goal:* rewrite an eager reader and an
-eager filter as coroutines that `co_yield` one single at a time. *Time:* 60 minutes. The starter,
-the acceptance tests and the hints are in `exercises/f2/e3_generator/`.
+eager filter as coroutines that `co_yield` one single at a time. *Time:* 60 minutes. Files: `exercises/f2/e3_generator/`.
 
 **Exercise F2.4 (A): A view that dangles.** *Goal:* audit a recorded change that returns a
 `std::span` and a `std::string_view` "because they do not copy". Write your findings in `REVIEW.md`
-and fix the class. *Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+and fix the class. *Time:* 30 minutes. Files:
 `exercises/f2/e4_audit_dangling_view/`.
 
 ## Reading MiniDAQ {.unnumbered}
@@ -550,16 +512,11 @@ production code follows.
 
 ## Summary {.unnumbered}
 
-- C++11 to C++17 are the modern baseline: move semantics, `unique_ptr`, `auto`, lambdas,
-  `constexpr`, structured bindings, `optional`, `variant` and `string_view`. Return values
-  instead of output parameters.
-- C++20 changes everyday code with concepts, ranges and views, `span` and `format`, and adds
-  coroutines and modules as new ways to structure code. A view is lazy, non-owning and can dangle.
-- C++23 completes C++20: `expected` with monadic operations, explicit object parameters,
-  `print`, `ranges::to`, `mdspan`, `flat_map`, `generator` and small utilities.
-- Standards ship in pieces: GCC 13 had `expected` and `format` but not `print`, `ranges::to`,
-  `generator` or `mdspan`, and Clang 18 with libstdc++ 13 had no `expected` at all; GCC 15 and
-  Clang 21 with libstdc++ 15, the book's compilers, have all of them but `mdspan`.
+- C++11 to C++17 are the modern baseline. Return values instead of output parameters.
+- C++20 changes everyday code with concepts, ranges, `span` and `format`. A view is lazy,
+  non-owning and can dangle.
+- C++23 completes C++20. Standards ship in pieces: GCC 15 and Clang 21 with libstdc++ 15, the
+  book's compilers, have all of this chapter but `mdspan`; GCC 13 lacked `print` and `ranges::to`.
 - Test features with the macros of `<version>`, write the shim once, and delete it when the
   project's oldest compiler has the feature. Which features a project uses is a recorded decision.
 

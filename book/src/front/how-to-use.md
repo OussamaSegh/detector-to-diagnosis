@@ -21,7 +21,7 @@ Every chapter has the same shape:
 2. **Sections** that go from the intuition to a worked example. Boxes mark common mistakes, what
    changes in regulated work, and the questions worth asking your own team.
 3. **Exercises**, marked E (easy), M (medium), H (hard) or A (audit: an agent's change to review
-   with tests). The book gives each one's goal and time; its folder in the repository holds the
+   with tests). The book gives each one's goal and time; the folder after "Files:" holds the
    starter, the acceptance tests and the hints. Every starter fails its tests until you have done
    the work, and the solutions manual holds a solution that passes them.
 4. **A MiniDAQ milestone** with a definition of done.

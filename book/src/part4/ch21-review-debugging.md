@@ -2,20 +2,19 @@
 
 ::: box-why
 Tests are not enough at two moments. Before a merge, only a person reading the change sees what
-the tests do not test, and the review is a record an auditor reads. After a failure, the question
-is "what happened", and you have only what the system kept: a log, a counter, a core dump, or
-nothing. IEC 62304 and ISO 13485 ask that problems be investigated to their cause, and that needs
-data that exists before the failure. MiniDAQ gets a review checklist, a flight recorder, a crash
-report and root causes in its problem reports.
+the tests do not test. After a failure, you have only what the system kept: a log, a counter, a
+core dump, or nothing. IEC 62304 and ISO 13485 ask that problems be investigated to their cause,
+and that needs data that exists before the failure. MiniDAQ gets a review checklist, a flight
+recorder, a crash report and root causes in its problem reports.
 :::
 
 **A day in the life.** A site reports that last night's acquisition ended after 41 minutes instead
 of 60. There is no core dump: the service manager discards them. The journal's last line is
 `minidaq_server: control API on 127.0.0.1:7700`, and the list-mode files end mid-block. What did the
-server do last, which build ran, and where did it die? You can answer none of it. A week later a
-second site sends a core, and its stack through the sorter makes no sense until you notice the site
-runs 2.3.1 and your laptop 2.3.2. That evening you write in the problem report what you wish the
-server had kept. This chapter is that list.
+server do last, which build ran, and where did it die? A week later a second site sends a core,
+and its stack through the sorter makes no sense until you notice the site runs 2.3.1 and your
+laptop 2.3.2. That evening you write down what you wish the server had kept. This chapter is that
+list.
 
 **Before you start.** Chapter 3 (atomics and memory order), Chapter 4 (the real-time process),
 Chapter 7 (sanitizers and hardening), Chapter 16 (problem reports and CAPA), Chapter 19 (system
@@ -30,11 +29,10 @@ Milestone: 4 hours. If time is short, do Exercises 21.1, 21.2 and 21.5 and leave
 
 Tests check what their author thought of. A review checks the rest: does the change do what its
 description says, do its error paths restore the state, can two threads meet in it, would the test
-fail without the change? Studies of industrial code review find that reviewers spend much of their
-time on readability and design and find fewer defects than expected (A. Bacchelli and C. Bird,
-ICSE 2013). The defects they do find are often ones no test could find, because nobody thought of
-the case. A checklist does not make you smarter. It makes you look where defects of a known kind
-live, in an order, and it makes the review a record: what was checked, found and decided.
+fail without the change? Reviewers spend much of their time on readability and design and find
+fewer defects than expected (A. Bacchelli and C. Bird, ICSE 2013), but the ones they find are often
+ones no test could. A checklist makes you look where defects of a known kind live, in an order,
+and makes the review a record: what was checked, found and decided.
 
 Read a change in this order:
 
@@ -67,7 +65,7 @@ MiniDAQ's code review checklist (`docs/code-review-checklist.md`) has seven sect
 
 The compilers, clang-tidy, cppcheck and the sanitizers check what a machine can, so the checklist
 starts where they stop. Section 6 is new in this chapter, and the rest of the chapter explains it.
-The people side of review (comments an author can act on, settling a disagreement) is Chapter 51's.
+The people side of review is Chapter 51's.
 
 ### A worked review
 
@@ -113,11 +111,10 @@ bool RateMeter::set_window(std::uint64_t seconds) {
 
 Go through the sections:
 
-- **Section 3, concurrency.** Who writes `counts_`, who reads it, and what orders the accesses? The
-  description answers the first two and nothing answers the third. The atomic `latest_s_` makes the
-  code look thought through, but its relaxed store orders nothing, and `counts_` is a plain array.
-  That is a data race, undefined behavior, and the most serious finding, because the
-  single-threaded unit test will never find it.
+- **Section 3, concurrency.** Who writes `counts_`, who reads it, and what orders the accesses?
+  Nothing answers the third. The atomic `latest_s_` makes the code look thought through, but its
+  relaxed store orders nothing, and `counts_` is a plain array: a data race, and the most serious
+  finding, because the single-threaded unit test will never find it.
 - **Section 2.2, boundary values.** `rate()` loops while `i <= window_`, so with the default window
   of 16 it reads `counts_[16]`, one past the array. And slots 0 to 16 are not the last 16 seconds,
   since the slots are indexed by the second modulo 16.
@@ -143,11 +140,10 @@ pairs with; your call.
 
 The finding says what and why, and suggests without insisting. The author decides the fix, and you
 check it. Do not rewrite the code in the review, or bury three blockers under ten remarks about
-names. A blocker or major finding is resolved before the merge, by a fix or an answer you accept,
-and the resolution is recorded with the review. In a team that is the pull request. In MiniDAQ, a
-single-author project, the commit message carries `Review: change control checklist, items 1 to 6`
-(items 1 to 7 since Chapter 45). The review is the author's own, which Chapter 16's audit named as a
-place where a one-person project cannot conform.
+names: put blockers first, and leave style to the formatter. A blocker or major finding is resolved
+before the merge, and the resolution is recorded with the review. In MiniDAQ the commit message
+carries `Review: change control checklist, items 1 to 6` (items 1 to 7 since Chapter 45), the
+author's own review that Chapter 16's audit named.
 
 ### Reviewing real-time and safety-relevant code
 
@@ -155,9 +151,8 @@ Two kinds of DAQ code deserve more than the general questions.
 
 **Code on the hot path.** For every function a pipeline stage calls per batch, ask what it can
 block on and for how long: a lock held by a thread that does I/O, an allocation that falls through
-to `mmap`, a log line that takes a lock in the C library, a page fault on untouched memory. The
-answer is in the code or a comment; "I don't know" is a finding. Chapter 4's rules (no allocation,
-no system call, no unbounded wait after start) become review questions.
+to `mmap`, a log line that takes a lock in the C library. "I don't know" is a finding. Chapter 4's
+rules become review questions.
 
 **Code that a risk control relies on.** Chapter 15 tied risk controls to requirements and tests. A
 change to such code (the integrity verdict, the loss counters, the stop on a fault) gets a second
@@ -169,10 +164,6 @@ fails: what happens to the verdict if the new code throws, returns early or is n
   did not change, such as a caller that now gets a new error. Open the files around the diff.
 - **Approving what you did not understand.** "Looks good" on code you could not explain is not a
   review. Ask, as a question finding: it costs the author a sentence.
-- **Style instead of substance.** Twenty remarks about names and one about a race leave the
-  author fixing names. Put blockers first, and leave style to the formatter and the linter.
-- **The test that cannot fail.** A test that passes before and after the fix proves nothing about
-  the fix. Ask for the failing run (checklist item 4.1).
 - **Reviewing in one sitting for two hours.** Attention fades; review in blocks of an hour or less,
   and split a change that is too big to review into changes that are not.
 :::
@@ -182,33 +173,30 @@ fails: what happens to the verdict if the new code throws, returns early or is n
 ### The intuition
 
 A crash in the field is a fact about one build at one moment. Its evidence of record is the core
-dump: the process's memory and every thread's registers when it died. It is also the evidence most
-often missing, because nobody set the system up to keep it, and most often misread, because it was
-opened with another build. Keep it, open it with the right build, and read it in an order.
+dump (Chapter F3). It is also the evidence most often missing, because nobody set the system up to
+keep it, and most often misread, because it was opened with another build. Keep it, open it with
+the right build, and read it in an order.
 
 ### Keeping cores
 
-When a process dies of a signal whose default action dumps core (SIGSEGV, SIGBUS, SIGFPE, SIGILL,
-SIGABRT, among others), the kernel writes a core if `RLIMIT_CORE` allows it, where
-`kernel.core_pattern` says. The pattern is a file name, relative to the working directory or
-absolute, or a pipe to a program (`|/usr/lib/systemd/systemd-coredump ...` with systemd's collector,
-apport on Ubuntu desktops). On the reference machine it is the plain name `core`, with an unlimited
-hard limit. An acquisition PC's setting is part of its installation, like the receive buffer of
-Chapter 20: check what its image sets, and how long it keeps cores. Under systemd, `LimitCORE=` in
-the unit file sets the limit for the programs it starts.
+The kernel writes a core where `kernel.core_pattern` says, if `RLIMIT_CORE` allows it (Chapter
+F3): a file name, or a pipe to a program (`|/usr/lib/systemd/systemd-coredump ...` with systemd's
+collector, apport on Ubuntu desktops). On the reference machine it is the plain name `core`, with
+an unlimited hard limit. An acquisition PC's setting is part of its installation, like the receive
+buffer of Chapter 20: check what its image sets now, not after the first crash, and how long it
+keeps cores. Under systemd, `LimitCORE=` in the unit file sets the limit.
 
-A core holds everything in the process's memory: for MiniDAQ the control tokens' digests and, in a
-product, possibly patient data. Where cores are kept, who may read them and how they leave the site
-are questions for the quality system and the data protection officer (assumption: confirm with
-team).
+A core holds everything in the process's memory, in a product possibly patient data. Where cores
+are kept, who may read them and how they leave the site are questions for the quality system and
+the data protection officer (assumption: confirm with team).
 
 ### The right build
 
 A core says which files the process had mapped, not which build of them. Opened with another build,
-gdb shows plausible stacks that are wrong. Chapter 20 gave every shipped program a build ID, a hash
-the linker writes into a note of the ELF file, and kept the debug information in a separate file
-with the same ID. The core holds the first page of every mapped ELF file, where the note is, so the
-build ID can be read from the core itself. `tools/core_build_id.py` does that without gdb:
+gdb shows plausible stacks that are wrong. Chapter 20 gave every shipped program a build ID and
+kept the debug information in a separate file with the same ID. The core holds the first page of
+every mapped ELF file, where the note is, so `tools/core_build_id.py` reads the build ID from the
+core itself, without gdb:
 
 ```{.python include="tools/core_build_id.py" snippet="build_id"}
 ```
@@ -235,17 +223,17 @@ Each step tells you what to look for in the next.
    pointer plus an offset, one just below a thread's stack is a stack overflow. A code of zero or
    less means a process sent it (`kill`, `raise`, `abort`), and the address field means nothing.
 2. **The crashing thread.** `bt` from the innermost frame. Look for the first frame in your own
-   code, not in the C library.
+   code, not in the C library; the cause may be further out, or in another thread.
 3. **All threads.** `thread apply all bt`. A deadlock is two threads each waiting on what the
    other holds; a hang is a thread in a loop or a wait that never ends. Which threads exist tells
    you the program's phase.
 4. **The frame.** `frame N`, `info locals`, `print` of the variables the code at that line uses. In
-   an optimized build some are `<optimized out>`; the registers and the disassembly (`x/10i $pc`)
-   still say what the instruction was doing.
+   an optimized build some are `<optimized out>` and line numbers are approximate; the registers and
+   the disassembly (`x/10i $pc`) still say what the instruction was doing.
 
 For a real example, start the debug server, run a 0.5-second acquisition and send the server
-SIGSEGV from outside, as the milestone's system test does with an idle server. The postmortem tool
-printed, shortened (`measurements/ch21/crash-and-live-core.txt` has the full record):
+SIGSEGV from outside. The postmortem tool printed, shortened
+(`measurements/ch21/crash-and-live-core.txt` has the full record):
 
 ```text
 build ID in the core:       381db68009df56ebd612f8c26dcdb7522dfbf211
@@ -266,21 +254,18 @@ $3 = (void *) 0x78d5
 The code is −6, `SI_TKILL`: a signal sent to one thread, not a fault. The "address" 0x78d5 is the
 sender's process ID, 30,933: the server itself. That is MiniDAQ's own crash handler, which
 re-raised the signal after writing its report, as the next sections explain. The report names the
-first sender, process 30,929, the test. A core and a report together say more than either alone.
-The main thread was in `sigwait`, where the server waits for the signals that stop it; the other
-two were in a `poll` (the control server) and a condition variable wait (the monitor). An idle
-server between commands, as expected.
+first sender, process 30,929, the test. The main thread was in `sigwait`; the other two were in a
+`poll` (the control server) and a condition variable wait (the monitor): an idle server between
+commands.
 
 ### A live system, without stopping the acquisition
 
-Sometimes the server is running a patient scan and something looks wrong: a rate too low, a state
-that does not change. Stopping it would lose the scan. The tools come in order of how much they
-disturb:
+Sometimes the server is running a patient scan and something looks wrong. Stopping it would lose
+the scan. The tools come in order of how much they disturb:
 
 1. **What the program reports.** `minidaq_ctl status` (counters, the integrity verdict so far) and
-   `minidaq_ctl diagnostics` (the last events of every thread) read the server's own data. On the
-   control thread they cost a snapshot (1.2 µs for 64 events, measured below) and some JSON. This is
-   checklist section 6: if this fails, what will the investigator see?
+   `minidaq_ctl diagnostics` (the last events of every thread) read the server's own data, at the
+   cost of a snapshot (1.2 µs for 64 events, measured below) and some JSON.
 2. **What the kernel reports.** `/proc/PID/status` (memory, context switches), `/proc/PID/task/`
    (one directory per thread, with its state and CPU), `ss -u -m` (a socket's receive queue and
    drops), `perf top -p PID` (where the CPU time goes). None of them stops the process.
@@ -297,32 +282,19 @@ disturb:
 ### When the core is not enough
 
 Some failures leave a correct core of the wrong moment: the corruption happened long before the
-crash, and the stack shows only where it was noticed. Two tools go further, at a cost.
-
-**The sanitizers** of Chapter 7 catch the corruption where it happens. If a failure reproduces in
-the test environment, run it under AddressSanitizer or ThreadSanitizer first; the report names the
-access and the allocation.
+crash. If a failure reproduces in the test environment, run it under the sanitizers of Chapter 7
+first; the report names the access and the allocation.
 
 **Record and replay** records a run so that you can replay it in a debugger as often as you like,
 also backwards: set a watchpoint on the corrupted variable and run in reverse to the store that
 wrote it. On Linux the tool is rr (Robert O'Callahan and others, USENIX ATC 2017). It needs the
-CPU's hardware performance counters, which virtual machines often hide, and it knows only the CPU
-models it supports. On the reference machine, a cloud VM, rr 5.7.0 stopped at once with
-`Intel CPU type 0xc06f0 unknown`. Try rr on the acquisition PC, a physical machine, before you need
-it.
+CPU's hardware performance counters, which virtual machines often hide. On the reference machine,
+a cloud VM, rr 5.7.0 stopped at once with `Intel CPU type 0xc06f0 unknown`. Try rr on the
+acquisition PC before you need it.
 
 ::: box-mistakes
-- **No core, because nobody set it up.** Check `kernel.core_pattern` and the service's core limit
-  on the acquisition PC now, not after the first crash.
-- **The wrong build.** A core opened with another build gives plausible wrong stacks. Check the
-  build ID every time; the postmortem tool refuses a mismatch.
-- **Reading the first frame only.** The innermost frame is often in the C library. The cause is in
-  your code, further out, or in another thread.
-- **Trusting `si_addr` of a signal that was sent.** For `kill` and `abort` the field holds the
-  sender's process ID, not an address.
-- **Debugging the release build from the debug build's source lines.** Inlining and reordering
-  make the optimized program's line numbers approximate. Use the shipped build's debug file and
-  read the disassembly where it matters.
+- **Debugging the release build from the debug build's source lines.** Use the shipped build's
+  debug file, matched by build ID, and read the disassembly where it matters.
 :::
 
 ## A flight recorder
@@ -330,10 +302,10 @@ it.
 ### The intuition
 
 A core shows the end state, not what led there: the last command, the acquisition's state, whether
-the link had just lost packets. A disk log could say, but it is off at the level that would help,
-costs a lock or a system call per line, and loses its last lines in a buffer when the process
-crashes. Aircraft found the answer: a flight recorder keeps a few chosen events all the time, in
-memory, overwriting the oldest. Its value is that it is on the first time the failure happens.
+the link had just lost packets. A disk log is off at the level that would help, costs a lock or a
+system call per line, and loses its last lines when the process crashes. A flight recorder keeps a
+few chosen events all the time, in memory, overwriting the oldest. It is on the first time the
+failure happens.
 
 The design questions are Chapter 3's: many threads record, any thread (including a signal handler)
 may read at any time, and a recording thread must never wait.
@@ -355,9 +327,9 @@ the event only if both loads say `2n + 2`. An odd value means the writer was mid
 even value means a newer event overwrote it. The fields are relaxed atomics, not plain integers: a
 concurrent plain read and write is a data race in C++ even when the reader discards the value. The
 two fences carry the order. The release fence after the odd store keeps the field stores after it;
-the acquire fence before the second load keeps the field loads before it. Hans Boehm's paper "Can
-Seqlocks Get Along with Programming Language Memory Models?" (2012) explains why this pattern, and
-not the textbook version with plain fields, is correct in the C++ memory model.
+the acquire fence before the second load keeps the field loads before it. Hans Boehm's "Can
+Seqlocks Get Along with Programming Language Memory Models?" (2012) explains why this, and not the
+textbook version with plain fields, is correct in C++.
 
 A snapshot merges the rings from their newest events backwards. Each ring is in time order, so the
 newest event overall is the newest head of some ring:
@@ -387,12 +359,11 @@ repetitions, `measurements/ch21/bm_flight_recorder.txt`):
 | Snapshot of 1024 events | 17.6 µs | |
 | `clock_gettime(CLOCK_MONOTONIC)` alone | 27.8 ns | |
 
-Most of an event is the clock: a monotonic clock read costs 27.8 ns on this VM, and the rest of the
-record about 5 ns. A first version counted every event in one shared atomic with `fetch_add` and did
-not align the rings to cache lines. It measured 38.1 ns with one thread and 213 ns with four: every
-record wrote the same cache line from four cores. Summing the rings' own `next` counters on demand,
-and `alignas(64)` on each ring, brought four threads to 40.9 ns. Chapter 3's lesson again, found by
-measuring: a counter that every thread writes is a lock in disguise. Figure [](#fig-ch21-recorder)
+Most of an event is the clock: 27.8 ns on this VM, and the rest of the record about 5 ns. A first
+version counted every event in one shared atomic with `fetch_add` and did not align the rings to
+cache lines. It measured 38.1 ns with one thread and 213 ns with four. Summing the rings' own
+`next` counters on demand, and `alignas(64)` on each ring, brought four threads to 40.9 ns: a
+counter that every thread writes is a lock in disguise (Chapter 3). Figure [](#fig-ch21-recorder)
 shows the two versions.
 
 ```{.figure #fig-ch21-recorder src="book/figures/plots/ch21/recorder.py" caption="Cost per recorded event before and after removing the shared counter. With four threads, one shared cache line cost five times the whole budget of the clock read." alt="Grouped bar chart of nanoseconds per event for one thread, four threads, and one thread while another reads. With one shared counter: 38.1, 213 and 63 ns. With per-ring counters and aligned rings: 32.7, 40.9 and 32.5 ns. A dashed line marks the 100 ns requirement and a dotted line the 27.8 ns clock read." width="70%" inputs="measurements/ch21/bm_flight_recorder.txt"}
@@ -409,9 +380,7 @@ SRS-DIAG-004 lists the events:
 - each loss and resynchronization of the readout link.
 
 An event is a code and two numbers, so it holds no names, tokens or paths. Nothing is recorded per
-single, batch or packet. At 30 ns an event the data path could afford a few events a batch, but 256
-events would then cover milliseconds instead of minutes. A recorder that keeps everything keeps
-nothing for long.
+single, batch or packet: 256 events would then cover milliseconds instead of minutes.
 
 The control API gives a running server's events to an observer with `diagnostics` (control API 2.1,
 SRS-DIAG-003). Against a server that has just started:
@@ -437,12 +406,11 @@ The one event is command 7, `auth`, with outcome 1: the client's own authenticat
 
 ### What a signal handler may do
 
-When the process faults, the kernel runs the installed handler on the faulting thread, in the
-middle of whatever it was doing. That thread may hold the allocator's lock or be halfway through a
-`printf`. So a handler may call only async-signal-safe functions, which POSIX lists and the Linux
-manual page `signal-safety(7)` repeats. `write`, `getpid`, `sigaction` and `raise` are on it.
-`malloc`, `printf`, `std::string`, iostreams and `dl_iterate_phdr` are not. A handler that calls
-them works in every test and deadlocks in the field the first time the fault lands inside `malloc`.
+A handler runs on the faulting thread, which may hold the allocator's lock, so it may call only
+async-signal-safe functions (Chapter F4, `signal-safety(7)`). `write`, `getpid`, `sigaction` and
+`raise` are; `malloc`, `printf`, `std::string`, iostreams and `dl_iterate_phdr` are not. A handler
+that calls them works in every test and deadlocks in the field the first time the fault lands
+inside `malloc`.
 
 MiniDAQ's handler therefore prepares everything before the fault and writes with `write(2)` from a
 fixed buffer:
@@ -467,13 +435,11 @@ Four decisions are in those lines and in `install_crash_report()`:
   status and the kernel writes the core. That second delivery is the `SI_TKILL` of the postmortem
   above.
 
-The build ID is read with `dl_iterate_phdr` at start-up, not in the handler, because that function
-is not async-signal-safe.
+The build ID is read with `dl_iterate_phdr` at start-up, not in the handler.
 
 ### What the report says
 
-The report is text, small enough to paste into a problem report, which the night shift at a site
-can send by e-mail:
+The report is text, small enough for the night shift at a site to send by e-mail:
 
 ```{.cpp include="minidaq/src/rt/crash_report.cpp" snippet="report"}
 ```
@@ -513,8 +479,8 @@ t_ns ring seq code a b
 end of report
 ```
 
-Read it like the core. Another process sent the signal, so this is no fault in MiniDAQ, and the
-build is a development build of 0.4.0 with a known build ID. Then the story:
+Another process sent the signal, so this is no fault in MiniDAQ, and the build is a development
+build of 0.4.0 with a known build ID. Then the story:
 
 1. Each `minidaq_ctl` call is a new connection that authenticates first (`command 7`, outcome 1).
 2. The first configures: the state goes from idle (0) to configured (1), and `configure`
@@ -526,18 +492,16 @@ build is a development build of 0.4.0 with a known build ID. Then the story:
    ran it, and the state returns to configured; the wait's last poll sees it.
 6. A fourth client asks for the status, and then comes the signal.
 
-With this report, the day in the life at the start of the chapter would have begun with the
-answers.
+With this report, the day in the life would have begun with the answers.
+
 
 ### The first report found a defect
 
 The first report from a build of main said `version: 0.3.0`, the release five chapters earlier.
 `VERSION` had never been moved to `0.4.0-dev`, so every build of Part IV reported the released
-version in `hello`, in every list-mode file's software field, and now in its crash report. Such a
-report would have sent an investigator to the release's code. That is problem report MDQ-PR-024.
-In the next section's terms its root cause is a process defect: moving to the next development
-version was a habit of each Part's first chapter, not a step of the release procedure, and nothing
-checked it. `tools/check_version.py` (CTest `docs.version`) now fails when `VERSION` is a release
+version in `hello`, in every list-mode file and in its crash report, which would have sent an
+investigator to the release's code (MDQ-PR-024). Its root cause is a process defect: moving to the
+next development version was a habit, not a step of the release procedure, and nothing checked it. `tools/check_version.py` (CTest `docs.version`) now fails when `VERSION` is a release
 version outside its release commit, or a `-dev` version not later than the newest release record.
 The stale version had also kept the SOUP check quiet, because it asks for a known-anomaly review
 dated for the current minor version; the reviews for 0.4 are now recorded.
@@ -569,17 +533,15 @@ What the regulated setting adds to this chapter's examples:
 
 ### The intuition
 
-After a fix, ask why the defect existed and why nothing caught it. The first answer is rarely the
-last. "The counter was wrong" is a symptom; "the function decided from the sequence number alone"
-is a mechanism; "the counter was implemented from half of its definition" is a cause you can act on
-everywhere. The *five whys* technique, from Toyota's production system, asks "why" until the answer
-is something the organization controls. Five is not a rule: stop when the next "why" leaves your
-control or stops changing what you do.
+After a fix, ask why the defect existed and why nothing caught it. "The counter was wrong" is a
+symptom; "the function decided from the sequence number alone" is a mechanism; "the counter was
+implemented from half of its definition" is a cause you can act on everywhere. The *five whys*
+technique, from Toyota's production system, asks "why" until the answer is something the
+organization controls. Five is not a rule.
 
 Two more questions turn an analysis into an action. Which category is the cause in: requirements,
-design, code, test, tool, environment or process? That decides who acts. And why did it escape:
-which check should have found it, and why did it not? The escape is often more useful, because
-fixing the check finds the next defect of the same kind.
+design, code, test, tool, environment or process? And why did it escape: which check should have
+found it? Fixing the check finds the next defect of the same kind.
 
 ### MDQ-PR-019, written up
 
@@ -601,9 +563,10 @@ faults that tells the halves apart. **Category:** code. **Escape:** the unit tes
 fault at a time; the system test with a loaded machine was the first to hold packets long enough
 for both faults to meet.
 
-The fourth answer points at a class of tests, not one test: for every counter defined as "A and B",
-a test that has A without B. The review checklist now asks for it (item 4.5). Acting on the cause
-means changing how the next counter is reviewed. Figure [](#fig-ch21-whys) draws the chain.
+The fourth answer points at a class of tests: for every counter defined as "A and B", a test that
+has A without B. The review checklist now asks for it (item 4.5). Figure [](#fig-ch21-whys) draws
+the chain.
+
 
 ```{.figure #fig-ch21-whys src="book/figures/tikz/ch21/whys.tex" caption="The root cause analysis of MDQ-PR-019. The chain ends where the organization can act: on the class of test that was missing, not on the one defect." alt="A row of four boxes: symptom, why 1, why 2 and why 3, from a counter too high under load to only half of the counter's definition implemented. Below, the escape (unit tests injected one fault at a time) and the action on the class: for every counter of the form A and B, a test with A without B." width="95%"}
 ```
@@ -615,17 +578,15 @@ documentation tests when one is missing:
 ```{.python include="tools/anomalies.py" snippet="root_cause"}
 ```
 
-Reports closed before MDQ-PR-019 predate the rule and are left as they were, as the development
-plan says. A rule that applies from a date is honest; one that silently rewrites old records is
-not.
+Reports closed before MDQ-PR-019 are left as they were: a rule applies from a date, and never
+silently rewrites old records.
 
 ### Not a person
 
-A root cause is never "the developer made a mistake". People make mistakes at a steady rate; the
-question is why the system let this one through. "The developer forgot to update VERSION" ends the
-analysis with nothing to do but be careful. "Moving to the next version was a step that no
-procedure named and no check enforced" ends it with a check. Blameless analysis is not kindness but
-accuracy: the cause you can act on is in the process.
+A root cause is never "the developer made a mistake" (Chapter 16). "The developer forgot to update
+VERSION" ends the analysis with nothing to do but be careful. "Moving to the next version was a step
+that no procedure named and no check enforced" ends it with a check. Blameless analysis is not
+kindness but accuracy.
 
 ## Finding the change
 
@@ -641,12 +602,10 @@ search with two commits that do not build.
 ```{.figure #fig-ch21-bisect src="book/figures/tikz/ch21/bisect.tex" caption="git bisect as a binary search. Each test halves the range; exit 125 skips a commit that cannot be tested, and skipped commits next to the defect leave a list of candidates." alt="A row of 24 commits, green from good on the left to red bad on the right, with two gray commits marked 125 just before the first red one. Numbered arrows show four test points narrowing the range. A brace under the gray commits and the first red one says possible first bad commits, read these diffs." width="95%"}
 ```
 
-The 125 matters. Histories have commits that do not build: a refactoring split over two commits, a
-dependency no longer available, a test broken for an unrelated reason. A check that calls them bad
-blames the wrong commit; a check that skips them lets bisect test a neighbor. When skipped commits
-sit right before the defect, bisect cannot decide among them. Its log (`git bisect log`) then ends
-with one line `# possible first bad commit:` for each candidate. The honest result is that list,
-and the next step is to read those diffs. Exercise 21.5 builds a check that does this:
+The 125 matters. Histories have commits that do not build, and a check that calls them bad blames
+the wrong commit. When skipped commits sit right before the defect, bisect cannot decide among
+them, and its log (`git bisect log`) ends with one line `# possible first bad commit:` for each
+candidate. The honest result is that list. Exercise 21.5 builds a check that does this:
 
 ```{.python include="exercises/ch21/e5_bisect/solution/bisect_tool.py" snippet="check"}
 ```
@@ -656,18 +615,16 @@ an `app.py` of the same size, and git checked them out within the same second. P
 cache judges a `.pyc` current by the source's modification time and size, so it ran an earlier
 commit's bytecode, and every commit looked good. The check now runs Python with `-B`. Any check
 that uses a build output must start from a clean state, or bisect searches the cache instead of the
-history. For MiniDAQ, that means a fresh build directory, only the target it needs, only the test
-that shows the defect, and 125 for a build that fails.
+history: for MiniDAQ, a fresh build directory, only the test that shows the defect, and 125 for a
+build that fails.
 
 Its second version passed on the reference machine and failed on every GitHub runner. It read the
-messages `git bisect run` prints, "is the first bad commit" and "The first bad commit could be any
-of:", and with the runners' git 2.55 it found neither. The third version read `git bisect log`
-instead, on the guess that the log is the record bisect keeps for tools, and failed the same way;
-the fix had been pushed without evidence. The fourth version made the tool fail loudly when it
-found nothing, showing what git printed, and the next CI run showed the cause. Git 2.55 writes
-`# first 'bad' commit:` in the log, with the term in quotes, because bisect lets you rename "good"
-and "bad". The tool now accepts both forms, and a test parses a log of each. Three lessons, in
-order of cost:
+messages `git bisect run` prints, and with the runners' git 2.55 it found none. The third version
+read `git bisect log` instead and failed the same way; the fix had been pushed without evidence.
+The fourth made the tool fail loudly when it found nothing, showing what git printed, and the next
+CI run showed the cause: git 2.55 writes `# first 'bad' commit:` in the log, with the term in
+quotes, because bisect lets you rename "good" and "bad". The tool now accepts both forms. Three
+lessons, in order of cost:
 
 - A text format written by another program is an interface only if it is documented as one, and
   even then test it with every version you run.
@@ -677,26 +634,22 @@ order of cost:
 
 ### Diagnosing from data
 
-Not every failure has a commit to find. A slowdown at a site is a fact about the machine, the load
-and the code together, and the evidence is what the monitoring kept. Exercise 21.4 gives you the
-status snapshots, polled about once a second, of a pipeline in which one stage slowed down, and
-asks which stage it was. The trap is that a slow stage slows the others: the stages after it starve
-at once, and the stages before it slow when its queue fills. In the exercise's model, the writer
-slows to 30% of its capacity at 30 s. Then the writer's rate falls at 31 s, the pair stage's at
-37 s, the sort stage's at 42 s, the decoder's at 48 s and the source's at 53 s, and the source
-begins to drop data at 52 s. Someone who looks at 55 s sees every stage slow and data lost, and the
-stage losing data, the source, did nothing wrong. The order of the onsets is the evidence. Reading
-it needs rates computed from the real time between snapshots, a baseline from before the incident,
-and the queue depths. Figure [](#fig-ch21-cascade) draws the onsets in order.
+Not every failure has a commit to find. Exercise 21.4 gives you the status snapshots, polled about
+once a second, of a pipeline in which one stage slowed down, and asks which stage it was. The trap
+is that a slow stage slows the others: the stages after it starve at once, and the stages before
+it slow when its queue fills. In the exercise's model, the writer slows to 30% of its capacity at
+30 s. Then the writer's rate falls at 31 s, the pair stage's at 37 s, the sort stage's at 42 s, the
+decoder's at 48 s and the source's at 53 s, and the source begins to drop data at 52 s. Someone who
+looks at 55 s sees every stage slow, and the stage losing data did nothing wrong. The order of the
+onsets, in the rates and the queue depths, is the evidence. Figure [](#fig-ch21-cascade) draws them.
 
 ```{.figure #fig-ch21-cascade src="book/figures/tikz/ch21/cascade.tex" caption="Diagnosing from data: Exercise 21.4's model. The writer slows at 30 s and each stage before it slows in turn; at 55 s every stage is slow, and the source, which did nothing wrong, is the one losing data." alt="Five horizontal bars for writer, pair, sort, decode and source from 28 to 57 seconds, green before and orange after their onset of slowing at 31, 37, 42, 48 and 53 seconds. A blue line at 30 s marks the writer slowing to 30 percent; a dashed line at 55 s marks when someone looks. A note says the source drops data from 52 s." width="95%"}
 ```
 
 A first version of the exercise's solution broke ties the wrong way: when two stages slowed in the
-same interval, it blamed the one downstream. With snapshots one second apart the case never arose,
-so no test saw it. With snapshots two seconds apart, the slow stage and the stage it starves fall
-into one interval, and the rule blamed the starved one. A test with coarse polling was added with
-the correction. A diagnosis rule is code, and its edge cases need tests.
+same interval, it blamed the one downstream. With snapshots one second apart the case never arose;
+two seconds apart, the rule blamed the starved stage. A diagnosis rule is code, and its edge cases
+need tests.
 
 ::: box-askteam
 1. Who reviews a change to the DAQ, how many reviewers does a change need, and is there a written
@@ -717,32 +670,30 @@ the correction. A diagnosis rule is code, and its edge cases need tests.
 
 **Exercise 21.1 (M): Review a change with the checklist.** *Goal:* review a proposed rate meter for
 the readout link with the code review checklist and write findings as its section 7 says. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in `exercises/ch21/e1_review/`.
+minutes. Files: `exercises/ch21/e1_review/`.
 
 **Exercise 21.2 (E): A crash from the field, from the core dump.** *Goal:* find why a recursive
 parser dies on a configuration file from a site, from its core dump, and make the input an error.
-*Time:* 30 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 30 minutes. Files:
 `exercises/ch21/e2_postmortem/`.
 
 **Exercise 21.3 (H): A flight recorder that never shows half an event.** *Goal:* write a ring of 64
 events for one writer with a seqlock per slot, and a snapshot that any thread can take at any time.
-*Time:* 90 minutes. The starter, the acceptance tests and the hints are in
+*Time:* 90 minutes. Files:
 `exercises/ch21/e3_flight_recorder/`.
 
 **Exercise 21.4 (M): What went wrong first.** *Goal:* from the status snapshots of a simulated
 incident, find the stage that slowed first and when, and when data loss began. *Time:* 60 minutes.
-The starter, the acceptance tests and the hints are in `exercises/ch21/e4_incident_data/`.
+Files: `exercises/ch21/e4_incident_data/`.
 
 **Exercise 21.5 (E): Bisect a regression through commits that do not build.** *Goal:* find the first
 bad commit with `git bisect run` in a history with untestable commits, and report the candidates
-when bisect cannot decide. *Time:* 30 minutes. The starter, the acceptance tests and the hints are
-in `exercises/ch21/e5_bisect/`.
+when bisect cannot decide. *Time:* 30 minutes. Files: `exercises/ch21/e5_bisect/`.
 
 **Exercise 21.6 (A): Audit an agent's version rules.** *Goal:* an agent implemented the rules that
 keep VERSION honest, the version every crash report names; its five tests pass, and it says its rule
 is more robust than the specification's. Decide whether a crash report can still send an
-investigator to the wrong code. *Time:* 45 minutes. The starter, the acceptance tests and the hints
-are in `exercises/ch21/audit-version-check/`.
+investigator to the wrong code. *Time:* 45 minutes. Files: `exercises/ch21/audit-version-check/`.
 
 ## MiniDAQ milestone: a server that says what happened {.unnumbered}
 
@@ -783,16 +734,13 @@ MDQ-PR-024 is closed; every starter of the chapter fails. Tag `ch21`.
 - A review checks what tests cannot: concurrency, error paths, boundaries, lifetimes and the tests
   themselves. A checklist directs the reading and makes the review a record.
 - A core dump is the evidence of record of a crash, if it is kept and opened with its own build.
-  Check the build ID; read the signal, every thread's stack and the faulting frame.
-- A flight recorder keeps each thread's last events in memory, always on, with a seqlock per slot.
-  A counter that every thread writes is a lock in disguise.
-- A crash report is written with async-signal-safe calls only, on an alternate stack, and the
-  process still dies of its signal so that the core is written.
+- A flight recorder keeps each thread's last events in memory with a seqlock per slot; a crash
+  report uses async-signal-safe calls only, and the process still dies of its signal.
 - A root cause is a chain of whys, a cause in a category the organization controls, and an escape:
   why the checks missed it. It is never a person.
-- `git bisect run` finds the first bad commit; exit status 125 skips what cannot be tested, and
-  candidates are reported, not guessed. A check starts from a clean state.
-- In a pipeline, the order of the slowdowns is the evidence.
+- `git bisect run` skips untestable commits with 125 and reports candidates; in a pipeline, the
+  order of the slowdowns is the evidence.
+
 
 ## Further reading {.unnumbered}
 
