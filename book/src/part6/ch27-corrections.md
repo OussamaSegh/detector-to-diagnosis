@@ -1,24 +1,19 @@
 # Corrections: normalization, randoms, scatter, attenuation, dead time and decay {#ch27}
 
 ::: box-why
-A PET image is meant to show activity in becquerels per milliliter, and a scanner counts
-coincidences. Six corrections lie between the two: crystal efficiencies, random pairs, scattered
-photons, absorption in the patient, events missed at high rates, and the tracer's decay. The
-physicists compute them, not the DAQ, from what the acquisition recorded, and each fails quietly if
-a number it needs is missing or belongs to another scan. This chapter builds those inputs into
-MiniDAQ and a Python corrections tool measured against the simulator's truth. You will see an
-estimator 31% wrong because of your own sorter's rule, a fit that gave 2.4 times the true scatter,
-and the check that stops a normalization from correcting a scan with other settings.
+A PET image shows becquerels per milliliter; a scanner counts coincidences. Six corrections lie
+between: crystal efficiencies, randoms, scatter, attenuation, dead time and decay. Physicists
+compute them from what the acquisition recorded, and each fails quietly if a number is missing or
+belongs to another scan. This chapter records those inputs in MiniDAQ and measures a Python
+corrections tool against the simulator's truth: an estimator 31% wrong because of your own
+sorter's rule, a fit 2.4 times the true scatter, and a check on the normalization's settings.
 :::
 
-**A day in the life.** On Monday the clinical team reports faint rings and a slightly hot center in
-one scanner's brain images since last week; the quality-control phantom shows it too. The DAQ's
-logs are clean. By Tuesday the physicist finds why: a new protocol lowered the energy window's lower
-edge from 435 to 410 keV, and the normalization scan was a month old, taken with the old window. A
-low-gain crystal loses a different share of its events at the edge, so the old normalization no
-longer divides out the pattern. The fix takes a day: every run record names its windows, window mode
-and calibration table, and the tool refuses a normalization whose settings differ, naming each
-difference.
+**A day in the life.** On Monday the clinical team reports faint rings and a hot center in one
+scanner's brain images since last week; the DAQ's logs are clean. By Tuesday the physicist finds
+why: a new protocol lowered the energy window from 435 to 410 keV, and the month-old normalization
+used the old window. The fix takes a day: every run record names its windows and calibration
+table, and the tool refuses a normalization whose settings differ.
 
 **Before you start.** Chapter 8 (PET physics: annihilation, Compton scatter, attenuation), Chapter
 10 (the coincidence sorter, its windows and the kill-all rule), Chapter 11 (count rates and dead
@@ -30,39 +25,28 @@ time), Chapter 12 (the list-mode file, its run record and the sinogram) and Chap
 
 ### The measurement model
 
-Take one line of response, one sinogram bin. During a scan it records P prompt coincidences. Some
-are true: both photons came from one annihilation on the line and arrived unscattered. Some are
-scattered: a photon changed direction in the patient, so the recorded line misses the annihilation.
-Some are random: two photons of different annihilations arrived within the coincidence window. On
-average,
+One sinogram bin records P prompt coincidences: trues, scatters whose line misses the
+annihilation, and randoms from two annihilations (Chapter 8). On average,
 
 $$P = n \, L \, (A \, T + S) + R$$
 
-where T is what you want, the trues a perfect scanner would record from the activity on the line,
-and
+where T is the trues a perfect scanner would record, and
 
-- n is the normalization: the line's efficiency, the product of its two crystals' efficiencies and
-  a geometric factor (solid angle, angle of incidence, axial position);
+- n is the normalization: two crystal efficiencies times a geometric factor;
 - A is the attenuation: the probability that both photons leave the body, exp(-mu d) for a chord d
-  through a uniform medium, in general the exponential of minus mu integrated along the line;
-- L is the live fraction: the share of coincidences the electronics were not busy for, the same for
-  trues and scatters;
+  through a uniform medium;
+- L is the live fraction, the same for trues and scatters;
 - S is the scatter, before the normalization (assumption: confirm with team whether your scanner's
-  scatter model includes the normalization or not; a model that works in normalized units divides
-  the data by n before it subtracts S, as MiniDAQ's tool does);
-- R is the randoms, which arrive after the normalization: they are already counts of the scanner's
-  own crystals.
+  scatter model includes the normalization or not; MiniDAQ's tool divides by n before subtracting
+  S);
+- R is the randoms, already counts of the scanner's own crystals.
 
 Solving for T gives the order of the corrections:
 
 $$T = \frac{(P - R) / (n \, L) - S}{A}$$
 
-Subtract the randoms, divide by the normalization and the live fraction, subtract the scatter,
-divide by the attenuation. Finally multiply by the decay factor, which refers the frame's counts to
-the reference time. A statistical reconstruction puts these factors into its system model instead
-(Chapter 28), but needs the same numbers.
-
-Figure [](#fig-ch27-chain) lays the chain out with what each step needs.
+Then multiply by the decay factor. A statistical reconstruction puts these factors into its system
+model instead (Chapter 28), with the same numbers. Figure [](#fig-ch27-chain) lays out the chain.
 
 ```{.figure #fig-ch27-chain src="book/figures/tikz/ch27/chain.tex" caption="From counts to activity. Solving the measurement model for the trues gives the order of the corrections, and each correction needs something the acquisition must record." alt="The formula P equals n times L times (A T plus S) plus R, solved for T. Below, a chain of boxes: prompts, minus randoms, divided by normalization and live fraction, minus scatter, divided by attenuation, times the decay factor, giving trues at the reference time. Under each step what it needs: singles per crystal or delayeds; a normalization scan and singles per block; the tails outside the object; the outline or a CT or MR image; frame times and the tracer." width="100%"}
 ```
@@ -80,31 +64,27 @@ Figure [](#fig-ch27-chain) lays the chain out with what each step needs.
 
 : What each correction needs, and where MiniDAQ records it.
 
-Until this chapter the run record lacked the singles rates and the windows. Without them there is no
-randoms estimate from the singles, no rate for the dead-time correction, and nothing ties a
-normalization to the runs it may correct.
+Until this chapter the run record lacked the singles rates and the windows, which three of these
+need.
 
 ### The singles counter
 
-The decode stage already passes every single through the calibration and the photopeak monitor
-(Chapter 26). One more line counts them:
+After the calibration and photopeak monitor (Chapter 26), one more line in the decode stage counts
+the singles:
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode-count"}
 ```
 
-The counter keeps two kinds of count. Randoms come from singles that could have made a coincidence,
-so per crystal it counts calibrated singles inside the sorter's energy window. Dead time comes from
-everything that kept a block busy, so per block it counts every valid single:
+Per crystal it counts singles inside the sorter's energy window, for the randoms; per block every
+valid single, for the dead time:
 
 ```{.cpp include="minidaq/include/minidaq/processing/singles_counter.hpp" snippet="counter"}
 ```
 
-Its one writer is the decode thread, so each count is a relaxed atomic load and store, not a
-read-modify-write. Any thread may take a snapshot, exact once the pipeline has stopped
-(SRS-COR-001). Its cost was not measurable on the Chapter 5 benchmark: 27 to 28 M singles/s with it
-and 22 to 29 M without, the run-to-run spread (`measurements/ch27/singles-counter-cost.txt`).
-
-At the end of the run the service adds the counts and the sorter's settings to the run record:
+With one writer, each count is a relaxed load and store, not a read-modify-write; a snapshot is
+exact once the pipeline stops (SRS-COR-001). Its cost was within the run-to-run spread: 27 to 28 M
+singles/s with it, 22 to 29 M without (`measurements/ch27/singles-counter-cost.txt`). At the end of
+the run the service writes the counts and the sorter's settings:
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="corrections-record"}
 ```
@@ -112,76 +92,59 @@ At the end of the run the service adds the counts and the sorter's settings to t
 ```{.cpp include="minidaq/src/control/corrections_record.cpp" from="nlohmann::json corrections_record" to="}  // namespace"}
 ```
 
-The 18,432 counts go into the record only, not the status a client polls every second. The record is
-the contract with the corrections tool: version 3 of the MDQ-L1 specification describes the
-`corrections` object, and a reader that does not know it ignores it (SRS-COR-002).
+The 18,432 counts go into the record, not the polled status. MDQ-L1 version 3 specifies the
+`corrections` object, and older readers ignore it (SRS-COR-002).
 
 ## The corrections tool
 
 ### Reading the list mode in Python
 
-The corrections are the physicists' code, usually Python. MiniDAQ's tool, `tools/recon`, uses numpy
-only, like `tools/calib`: its output becomes part of the image (TL-30, class T3), and every library
-would be one more item to qualify. It is the second independent reader of the list-mode format,
-after Chapter 12's crash tool. It checks the file's magic, version, record size and header CRC, and
-each block's CRC and sequence number. It reads the records as one numpy structured type: the MDQ-L2
-record of release 3.0 (Chapter 41) or the MDQ-L1 record of older files:
+MiniDAQ's corrections tool, `tools/recon`, uses numpy only, like `tools/calib`: its output becomes
+part of the image (TL-30, class T3), and every library would need qualifying. It is the second
+independent list-mode reader, after Chapter 12's crash tool, and checks magic, version, record size
+and every CRC and sequence number. It reads records as one numpy structured type: the MDQ-L2
+record of release 3.0 (Chapter 41) or MDQ-L1:
 
 ```{.python include="tools/recon/listmode.py" snippet="record"}
 ```
 
-A reader that skipped the checks would read a damaged block as coincidences. This one raises
-`FormatError` and names the block, and a test damages a block to prove it.
+A damaged block raises `FormatError` naming it, as a test proves.
 
 ### Binning that agrees bin for bin
 
-The tool bins the coincidences into the Chapter 12 sinogram itself, because the corrections work
-per crystal and need each bin's crystal pair. In MiniDAQ's sinogram each view and radial bin holds
-exactly one transaxial crystal pair:
+The corrections work per crystal, so the tool bins the Chapter 12 sinogram itself; each view and
+radial bin holds exactly one transaxial crystal pair:
 
 ```{.python include="tools/recon/sinogram.py" snippet="pairs"}
 ```
 
-Two implementations of one binning are two chances to disagree. The test `EndToEnd` bins
-`minidaq_sim`'s list mode with `minidaq_listmode sino` (the C++ histogrammer) and with the Python
-tool, and requires them equal in every bin. It also requires the five truth sinograms to add up to
-the prompts. Comparing two implementations finds what testing each against its own expectations
-misses: a rounded radial coordinate, a wrapped view, a ring pair in the wrong slice.
+The test `EndToEnd` requires the Python binning to equal `minidaq_listmode sino` (the C++
+histogrammer) in every bin, and the five truth sinograms to add up to the prompts. Comparing two
+implementations finds a rounded radial coordinate, a wrapped view or a ring pair in the wrong
+slice.
 
 ### The simulator's truth
 
-A correction measured against itself proves nothing. `minidaq_sim` knows what each coincidence was.
-With `--truth-sino PREFIX` it writes prompts, delayeds, trues, scatters and randoms as separate
-sinograms through the same histogrammer, and the crystal truth file gains each crystal's efficiency
-(`--efficiency-spread`, SRS-SIM-023). The measurement, `measurements/ch27/corrections.py`,
-simulates:
-
-- a scanner whose crystal efficiencies spread by 5%;
-- a normalization scan of a cylinder in air;
-- a head-like phantom: a uniform active cylinder of radius 80 mm in water of radius 90 mm, at 20 MBq
-  for 5 s.
-
-Each correction is compared with the truth.
+With `--truth-sino PREFIX`, `minidaq_sim` writes prompts, delayeds, trues, scatters and randoms as
+separate sinograms, and the truth file gains each crystal's efficiency (`--efficiency-spread`,
+SRS-SIM-023). `measurements/ch27/corrections.py` simulates a scanner with a 5% efficiency spread, a
+normalization scan of a cylinder in air, and a head-like phantom (an active cylinder of radius
+80 mm in water of radius 90 mm, 20 MBq for 5 s), and compares each correction with the truth.
 
 ## Randoms
 
 ### Two estimators
 
-A random coincidence is two singles of different annihilations within the window. For crystals with
-singles rates s_a and s_b and a window tau, a single of a pairs with any single of b in the 2 tau
-around it:
+For crystals with singles rates s_a and s_b and a window tau, a single of a pairs with any single
+of b in the 2 tau around it:
 
 $$R_{ab} = 2 \, \tau \, s_a \, s_b$$
 
-The factor 2 is the commonest mistake: the other single may come before or after. There are two
-estimators:
+The factor 2 is the commonest mistake: the other single may come first. Two estimators:
 
-- **The delayed window.** The sorter opens a second window shifted by 100 ns, far beyond any true
-  pair's time difference. Nothing true falls in it, and on average it records as many randoms as the
-  prompt window. MiniDAQ's sorter has had it since Chapter 10.
-- **The singles rates.** Compute `2 tau S_a S_b / t` for every pair, with S each crystal's singles
-  of the run and t its length. No second window, and no noise of its own, since each crystal has
-  thousands of singles.
+- **The delayed window** of Chapter 10, shifted by 100 ns: nothing true falls in it.
+- **The singles rates:** `2 tau S_a S_b / t` per pair, with S each crystal's singles and t the run's
+  length. No noise of its own, since each crystal has thousands of singles.
 
 ### The singles that were already paired
 
@@ -190,22 +153,16 @@ The tool's first singles estimate, computed as written, was 31% too high:
 ```{.text include="measurements/ch27/corrections.txt" from="Run: 5.000 s" to="Per bin:"}
 ```
 
-The reason is a rule of MiniDAQ's own sorter. A single in a prompt coincidence cannot also be in a
-random pair: if a third single falls into the pair's window, the kill-all rule of Chapter 10
-discards all three; if not, the single is used. Either way paired singles add no randoms, and here
-13.5% of singles were paired. Taking each crystal's prompts off its singles before the product
-leaves -1.8%:
+The reason is MiniDAQ's sorter. A paired single cannot also be in a random pair: with a third
+single in the window, kill-all (Chapter 10) discards all three. Here 13.5% of singles were paired.
+Taking each crystal's prompts off its singles first leaves -1.8%:
 
 ```{.python include="tools/recon/corrections.py" snippet="randoms"}
 ```
 
-The literature calls this correcting the singles estimate for singles in coincidence (Stearns and
-others, 2003, in Further reading; read their derivation before you rely on it). The lesson: a
-textbook estimator is wrong for a sorter whose rules it ignores, by an amount that depends on the
-count rate. The delayed window, which goes through the same sorter, is 7.1% high: the kill-all bias
-Chapter 10 measured. A random that kill-all discards from a prompt window, because it also held the
-true partner, still counts in the same opener's delayed window.
-
+The literature calls this correcting for singles in coincidence (Stearns and others, 2003, in
+Further reading). A textbook estimator is wrong for a sorter whose rules it ignores, by an amount
+that depends on the rate. The delayed window is 7.1% high: the kill-all bias Chapter 10 measured.
 Figure [](#fig-ch27-randoms) compares the three.
 
 ```{.figure #fig-ch27-randoms src="book/figures/plots/ch27/randoms.py" caption="Three randoms estimates against the simulator's truth in the patient-like scan. The textbook singles formula is 31% high for a sorter with the kill-all rule; taking the paired singles off first brings it to within 2%." alt="Horizontal bars of the error against the true randoms: delayed window plus 7.1%, singles estimate with all singles plus 31.1%, singles estimate with the paired singles subtracted minus 1.8%, with the counts of each estimate in parentheses." width="75%" inputs="measurements/ch27/corrections.txt"}
@@ -213,144 +170,115 @@ Figure [](#fig-ch27-randoms) compares the three.
 
 ### Noise
 
-Randoms are few per bin: 0.028 on average in this run, so a bin almost always held 0 or 1 delayed.
-Subtracting raw delayeds bin by bin is unbiased but adds their full Poisson noise, 0.175 rms on a
-mean of 0.028. The singles estimate has none of it. A scanner that relies on the delayeds smooths
-them first: a line's randoms factorize into a value per crystal, fixed by each crystal's fan sum of
-delayeds. Exercise 27.2 builds that variance reduction and shows why the textbook formula fails when
-crystals meet only part of the ring.
+Randoms average 0.028 per bin here, so subtracting raw delayeds adds 0.175 rms of Poisson noise.
+A scanner that relies on delayeds smooths them first through per-crystal fan sums; Exercise 27.2
+builds that variance reduction.
 
 ## Normalization
 
 ### Efficiencies and geometry
 
-A line's normalization n is everything that makes it count differently from its neighbor for the
-same activity. Measuring every line directly needs hundreds of millions of counts. A
-component-based normalization splits n into factors that need far fewer: each crystal's efficiency,
-and geometric factors shared by every view of a ring scanner. MiniDAQ's tool measures both from one
-scan of a cylinder in air that fills the field of view.
-
-A crystal's efficiency comes from its fan sum, the coincidences it took part in (prompts minus
-delayeds):
+Measuring every line's n directly needs hundreds of millions of counts. A component-based
+normalization needs far fewer: crystal efficiencies, and geometric factors shared by every view.
+MiniDAQ's tool measures both from one scan of a cylinder in air. A crystal's efficiency comes from
+its fan sum (prompts minus delayeds):
 
 ```{.python include="tools/recon/corrections.py" snippet="fansum"}
 ```
 
-For a centered cylinder every crystal of a ring sees the source alike, so a fan sum over its ring's
-mean is the crystal's relative efficiency. The ring's mean goes to the geometric factors: what
-remains once the efficiencies and the source's chords are divided out:
+For a centered cylinder, a fan sum over its ring's mean is the relative efficiency. The geometric
+factors are what remains once efficiencies and chords are divided out:
 
 ```{.python include="tools/recon/corrections.py" snippet="geometric"}
 ```
 
-Exercise 27.1 builds the general form, for a source not every crystal sees alike, and shows why the
-one-step ratio works for MiniDAQ but not a small scanner.
+Exercise 27.1 builds the general form for a source not every crystal sees alike.
 
 ### How many counts
 
 ```{.text include="measurements/ch27/corrections.txt" from="6 runs:" to="## 2."}
 ```
 
-The crystal efficiencies came out 3.4% rms wrong: the Poisson error of fan sums of 1,040 counts
-(3.1%) plus a little. A bin's efficiency averages over its slice's ring pairs, so it was 1.4% wrong.
-For 1% per crystal the scan needs 10,000 counts per crystal: 92 million coincidences for 18,432
-crystals, about 290 s at 10 MBq in the simulation. A real normalization scan takes hours
-(assumption: confirm with team how long yours is and how often it is repeated).
+The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
+averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
+about 290 s at 10 MBq simulated. A real normalization scan takes hours (assumption: confirm with
+team how long yours is and how often it is repeated).
 
 ### A normalization belongs to its settings
 
-A crystal's efficiency is the share of its photons that reach the data. That share depends on the
-energy window (a low-gain or poor-resolution crystal loses a different share at the edges), the
-coincidence window and its mode, and the calibration table. The day in the life applied a 435 keV
-normalization to 410 keV data. So the tool compares the two run records before normalizing:
+An efficiency depends on the energy window (a low-gain crystal loses a different share at the
+edge), the coincidence window and mode, and the calibration table. So the tool compares the run
+records:
 
 ```{.python include="tools/recon/corrections.py" snippet="compatible"}
 ```
 
-It refuses a normalization with another energy window, coincidence window, window mode or
-calibration table, or with no `corrections` object, and names each difference (SRS-COR-003). This
-risk control (RC-40) is possible because the run record holds the settings (RC-39).
+It refuses any difference, or a missing `corrections` object, and names each (SRS-COR-003). This
+risk control (RC-40) relies on the record holding the settings (RC-39).
 
 ## Attenuation
 
 ### Wherever along the line
 
-Both photons must leave the body. If one travels a and the other b through tissue of coefficient mu,
-the pair survives with probability exp(-mu a) exp(-mu b) = exp(-mu (a + b)). And a + b is the whole
-chord, wherever the annihilation was. So attenuation correction in PET is one factor per line,
-exp(mu (a + b)) for a uniform medium, and it is large. Water at 511 keV has mu = 0.096 per cm (NIST
-XCOM), so a line through the center of an 18 cm head is corrected by exp(1.73) = 5.6.
-
-Figure [](#fig-ch27-attenuation) shows why the position along the line drops out.
+If the photons travel a and b through tissue of coefficient mu, the pair survives with probability
+exp(-mu (a + b)), and a + b is the whole chord wherever the annihilation was. So attenuation
+correction is one large factor per line. Water at 511 keV has mu = 0.096 per cm (NIST XCOM): a line
+through an 18 cm head is corrected by exp(1.73) = 5.6. Figure [](#fig-ch27-attenuation) shows why
+the position drops out.
 
 ```{.figure #fig-ch27-attenuation src="book/figures/tikz/ch27/attenuation.tex" caption="Both photons must leave the body. Their survival depends on the whole chord a + b and not on where along it the annihilation was, so attenuation correction is one factor per line of response." alt="A ring of crystals around an elliptical water region. A line of response crosses it through an annihilation point; the two parts of the chord inside the water are marked a and b. Notes give the survival probability as e to the minus mu times (a plus b), mu of water at 511 keV as 0.096 per cm, a head's factor of 5.6, and 10% too many counts for an outline 5 mm too large." width="75%"}
 ```
 
-MiniDAQ's tool models the phantom as a water cylinder, and averages over each slice's ring pairs,
-whose oblique lines cross more water:
+The tool models a water cylinder, averaged over each slice's oblique ring pairs:
 
 ```{.python include="tools/recon/corrections.py" snippet="attenuation"}
 ```
 
 ### The outline is a model
 
-A cylinder of water is not a head. A scanner with a CT converts the CT image to coefficients at 511
-keV. A scanner without one models the head from the emission data or an MR image: an outline filled
-with water plus, at best, a skull (assumption: confirm with team which attenuation correction your
-scanner uses). An outline 5 mm too large all round adds 10 mm of water to a central line: exp(0.096)
-= 1.10, 10% too many counts. Exercise 27.3 computes an elliptical outline, off center and turned,
-and the error of a circle in its place. The attenuation model is part of H-12's residual risk: no
-software test can tell whether the outline is the patient's.
+A scanner with a CT converts its image to coefficients at 511 keV; one without models the head
+from emission or MR data as water plus, at best, a skull (assumption: confirm with team which
+attenuation correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a
+central line: exp(0.096) = 1.10, 10% too many counts. Exercise 27.3 computes an elliptical outline.
+No software test can tell whether the outline is the patient's: part of H-12's residual risk.
 
 ## Scatter
 
 ### The tails
 
-A scattered coincidence lies on a line that misses the annihilation, so scatter fills the projection
-smoothly, inside and outside the object. Outside there are no trues; with randoms subtracted, the
-tails hold only scatter. Tail fitting fits a shape to the tails and extends it under the object.
-
-The classic shape is a Gaussian in s. It failed:
+Scatter fills the projection smoothly, inside and outside the object. Outside, with randoms
+subtracted, the tails hold only scatter. Tail fitting extends a shape fitted there under the
+object. The classic Gaussian in s failed:
 
 ```{.text include="measurements/ch27/corrections.txt" from="True scatter fraction" to="Each cell"}
 ```
 
-The fitted Gaussian was 33 mm wide and gave 2.4 times the true scatter under the object, almost 4
-times at the center. This phantom's tails are short: the water ends at 90 mm, the field of view at
-113 mm. The scatter the energy window keeps falls off within about 15 mm of the water's edge, since
-a photon that landed far outside lost too much energy to pass the window. A Gaussian narrow enough
-to fall that fast is too peaked inside. The shape must come from a model of the object: a single
-scatter simulation from the activity and attenuation images, or a Monte Carlo (assumption: confirm
-with team which scatter model your reconstruction uses). The measurement uses the simplest model:
-the same phantom simulated on a perfect scanner, its scatter averaged over views, scaled to the
-tails:
+The 33 mm Gaussian gave 2.4 times the true scatter, almost 4 times at the center. The tails are
+short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls off within about
+15 mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come
+from a model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with
+team which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
+perfect scanner, averaged over views, scaled to the tails:
 
 ```{.python include="tools/recon/corrections.py" snippet="tails"}
 ```
 
 ### The fit that ran low
 
-The first scale was a least-squares fit to the normalized data, and gave 0.78 times the true
-scatter, even in the tails. The shape was right: its tails over its interior matched the truth
-within 1%. The fit was wrong. In the scanner's end slices few ring pairs contribute, and the
-normalization is a few percent of the center's. Such a bin holds 0 counts mostly and 1/n now and
-then. Least squares weighted those bins like the central ones, so the scale averaged huge values and
-zeros: unbiased in theory, badly noisy in practice. The scale is now the Poisson maximum likelihood,
-the tail counts over the counts the shape predicts there, `sum(P) / sum(n S)`. A unit test with bin
-sensitivities from 0.01 to 1 checks that its error is the Poisson error of the tail counts. Least
-squares is 1.5 times as noisy on the same data.
+The first scale, a least-squares fit to the normalized data, gave 0.78 times the true scatter,
+although the shape matched the truth within 1%. In the end slices the normalization is a few
+percent of the center's, so a bin holds mostly 0 and now and then 1/n, and least squares averaged
+huge values and zeros. The scale is now the Poisson maximum likelihood, `sum(P) / sum(n S)`. A
+unit test with sensitivities from 0.01 to 1 shows least squares 1.5 times as noisy.
 
 ### What the tails cannot do
 
-Two limits remain. First, the tails hold nearly six randoms per scatter count (23,976 against
-4,173). The singles randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14
-times the true scatter. With the true randoms subtracted the estimate is 1.01. Second, one slice's
-tails hold about 66 scatters among 431 prompts, so a scale per slice is 42% noisy. One scale for all
-slices is 14% per slice, at the cost of trusting the model's axial shape. A patient's tails are also
-cut by the bed and shoulders. A scatter correction is a model with a measured scale, and both need
-validation with phantoms (Chapter 30).
-
-Figure [](#fig-ch27-scatter) plots the four estimates across the projection.
+Two limits remain. The tails hold nearly six randoms per scatter count (23,976 against 4,173); the
+randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14 times the truth, 1.01
+with the true randoms. And one slice's tails hold about 66 scatters among 431 prompts, so a scale
+per slice is 42% noisy; one scale for all slices is 14%. A patient's tails are also cut by the bed
+and shoulders. Both model and scale need validation with phantoms (Chapter 30).
+Figure [](#fig-ch27-scatter) plots the four estimates.
 
 ```{.figure #fig-ch27-scatter src="book/figures/plots/ch27/scatter.py" caption="Scatter estimates by tail fitting over the true scatter, at five positions across the projection. The Gaussian is fitted where the tails are and is wrong everywhere else; the model's shape is right, and its remaining 14% comes from the randoms left in the tails." alt="Ratio of estimate to true scatter on a log scale against s from 0 to 95 mm. The Gaussian runs from 3.8 at the center down to 0.76 at 80 mm. The model with a scale per slice and with one scale stay near 1.15. The model with the true randoms subtracted stays near 1.0. The tail region near 95 mm is shaded." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```
@@ -359,96 +287,75 @@ Figure [](#fig-ch27-scatter) plots the four estimates across the projection.
 
 ### Dead time
 
-A block busy with one event misses the next (Chapter 11). For a non-paralyzable dead time tau and a
-recorded rate m, the true rate is n = m / (1 - m tau), so the live fraction m / n is 1 - m tau. For
-a paralyzable unit m = n exp(-n tau), which the tool solves for n below the maximum. A coincidence
-needs both blocks live, so its live fraction is the product of the two:
+For a non-paralyzable dead time tau (Chapter 11) and recorded rate m, the true rate is
+n = m / (1 - m tau) and the live fraction 1 - m tau. For a paralyzable unit m = n exp(-n tau),
+solved for n below the maximum. A coincidence needs both blocks live:
 
 ```{.python include="tools/recon/corrections.py" snippet="deadtime"}
 ```
 
-The rate m is every single the block recorded, whatever its energy; that is why the counter counts
-per block outside the window too. The simulator models dead time when asked (`--deadtime`). The
-measurement compares the live fraction from the per-block singles with the trues dead time actually
-cost:
+The rate m counts every single, whatever its energy. With `--deadtime`, the measurement compares
+the estimated live fraction with the trues dead time actually cost:
 
 ```{.text include="measurements/ch27/corrections.txt" from="## 5." to="Trues binned"}
 ```
 
 At 109 kHz per block a single is live 97.8% of the time and a coincidence 95.7%. The estimate agrees
-with the two runs to 0.03%, well inside the 0.37% the trues' counting allows. That is the easy case:
-the correction uses the simulator's own model.
-
-Figure [](#fig-ch27-factors) draws the live fractions against the rate, and the decay factor of the next section.
+to 0.03%, inside the 0.37% counting error; the easy case, since it uses the simulator's own model.
+Figure [](#fig-ch27-factors) draws the live fractions and the decay factor.
 
 ```{.figure #fig-ch27-factors src="book/figures/plots/ch27/factors.py" caption="Two multiplicative factors. Left, the decay factor of a 10-minute fluorine-18 frame, exact and to the frame's start only. Right, the live fractions for a 200 ns non-paralyzable dead time, with the measured point; a coincidence needs both blocks live." alt="Left: decay factor against frame start from 0 to 120 minutes, two rising curves; at 60 minutes the exact one gives 1.5072 and the frame-start one 1.4606, 3.1% low. Right: live fraction against recorded singles per block from 0 to 1000 kHz, a straight line for a block and a steeper curve for a coincidence, with the measured point at 109 kHz at 0.978 and 0.957." width="100%" inputs="measurements/ch27/corrections.txt"}
 ```
 
-The model's kind (non-paralyzable, paralyzable, or a real front end's mixture) and its tau come from
-the electronics' design and a count-rate measurement (Chapter 11). A wrong kind is right at low
-rates and wrong at high ones. Exercise 27.4 finds both from a decaying source. The record holds
-whole-run totals, so a dynamic study needs per-frame singles that MiniDAQ does not record yet (ADR
-0022).
+The model's kind and tau come from the electronics and a count-rate measurement (Chapter 11); a
+wrong kind is right only at low rates (Exercise 27.4). The record holds whole-run totals, so a
+dynamic study needs per-frame singles not yet recorded (ADR 0022).
 
 ### Decay
 
-The tracer decays during the scan, so a frame's counts are scaled to the activity at a reference
-time, usually the scan's start or the injection. For a frame from t0 to t0 + T and decay constant
-lambda = ln 2 / half-life, the factor is exp(lambda t0) for the decay before the frame, times
-lambda T / (1 - exp(-lambda T)) for the decay during it:
+A frame's counts are scaled to a reference time. For a frame from t0 to t0 + T and decay constant
+lambda = ln 2 / half-life, the factor is exp(lambda t0) times lambda T / (1 - exp(-lambda T)) for
+the decay during the frame:
 
 ```{.python include="tools/recon/corrections.py" snippet="decay"}
 ```
 
 For fluorine-18, half-life 109.77 minutes (NIST's value), a 10-minute frame starting 60 minutes
-after the reference gets 1.5072. Correcting to the frame's start alone gives 1.4606, 3.1% low.
-`expm1` keeps the digits for a frame much shorter than the half-life, where 1 - exp(-lambda T)
-subtracts two numbers close to 1.
+after the reference gets 1.5072; the frame's start alone gives 1.4606, 3.1% low. `expm1` keeps
+the digits for short frames.
 
 ## Everything together
 
-The measurement's last section applies the corrections in turn to the phantom and shows the radial
-profile of the central slices after each step. A correctly corrected uniform cylinder is flat inside
-the source:
+The measurement applies the corrections in turn and shows the central slices' radial profile, which
+must end flat inside the source:
 
 ```{.text include="measurements/ch27/corrections.txt" from="| Step |" to="Outside the source"}
 ```
 
-The prompts rise by 60% from the source's center to its edge, because central chords cross more
-water. Subtracting randoms and normalizing change little, since both are nearly uniform here.
-Subtracting scatter makes the profile steeper, since scatter fills the center most. Dividing by the
-attenuation makes it flat: 1.9% rms, against 1.1% for the truth's trues under the same normalization
-and attenuation (the columns' Poisson noise). The difference is the scatter estimate, 14% high,
-which leaves the center a few percent low. The truth rows are the same with the measured
-normalization or the true efficiencies, so the normalization's error does not show at this scale. It
-shows as noise and patterns in an image (Chapter 28).
-
-Figure [](#fig-ch27-profile) draws the rows of the table as profiles.
+The prompts rise by 60% from center to edge, because central chords cross more water. Randoms and
+normalization change little; scatter, which fills the center most, steepens it; attenuation makes
+it flat: 1.9% rms, against 1.1% for the true trues. The difference is the 14% high scatter. The
+normalization's error shows only as noise and patterns in an image (Chapter 28).
+Figure [](#fig-ch27-profile) draws the profiles.
 
 ```{.figure #fig-ch27-profile src="book/figures/plots/ch27/profile.py" caption="The radial profile of the phantom's central slices after each correction, scaled to a mean of 1. Only the attenuation correction makes it flat, to 1.9% rms against the truth's 1.1%; the drop at 75 mm is the detector's resolution at the source's edge, in the truth too." alt="Profile against s from 0 to 75 mm for six steps. Prompts as measured, minus randoms and normalized rise from about 0.85 at the center to 1.25 at 60 mm; minus scatter is steeper, 0.79 to 1.32. Attenuation corrected is flat near 1 to 60 mm, then drops to 0.70 at 75 mm, following the dotted truth." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```
 
-The cylinder is the easiest case for every correction. Figure [](#fig-ch27-brain) applies the same
-model to a head-shaped slice and reconstructs it with Chapter 28's OSEM three times: fully
-corrected, without attenuation correction, and without scatter correction. Without attenuation
-correction the brain's edge is too hot and its center too cold, as in the profile above. Without
-scatter correction the background rises and the lesion's contrast falls.
+Figure [](#fig-ch27-brain) applies the model to a head-shaped slice, reconstructed with Chapter
+28's OSEM three ways. Without attenuation correction the edge is too hot and the center too cold;
+without scatter correction the background rises and the lesion's contrast falls.
 
 ```{.figure #fig-ch27-brain src="book/figures/plots/ch27/brain.py" inputs="tools/recon/project.py tools/recon/mlem.py" caption="The corrections on a synthetic head slice: attenuation, a smooth scatter of 25% of the trues, uniform randoms of 10%, Poisson noise at about 3 million trues, OSEM with 8 subsets and 6 iterations. The image without attenuation correction is scaled to the same mean over the brain, so that its shape is compared, not its level." alt="Top row: the attenuation map, an oval of water with a brighter skull ring; the attenuation factors, a sinogram brightest where lines cross the most head; the measured noisy sinogram; and the object, with a bright cortex ring, two deep gray structures, dark ventricles and one small hot lesion. Bottom row: three OSEM images, with every correction, without attenuation correction where the outer ring is too bright, and without scatter correction where the background is raised; and a profile through the lesion comparing the object with the three images." width="100%"}
 ```
 
-No software test can give two things: a patient whose outline is not a cylinder, and a scatter model
-that is not the patient's. The tests prove each correction computes what it claims on data with a
-known answer. Whether the models fit a patient is the validation of the image chain, with phantoms
-and the methods of Chapter 30.
+The tests prove each correction computes what it claims on known data. Whether the models fit a
+patient is the validation of the image chain (Chapter 30).
 
 ::: box-regulated
-- **The corrections tool makes part of the image.** Its output is applied to every study and nobody
-  checks it line by line, so it is qualified as a tool of class T3 (TL-30), like the calibration
-  procedure: its tests on known data, the comparison with `minidaq_listmode` bin for bin, and the
-  measurement against the simulator's truth are its evidence. In many products the corrections are
-  part of the reconstruction software, a software item of its own with its class; where the line
-  between tool and product runs is a decision to record (assumption: confirm with team).
+- **The corrections tool makes part of the image.** It is a class T3 tool (TL-30), like the
+  calibration procedure, with its tests, the bin-for-bin comparison and the measurement as evidence.
+  In many products the corrections are a software item of the reconstruction; where the line runs
+  is a decision to record (assumption: confirm with team).
 - **Corrections from the wrong inputs are a hazard.** H-12 (corrections computed from inputs that
   do not belong to the data) refines the preliminary hazard of wrong quantitative values. Its
   controls are the run record's inputs (RC-39) and the tool's refusal of a normalization with other
@@ -463,21 +370,9 @@ and the methods of Chapter 30.
 :::
 
 ::: box-mistakes
-- **A textbook estimator for your sorter.** `2 tau S_a S_b` counts randoms that your sorter's rules
-  can never record. Check every estimator against a simulation of your own sorter.
-- **Forgetting the 2 in 2 tau.** The other single may come first.
-- **A normalization from another energy window.** Efficiencies depend on the window, the
-  coincidence window and the calibration. Refuse the mismatch in the tool, not in a checklist.
-- **Subtracting raw delayeds per bin.** Unbiased, and it doubles the variance of the randoms
-  (their noise grows by √2). Smooth them or use the singles.
-- **A Gaussian for short tails.** Tail fitting needs the shape inside the object; the tails alone
-  cannot give it.
-- **Least squares on normalized counts.** A bin of low sensitivity holds zeros and rare huge values.
-  Fit counts with a Poisson likelihood.
 - **Comparing in normalized units.** S / n per bin blows up where n is small; compare estimates
   with the truth in counts.
 - **Units.** mu in 1/cm with lengths in mm is a factor of 10 in the exponent.
-- **Decay to the frame's start.** The activity falls during the frame too.
 :::
 
 ::: box-askteam
@@ -547,18 +442,13 @@ fails. Tag `ch27`.
 
 ## Summary {.unnumbered}
 
-- Prompts are `n L (A T + S) + R`. The corrections, in order: subtract the randoms, divide by the
-  normalization and the live fraction, subtract the scatter, divide by the attenuation, multiply by
-  the decay factor.
-- MiniDAQ records what only the acquisition knows (singles per crystal and per block, the windows
-  and their mode, prompts and delayeds) in the run record's `corrections` object.
-- `tools/recon` reads the list mode with every check, bins it exactly as the C++ histogrammer does,
-  and measures each correction against the simulator's truth sinograms.
+- Prompts are `n L (A T + S) + R`: subtract randoms, divide by normalization and live fraction,
+  subtract scatter, divide by attenuation, multiply by decay.
+- MiniDAQ records what only the acquisition knows in the run record's `corrections` object.
 - Randoms from the singles must leave out the singles already paired: +31.1% without, -1.8% with.
-- A normalization belongs to its energy window, coincidence window, window mode and calibration,
-  and the tool refuses one that does not match.
-- Tail fitting needs a model's shape, scaled by Poisson likelihood; a Gaussian gave 2.4 times the
-  scatter. The models (outline, scatter shape, dead-time kind) are H-12's residual risk.
+- A normalization belongs to its windows and calibration; the tool refuses a mismatch.
+- Tail fitting needs a model's shape, scaled by Poisson likelihood. The models are H-12's residual
+  risk.
 
 ## Further reading {.unnumbered}
 
