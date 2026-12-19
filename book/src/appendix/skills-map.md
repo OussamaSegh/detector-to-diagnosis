@@ -1,15 +1,13 @@
 # The skills map and a self-assessment {#app-skills}
 
-Agents now write much of the code of a system like MiniDAQ: whole functions, tests, scripts and
-documents. What stays with the engineer is what an agent cannot give itself. This book trains
-nine skills for that work. This appendix maps each one to the chapters that teach it, the
-exercises that practice it and the records in the companion repository that show it done. It
-ends with a self-assessment: what a reviewer of your work should be able to see.
+Agents now write much of a system like MiniDAQ's code. What stays with the engineer is what an
+agent cannot give itself, and this book trains nine skills for it. This appendix maps each skill to
+the chapters that teach it, the exercises that practice it and the repository's records that show
+it done. It ends with a self-assessment.
 
-The skills are not a second syllabus. Every chapter still teaches its subject, and the skills
-grow out of the subjects: nobody can review a lock-free queue, a coincidence window or a
-real-time thread without understanding them. The map shows where the book trains each skill
-on purpose, so that you can find the practice you need.
+The skills are not a second syllabus. They grow out of the chapters' subjects: nobody can review a
+lock-free queue, a coincidence window or a real-time thread without understanding it. The map shows
+where the book trains each skill on purpose.
 
 ## The nine skills {.unnumbered}
 
@@ -34,11 +32,11 @@ on purpose, so that you can find the practice you need.
 
 ## Where each skill is trained {.unnumbered}
 
-Exercises marked A are audits: you receive an agent's change to the chapter's code, with its
-specification and its session, and write the tests that reject it and accept the corrected
-change. The sessions were written for the book and are frozen in the repository; none is the log
-of a particular agent. The audits of Parts I to X hold defects that MiniDAQ really had, taken
-from its problem reports; those of Parts 0, XI and XII hold the defects their chapters teach.
+Exercises marked A are audits. You receive an agent's change to the chapter's code, with its
+specification and session, and write the tests that reject it and accept the corrected change. The
+sessions were written for the book and frozen in the repository; none is a particular agent's log.
+The audits of Parts I to X hold defects MiniDAQ really had, from its problem reports; those of Parts
+0, XI and XII hold the defects their chapters teach.
 
 | Skill | Chapters that teach it | Exercises that practice it | Records that show it |
 |---|---|---|---|
@@ -52,14 +50,13 @@ from its problem reports; those of Parts 0, XI and XII hold the defects their ch
 | 8. Domain physics | 8 (PET physics), 10 and 11 (sorting and count rates), 26 to 30 (calibration to image quality), 39 (time of flight), 48 (reconstruction on a GPU), 49 (learned methods) | 8.3, 48.3, 49.3, 8.6 (A), 30.5 (A), 31.5 (A), 48.4 (A), 49.4 (A) | `measurements/ch08/`, the QC reports, `recon/` and its tests |
 | 9. Communicate and work in a team | 50 (writing and speaking across disciplines), 51 (working in a small regulated team), 21 (review and root cause), 34 (the first 90 days), 36 (the team's workflow) | 50.1 to 50.3, 51.1 to 51.4, 50.4 (A) | `docs/writing-guide.md`, `docs/code-review-checklist.md`, the problem reports' evaluations, `HANDOFF.md` |
 
-The chapters of Part 0 (F1 to F7), Part XI and Part XII are in the table
-where they train a skill on purpose, and each ends with an audit of its own.
+Part 0 (F1 to F7), Part XI and Part XII appear where they train a skill on purpose, and each of
+their chapters ends with an audit.
 
 ## The audit exercises {.unnumbered}
 
-The audits of every Part, with the skill each one trains most. For Parts I to X the solutions
-manual names the problem reports the defects come from; the exercise does not, so as not to
-give the answer away:
+The audits of every Part, with the skills each trains most. For Parts I to X the solutions manual
+names the problem reports behind the defects; the exercise does not, to keep the answer hidden:
 
 | Exercise | Part | The change under audit | Skill |
 |---|---|---|---|
@@ -91,29 +88,28 @@ give the answer away:
 | 49.4 | XII | An agent's choice of denoiser | 8, 4 |
 | 50.4 | XIII | An agent's status of a release candidate | 9, 2 |
 
-Each audit works from its frozen session alone, so you need no agent to do it. If you use
-one, give it the same specification and judge its change with your tests: the same acceptance
-applies to every change, whoever wrote it.
+Each audit needs only its frozen session, not an agent. If you use one, give it the same
+specification and judge its change with your tests: the same acceptance applies to every change,
+whoever wrote it.
 
 ## A self-assessment {.unnumbered}
 
-A skill is visible in what you leave behind. For each skill, here is what a reviewer of your
-work, a colleague, a lead or an auditor, should be able to see in your changes and records
-without asking you. Score each statement 0 (not yet), 1 (sometimes) or 2 (every time), on your
-own last ten changes, and come back to the chapters of the lowest scores.
+A skill shows in what you leave behind. For each skill, here is what a reviewer of your work
+should see in your changes and records without asking you. Score each statement 0 (not yet), 1
+(sometimes) or 2 (every time) on your last ten changes, and return to the chapters of the lowest
+scores.
 
 **1. Specify.**
 
-- Every change starts from a requirement or an acceptance test that was written before the
-  code, and that a plausible wrong change fails.
-- Your requirements name a number, a limit or an observable behavior, never "fast" or
-  "robust".
+- Every change starts from a requirement or acceptance test written before the code, which a
+  plausible wrong change fails.
+- Your requirements name a number, a limit or an observable behavior, never "fast".
 - You can point to a test that failed before your change and passes after it.
 
 **2. Review and verify.**
 
 - Your review comments are tests, or name the test that would show the problem.
-- You checked at least one claim of the change's author, human or agent, against the code or a
+- You checked at least one claim of the author, human or agent, against the code or a
   measurement, and said what you found.
 - Your tests of a reader try every type in every field, and the edges of every numeric type.
 
@@ -121,20 +117,19 @@ own last ten changes, and come back to the chapters of the lowest scores.
 
 - An interface change of yours has a decision record, a version, a migration note and a test
   that the old form is refused clearly.
-- You can say, for each of your recent changes, which layer it is in and why it is not in
-  another.
+- For each recent change, you can say which layer it is in and why.
 
 **4. Risk and safety.**
 
-- For a change to a class B item, you can name the hazard it touches, and the control's test
-  is one test per cause the control names.
+- For a change to a class B item, you can name the hazard it touches, and the control has one
+  test per cause it names.
 - Your problem reports have an evaluation of the effect on a scan, not only on the code.
 
 **5. Tools under the quality system.**
 
 - Every tool that judges your work is in the tool list, with what shows it can fail.
-- Your commits carry their trailers, and the trace matrix and the documents' versions were
-  updated in the same commit as the change.
+- Your commits carry their trailers, and update the trace matrix and documents' versions with the
+  change.
 
 **6. Debug and measure.**
 
@@ -144,15 +139,15 @@ own last ten changes, and come back to the chapters of the lowest scores.
 
 **7. Agent workflows.**
 
-- The agents you use run with the fewest permissions that do the job, and their context files
-  are true: every path, command and test they name exists.
+- Your agents run with the fewest permissions that do the job, and every path, command and test
+  their context files name exists.
 - An agent's change of yours passed the gate and a person's review, and the record says which
   agent made it.
 
 **8. Domain physics.**
 
-- You can predict a count, a rate or a resolution before you run the code, and you say so when
-  the code disagrees.
+- You predict a count, a rate or a resolution before running the code, and say so when it
+  disagrees.
 - At least one of your tests uses physics as its oracle: a formula, a conservation or a known
   phantom.
 
@@ -164,5 +159,5 @@ own last ten changes, and come back to the chapters of the lowest scores.
   reasons, never defenses.
 - Your estimates are ranges from the team's history, and you said "at risk" the day you knew.
 
-A total is less useful than its lowest line. A team that reviews agent changes needs each
-engineer to score 2 on the second and the fourth skills before the others.
+The lowest line matters more than the total. A team that reviews agent changes needs each
+engineer at 2 on the second and fourth skills first.

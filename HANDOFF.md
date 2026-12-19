@@ -49,6 +49,15 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-19 (PR #52, "Make the book shorter and easier to read", user request
+2026-12-18, squash-merged locally): one "Before you start" paragraph per chapter, Check yourself
+questions in the solutions manual, short exercise entries, at most four further-reading items,
+`book/docs/STYLE.md` and a style edit of every Part, Part XII at about half its length, Chapters
+37, 44 and 45 without their overlap. Book words 475,780 to 374,434; KDP paperback 754 + 519 to
+686 + 451 pages; solutions 369 to 402 pages. Every number, listing, table, figure, anchor and box
+is kept. Gotchas: a style edit can drop a box's closing `:::` (pandoc then closes it at
+photo-credits.md) or a figure's "Figure [](#fig-...)" mention (ctest book.figures fails).
+
 Added 2026-12-17 (the end-to-end check of main, 75bddb9, after the hardcover and the review of
 2026-12-14): CI green on main (ci, gates, pages, kdp, cuda, codeql); `ctest -L unit` 620 of 620
 in an Ubuntu 26.04 container (the timed test, run serial, failed once while a book build loaded
@@ -813,18 +822,21 @@ Style:
 
 Each chapter follows this template:
 
-1. box-why, a day-in-the-life opening, learning objectives, and prerequisites with time.
+1. box-why, a day-in-the-life opening, and one "**Before you start.**" paragraph (what the
+   reader needs and the time it takes).
 2. Sections that go from intuition to a worked example, with box-mistakes, box-regulated and
    box-askteam.
-3. Exercises (E/M/H), each with Goal, Starter, Acceptance and Time. Every starter must fail
-   its acceptance test, never hang. Every solution must pass.
+3. Exercises (E/M/H), one short entry each: title, goal, time and the exercise folder, which
+   holds the starter, the acceptance tests and the hints. Every starter must fail its acceptance
+   test, never hang. Every solution must pass.
 4. A MiniDAQ milestone with a definition of done.
-5. Check yourself.
-6. A summary of at most 10 bullets.
-7. Real references.
+5. A summary of at most 10 bullets.
+6. Up to four further-reading items, plus any the text cites.
 
-A chapter has 5,000 to 9,000 words of prose. Count the prose before "## Exercises", with code
-blocks removed.
+The Check yourself questions live in the solutions manual (`book/solutions/<chapter>.md`).
+Writing style: `book/docs/STYLE.md` (sentences around 20 words, dated facts in tables, point
+back instead of teaching again). Applied to the whole book on 2026-12-18 (user request).
+A chapter has about 2,000 to 8,000 words of prose (before "## Exercises", code removed).
 
 Commits and pushing:
 
