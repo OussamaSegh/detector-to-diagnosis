@@ -3,21 +3,18 @@
 ::: box-why
 The coincidence sorter is the heart of the DAQ, and among the first things a DAQ engineer works
 on. Every number the physicists and clinicians look at comes from the pairs the sorter keeps:
-sensitivity, count-rate curves, randoms fractions and the image itself. Its rules are few, and
-each is a choice with measurable consequences: the same stream sorted with two policies gives
-trues and randoms that differ by several percent at high activity. This chapter builds a
-streaming sorter, a merger for many boards, and the validation that turns "the sorter works"
-into a measured statement.
+sensitivity, count-rate curves, randoms fractions and the image itself. Its few rules are each a
+choice with measurable consequences. This chapter builds a streaming sorter, a merger for many
+boards, and the validation that turns "the sorter works" into a measured statement.
 :::
 
 **A day in the life.** A physicist brings two count-rate curves of the same phantom: one sorted
-by the current DAQ, one by a collaborator's offline script. Below 10 MBq they agree. At 40 MBq
-the script finds 6% more trues and 30% more randoms, though both claim a 4 ns window. You
-compare the pairs one by one on a short piece of list-mode data. The difference is all in
-windows with three or more singles: the DAQ discards them, the script keeps every pair that
-passes the geometry cut. Neither is wrong; they are two policies, and the randoms correction
-must match the one used. You record the policy in the list-mode header and add a test for each
-policy.
+by the DAQ, one by a collaborator's offline script. Below 10 MBq they agree. At 40 MBq the script
+finds 6% more trues and 30% more randoms, though both claim a 4 ns window. You compare the pairs
+on a short piece of list-mode data. Every difference is in windows with three or more singles:
+the DAQ discards them, the script keeps every pair that passes the geometry cut. These are two
+policies, and the randoms correction must match the one used. You record the policy in the
+list-mode header and add a test for each.
 
 **Before you start.** Chapter 3 (threads), Chapter 5 (benchmarks and profiling), Chapter 8 (the
 physics of trues, scatters and randoms, the simulator and its truth counter) and Chapter 9 (time
@@ -30,19 +27,18 @@ stamps and board clocks). Reading: about 3.5 hours. Exercises: 12 to 16 hours. M
 A positron annihilates and sends two 511 keV photons in nearly opposite directions. Each
 detected photon becomes a single: a time stamp, a crystal and an energy. The two singles of one
 annihilation arrive within a few hundred picoseconds of each other, plus the detector's time
-resolution. A coincidence sorter reads the time-ordered stream of all singles and pairs those
-close enough in time. That is the whole idea; everything else is about the cases where "close
-enough" is ambiguous.
+resolution. A coincidence sorter reads the time-ordered stream of singles and pairs those close
+enough in time. Everything else is about the cases where "close enough" is ambiguous.
 
-Chapter 8 named the three kinds of pairs: **trues**, **scatters** and **randoms**. The sorter
-cannot tell them apart one by one, since it sees only times, crystals and energies. It can apply
-rules that keep many trues and few of the others, and estimate how many randoms it kept.
+The sorter cannot tell Chapter 8's **trues**, **scatters** and **randoms** apart one by one: it
+sees only times, crystals and energies. It applies rules that keep many trues and few of the
+others, and estimates how many randoms it kept.
 
 ### What the sorter is given
 
-The input is the singles of all boards, merged into one time-ordered stream. Chapter 9 built the
-link from one board; merging many is the first part of the problem (later in this chapter). Each
-single has passed the front end's threshold, but not yet the sorter's energy window.
+The input is the singles of all boards, merged into one time-ordered stream (Chapter 9 built the
+link from one board). Each single has passed the front end's threshold, but not yet the sorter's
+energy window.
 
 The rules are:
 
@@ -50,44 +46,39 @@ The rules are:
   MiniDAQ uses 4 ns, inclusive: exactly 4,000 ps apart is a pair, 4,001 is not.
   (assumption: confirm with team the window your scanner uses; with a coincidence time
   resolution of a few hundred picoseconds, a few nanoseconds is typical.)
-- An **energy window**, applied to each single before it takes part: 435 to 585 keV in MiniDAQ's
-  default (assumption: confirm with team), 76 and 74 keV either side of the photopeak. Chapter
-  8's counter used 435 to 650 keV; the tighter upper edge also rejects singles in which two
-  photons piled up (Chapter 11). A scattered photon has lost energy, so the window removes many
-  scatters, and with them singles that would only make randoms.
+- An **energy window**, applied to each single first: 435 to 585 keV in MiniDAQ's default
+  (assumption: confirm with team), 76 and 74 keV either side of the photopeak. Chapter 8's
+  counter used 435 to 650 keV; the tighter upper edge also rejects pile-up (Chapter 11). A
+  scattered photon has lost energy, so the window removes many scatters.
 - A **geometry gate** on the pair. Two crystals in one module, or in neighboring sectors, cannot
-  see a real annihilation inside the field of view. A line of response that passes outside the
-  field of view is useless for the image.
+  see a real annihilation inside the field of view, and a line of response outside the field of
+  view is useless for the image.
 - A **multiples policy** for windows with three or more singles.
 - A **delayed window** that counts pairs which cannot be trues, as a randoms estimate.
 
-The output is a stream of prompt coincidences (from the normal window: trues, scatters and
-randoms) and delayed coincidences (randoms only). Reconstruction uses the prompts as data and
-the delayed counts, or a model of them, to subtract the randoms (Chapter 27). Figure
-[](#fig-ch10-rules) shows the rules in the order the sorter applies them.
+The output is a stream of prompt coincidences (trues, scatters and randoms) and delayed
+coincidences (randoms only). Reconstruction subtracts the randoms using the delayed counts or a
+model of them (Chapter 27). Figure [](#fig-ch10-rules) shows the rules in the order they apply.
 
 ```{.figure #fig-ch10-rules src="book/figures/tikz/ch10/rules.tex" caption="The sorter's rules in the order they apply. Every rule removes pairs; the delayed branch applies the same gates to windows shifted by D and counts only randoms." alt="A flow from left to right: singles of all boards in time order pass the energy window (435 to 585 keV), the coincidence window (4 ns), the geometry gate (sectors and field of view) and the multiples policy, and leave as prompts, which are trues plus scatters plus randoms. A branch after the energy window goes through a delayed window with the same gates and leaves as delayed coincidences, an estimate of the randoms in the prompts." width="100%"}
 ```
 
 ### Why the stream must be in time order
 
-A streaming sorter cannot keep the whole stream. It holds the singles of the open windows, and
-decides a window is complete when a single arrives too late to belong to it. That is correct
-only if nothing earlier can still arrive. With singles in time order, the first single later
-than t + τ proves the window opened at t complete. Out of order, no single proves anything: a
-partner could be anywhere further down, and the sorter would have to hold the whole run. This is
-the first of the chapter's two questions, and its answer shapes everything else. Put the singles
-in order first, with a bounded buffer. Then sort them in one pass, with a buffer of a few
-windows. Figure [](#fig-ch10-order) shows the proof, and what happens to a single that comes too
-late.
+A streaming sorter holds only the singles of the open windows. It decides a window is complete
+when a single arrives too late to belong to it, which is correct only if nothing earlier can
+still arrive. With singles in time order, the first single later than t + τ proves the window
+opened at t complete. Out of order, no single proves anything, and the sorter would have to hold
+the whole run. So the chapter's first question has a simple answer: put the singles in order
+first, with a bounded buffer, then sort them in one pass. Figure [](#fig-ch10-order) shows the
+proof, and what happens to a single that comes too late.
 
 ```{.figure #fig-ch10-order src="book/figures/tikz/ch10/order.tex" caption="Why order matters. The first single later than t + τ proves the window opened at t complete; a single that arrives after that is counted in `out_of_order` and dropped." alt="A time axis with singles as dots. A shaded window opened at time t is 4 ns wide and holds three singles. The first single after the window ends, marked in green, proves the window complete, and its singles are paired. A late single, drawn above the axis with a dashed arrow, arrives after the window closed and is counted in out_of_order and dropped." width="100%"}
 ```
 
-What if a single arrives out of order anyway, because a board is late? The sorter has already
-closed the windows it would have joined. MiniDAQ's sorter counts it in `out_of_order` and drops
-it. Reopening a window would make the output depend on when data arrived rather than on the
-data. Dropping and counting is the honest choice, and the merger's job is to make it rare.
+A single that arrives out of order anyway, because a board is late, finds its windows closed.
+MiniDAQ counts it in `out_of_order` and drops it. Reopening a window would make the output depend
+on when data arrived rather than on the data. The merger's job is to make such singles rare.
 
 ::: box-mistakes
 - **Applying the energy window after pairing.** A single outside the energy window that opens a
@@ -95,28 +86,23 @@ data. Dropping and counting is the honest choice, and the merger's job is to mak
   windows, as your documentation's reader expects.
 - **A window that is silently exclusive on one side.** At picosecond resolution, singles exactly
   τ apart are rare, but they occur. Choose, document and test the boundary.
-- **Reopening windows for a late single.** It makes the output depend on timing in the PC. Count
-  it and drop it.
 :::
 
 ## Windows: fixed or per single
 
 ### Two definitions of "close enough"
 
-There are two common ways to open windows, and they give different answers on the same stream.
+The two common ways to open windows give different answers on the same stream.
 
 In a **fixed window**, the first single not yet in a window opens one, and every single up to τ
-later joins it. The window then closes, and the next opens at the first single after it. Every
-single belongs to exactly one window. The window does not extend when a single falls into it, so
-it is non-paralyzable in the sense of Chapter 11.
+later joins it. Then the next opens at the first single after it. Every single belongs to
+exactly one window, and the window does not extend, so it is non-paralyzable (Chapter 11).
 
 In a **per-single window**, every single opens its own window and pairs with the singles up to τ
-after it. A single can be in several windows: its own, and those of the singles up to τ before
-it.
+after it, so a single can be in several windows.
 
-The GATE simulation toolkit offers both; its coincidence sorter's option names differ between
-GATE versions. Hardware sorters often implement the fixed window, because it maps to a simple
-state machine; software sorters can do either.
+The GATE simulation toolkit offers both, under option names that differ between versions.
+Hardware sorters often use the fixed window, a simple state machine; software can do either.
 
 ### A worked timeline
 
@@ -136,51 +122,44 @@ sees. 6 is alone, 12 and 14.5 are a pair again, 14.5 is alone. Two pairs and two
 The per-single sorter found an extra pair, but the single at 3.5 ns was also in a multiple with
 0 and 2.5. If those three came from two decays, (3.5, 6) is at least as likely a random as a
 true. Per-single windows find more pairs at high rates, and more of what they add are randoms.
-Fixed windows are simpler to reason about: every single is in one window, so the counts of
-windows with one, two and three or more singles add up to the number of singles. MiniDAQ uses
-fixed windows by default and offers per-single windows as an option.
+Fixed windows are simpler to reason about: the counts of windows with one, two and three or more
+singles add up to the number of singles. MiniDAQ uses fixed windows by default and per-single
+windows as an option.
 
-Per-single windows are easy to get wrong. If every window resolves all pairs among its singles,
-(3.5, 6) belongs to the window opened at 2.5 and to the one opened at 3.5, and a policy that
-keeps every good pair keeps it twice. In MiniDAQ, a per-single window's candidate pairs contain
-its opener, so each pair is considered once, in the window of its earlier single. (The sorter's
-first version had this bug; a unit test with three singles 1 ns apart now pins it down.)
+Per-single windows are easy to get wrong. (3.5, 6) lies in the windows opened at 2.5 and at 3.5,
+so a policy that keeps every good pair in every window keeps it twice. In MiniDAQ, a per-single
+window's candidate pairs contain its opener, so each pair is considered once. The sorter's first
+version had this bug; a unit test with three singles 1 ns apart now pins it down.
 
 ### Multiples
 
-A window with three or more singles is a **multiple**. Three singles make three possible pairs,
-and at most one is a true, because one annihilation makes at most two photons. The window holds
-at least one random pair, usually two. The GATE documentation lists the common policies (names
-differ between GATE versions, and GATE has more variants than these four):
+A window with three or more singles is a **multiple**. One annihilation makes at most two
+photons, so of the three possible pairs of three singles at most one is a true. The GATE
+documentation lists the common policies (names differ between GATE versions, and it has more
+variants):
 
-- **Kill all**: discard the whole window. Simple, but it loses the true pair some multiples
-  contain.
-- **Take all goods**: keep every pair that passes the geometry gate. It keeps the true, and
-  every random pair that happens to be good.
-- **Take the winner of goods**: keep the good pair with the highest summed energy. A scattered
-  photon has lost energy, so the highest-energy pair is more likely the true. MiniDAQ breaks
-  ties by keeping the earlier pair, which makes the result deterministic.
+- **Kill all**: discard the window. Simple, but it loses the true pair some multiples contain.
+- **Take all goods**: keep every pair that passes the geometry gate, the true and every good
+  random pair.
+- **Take the winner of goods**: keep the good pair with the highest summed energy, since a
+  scattered photon has lost energy. MiniDAQ breaks ties by keeping the earlier pair, so the
+  result is deterministic.
 - **Keep if only one good**: keep the good pair if exactly one pair is good, otherwise discard
-  the window. Without a geometry cut every pair is good, a window of three never has exactly one
-  good pair, and this policy behaves exactly like kill all.
+  the window. Without a geometry cut it behaves exactly like kill all.
 
-How often do multiples occur? For a window of width τ and an uncorrelated singles rate S,
-another single falls in with probability about Sτ. At 20 MBq the simulator gives 4.0 M singles
-per second inside the energy window; with τ = 4 ns, Sτ = 0.016. So one or two percent of windows
-holding a true pair gain a third single. Both the pairs and that chance grow with activity, so
-multiples grow with its square. The measured counts agree: 16 multiples per second at 1 MBq,
-7,180 at 20 MBq and 29,000 at 40 MBq (`measurements/ch10/validation.txt`).
-
-What each policy does to the result is measured after the geometry gate, because "good" depends
-on it.
+For a window of width τ and an uncorrelated singles rate S, another single falls in with
+probability about Sτ. At 20 MBq the simulator gives 4.0 M singles per second inside the energy
+window, so Sτ = 0.016: one or two percent of windows holding a true pair gain a third single.
+Both factors grow with activity, so multiples grow with its square. The measured counts agree:
+16 multiples per second at 1 MBq, 7,180 at 20 MBq and 29,000 at 40 MBq
+(`measurements/ch10/validation.txt`). What each policy does is measured after the geometry gate,
+because "good" depends on it.
 
 ::: box-mistakes
 - **Calling a window of two "a coincidence" before the geometry gate.** Its pair may not be
   good. MiniDAQ counts it in `geometry_rejected` and keeps the window accounting unchanged.
 - **A nondeterministic policy.** "The winner" needs a tie rule that does not depend on memory
-  addresses or hash order. Two runs on the same data must give the same pairs.
-- **Per-single windows that resolve every pair in every window.** They count some pairs twice.
-  Pair the opener with the later singles only.
+  addresses or hash order.
 :::
 
 ## Geometry acceptance
@@ -188,57 +167,50 @@ on it.
 ### Sectors
 
 A photon pair from inside the field of view hits two crystals far apart around the ring. Two
-crystals in the same or adjacent modules can only be hit together by an annihilation near the
-detector, outside the field of view, or by one photon scattering into the neighbor crystal
-(inter-crystal scatter, Chapter 8). The **minimum sector difference** rejects such pairs: the
-ring is divided into sectors, and a pair is good only if its sectors are at least that many
-apart, counted the short way around.
+crystals in the same or adjacent modules are hit together only by an annihilation near the
+detector, outside the field of view, or by inter-crystal scatter (Chapter 8). The **minimum
+sector difference** rejects such pairs: a pair is good only if its sectors are at least that
+many apart, counted the short way around.
 
-MiniDAQ's model scanner has 24 blocks around the ring, each 16 crystals wide (384 crystals per
-ring), and the sectors are the blocks. A minimum difference of 1 rejects pairs within one block;
-2 also rejects neighboring blocks. The distance between sectors s~a~ and s~b~ is min(|s~a~ −
-s~b~|, 24 − |s~a~ − s~b~|), so blocks 0 and 23 are neighbors. The configuration accepts at most
-12, half the ring. (assumption: confirm with team how your scanner's sectors are defined; a
-brain scanner may group modules differently, and the axial direction can have its own rule.)
-Figure [](#fig-ch10-geometry) shows both gates on the model scanner.
+MiniDAQ's model scanner has 24 blocks of 16 crystals around the ring (384 crystals), and the
+sectors are the blocks. A minimum of 1 rejects pairs within one block; 2 also rejects neighbors.
+The distance between sectors s~a~ and s~b~ is min(|s~a~ − s~b~|, 24 − |s~a~ − s~b~|), so blocks 0
+and 23 are neighbors. The configuration accepts at most 12. (assumption: confirm with team how your
+scanner's sectors are defined; the axial direction can have its own rule.) Figure
+[](#fig-ch10-geometry) shows both gates on the model scanner.
 
 ```{.figure #fig-ch10-geometry src="book/figures/tikz/ch10/geometry.tex" caption="The two geometry gates on MiniDAQ's ring of 24 blocks. Left: with a minimum sector difference of 2, a pair of block 0 with block 1 or 23 is rejected. Right: a 120 mm field of view accepts two crystals 96 apart (the chord passes 106 mm from the axis) and rejects two crystals 60 apart." alt="Two rings of 24 blocks. In the left ring, block 0 on the right side is highlighted, its two neighbors are marked as rejected partners, and a line to a block on the far side is accepted. In the right ring, a shaded circle of radius 120 mm marks the field of view; a solid line between crystals a quarter ring apart crosses the circle 106 mm from the center, and a dashed line between crystals 60 apart stays outside the circle near the edge of the ring." width="90%"}
 ```
 
 ### Field of view
 
-The second gate asks whether the line of response passes through the field of view, a cylinder
-of radius r around the axis. In the transaxial plane, the distance from the axis to the line
-through crystal faces p and q is |p × q| / |q − p|. A pair is good if that distance is at most
-r.
+The second gate asks whether the line of response passes within radius r of the axis. In the
+transaxial plane, the distance from the axis to the line through crystal faces p and q is |p ×
+q| / |q − p|.
 
 **Worked example.** The crystal faces sit on a circle of radius R = 150 mm. Two crystals 96
-positions apart are a quarter ring, 90°, apart. Their chord is R cos(45°) = 106.1 mm from the
-axis, so the pair passes a 120 mm field-of-view cut. For crystals Δ positions apart the distance
-is R cos(πΔ/384), which falls below 120 mm when cos(πΔ/384) ≤ 0.8, at Δ ≥ 79. So a 120 mm cut
-rejects every pair less than 79 crystals apart, almost five blocks: stronger than any sector cut
-you would set. A pair 192 positions apart, exactly opposite, passes through the axis.
+positions apart are 90° apart, and their chord is R cos(45°) = 106.1 mm from the axis: it passes a
+120 mm cut. For crystals Δ apart the distance is R cos(πΔ/384), which falls below 120 mm when
+cos(πΔ/384) ≤ 0.8, at Δ ≥ 79. So a 120 mm cut rejects every pair less than 79 crystals apart,
+almost five blocks: stronger than any sector cut you would set. A pair 192 apart passes through the
+axis.
 
-MiniDAQ evaluates the cut without a square root or a division. It compares (p × q)² with r² |q −
-p|², and takes crystal positions from Chapter 1's compile-time table instead of computing
-cosines:
+MiniDAQ compares (p × q)² with r² |q − p|², without a square root or a division, and takes
+crystal positions from Chapter 1's compile-time table:
 
 ```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="good"}
 ```
 
 Two crystals at the same transaxial position in different rings have no transaxial line (|q − p|
-= 0), and the function rejects them. A real scanner decides this with the axial geometry; ask
-how your sorter treats such pairs.
+= 0), and the function rejects them. Ask how your sorter treats such pairs.
 
 ## What the policy does: measurements
 
-With the gates defined, the policies can be compared on simulated data, where the truth says
-which pair is a true, a scatter or a random. `measurements/ch10/validation.py` runs
-`minidaq_sim` from 1 to 40 MBq with each policy: the same singles for every policy at one
-activity, a 4 ns fixed window, the 435 to 585 keV window and a delayed window at 100 ns. The
-table is from the run with the sector cut at 1 and a 120 mm field of view; the file also has the
-run without cuts. "Delayed error" is the delayed count against the true randoms, with one
-standard deviation.
+On simulated data the truth says which pair is a true, a scatter or a random.
+`measurements/ch10/validation.py` runs `minidaq_sim` from 1 to 40 MBq with each policy on the
+same singles, with a 4 ns fixed window, the 435 to 585 keV window and a delayed window at 100 ns.
+The table uses a sector cut of 1 and a 120 mm field of view; the file also has the run without
+cuts. "Delayed error" is the delayed count against the true randoms, ± one standard deviation.
 
 | MBq | Policy | Trues/s | Randoms/s | Randoms in prompts | Delayed error |
 |----:|:------------------|----------:|----------:|---------:|--------------:|
@@ -256,28 +228,22 @@ standard deviation.
 ```{.figure #fig-ch10-policies src="book/figures/plots/ch10/policies.py" caption="Randoms fraction of the prompts, and the error of the delayed-window estimate, against activity, for the four policies (sector cut 1, 120 mm field of view; error bars are one standard deviation of counting statistics)." alt="Two panels against activity in MBq. The left shows the randoms fraction of the prompts rising with activity for all four policies, highest for take all goods and lowest for kill all and only one good. The right shows the error of the delayed-window estimate: negative for take all goods, falling from about plus 10 or 20 percent at 1 MBq to about plus 5 percent at 40 MBq for kill all and winner of goods, and largest, between about plus 14 and plus 26 percent, for only one good." width="100%" inputs="measurements/ch10/validation.txt"}
 ```
 
-Figure [](#fig-ch10-policies) plots the table. Three results stand out.
-
-**At low activity the policy does not matter.** At 1 MBq there are 16 multiples per second
-against 9,400 trues; the policies differ by less than the counting noise.
+Figure [](#fig-ch10-policies) plots the table. At 1 MBq the policy does not matter: 16 multiples
+per second against 9,400 trues is below the counting noise.
 
 **At high activity the policy trades trues for randoms.** At 40 MBq, take all goods finds 20,000
-more trues per second than kill all (5.7% more) and 38,000 more randoms. Most of what it
-recovers from multiples is randoms, because a window of three holds at most one true pair. The
-winner of goods sits between. Whether the extra trues are worth the extra randoms depends on the
-noise they add after randoms correction: a question for the image, answered by Chapter 11's
-noise-equivalent count rate.
+more trues per second than kill all (5.7% more) and 38,000 more randoms, because a window of
+three holds at most one true pair. The winner of goods sits between. Whether the extra trues are
+worth it is a question for the image, answered by Chapter 11's noise-equivalent count rate.
 
-**The delayed-window estimate depends on the policy.** The next section explains why, and why
-the policy must be recorded with the data.
+**The delayed-window estimate depends on the policy.** The next section explains why.
 
 ## Randoms
 
 ### Why randoms can be estimated
 
 A random is a pair of two uncorrelated singles. Its rate depends only on the singles rates and
-the window, so it can be estimated without knowing which prompts are randoms. There are two
-common estimates.
+the window, so it can be estimated without knowing which prompts are randoms, in two ways.
 
 ### The singles-rate estimate
 
@@ -287,118 +253,89 @@ singles on average, and detector 1 has S~1~ singles per second, so the random pa
 
 R~12~ = 2τ S~1~ S~2~.
 
-The factor 2 is easy to lose. A sorter opens its window after the earlier single, so the window
-looks τ long. But either detector can fire first, and the pairs where detector 2 fired first are
-found from the other side. Exercise 10.6 derives the formula and checks it on simulated streams.
-Its starter makes exactly this mistake twice, so that the two halves agree with each other and
-are both wrong.
+The factor 2 is easy to lose. A sorter's window looks τ long, but either detector can fire
+first. Exercise 10.6 derives the formula; its starter makes exactly this mistake twice, so that
+the two halves agree with each other and are both wrong.
 
-For a whole scanner, summing over crystal pairs and halving for the double count gives about τS²
-for a total singles rate S. At 20 MBq, S = 4.0 M/s and τ = 4 ns give 64,000 randoms per second,
-against 63,200 measured with take all goods and no geometry cut. The estimate needs the
-per-crystal singles rate, which the DAQ counts anyway, and its statistical noise is small
-because singles are many. Its weakness: the singles include those of trues, and dead time and
-the multiples policy change what the sorter keeps. Oliver and Rafecas (2016) compare corrected
-forms that use both singles and prompts, and give the conditions under which they found them
-accurate.
+For a whole scanner with total singles rate S, summing over crystal pairs and halving gives about
+τS². At 20 MBq, S = 4.0 M/s and τ = 4 ns give 64,000 randoms per second, against 63,200 measured
+with take all goods and no geometry cut. The estimate uses per-crystal singles rates, which the DAQ
+counts anyway, and its statistical noise is small. Its weakness: the singles include those of
+trues, and dead time and the multiples policy change what the sorter keeps. Oliver and Rafecas
+(2016) compare corrected forms that use singles and prompts.
 
 ### The delayed window
 
-The other estimate measures randoms directly. Each window's opener also opens a second window of
-the same width, delayed by D, much longer than any correlation in the data: in MiniDAQ, D = 100
-ns, 25 times the window. No single in the delayed window can come from the opener's
-annihilation, so every pair there is a random. The delayed rate estimates the prompt randoms
-rate: same opener, width and rules, only without the true partner.
-
-Figure [](#fig-ch10-delayed) draws the two windows on one time line.
+The other estimate measures randoms directly. Each opener also opens a second window of the same
+width, delayed by D, far longer than any correlation in the data: in MiniDAQ, D = 100 ns, 25 times
+the window. No single there can come from the opener's annihilation, so every pair is a random,
+found with the same opener, width and rules. Figure [](#fig-ch10-delayed) draws the two windows.
 
 ```{.figure #fig-ch10-delayed src="book/figures/tikz/ch10/delayed.tex" caption="The delayed window. The opener at t opens the prompt window of width τ and a delayed window of the same width D later. The prompt window can hold the opener's true partner or an uncorrelated single; the delayed window can hold only uncorrelated singles, so its pairs count the randoms." alt="A horizontal time line with tick marks for singles. At the left, a tall dark tick labeled opener t starts a shaded prompt window of width tau, holding a colored tick for the true partner and a gray tick for another single. Far to the right, a dashed delayed window of the same width tau starts a distance D later and holds one gray tick. Notes say that only uncorrelated singles can be in the delayed window, and that with the same opener, width and rules the delayed count estimates the prompt randoms." width="100%"}
 ```
 
-In MiniDAQ the delayed window is [t + D, t + D + τ], inclusive at both ends like the prompt
-window. Its pairs are (opener, delayed single), and the multiples policy applies too: one
-delayed single is a pair, two or more a delayed multiple. Delayed coincidences are output with
-`CoincidenceKind::delayed`.
+In MiniDAQ the delayed window is [t + D, t + D + τ], inclusive like the prompt window. Its pairs
+are (opener, delayed single), and the multiples policy applies too. Delayed coincidences are
+output with `CoincidenceKind::delayed`.
 
 ### Why the estimate depends on the policy
 
-If the delayed window counts randoms "the same way" as the prompt window, why did the
-measurement show +5% with kill all and −8% with take all goods at 40 MBq?
+Why then +5% with kill all and −8% with take all goods at 40 MBq? Because the delayed window
+does not see what the prompt window held. Take an opener whose prompt window holds a true partner
+and one random single:
 
-Because the delayed window does not see what the prompt window held. Take an opener whose prompt
-window holds a true partner and one random single: a multiple.
+- **Kill all** discards the prompt window and its random, but the delayed window still counts
+  one: the estimate is too high.
+- **Take all goods** adds the true and up to two random pairs, the delayed window one: too low.
+- **Winner of goods** usually keeps the true and drops the random: high, slightly less so.
+- **Keep if only one good** reads highest, for another reason. The multiples it keeps mostly
+  yield the true pair, while delayed windows with two singles, one good, count a random. At 40
+  MBq its delayed count is 10% above kill all's, its true randoms only 0.1% above.
 
-- **Kill all** discards the prompt window, and the random it held is lost from the prompts. The
-  delayed window of the same opener counts a random as usual, so the estimate is too high.
-- **Take all goods** adds the true and up to two random pairs to the prompts, while the delayed
-  window, with one single, adds one. The estimate is too low.
-- **Winner of goods** usually keeps the true and drops the random, as kill all does: the
-  estimate is high, slightly less so.
-- **Keep if only one good** reads highest with the field-of-view cut, for another reason. The
-  multiples it keeps mostly yield the true pair, which adds no randoms, while delayed windows
-  with two singles, one good, now count a random. At 40 MBq its delayed count is 10% above kill
-  all's, its true randoms only 0.1% above.
-
-The unit test `TheDelayedWindowEstimateDependsOnTheMultiplesPolicy` (SRS-SRT-011) makes this a
-requirement: at 40 MBq, kill all must read high, take all goods low, and their difference must
-exceed four standard deviations. It tests the sorter's physics, not a number: if a change made
-the two biases equal, something other than the policy changed.
-
-So a randoms correction must model the policy it was measured with, or use a matching policy and
-estimator. Ask the team which estimator your reconstruction uses, and whether its bias at
-clinical activity has been measured.
+The unit test `TheDelayedWindowEstimateDependsOnTheMultiplesPolicy` (SRS-SRT-011) requires that
+at 40 MBq kill all reads high, take all goods low, with a difference above four standard
+deviations. It tests the physics, not a number. A randoms correction must therefore model the
+policy it was measured with. Ask which estimator your reconstruction uses, and whether its bias
+at clinical activity has been measured.
 
 ::: box-mistakes
-- **R = τS~1~S~2~.** For counting randoms, the window is open on both sides of a single. The
-  rate is 2τS~1~S~2~.
 - **A delay that is too short.** If the delay is comparable with the time spread of prompt
   pairs, or with any periodic structure in the data, the delayed window contains correlated
   pairs. Choose a delay well beyond both, and check the delayed time spectrum for structure.
-- **Assuming the delayed estimate is unbiased.** It is unbiased only for the pairs it imitates.
-  With multiples it depends on the policy, by several percent at high activity.
 :::
 
 ## Merging the boards
 
 ### The problem
 
-The sorter needs one time-ordered stream. A scanner delivers many: one per readout board, each
-in order but not in step with the others. One board's packet for the next microsecond can arrive
-before another's for this one, because links, buffers and packet sizes differ. Merging is the
-first stage of sorting, and the chapter's second question is about it: what breaks if one
-board's data arrives 10 µs late?
+The sorter needs one time-ordered stream. A scanner delivers one per readout board, each in
+order but not in step: links, buffers and packet sizes differ. The chapter's second question is
+about merging them: what breaks if one board's data arrives 10 µs late?
 
 ### A k-way merge with a watermark
 
-Merging k sorted streams is a classic problem (Knuth, volume 3; Chapter F7 builds the heap and
-the merge from zero): keep each stream's head in a min-heap, take the smallest, replace it with
-the next single of the same stream. Each single costs one heap operation, O(log k).
-
-A streaming merger must also decide when a single is safe to release: only when no board can
-still send an earlier one. Each board's stream is in order, so a board that has sent a single at
-time t will send nothing earlier. The merger keeps each board's latest reported time, and
-computes the **watermark**:
+Chapter F7 builds the k-way merge from zero: each stream's head in a min-heap, O(log k) per
+single. A streaming merger must also decide when a single is safe to release: only when no board
+can still send an earlier one. A board that has sent a single at time t will send nothing
+earlier, so the merger computes the **watermark**:
 
 watermark = min over boards of (latest time reported by the board).
 
-Every single earlier than the watermark is safe to release. The idea and the name come from
-stream processing systems, which face the same problem with events from many sources (Akidau et
-al., the Dataflow Model). Two refinements make it work for a DAQ.
+Every single earlier than the watermark is safe to release. The name comes from stream
+processing (Akidau et al., the Dataflow Model). Two refinements make it work for a DAQ.
 
-**Time markers.** A board that sees no photons sends no singles, so its latest time stops, the
-watermark stops with it, and the merger holds everything. Readout firmware sends periodic time
-markers (or empty packets with a time stamp) for this reason. MiniDAQ's merger accepts them with
-`advance(board, t)`: a promise that nothing earlier than t will follow.
+**Time markers.** A board that sees no photons sends nothing, the watermark stops, and the merger
+holds everything. Readout firmware therefore sends periodic time markers. MiniDAQ's merger
+accepts them with `advance(board, t)`: a promise that nothing earlier than t will follow.
 (assumption: confirm with team whether your scanner's readout sends time markers, and how
 often.)
 
-**A bound on the wait.** A board whose link failed would hold the whole scanner back forever.
-`max_skew` bounds the wait: the watermark never lags the most advanced board by more than
-`max_skew`, 100 µs by default. A single that arrives after its time was released is late: the
-merger counts it in `late` and drops it, because the sorter has already closed its windows.
-`skew_releases` counts the drains in which the bound, not the slowest board, set the watermark,
-so an operator sees a lagging board before its data is lost. Figure [](#fig-ch10-merge) shows
-the watermark on three boards.
+**A bound on the wait.** A board whose link failed would hold the scanner back forever, so the
+watermark never lags the most advanced board by more than `max_skew`, 100 µs by default. A
+single that arrives after its time was released is counted in `late` and dropped.
+`skew_releases` counts the drains in which the bound set the watermark, so an operator sees a
+lagging board before its data is lost. Figure [](#fig-ch10-merge) shows the watermark on three
+boards.
 
 ```{.figure #fig-ch10-merge src="book/figures/tikz/ch10/merge.tex" caption="A k-way merge with a watermark. Each board's stream is in order; the watermark is the smallest of the boards' latest times, and every single before it is released in time order." alt="Three horizontal timelines, one per board, with singles as dots and the latest reported time of each board marked with a tick. Board 1 has reported the least, so a vertical line at its latest time is the watermark. Everything to the left of the line is shaded as safe and released in time order; everything to the right is held, because a board may still send earlier singles. A note says the watermark moves as boards report or send time markers, and never lags the most advanced board by more than max_skew." width="100%"}
 ```
@@ -411,52 +348,43 @@ Releasing is the heap merge, limited by the watermark:
 ```{.cpp include="minidaq/src/processing/stream_merger.cpp" snippet="release"}
 ```
 
-**Ties.** Two boards can report singles with the same time stamp, and the output must not depend
-on packet arrival order. The merger orders equal times by MiniDAQ's `TimeOrder` (time, then
-crystal, as the pipeline's sort stage does), then by board number. Singles from one board equal
-in both keep that board's order. The unit test `TiesComeOutInADeterministicOrder` (SRS-MRG-005)
-checks this.
+**Ties.** Equal times from two boards must not come out in packet arrival order. The merger
+orders them by `TimeOrder` (time, then crystal), then by board number; singles from one board
+equal in both keep that board's order (`TiesComeOutInADeterministicOrder`, SRS-MRG-005).
 
 ### The 10 µs late board
 
-Now the second question: one board's data arrives 10 µs after the others' data for the same
-time.
+Now the second question: one board's data arrives 10 µs after the others'.
 
-**With a merger that may wait 100 µs**, nothing is lost. The watermark follows the late board,
-the merger holds about 10 µs of everyone else's singles, and coincidences come out 10 µs later.
-At 8 M singles per second in total, that is about 80 singles of buffer. The cost is latency, and
-latency is cheap here.
+**With a merger that may wait 100 µs**, nothing is lost. The merger holds about 10 µs of
+everyone else's singles, about 80 at 8 M singles per second, and coincidences come out 10 µs
+later. Latency is cheap here.
 
-**With a bound shorter than the delay**, say 5 µs, the watermark runs ahead of the late board.
-Almost all its singles arrive after their time was released, and are counted late and dropped.
-The test `ASlowBoardLosesOnlyItsLateSingles` (SRS-MRG-003) builds this case with 90 singles from
-the late board: more than 80 are counted late, the output stays in order, and every single is
-delivered or counted.
+**With a bound shorter than the delay**, say 5 µs, the watermark runs ahead of the late board,
+and almost all its singles are counted late and dropped. The test
+`ASlowBoardLosesOnlyItsLateSingles` (SRS-MRG-003) builds this case with 90 singles from the late
+board: more than 80 are counted late, the output stays in order, and every single is delivered
+or counted.
 
-**Without a merger**, in arrival order, the late board's singles are out of order relative to
-the others. The sorter counts each in `out_of_order` and drops it. A sorter without that check
-pairs them with whatever is near in arrival order. Either way, every coincidence involving that
-board's crystals is lost or wrong.
+**Without a merger**, the late board's singles are out of order. The sorter counts and drops
+them; a sorter without that check pairs them with whatever is near in arrival order.
 
 The image consequence is specific. The lost coincidences all involve one board, so the lines of
-response through one region of the ring are missing: diagonal bands in a sinogram, and an
+response through one region of the ring are missing: diagonal bands in a sinogram and an
 artifact in the image, not merely a lower count. A global "coincidences per second" hides the
-cause; per-board counts of singles and coincidences show it at once. That is why MiniDAQ counts
-late and out-of-order singles instead of dropping them silently, and reports the counters.
-Figure [](#fig-ch10-late-board) shows it for one lost block of MiniDAQ's ring.
+cause; per-board counters show it at once. Figure [](#fig-ch10-late-board) shows it for one lost
+block of MiniDAQ's ring.
 
 ```{.figure #fig-ch10-late-board src="book/figures/plots/ch10/late_board.py" caption="The sinogram of a uniform cylinder in MiniDAQ's ring, normalized, with every board in time (left) and with all the singles of block 5 lost (right). The loss is two diagonal bands, the lines of response through one block, not a uniformly lower count." alt="Two sinograms side by side, distance s from minus 120 to 120 mm against angle from 0 to 180 degrees. The left one is a smooth band, brightest at s equal zero and fading to the edge of the cylinder at plus and minus 100 mm. The right one is the same except for two empty diagonal stripes that cross it from the upper left and the upper right, the lines of response that pass through block 5." width="100%"}
 ```
 
 ### Merging by time slices
 
-The heap is not the only design. A **slice merger** takes every board's singles in [T, T + Δ),
-stable-sorts them together, emits them, and moves on. Its work per single is a share of a sort
-over a small array, which caches well; a heap operation per single over 72 boards touches more
-memory and branches unpredictably. Exercise 10.5 implements it with output identical to the
-heap's (half-open slices, a stable sort, boards gathered in order). It measures both on 0.1 s of
-simulated 20 MBq data split by block (`measurements/ch10/bench_slice_merge.txt`, medians of five
-repetitions on the book's VM):
+A **slice merger** takes every board's singles in [T, T + Δ), stable-sorts them together, emits
+them, and moves on. A sort over a small array caches well; a heap operation per single over 72
+boards touches more memory and branches unpredictably. Exercise 10.5 builds it with output
+identical to the heap's and measures both on 0.1 s of simulated 20 MBq data split by block
+(`measurements/ch10/bench_slice_merge.txt`, medians of five repetitions on the book's VM):
 
 | Boards | Heap merger | Slice merger |
 |---:|---:|---:|
@@ -467,23 +395,21 @@ repetitions on the book's VM):
 ```{.figure #fig-ch10-slices src="book/figures/plots/ch10/slices.py" caption="The table as a chart: singles per second through the heap merger and the slice merger, by number of boards (medians of five repetitions)." alt="A grouped bar chart. For 4 boards the heap merger handles 30.4 and the slice merger 48.4 million singles per second; for 24 boards 13.3 and 28.4; for 72 boards 10.1 and 20.6. Both fall as boards are added, and the slice merger stays about twice as fast." width="62%" inputs="measurements/ch10/bench_slice_merge.txt"}
 ```
 
-The slices are about twice as fast for many boards (Figure [](#fig-ch10-slices)). They cost
-latency: a slice can be emitted only when every board has reported past its end, so the latency
-is the watermark's plus up to Δ. For a DAQ writing list-mode data, a millisecond is irrelevant,
-and the slice merger is the better choice at high board counts. MiniDAQ keeps the heap merger,
-whose behavior is easier to specify single by single, and records the comparison in ADR 0010. A
-team with 72 boards and a throughput problem should switch.
+The slices are about twice as fast for many boards (Figure [](#fig-ch10-slices)), at a latency
+of up to Δ more, irrelevant for list-mode data. MiniDAQ keeps the heap merger, whose behavior is
+easier to specify single by single (ADR 0010). A team with 72 boards and a throughput problem
+should switch.
 
 The numbers also locate the pipeline's limit. The merger handles 14 M singles per second for 24
-boards (`measurements/ch10/bench_sorter.txt`, counting every single before the energy gate); the
-sorter handles 68 M. A faster sorter changes nothing end to end until the merger is faster.
+boards (`measurements/ch10/bench_sorter.txt`, every single before the energy gate); the sorter
+handles 68 M. A faster sorter changes nothing until the merger is faster.
 
 ::: box-mistakes
 - **A watermark that ignores silent boards.** A minimum over only the boards that have sent
   something releases singles that a silent board could still precede. MiniDAQ releases nothing
   until every board has reported once.
 - **No bound on the wait.** One dead link stops the scanner, and the first symptom is memory
-  growth. Bound it, count what the bound costs, and alarm on it.
+  growth.
 - **Unstable tie order.** `std::sort` does not keep the order of equal elements; use
   `std::stable_sort` or make the comparison total.
 :::
@@ -492,109 +418,91 @@ sorter handles 68 M. A faster sorter changes nothing end to end until the merger
 
 ### The design
 
-The sorter is a class with two operations and a set of counters. `push` takes time-ordered
-singles in chunks of any size and appends the coincidences they complete. `flush` closes every
-open window at the end of a run. The configuration is a value type, checked by `validate` before
-the sorter exists:
+The sorter has two operations and a set of counters. `push` takes time-ordered singles in chunks
+of any size and appends the coincidences they complete; `flush` closes every open window at the
+end of a run. The configuration is a value type, checked by `validate`:
 
 ```{.cpp include="minidaq/include/minidaq/processing/coincidence_sorter.hpp" snippet="config"}
 ```
 
-The constraints come from the earlier sections:
-
-- a window in (0, 1 µs];
-- a delay of zero (off), or more than the window and at most 1 ms;
-- a finite energy window with low ≤ high (written so that NaN fails every check);
-- a sector difference of at most 12;
-- a field of view smaller than the ring.
-
-A failing configuration throws from the constructor, so a pipeline with a bad sorter
-configuration never starts.
+The constraints: a window in (0, 1 µs]; a delay of zero (off), or more than the window and at
+most 1 ms; a finite energy window with low ≤ high (written so that NaN fails every check); a
+sector difference of at most 12; a field of view smaller than the ring. A failing configuration
+throws from the constructor, so a pipeline with a bad sorter never starts.
 
 ### One pass, one buffer
 
-The sorter holds accepted singles in a vector with three indices: the oldest single still needed
-(`first_`), the next single to open a window (`opener_`), and the first single that can be in
-the next delayed window (`delayed_begin_`). Each incoming single passes the energy gate and the
-order check, closes every window it proves complete, then joins the buffer:
+The sorter keeps accepted singles in a vector with three indices: the oldest single still needed
+(`first_`), the next opener (`opener_`), and the first single that can be in the next delayed
+window (`delayed_begin_`). Each incoming single passes the energy gate and the order check,
+closes every window it proves complete, then joins the buffer:
 
 ```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="push"}
 ```
 
-A window opened at t is complete when a single later than t + horizon arrives. The horizon is
-the window, or the delay plus the window when the delayed window is on. Closing a window scans
-forward from the opener to find its end, resolves the prompts, finds the delayed window by
-scanning forward from where the last one started (it only moves forward), and moves the opener:
+A window opened at t is complete when a single later than t + horizon arrives; the horizon is
+the window, plus the delay when the delayed window is on. Closing a window finds its end,
+resolves the prompts, finds the delayed window by scanning forward from the last one, and moves
+the opener:
 
 ```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="close"}
 ```
 
-No window is copied. A window is an index range into the buffer, and resolving it reads the
-singles in place. Once enough of the buffer is behind `first_`, one `erase` moves the rest to
-the front. Each single moves an amortized, small constant number of times. The buffer holds
-about one horizon of data, 104 ns: a handful of singles at any realistic rate.
-
-The multiples policies are one loop over the candidate pairs; the policy decides what to keep:
+No window is copied: a window is an index range, read in place. Once enough of the buffer is
+behind `first_`, one `erase` moves the rest to the front. The buffer holds about one horizon,
+104 ns: a handful of singles. The multiples policies are one loop over the candidate pairs:
 
 ```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="resolve"}
 ```
 
 ### Chunking does not matter
 
-A window closes only when a later single proves it complete, never because a chunk ended. So the
-output is a function of the singles alone: one chunk of a million singles, a million chunks of
-one, or anything between give the same coincidences in the same order. This makes the sorter
-testable against a reference, lets the pipeline feed it batches of any size, and lets Exercise
-10.3 split the work across threads. `ChunkingDoesNotChangeTheResult` (SRS-SRT-008) tests it with
-random chunk sizes, and the fuzzer on every input.
+A window closes only when a later single proves it complete, never because a chunk ended. So one
+chunk of a million singles or a million chunks of one give the same coincidences in the same
+order. That makes the sorter testable against a reference and lets Exercise 10.3 split the work
+across threads. `ChunkingDoesNotChangeTheResult` (SRS-SRT-008) tests it with random chunk sizes,
+and the fuzzer on every input.
 
 ### Every single is accounted for
 
-The counters follow the rule of Chapter 9's link counters: everything that enters is accounted
-for.
+As with Chapter 9's link counters, everything that enters is accounted for.
 
 ```{.cpp include="minidaq/include/minidaq/processing/coincidence_sorter.hpp" snippet="stats"}
 ```
 
-In fixed mode, after `flush`, the identity singles_in = energy_rejected + out_of_order +
-singles_alone + 2 × pair_windows + singles_in_multiples holds exactly.
-`EverySingleIsAccountedFor` (SRS-SRT-009) checks it on simulated data, and the fuzzer on every
-input. A sorter whose counters do not add up has a bug, even if its coincidences look right.
+In fixed mode, after `flush`, singles_in = energy_rejected + out_of_order + singles_alone + 2 ×
+pair_windows + singles_in_multiples, exactly. `EverySingleIsAccountedFor` (SRS-SRT-009) checks
+it on simulated data, and the fuzzer on every input. A sorter whose counters do not add up has a
+bug, even if its coincidences look right.
 
 ### In the pipeline
 
-The sorter replaces Chapter 3's placeholder pair stage. The pipeline's configuration now holds a
-`SorterConfig`, and the pipeline creates the sorter in its constructor, so a bad configuration
-throws there and not in a running thread. The pair stage pushes each batch of singles into the
-sorter and copies what it found into output batches:
+The sorter replaces Chapter 3's placeholder pair stage. The pipeline creates it from
+`PipelineConfig::sorter` in its constructor, so a bad configuration throws there and not in a
+running thread. The pair stage pushes each batch into the sorter and copies the result:
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="pair"}
 ```
 
 Two details deserve a comment.
 
-- **Latency origin.** A sorter holds singles until their windows complete, so a coincidence can
-  come out one batch after its singles. Chapter 4's latency histogram measures from when a batch
-  entered the pipeline, and a coincidence must carry the origin of its first single's batch, not
-  of the batch that completed it. The pair stage keeps a small ring of recent batches, keyed by
-  the time of their last single, and looks the origin up (`OriginTrack`).
-- **Counters across threads.** The sorter's counters are copied into atomics after every batch,
-  so the status report can read them while the stage runs. Two `static_assert`s check that the
-  copied list has one entry per field and that the structure holds nothing else, so a counter
+- **Latency origin.** A coincidence can come out one batch after its singles. It must carry the
+  origin of its first single's batch for Chapter 4's latency histogram, so the stage keeps a
+  small ring of recent batches keyed by their last single's time (`OriginTrack`).
+- **Counters across threads.** The counters are copied into atomics after every batch for the
+  status report. Two `static_assert`s check that the copy has one entry per field, so a counter
   added later cannot be forgotten.
 
-The status report gains an object with all eleven counters, named `"sorter_counters"` since API
-3.0, beside `detector_counters` and `sink_counters`. Singles the sorter drops before windowing
-(energy and order) count as the stage's `items_filtered`, so Chapter 3's conservation check
-still holds.
+The status report gains all eleven counters as `"sorter_counters"` (since API 3.0), beside
+`detector_counters` and `sink_counters`. Singles dropped before windowing count as the stage's
+`items_filtered`, so Chapter 3's conservation check still holds.
 
 ### The configuration's sorter section
 
-The configuration file gains a `sorter` object. That made the schema version 1.2: a minor
-version, because every 1.0 and 1.1 file stayed valid. But it does not run quite as before, and
-the changelog says so. The old placeholder pair stage had no energy gate and no delayed window;
-a file without a `sorter` object now gets the sorter's defaults, which include both. The format
-is compatible; the pipeline's behavior changed, as intended.
+The configuration file gains a `sorter` object, schema version 1.2: a minor version, because
+every 1.0 and 1.1 file stayed valid. Behavior did change, and the changelog says so: a file
+without a `sorter` object now gets the defaults, with an energy gate and a delayed window that
+the old placeholder lacked.
 
 ```json
 "sorter": {
@@ -609,28 +517,22 @@ is compatible; the pipeline's behavior changed, as intended.
 }
 ```
 
-The window was `/pipeline/coincidence_window_ps` until schema 2.0 moved it to
-`/sorter/window_ps`, beside the delay and energy window that belong with it (CR-0030). Two rules
-involve two values, and the reader reports each at the value a user would change: a delay not
-more than the window at `/sorter/delay_ps`, and an energy window with low above high at
-`/sorter/energy_low_kev`. The JSON Schema document
-`docs/architecture/acquisition-config.schema.json` describes the object, and the configuration
-test that walks the schema checks that every property it names is read and written.
+The window moved from `/pipeline/coincidence_window_ps` to `/sorter/window_ps` in schema 2.0
+(CR-0030). The reader reports a cross-field error at the value a user would change: a delay not
+more than the window at `/sorter/delay_ps`, low above high at `/sorter/energy_low_kev`. The
+configuration test walks `docs/architecture/acquisition-config.schema.json` and checks that
+every property it names is read and written.
 
 ## Validation
 
 ### Against the ground truth
 
-Chapter 8's simulator records, for every single, its decay and whether its photon scattered, and
-its truth counter classifies the pairs of a simple fixed-window sorter. With the same rules
-(fixed window, kill all, no geometry cut), MiniDAQ's sorter must find exactly the same prompts
-and multiples: not within 0.5%, exactly. `MatchesTheSimulatorsGroundTruth` (SRS-SRT-010) runs 50
-ms at 5 MBq and compares the counts. With identical rules there is no reason for any difference,
-and a 0.5% tolerance would hide a bug that loses one pair in a thousand. Exercise 10.1 has you
-write the reference sorter, held to the same standard.
-
-`minidaq_sim` classifies every coincidence the sorter finds by looking up its two singles in the
-truth, so you see trues, scatters and randoms for any configuration:
+Chapter 8's truth counter classifies the pairs of a simple fixed-window sorter. With the same
+rules (fixed window, kill all, no geometry cut), MiniDAQ's sorter must find exactly the same
+prompts and multiples, not within 0.5%: a tolerance would hide a bug that loses one pair in a
+thousand. `MatchesTheSimulatorsGroundTruth` (SRS-SRT-010) runs 50 ms at 5 MBq. Exercise 10.1
+holds your reference sorter to the same standard. `minidaq_sim` classifies every coincidence the
+sorter finds as a true, a scatter or a random, for any configuration:
 
 ```
 build/release/minidaq/apps/minidaq_sim --activity 20e6 --seconds 0.1 \
@@ -639,10 +541,9 @@ build/release/minidaq/apps/minidaq_sim --activity 20e6 --seconds 0.1 \
 
 ### By fuzzing
 
-The fuzz target `fuzz/fuzz_sorter.cpp` builds a configuration and a stream of singles from the
-fuzzer's bytes. It covers any mode and policy, windows from 0.1 to 25.6 ns, the delayed window
-and the cuts on or off, and steps between singles of 0 to 12.75 ns, so ties are common. For
-every input it checks that:
+The fuzz target `fuzz/fuzz_sorter.cpp` builds a configuration and a stream from the fuzzer's
+bytes: any mode and policy, windows from 0.1 to 25.6 ns, the delayed window and the cuts on or
+off, and steps of 0 to 12.75 ns, so ties are common. For every input it checks that:
 
 - the output and counters do not depend on where the input is split;
 - the counters add up;
@@ -652,19 +553,16 @@ every input it checks that:
   the input times in order, with nothing late.
 
 A ten-minute campaign on the book's VM ran 3,874,747 inputs, about 6,400 per second, with no
-failure. The coverage grew from 282 to 313 edges and found nothing new after the first 846,000
-inputs (`measurements/ch10/fuzz_sorter.txt`). The campaign runs again whenever the sorter
-changes.
+failure; coverage grew from 282 to 313 edges and found nothing new after 846,000 inputs
+(`measurements/ch10/fuzz_sorter.txt`). It runs again whenever the sorter changes.
 
 ## Throughput
 
 ### The target
 
-How fast must the sorter be? A clinical PET scanner can produce tens of millions of singles per
-second at high activity; your scanner's peak depends on its geometry and activities
-(assumption: confirm with team). This chapter's target is 30 M singles per second on one core,
-with bounded latency. As always, the target comes from the system; Chapter 11's count-rate
-curves derive the real number.
+A clinical PET scanner can produce tens of millions of singles per second at high activity
+(assumption: confirm with team your scanner's peak). This chapter's target is 30 M singles per
+second on one core, with bounded latency; Chapter 11's count-rate curves derive the real number.
 
 ### The measurements
 
@@ -680,84 +578,72 @@ the pipeline. It counts every single offered, including the 55% the energy gate 
 | Fixed windows, kill all, delayed window, 120 mm field of view | 68.4 M |
 | Per-single windows, kill all, delayed window | 67.3 M |
 
-At 68 M singles offered per second, 31 M per second pass the energy window: the target is met
-with the delayed window on, with no margin to spare. The policy hardly changes the cost, because
-multiples are rare. The delayed window costs about a quarter, because it adds a second scan per
-window. The field-of-view cut, a few multiplications on table values, costs nothing measurable.
-Figure [](#fig-ch10-throughput) puts the measurements against the target.
+At 68 M offered per second, 31 M pass the energy window: the target is met with the delayed
+window on, with no margin to spare. The policy hardly changes the cost, because multiples are
+rare. The delayed window costs about a quarter, a second scan per window. The field-of-view cut
+costs nothing measurable. Figure [](#fig-ch10-throughput) puts the measurements against the
+target.
 
 ```{.figure #fig-ch10-throughput src="book/figures/plots/ch10/throughput.py" caption="The sorter's throughput on one core (means of five repetitions). Each bar is the singles offered per second; its dark part is the share inside the energy window, which the 30 M target counts." alt="Horizontal bars for seven configurations. Without the delayed window the sorter takes 89.1 million singles per second, 40.0 million of them inside the energy window. With the delayed window, every policy, the field-of-view cut and per-single windows lie between 67.3 and 68.9 million offered, 30.2 to 30.9 million inside the window, just past a dashed line at the 30 million target." width="100%" inputs="measurements/ch10/bench_sorter.txt"}
 ```
 
 The latency is bounded by the data: a window closes when the first single beyond its 104 ns
-horizon arrives. At the end of a batch, the last 104 ns of singles wait for the next batch,
-which the source publishes within `max_batch_delay_us` even at low rates. If the data stops
-altogether, they wait for `flush` at the end of the run. A sorter that must report coincidences
-while the detector is silent needs time markers, as the merger does. Since release 1.3.0 the
-sorter takes one with `advance(t)`, the same promise as the merger's, and firmware 1.3 boards
-send them (Chapter 24, problem report MDQ-PR-007).
+horizon arrives. The last singles of a batch wait for the next batch, which the source publishes
+within `max_batch_delay_us`. If the data stops altogether, they wait for `flush`. Since release
+1.3.0 the sorter accepts time markers with `advance(t)`, as the merger does, and firmware 1.3
+boards send them (Chapter 24, MDQ-PR-007).
 
 ### Where the time goes in a naive sorter
 
-Exercise 10.4 gives you a correct, slow sorter written the obvious way, and asks you to make it
-at least twice as fast without changing a single coincidence. Its profile is instructive: 53% of
-the time goes to indexing a `std::deque` while scanning windows, 27% to `malloc` and `free` for
-two vectors built per window, and 12% to `sincos` for every pair's crystal positions. The
-per-coincidence `std::function` call, which many would suspect first, costs 0.5%. The solution
-reaches 41 M singles per second inside the energy window, 2.5 times the baseline. (The exercise
-measures best of seven interleaved runs over the singles inside the energy window, and its
-sorter keeps no counters; do not compare its numbers with the table above.) Profile first.
+Exercise 10.4 gives you a correct, slow sorter written the obvious way, to make at least twice
+as fast without changing a coincidence. Its profile: 53% of the time indexing a `std::deque`,
+27% in `malloc` and `free` for two vectors per window, 12% in `sincos` for crystal positions.
+The `std::function` call per coincidence, which many would suspect first, costs 0.5%. The
+solution reaches 41 M singles per second inside the energy window, 2.5 times the baseline. (The
+exercise's sorter keeps no counters and its harness differs; do not compare with the table
+above.) Profile first.
 
 ### Parallel sorting by time slices
 
 When one core is not enough, the stream can be cut into time slices sorted on separate threads.
-The boundaries are the hard part. In fixed mode, which singles open windows depends on the
-history. Cut inside a run of singles closer than τ, and the second slice opens windows the
-serial sorter never opened. Figure [](#fig-ch10-cuts) shows the rule.
+The boundaries are the hard part. In fixed mode, which singles open windows depends on history:
+a cut inside a run of close singles makes the second slice open windows the serial sorter never
+opened. Figure [](#fig-ch10-cuts) shows the rule.
 
 ```{.figure #fig-ch10-cuts src="book/figures/tikz/ch10/cuts.tex" caption="Where to cut a stream into slices. A nominal boundary can fall inside a run of close singles; the actual cut moves to the first gap wider than τ after it, where no window can span the cut." alt="A time axis with singles as dots. A dashed vertical line, the nominal boundary, falls between singles that are close together. A solid vertical line further right, the actual cut, sits in the middle of a wide gap marked as larger than tau. Below the axis, slice 1 for thread A ends at the cut and slice 2 for thread B starts there." width="100%"}
 ```
 
-The history stops mattering at a gap. If two consecutive accepted singles are more than τ apart,
-the second opens a new window whatever came before. A slice starting there is sorted exactly as
-the serial sorter would. So the cut rule is: after each nominal boundary, cut at the first gap
-wider than τ between singles that pass the energy window.
+History stops mattering at a gap: if two consecutive accepted singles are more than τ apart, the
+second opens a new window whatever came before. So after each nominal boundary, cut at the first
+gap wider than τ between singles that pass the energy window.
 
-The delayed window is the other half of the problem: an opener near the end of a slice has its
-delayed window in the next slice. So each worker reads ahead by D + τ past its end, sorts those
-singles too, and drops every coincidence whose opener is at or after the next slice's first
-single; the next worker finds those itself. Exercise 10.3 implements this and asks for the proof
-that no coincidence is lost or doubled. Its starter cuts at equal sizes and passes a test on
-realistic data, because at 170 ns between singles a 4 ns window rarely straddles a cut. The
-exercise's other tests build exactly the cases that break it: a boundary bug that loses one pair
-in a hundred thousand passes every count-based test.
+An opener near the end of a slice has its delayed window in the next slice. So each worker reads
+ahead by D + τ and drops every coincidence whose opener is at or after the next slice's first
+single. Exercise 10.3 implements this with a proof that nothing is lost or doubled. Its starter
+cuts at equal sizes and passes a realistic test, because at 170 ns between singles a 4 ns window
+rarely straddles a cut; the other tests build the cases that break it.
 
-When the stream has no gaps, at very high rates or with a wide window, there is nowhere to cut,
-and the slices stay on one thread. Per-single windows have no history, so any cut works with the
-same read-ahead.
+When the stream has no gaps, there is nowhere to cut. Per-single windows have no history, so any
+cut works with the same read-ahead.
 
 ## Hardware or software sorting
 
-Where the sorter runs is an architectural decision that affects everything else.
+**Sorting in hardware**, in FPGAs near the detector, is the traditional clinical design. Only
+coincidences travel to the PC, 10 to 30 times fewer than singles at this chapter's rates, with
+fast logic and fixed latency. The costs are flexibility and visibility: a new policy means new
+firmware with its own verification, and the singles are gone, so no later question about the
+sorter can be answered from the data.
 
-**Sorting in hardware**, in FPGAs on the detector side, is the traditional clinical design.
-Singles are paired near the detector, and only coincidences travel to the PC. That cuts the data
-rate by the ratio of singles to coincidences, 10 to 30 at this chapter's rates. The logic is
-fast, with fixed latency. The costs are flexibility and visibility. Changing a policy or a
-window means new firmware, with its own verification. And the singles are gone, so no later
-question about the sorter can be answered from the data.
+**Sorting in software** needs a link that carries all singles: 14.8 M per second per Gigabit
+link in MDQ-R1 packets (Chapter 9). In exchange, the sorter is ordinary C++, testable against a
+simulator and changeable in a release, and the singles can be recorded and sorted again with
+other rules. Research systems and several newer designs take this route (assumption: confirm
+with team where your scanner sorts).
 
-**Sorting in software** receives all singles, so the link must carry them: 14.8 M singles per
-second per Gigabit link in MDQ-R1 packets (Chapter 9). In exchange, the sorter is ordinary C++:
-testable against a simulator, changeable in a release. And the singles can be recorded, so the
-same acquisition can be sorted again with other rules. Research systems and several newer
-designs take this route. Whether your scanner sorts in firmware, in software, or both is the
-first thing to find out (assumption: confirm with team).
-
-**Hybrid designs** are common: a coarse coincidence trigger in hardware reduces the rate, and
-the final sorting, with policies and delayed windows, runs in software. Whatever the split, this
-chapter's questions apply to the part you own: which rules, documented where, verified how, and
-what the counters say when the rules discard data. Figure [](#fig-ch10-hwsw) compares the three.
+**Hybrid designs** are common: a coarse hardware trigger reduces the rate, and software does the
+final sorting. Whatever the split, ask of the part you own: which rules, documented where,
+verified how, and what the counters say when the rules discard data. Figure [](#fig-ch10-hwsw)
+compares the three.
 
 ```{.figure #fig-ch10-hwsw src="book/figures/tikz/ch10/hwsw.tex" caption="Three places to sort. In hardware, only coincidences leave the detector; in software, every single crosses the link and the rules change with a release; a hybrid cuts the rate with a coarse trigger and keeps the policies in software." alt="Three rows of boxes and arrows. In hardware: detector boards feed an FPGA sorter, and coincidences, 10 to 30 times fewer, go to the acquisition PC. In software: detector boards feed an FPGA that forwards every single over the link to a software sorter. Hybrid: detector boards feed a coarse trigger, and candidate singles go to a software sorter. Notes on the right list the trade-offs of each." width="100%"}
 ```
@@ -766,10 +652,8 @@ what the counters say when the rules discard data. Figure [](#fig-ch10-hwsw) com
 - **A sorter that only runs in the full system.** If the sorter is not a library that can be fed
   a recorded or simulated stream, it cannot be tested against ground truth. Keep it separate
   from its transport.
-- **Throughput measured with everything inside the energy window.** Real streams have half or
-  more of their singles outside it; say which singles your rate counts.
-- **Equal-size slices for a parallel sorter.** They pass realistic tests and lose coincidences
-  at the boundaries. Cut at gaps.
+- **Throughput measured with everything inside the energy window.** Half or more of real singles
+  fall outside it; say which singles your rate counts.
 :::
 
 ::: box-regulated
@@ -866,32 +750,25 @@ validation report against the simulator's truth. **Start:** tag `ch09`. **End:**
    corpus; run a ten-minute campaign and record it.
 
 **Definition of done.** `ci/run_all.sh` is green on all six presets; `tools/static_analysis.sh`
-reports nothing; `architecture.layers` passes (the sorter and the merger are in the
-core layer's processing module and use nothing outside the core); with the Chapter 8 truth counter's rules, the
-sorter finds exactly its prompts; the validation table is regenerated by one command; the
-benchmark shows more than 30 M singles per second inside the energy window with the delayed
-window on; the fuzz campaign finds nothing in ten minutes. Tag `ch10`.
+reports nothing; `architecture.layers` passes (the sorter and the merger are in the core layer's
+processing module and use nothing outside the core); with the Chapter 8 truth counter's rules, the
+sorter finds exactly its prompts; the validation table is regenerated by one command; the benchmark
+shows more than 30 M singles per second inside the energy window with the delayed window on; the
+fuzz campaign finds nothing in ten minutes. Tag `ch10`.
 
 ## Summary {.unnumbered}
 
-- A sorter pairs time-ordered singles within a window τ, in one pass with a bounded buffer.
-  Order first, then sort.
-- Fixed windows put each single in one window. Per-single windows find more pairs at high rates,
-  more of them randoms, and must pair only the opener to avoid double counting.
-- Multiples policies trade trues for randoms: at 40 MBq take all goods finds 5.7% more trues
-  than kill all, with a randoms fraction of 22.5% against 18.6%.
-- Geometry gates reject pairs within or near one sector and lines of response outside the field
-  of view; compute them from tables, squared, without divisions.
-- Randoms: R = 2τS~1~S~2~ from the singles, or a delayed window. The delayed estimate's bias
-  depends on the multiples policy, so the policy must travel with the data.
-- Many boards need a merger: a k-way merge released by a watermark, with time markers, a bound
-  on the wait, and late-single counters. Slices are twice as fast for many boards.
-- A late board loses the coincidences of its own crystals: a geometric artifact, visible in
-  per-board counters, invisible in a global count.
-- Validate exactly against ground truth where the rules are the same, and fuzz for the
-  properties: chunking does not matter, the counters add up, every pair obeys the rules.
-- MiniDAQ's sorter reaches 31 M singles per second inside the energy window with the delayed
-  window on. Parallelize at gaps wider than the window, with a read-ahead of D + τ.
+- A sorter pairs time-ordered singles within a window τ, in one pass with a bounded buffer; a
+  merger with a watermark, time markers and a bounded wait puts many boards in order first.
+- Multiples policies trade trues for randoms (at 40 MBq take all goods finds 5.7% more trues
+  than kill all, at a randoms fraction of 22.5% against 18.6%), and the delayed-window estimate's
+  bias depends on the policy: record it with the data.
+- Geometry gates come from tables, squared, without divisions; randoms from the singles are
+  R = 2τS~1~S~2~.
+- A late board loses its own crystals' coincidences: an image artifact visible only in
+  per-board counters.
+- Validate exactly against ground truth and fuzz the properties. The sorter reaches 31 M singles
+  per second inside the energy window; parallelize at gaps wider than τ.
 
 ## Further reading {.unnumbered}
 
