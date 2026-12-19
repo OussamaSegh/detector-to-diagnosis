@@ -1,12 +1,11 @@
 # DICOM and PACS: getting the image to the hospital {#ch35}
 
 ::: box-why
-An image that stays on the acquisition computer helps no one. A radiologist reads it in a viewer
-that has never heard of your scanner, from the hospital's archive, under the patient and study the
-hospital's systems created. The only language they share is DICOM. The export is a small piece of
-code at the end of the chain. It can file an image under the wrong patient, flip left and right,
-shrink every value to zero, or lose the image while the console says "sent", and the image still
-looks right. This chapter writes the export byte by byte and makes each mistake fail a test.
+A radiologist reads the image in a viewer that has never heard of your scanner, from the
+hospital's archive. The only language they share is DICOM. The export is a small piece of code, yet
+it can file an image under the wrong patient, flip left and right, shrink every value to zero, or
+lose the image while the console says "sent", and the image still looks right. This chapter writes
+the export byte by byte and makes each mistake fail a test.
 :::
 
 **A day in the life.** A PET scan finishes late on a Friday. Halfway through the send, the
@@ -25,37 +24,27 @@ about 3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exer
 DICOM (Digital Imaging and Communications in Medicine) is a free NEMA standard in many parts.
 This chapter uses four things it defines:
 
-- **Information objects.** An Information Object Definition (IOD) says what a kind of object
-  holds: a CT image, a PET image, a report. It is made of **modules**, groups of attributes such
-  as Patient or Image Plane, each mandatory, conditional or optional. Part 3.
-- **Encodings.** A data set is a list of data elements, each with a tag, a value representation
-  (VR), a length and a value. Transfer syntaxes fix the byte order and whether the VR is written.
-  Parts 5 and 6.
-- **Services.** Store an object (C-STORE), check the other end answers (C-ECHO), find, move,
-  get, commit to keeping. A **SOP class** (service-object pair) is a service applied to an IOD:
-  "PET Image Storage", UID 1.2.840.10008.5.1.4.1.1.128. Parts 4 and 7.
-- **Files and the network.** A DICOM file (part 10) and the protocol that carries services over
-  TCP (part 8).
+- **Information objects** (part 3). An Information Object Definition (IOD) says what a kind of
+  object holds. It is made of **modules**, groups of attributes such as Patient or Image Plane.
+- **Encodings** (parts 5 and 6). A data set is a list of data elements; transfer syntaxes fix the
+  byte order and whether the value representation (VR) is written.
+- **Services** (parts 4 and 7). A **SOP class** (service-object pair) is a service applied to an
+  IOD: "PET Image Storage", UID 1.2.840.10008.5.1.4.1.1.128, is C-STORE of a PET image, and
+  Verification is C-ECHO.
+- **Files and the network.** A DICOM file (part 10) and the protocol over TCP (part 8).
 
-Part 2 asks every product to publish a **conformance statement**: which SOP classes it supports,
-in which role, with which transfer syntaxes. A hospital's integration engineer reads it before
-connecting your scanner.
+Part 2 asks every product to publish a **conformance statement**: which SOP classes it supports, in
+which role, with which transfer syntaxes. A hospital's integration engineer reads it first.
 
-Around the scanner, the hospital runs three systems:
+Around the scanner, a radiology information system (RIS) schedules the exam, a **picture archive
+and communication system** (PACS) stores and serves the images, and often a **modality worklist**
+server gives the console the scheduled patients, so nobody types a patient ID twice. IHE profiles
+such as Scheduled Workflow describe how they work together.
 
-- a radiology information system (RIS) that schedules the exam;
-- a **picture archive and communication system** (PACS) that stores the images and serves them
-  to viewers;
-- often a **modality worklist** server, from which the console fetches the scheduled patients and
-  their identifiers, so that nobody types a patient ID twice.
-
-IHE, an initiative of users and vendors, describes how they work together in profiles such as
-Scheduled Workflow.
-
-This chapter's export does the last step only. It takes the image, the identifiers the console
-got from the worklist (the **order**) and the acquisition's facts, and sends a series to the
-archive. The code is `tools/dicom` with its command `tools/pacs.py`, a tool outside MiniDAQ's
-product. In a scanner it belongs to the console's software.
+This chapter's export does the last step. It takes the image, the identifiers from the worklist
+(the **order**) and the acquisition's facts, and sends a series to the archive. The code is
+`tools/dicom` with its command `tools/pacs.py`, a tool outside MiniDAQ's product; in a scanner it
+belongs to the console.
 
 Records: TL-44, SRS-DCM-001 to SRS-DCM-007, CR-0022, ADR 0030.
 
@@ -67,87 +56,73 @@ Figure [](#fig-ch35-flow) shows the path this chapter builds.
 ## A data set, byte by byte
 
 A **data element** is a tag, a value representation, a length and a value. The tag is two 16-bit
-numbers, group and element, written (0010,0020) for Patient ID. The VR says what kind of value it
-is: PN a person's name, LO a long string, UI a unique identifier, DS a decimal number written as
-text, US an unsigned 16-bit integer, SQ a sequence of nested data sets, OW a run of 16-bit words,
-and about thirty more. The package's dictionary holds the tags it uses:
+numbers, written (0010,0020) for Patient ID. The VR says what kind of value it is: PN a person's
+name, LO a long string, UI a unique identifier, DS a decimal as text, US an unsigned 16-bit integer,
+SQ a sequence, OW 16-bit words, and about thirty more. The package's dictionary holds its tags:
 
 ```{.python include="tools/dicom/dictionary.py" snippet="dictionary"}
 ```
 
 A **transfer syntax** fixes how elements become bytes. The export writes Explicit VR Little Endian
-(UID 1.2.840.10008.1.2.1): little-endian numbers, each element carrying its VR. There are two
-header forms, and choosing between them is the first thing a hand-written encoder gets wrong:
+(UID 1.2.840.10008.1.2.1), where each element carries its VR. Its two header forms are the first
+thing a hand-written encoder gets wrong:
 
 ```{.python include="tools/dicom/encode.py" snippet="encode_element"}
 ```
 
-Most VRs get a 2-byte length. The VRs that can be long (OB, OW, SQ, UN, UT and a few others) get
-two reserved bytes and a 4-byte length. Implicit VR Little Endian, the default and the syntax of
-every DIMSE command, writes no VR. A reader takes it from its dictionary, so with an unknown tag it
-cannot tell a string from a number.
+Most VRs get a 2-byte length; the long ones (OB, OW, SQ, UN, UT and a few others) get two reserved
+bytes and a 4-byte length. Implicit VR Little Endian, the default and the syntax of every DIMSE
+command, writes no VR, so a reader with an unknown tag cannot tell a string from a number.
 
 Figure [](#fig-ch35-element) shows one element of each form.
 
 ```{.figure #fig-ch35-element src="book/figures/tikz/ch35/element.tex" caption="Two data elements in Explicit VR Little Endian, byte by byte: a person name with a 2-byte length, and the pixel data with two reserved bytes and a 4-byte length." alt="Two rows of hexadecimal bytes. Patient Name: 10 00 10 00 for the tag, 50 4E for PN, 10 00 for a length of 16, then the 16 bytes of MINIDAQ caret PHANTOM and a space. Pixel Data: E0 7F 10 00 for the tag, 4F 57 for OW, 00 00 reserved, 00 80 00 00 for a length of 32,768, then the pixels. A note explains the little-endian order." width="100%"}
 ```
 
-The writer enforces three rules on every value, rather than leaving them to the caller:
+The writer enforces three rules on every value:
 
-- **Even length.** Every value has an even number of bytes. A UID is padded with a zero byte,
-  other text with a space, binary with a zero.
-- **Ascending order.** Elements ascend by tag; streaming readers and diff tools rely on it.
+- **Even length.** A UID is padded with a zero byte, other text with a space, binary with a zero.
+- **Ascending order.** Elements ascend by tag; streaming readers rely on it.
 - **Limits per VR.** A short string (SH) holds 16 characters, a long string 64, a UID 64. A code
-  string (CS) holds 16 capitals, digits, spaces and underscores. A person name holds 64 per
-  component group. A backslash separates multiple values, so it cannot appear inside one.
+  string (CS) holds 16 capitals, digits, spaces and underscores; a person name 64 per component
+  group. A backslash separates values, so it cannot appear inside one.
 
 The writer refuses a value that breaks a rule; it never truncates. An accession number of 17
-characters cut to 16 is another accession number, and the archive files the series under it
-without complaint. For names, the export writes Specific Character Set (0008,0005) ISO_IR 192
-(UTF-8), and refuses a name the declared set cannot encode.
+characters cut to 16 is another accession number, and the archive files the series under it. Names
+are written in ISO_IR 192 (UTF-8), declared in Specific Character Set (0008,0005).
 
-Numbers written as text need care. A **Decimal String** (DS) is at most 16 characters, and a
-reader reads that text, not the number in your program:
+A **Decimal String** (DS) is at most 16 characters, and a reader reads that text, not the number in
+your program:
 
 ```{.python include="tools/dicom/encode.py" snippet="format_ds"}
 ```
 
-The function tries `%.16g` first, then fewer digits until the text fits. A plain decimal keeps 15
-or 16 significant digits; a value with an exponent keeps at least 10 (`-1.234567890e-09` is 16
-characters). Most quick exporters write six decimals with `f"{x:.6f}"`. Exercise 35.1 shows where
-that ends: the phantom image of Chapter 33 has a rescale slope of 1.43e-7, six decimals write
-`0.000000`, and a viewer shows every pixel as zero.
+It tries `%.16g`, then fewer digits until the text fits: 15 or 16 significant digits for a plain
+decimal, at least 10 with an exponent (`-1.234567890e-09` is 16 characters). Quick exporters write
+`f"{x:.6f}"`. The phantom image of Chapter 33 has a rescale slope of 1.43e-7; six decimals write
+`0.000000`, and a viewer shows every pixel as zero (Exercise 35.1).
 
 A **DICOM file** wraps one data set:
 
 ```{.python include="tools/dicom/encode.py" snippet="write_file"}
 ```
 
-It starts with a 128-byte preamble and the four characters `DICM`. Then comes the file meta
-information, group 0002, always Explicit VR Little Endian and led by its group length. It names
-the SOP class and instance, the data set's transfer syntax and the writer. A file without `DICM`
-at byte 128 is not a DICOM file; a reader that guesses accepts garbage.
+It starts with a 128-byte preamble and `DICM`, then the file meta information (group 0002, always
+Explicit VR Little Endian), which names the SOP class, the instance and the transfer syntax. A file
+without `DICM` at byte 128 is not a DICOM file.
 
-The package also has a reader, as strict as the writer (SRS-DCM-001). It refuses an odd length, a
-length that runs past its input, elements out of order, nesting deeper than eight sequences, and
-any transfer syntax but the two it knows. Its bytes come from archives and the network: a length
-field of four billion is a test case, not a curiosity.
+The package's reader is as strict as the writer (SRS-DCM-001). It refuses odd lengths, lengths past
+its input, elements out of order, nesting deeper than eight sequences, and unknown transfer
+syntaxes. Its bytes come from the network: a length field of four billion is a test case.
 
 ## The PET Image object
 
 The PET Image IOD (part 3, section A.21) lists its modules. The mandatory ones are Patient,
 General Study, General Series, PET Series, PET Isotope, NM/PET Patient Orientation, Frame of
 Reference, General Equipment, General Acquisition, General Image, Image Plane, Image Pixel, PET
-Image and SOP Common. PET Multi-gated Acquisition is required for a gated series; the rest are
-optional. Each attribute of a module has a **type**:
-
-- type 1: present, with a value;
-- type 2: present, but may be empty when the sender does not know the value;
-- type 3: may be left out;
-- types 1C and 2C: type 1 or 2 under a condition.
-
-The export keeps the attributes it must write in two lists, and its check of a series uses the
-same lists:
+Image and SOP Common. Each attribute has a **type**: 1, present with a value; 2, present but
+possibly empty; 3, optional; 1C and 2C, type 1 or 2 under a condition. The export's writer and its
+check of a series use the same lists:
 
 ```{.python include="tools/dicom/pet.py" snippet="required"}
 ```
@@ -155,64 +130,50 @@ same lists:
 A few attributes carry the image's meaning. Each is a decision to make with the physicists:
 
 - **Units** (0054,1001). `BQML` (Bq/mL) for an image calibrated to activity concentration.
-  MiniDAQ has no dose calibration, so its images are proportional counts, `PROPCNTS`, a defined
-  term of the PET Series module. A viewer computes a standardized uptake value only from `BQML`;
-  writing it for an uncalibrated image would let it compute a wrong one.
-- **Corrected Image** (0028,0051). Which corrections were applied: `NORM`, `ATTN`, `SCAT`, `RAN`,
-  `DECY` and others. Chapter 33's phantom has normalization, attenuation and randoms, and no
-  scatter correction; the attribute says so.
-- **Decay Correction** (0054,1102). The time the image is decay corrected to: `START` of the
-  acquisition, or `NONE`. The two attributes describe one fact, so the export refuses `START`
-  without `DECY` among the corrections, and `DECY` without `START`.
-- **Series Type** (0054,1000). `STATIC\IMAGE` here: one frame, reconstructed (not reprojected).
-  A dynamic or gated series needs more attributes and other image indices.
+  MiniDAQ has no dose calibration, so it writes `PROPCNTS`, a defined term of the PET Series module. A viewer computes a standardized uptake
+  value only from `BQML`; writing it for an uncalibrated image would give a wrong one.
+- **Corrected Image** (0028,0051). `NORM`, `ATTN`, `SCAT`, `RAN`, `DECY` and others; Chapter 33's
+  phantom has no scatter correction, and the attribute says so.
+- **Decay Correction** (0054,1102). `START` or `NONE`. The export refuses `START` without `DECY`
+  among the corrections, and the reverse.
+- **Series Type** (0054,1000). `STATIC\IMAGE` here: one reconstructed frame.
 - **Frame Reference Time** (0054,1300) and the **decay factor**. The frame reference time is an
   offset in milliseconds from the series time. The export writes the time at which the activity
   equals its mean over the frame, ln(λT/(1 − e^−λT^))/λ, a little before the frame's middle. With
   decay correction, the Decay Factor (0054,1321) is λT/(1 − e^−λT^). For a frame one half-life
   long that is 2 ln 2, about 1.386, which the tests check.
-- **The radiopharmaceutical.** The radionuclide as a coded entry (fluorine-18 is SNOMED CT
-  77004003, scheme `SCT`, meaning `^18^Fluorine`), its half-life (6586.2 s), its positron fraction
-  (0.9686, the DDEP value; NNDC gives 0.9673) and, when known, the injected activity and time. The
-  physical values must match the table the dose calibrator and decay correction share.
-- **Times.** DICOM dates and times carry no time zone unless the object says so: a TM of 093000 is
-  half past nine where the scanner is. The export accepts the acquisition's start only with a UTC
-  offset, and writes Timezone Offset From UTC (0008,0201). Without it, a series acquired the night
-  the clocks change has a decay correction one hour wrong.
+- **The radiopharmaceutical.** Fluorine-18 is SNOMED CT 77004003, scheme `SCT`, meaning
+  `^18^Fluorine`, with its half-life (6586.2 s) and positron fraction (0.9686, the DDEP value; NNDC
+  gives 0.9673). They must match the table the dose calibrator and decay correction share.
+- **Times.** A TM of 093000 is half past nine where the scanner is, with no time zone. The export
+  accepts a start time only with a UTC offset and writes Timezone Offset From UTC (0008,0201).
+  Without it, a series acquired the night the clocks change is decay corrected one hour wrong.
 
-The patient's orientation is coded too (recumbent, supine, head or feet first), as SNOMED CT
-codes the tests compare with pydicom's dictionary. An archive that checks them refuses codes it
-does not know.
+The patient's orientation is coded too, as SNOMED CT codes the tests compare with pydicom's
+dictionary.
 
 ## Pixel values: 16-bit storage and the rescale slope
 
-The PET Image IOD stores pixels as 16-bit integers, with bits allocated and stored both 16. A
-rescale slope and an intercept, for PET always zero, map them to values. The export gives every
-slice its own slope:
+The PET Image IOD stores 16-bit integers, and a rescale slope (intercept zero for PET) maps them to
+values. The export gives every slice its own slope:
 
 ```{.python include="tools/dicom/pet.py" snippet="quantize"}
 ```
 
 Those lines make three choices (SRS-DCM-003):
 
-- **A slope per slice.** The slope maps the slice's largest value to the largest stored value.
-  One slope for a whole volume is simpler and costs dearly where the activity is low. Take a
-  47-slice volume made from the phantom image, with one slice ten times hotter. Inside the object,
-  the median relative error is 1.8e-5 in every slice with a slope per slice. With one slope for the
-  volume it is 2.4e-4 in the cold slices, 14 times larger (`measurements/ch35/dicom.txt`,
-  section 2).
-- **Signed when needed.** An OSEM image has no negative values; a filtered backprojection does.
-  A negative value in unsigned 16-bit pixels wraps to a large positive one, which a viewer shows
-  as a hot spot. The export writes Pixel Representation 1 (signed) for a slice with a negative
-  value, and 0 otherwise.
-- **The slope as written.** The stored values are divided by `float(slope_text)`, the number a
-  reader will parse, not by the slope the program computed. With 16 characters the two differ by
-  less than 5e-10 relatively. The rule still matters: it makes "every value comes back within half
-  a slope" a property of the code for every slope, not of the slopes that were tested. On the
-  phantom image the largest error is 0.4999 of a slope, 7.6e-6 of the image's maximum (section 2).
+- **A slope per slice.** Take a 47-slice volume from the phantom image with one slice ten times
+  hotter. With a slope per slice, the median relative error inside the object is 1.8e-5 everywhere;
+  with one slope for the volume it is 2.4e-4 in the cold slices, 14 times larger
+  (`measurements/ch35/dicom.txt`, section 2).
+- **Signed when needed.** A filtered backprojection has negative values, which wrap to hot spots in
+  unsigned pixels. The export writes Pixel Representation 1 for such a slice, 0 otherwise.
+- **The slope as written.** Values are divided by `float(slope_text)`, the number a reader will
+  parse. The two differ by less than 5e-10, but the rule makes "every value comes back within half a
+  slope" true for every slope, not just the tested ones. On the phantom image the largest error is
+  0.4999 of a slope, 7.6e-6 of the maximum (section 2).
 
-A NaN or an infinity has no 16-bit representation; the export refuses the image rather than
-write a zero or a maximum in its place.
+A NaN or an infinity has no 16-bit representation; the export refuses the image.
 
 ## Where the pixel is
 
@@ -222,39 +183,28 @@ Three attributes place a slice in the patient:
 - Image Orientation (Patient): the direction cosines of a row and of a column;
 - Pixel Spacing: the distance between rows, then between columns.
 
-They are in the **patient coordinate system**, in millimeters: x to the patient's left, y to the
-back (posterior), z to the head, often called LPS. A viewer uses them to show the slice the right
-way up, with the patient's left on the right of the screen, to measure, and to fuse the PET
-with a CT of the same frame of reference.
+They are in the **patient coordinate system**, in millimeters: x to the patient's left, y
+posterior, z to the head, often called LPS. A viewer uses them to orient, measure and fuse with CT.
 
-The reconstruction knows none of that. Its image is in MiniDAQ's gantry frame: x along a row, to
-the right seen from the front of the gantry; y up; z along the axis, into the gantry. Between the
-two frames is the patient's position on the bed, which the console knows:
+The reconstruction's image is in MiniDAQ's gantry frame: x to the right seen from the front, y up,
+z into the gantry. Between the two is the patient's position on the bed, which the console knows:
 
 ```{.python include="tools/dicom/pet.py" snippet="geometry"}
 ```
 
-Take a patient on their back, head first into the gantry (HFS). The patient's left is on the right
-seen from the front, the head goes in first and up is anterior: gantry (x, y, z) is LPS
-(x, −y, z). Feet first (FFS), it is (−x, −y, −z). The export writes the rows top down, so the
-column direction points to the patient's back, as every viewer expects of an axial slice. The
-first pixel is then the left one of the top row, and its position follows from the signs.
+For a patient on their back, head first (HFS), gantry (x, y, z) is LPS (x, −y, z); feet first
+(FFS), it is (−x, −y, −z). The export writes the rows top down, so the column direction points
+posterior, as viewers expect of an axial slice.
 
-Any other patient position is refused (SRS-DCM-004). A prone patient needs the gantry frame and
-the bed's direction confirmed by the people who built them, and a table of signs is not that
-confirmation (assumption: confirm with team the gantry frame of your scanner and the positions it
-supports).
+Any other patient position is refused (SRS-DCM-004). A prone patient needs the gantry frame and the
+bed's direction confirmed by the people who built them (assumption: confirm with team the gantry
+frame of your scanner and the positions it supports).
 
-The image index numbers the slices by their position along the slice normal, the cross product of
-the two orientation vectors. For a static series it is the slice index itself. The tests place one
-hot pixel off the axis, at gantry x = +19 mm and y = +29 mm in the third slice. They require it at
-LPS (19, −29, z) for HFS and (−19, −29, −z) for FFS, computed from the three attributes as a viewer
-computes it. On the phantom image the cylinder's centroid comes out at (0.12, −0.30, 0) mm, within
-a sixth of a pixel of the axis (section 4).
-
-A centered object would hide a sign error, square pixels the order of Pixel Spacing (rows
-first), one patient position the mapping. So the tests use an off-axis point and both positions,
-and Exercise 35.2 adds pixels that are not square.
+The tests place one hot pixel at gantry x = +19 mm and y = +29 mm in the third slice, and require it
+at LPS (19, −29, z) for HFS and (−19, −29, −z) for FFS, computed from the three attributes as a
+viewer does. On the phantom image the cylinder's centroid comes out at (0.12, −0.30, 0) mm, within a
+sixth of a pixel of the axis (section 4). A centered object would hide a sign error and square
+pixels the order of Pixel Spacing (rows first), so Exercise 35.2 adds pixels that are not square.
 
 Figure [](#fig-ch35-coords) draws the three frames side by side.
 
@@ -263,41 +213,30 @@ Figure [](#fig-ch35-coords) draws the three frames side by side.
 
 ## Identifiers: which patient, which study, which object
 
-Every object carries identifiers at four levels, and the archive files it by them:
-
-- the patient: Patient ID, with the name and birth date as the patient's attributes;
-- the study: Study Instance UID, and the order's accession number;
-- the series: Series Instance UID;
-- the instance: SOP Instance UID.
-
-Two of this chapter's hazards are about them.
+The archive files an object by four levels of identifiers: the patient (Patient ID), the study
+(Study Instance UID and the accession number), the series (Series Instance UID) and the instance
+(SOP Instance UID).
 
 **The patient and the study come from the order, unchanged** (SRS-DCM-005). The export never
-invents a patient ID, never reuses the previous study's, never fills an empty one with a default,
-and never edits what it is given. It refuses an order without a patient ID or name, a study UID
-that is not a valid UID, a birth date that is not a date, and a time without a UTC offset. Before
-the series is written, every instance is checked to carry the same patient, study, series and
-frame of reference. An order can still be wrong, if someone picks the wrong patient from the
-worklist. The export cannot know that; the risk file says which controls outside the software
-cover it (H-15).
+invents, reuses, defaults or edits them. It refuses an order without a patient ID or name, an
+invalid study UID or birth date, and a time without a UTC offset, and checks that every instance
+carries the same identifiers. An order can still name the wrong patient; the risk file says which
+controls outside the software cover that (H-15).
 
-**The other identifiers are UIDs**: at most 64 characters of digits and dots, globally unique. An
-organization usually registers a root and numbers below it. The root 2.25 lets anyone make a UID
-from a UUID instead: "2.25." and the UUID as one decimal number (ITU-T X.667), 44 characters at
-most. The usual way is a random UUID for every new object. The export does something else:
+**The other identifiers are UIDs**: at most 64 digits and dots, globally unique. The root 2.25 lets
+anyone make one from a UUID as a decimal number (ITU-T X.667), 44 characters at most. The usual way
+is a random UUID for every new object. The export derives them instead:
 
 ```{.python include="tools/dicom/uid.py" snippet="derived"}
 ```
 
-The series UID is derived from the study UID and a SHA-256 digest of the image and all its
-metadata. Each instance UID comes from the series UID and the slice; the frame of reference from
-the study and the acquisition. The same image with the same metadata gives the same UIDs on any
-machine. Any change, one pixel or the reconstruction's description, gives different ones.
+The series UID comes from the study UID and a SHA-256 digest of the image and all its metadata;
+each instance UID from the series UID and the slice. The same image gives the same UIDs on any
+machine, and any change, even one pixel, gives different ones.
 
-That is what the day in the life lacked: a series sent again after a failure is the same series.
-What an archive does with an instance it already has is a site setting: keep the first, replace
-it, or refuse the second. Under none of them does it add a second series. A new reconstruction of
-the same scan is a new series and never replaces the old one.
+That is what the day in the life lacked: a series sent again is the same series. An archive keeps,
+replaces or refuses an instance it already has, by site setting, but never adds a second series. A
+new reconstruction is a new series and never replaces the old one.
 
 Figure [](#fig-ch35-hierarchy) shows the four levels and where each identifier comes from.
 
@@ -306,34 +245,28 @@ Figure [](#fig-ch35-hierarchy) shows the four levels and where each identifier c
 
 ## Sending: associations and C-STORE
 
-DICOM's network protocol (part 8) runs on TCP. Before any service, the two sides make an
-**association**. The sender, the service class user (SCU), sends an A-ASSOCIATE-RQ. It carries
-both sides' AE titles (application entity titles, up to 16 characters, which the archive uses to
-decide whom it talks to). It also lists **presentation contexts**: for each SOP class the sender
-wants, the transfer syntaxes it can send. The archive, the service class provider (SCP), answers
-with an A-ASSOCIATE-AC or an A-ASSOCIATE-RJ. The AC accepts or refuses each context, names the
-chosen syntax and gives the archive's maximum PDU length; the RJ gives a reason.
-
-Every protocol header is big-endian; the data sets inside are little-endian.
+Before any service, the two sides make an **association**. The sender, the service class user
+(SCU), sends an A-ASSOCIATE-RQ with both AE titles (application entity titles, up to 16 characters)
+and its **presentation contexts**: for each SOP class, the transfer syntaxes it can send. The
+archive, the service class provider (SCP), answers A-ASSOCIATE-AC, accepting or refusing each
+context and giving its maximum PDU length, or A-ASSOCIATE-RJ with a reason. Protocol headers are
+big-endian; the data sets inside are little-endian.
 
 ```{.python include="tools/dicom/net.py" snippet="associate"}
 ```
 
-The export proposes PET Image Storage and Verification, each with Explicit and Implicit VR Little
-Endian. It sets a time limit on every read: an archive that stops answering must end the attempt
-with an error, not hang the console.
+The export proposes PET Image Storage and Verification, each with both Little Endian syntaxes, and
+sets a time limit on every read, so a silent archive cannot hang the console.
 
-A DIMSE message is a **command set** and, for C-STORE, the data set. The command is always
-Implicit VR Little Endian, in group 0000. It holds the affected SOP class and instance, the command
-field (C-STORE-RQ is 0x0001), a message ID, and Command Data Set Type, which says whether a data set
-follows. Both travel in P-DATA-TF PDUs, cut into fragments that fit the archive's maximum:
+A DIMSE message is a **command set** (group 0000, always Implicit VR Little Endian; C-STORE-RQ is
+0x0001) and, for C-STORE, the data set. Both travel in P-DATA-TF PDUs, cut into fragments that fit
+the archive's maximum:
 
 ```{.python include="tools/dicom/net.py" snippet="fragments"}
 ```
 
-Each fragment is a PDV item: its length, the presentation context and a control byte. Bit 0 of
-that byte says command or data set; bit 1 says last fragment. A receiver reassembles the
-fragments, which is the harder half of the protocol to get right (Exercise 35.3).
+Each fragment's control byte says command or data set (bit 0) and last fragment (bit 1).
+Reassembling them is the harder half of the protocol (Exercise 35.3).
 
 Figure [](#fig-ch35-association) puts the exchange in order.
 
@@ -350,20 +283,17 @@ counts:
 ```
 
 - **Success** is 0x0000.
-- **A warning** means the archive stored the instance but changed something in it or did not check
-  it; 0xB000, coercion of data elements, is the common one. The export counts it as sent and keeps
-  the status in its journal, because someone may need to know which attribute the archive
-  rewrote.
-- **0xA7xx** means the archive is out of resources; retry later.
-- **Any other failure** will fail again the same way: 0xA9xx, the data set does not match the SOP
-  class; 0xCxxx, the archive cannot understand it.
+- **A warning**, such as 0xB000 (coercion of data elements), means stored but changed. The export
+  counts it as sent and journals the status.
+- **0xA7xx** means out of resources; retry later.
+- **Any other failure** will fail again: 0xA9xx, the data set does not match the SOP class; 0xCxxx,
+  the archive cannot understand it.
 
 The first version took 2.07 s to send the 47 slices on loopback, 44 ms per instance (section 5,
-with a maximum PDU of 16 KiB). The encoding was not the cause. The command and data set went out
-in separate small writes; the kernel held the last segment until the previous one was acknowledged
-(Nagle's algorithm), and the receiver delayed its acknowledgment up to 40 ms. With TCP_NODELAY on
-the socket, the series takes 58 to 66 ms, 36 times less; pynetdicom's archive takes 158 to 171 ms.
-The association's test now checks the option.
+maximum PDU 16 KiB). The command and data set went out in small writes; Nagle's algorithm held the
+last segment until the previous one was acknowledged, and the receiver delayed its acknowledgment up
+to 40 ms. With TCP_NODELAY the series takes 58 to 66 ms, 36 times less; pynetdicom's archive takes
+158 to 171 ms. The association's test now checks the option.
 
 Figure [](#fig-ch35-send) shows every configuration of the measurement.
 
@@ -372,9 +302,8 @@ Figure [](#fig-ch35-send) shows every configuration of the measurement.
 
 ## An outbox, not a send
 
-A failed send is normal operation: the archive is down for maintenance, or refuses one object.
-What must never happen is that an instance is reported as sent, or deleted, before the archive has
-said it stored it. So the export writes the series into an **outbox** and sends from there:
+A failed send is normal operation. What must never happen is that an instance is reported sent, or
+deleted, before the archive said it stored it. So the export sends from an **outbox**:
 
 ```{.python include="tools/dicom/outbox.py" snippet="send"}
 ```
@@ -387,19 +316,17 @@ The outbox is three directories and a journal:
 - It moves to `failed/` after any other failure, for a person to look at, because sending it again
   will fail again.
 
-Every attempt is a line in `journal.jsonl`, appended and never rewritten (SRS-DCM-007). When the
-radiologist asks on Monday why the series arrived at 07:12 and not on Friday, the answer is there.
+Every attempt is a line in `journal.jsonl`, appended and never rewritten (SRS-DCM-007): it answers
+why the series arrived on Monday at 07:12 and not on Friday.
 
-The measurement aborts the association after 20 of 47 instances; the outbox keeps 27 pending and
-reports the error. The console exports the same image again, as the technologist did, and the outbox
-sends all 47. The archive ends with 47 instances, not 67, because the UIDs were the same; it
-replaced the 20 it had (keeping the first copy would also end with 47). The journal holds 68 lines:
-20 stores, the abort, and 47 stores (section 6). Sending again what was already stored costs time,
-not correctness.
+The measurement aborts the association after 20 of 47 instances; 27 stay pending. The console
+exports the same image again and the outbox sends all 47. The archive ends with 47 instances, not
+67, because the UIDs were the same. The journal holds 68 lines: 20 stores, the abort, and 47 stores
+(section 6).
 
-A success status says the archive accepted the instance, not that it will keep it. DICOM's
-Storage Commitment service asks for that, and a scanner that deletes local copies relies on it.
-The export does not implement it, and the risk file says so.
+A success status says the archive accepted the instance, not that it will keep it. That is DICOM's
+Storage Commitment service, which a scanner that deletes local copies relies on. The export does not
+implement it, and the risk file says so.
 
 Figure [](#fig-ch35-outbox) draws the three directories as states.
 
@@ -409,58 +336,38 @@ Figure [](#fig-ch35-outbox) draws the three directories as states.
 ## Checking against someone else
 
 An encoder and a decoder written from the same misreading of the standard agree perfectly. So the
-export's tests use two
-implementations the export does not use itself, approved as test-only tools (TL-45):
+tests use two implementations the export does not, approved as test-only tools (TL-45): **pydicom**
+reads every file and compares every attribute, and **pynetdicom** is both an archive and a sender.
+They also check every tag's keyword and VR and every code against pydicom's dictionaries. In CI's
+job python these tests cannot be skipped.
 
-- **pydicom** reads every file the export writes and compares every attribute;
-- **pynetdicom** is an archive the export sends to, and a sender the export's test archive
-  receives from.
+Two findings belong here. The export's first writer put a sequence item's tag as one 32-bit integer,
+`00 E0 FE FF` instead of `FE FF 00 E0`. pydicom read it without a warning; the strict reader refused
+it. An independent reader is lenient by design, so independence finds disagreements, not every
+violation, and the strict reader stays (section 7). An IOD validator such as D. Clunie's dciodvfy
+checks more; a product would run one.
 
-They also check the dictionary: every tag's keyword and VR must agree with pydicom's, and every
-code with pydicom's code dictionary. In CI's job python these tests cannot be skipped.
+The lock file's audit (Chapter 31's `tools/lock_audit.py`) refused the first pin, pydicom 3.0.1: a
+path traversal through a crafted DICOMDIR (CVE-2026-32711). The tests read no DICOMDIRs; the lock
+file holds 3.0.2 anyway, because a test-only dependency still runs on developers' machines and in
+CI.
 
-Two findings from that work belong here. The first came from the export's own reader. Its first
-version wrote a sequence item's tag as one 32-bit integer, so the bytes came out `00 E0 FE FF`
-instead of `FE FF 00 E0`. pydicom read the file without a warning; the strict reader refused it at
-once. An independent reader is lenient by design: it accepts what real files contain, which is not
-always what the standard says. Independence finds disagreements, not every violation, so the strict
-reader stays (section 7). An IOD validator such as D. Clunie's dciodvfy checks still more; the
-export does not run one, and a product would.
-
-The second came from the lock file's audit (Chapter 31's `tools/lock_audit.py`). The first pin,
-pydicom 3.0.1, had a published vulnerability on the day it was added: a path traversal through a
-crafted DICOMDIR (CVE-2026-32711, listed under two advisory identifiers). The tests do not read
-DICOMDIRs, and the audit refused the pin anyway; the lock file holds 3.0.2, which fixes it. A
-test-only dependency is still code that runs on developers' machines and in CI, with their rights.
-
-Agreement shows that two implementations read the standard the same way, not that your
-hospital's archive will. A product is tested against the archives and viewers it will meet, at IHE
-connectathons and the first sites.
+Agreement shows two implementations read the standard alike, not that your hospital's archive will.
+A product is tested against the archives and viewers it will meet, at IHE connectathons and the
+first sites.
 
 ::: box-mistakes
-- **Truncating a value to fit.** A shortened ID or accession number is another one; refuse it.
-- **Six decimals for a slope.** A small slope becomes zero; write the most digits that fit in 16
-  characters, and compute with the slope as written.
-- **One slope for a volume.** Cold slices lose an order of magnitude of precision.
-- **Unsigned pixels for an image with negative values.** They wrap into hot spots.
 - **Rows bottom up with an orientation that says top down.** The image is mirrored in the patient
   and still looks plausible.
-- **Testing geometry with a centered object and square pixels.** Both hide the mistakes that
-  matter; use an off-axis point, non-square pixels and every supported position.
-- **A time without its time zone.** Decay correction and the order of series depend on it.
-- **Random UIDs on every send.** A resend becomes a second series.
 - **Treating "the association closed" as "stored".** Only the archive's status for each instance
-  says that; keep everything else.
-- **Trusting one reader.** Your reader and an independent one, and still a validator.
+  says that.
 :::
 
 ## What this leaves out
 
-A scanner's export adds much more: the Enhanced PET IOD, compressed transfer syntaxes, dynamic and
-gated series, standardized uptake values, the worklist and performed procedure step services,
-storage commitment, query and retrieve, DICOM over TLS and de-identification (part 15), raw data as
-DICOM objects, and a conformance statement. O. Pianykh's practical introduction is a good start,
-and the standard itself is more readable than its size suggests.
+A scanner's export adds much more, from the Enhanced PET IOD and compression to storage
+commitment, DICOM over TLS and a conformance statement. O. Pianykh's introduction is a good start,
+and the standard is more readable than its size suggests.
 
 ::: box-regulated
 - **Classification.** In a scanner the export is software of the medical device. A series filed
@@ -543,22 +450,13 @@ fails. Tag `ch35`.
 
 ## Summary {.unnumbered}
 
-- DICOM defines objects, their encoding, the services that move them, the file and the network
-  protocol. An export stores a series in the archive with C-STORE; the conformance statement says
-  what it supports.
-- Values have even lengths, elements ascend, and a value that breaks its VR is refused, never
-  truncated.
-- Units, corrections, decay correction, frame reference time, the radiopharmaceutical and the time
-  zone carry the image's meaning.
-- Each slice gets its own slope, signed pixels when needed, and the slope as written: every value
-  comes back within half a slope.
-- Only off-axis, non-square test data in every supported patient position shows the geometry is
-  right.
-- Patient and study come from the order unchanged; UIDs derived from the content make a resend the
-  same series.
-- Only the archive's status for each instance says it is stored; an outbox keeps every instance
-  until then and journals every attempt.
-- Independent implementations find disagreements, not every violation.
+- A value that breaks its VR is refused, never truncated; units, corrections and the time zone
+  carry the image's meaning.
+- A slope per slice, written with every digit that fits and used as written, brings every value
+  back within half a slope.
+- Only off-axis, non-square test data in every supported position proves the geometry.
+- Patient and study come from the order unchanged; derived UIDs make a resend the same series.
+- Only the archive's status says an instance is stored; the outbox keeps it until then.
 
 ## Further reading {.unnumbered}
 
@@ -566,7 +464,7 @@ fails. Tag `ch35`.
   edition, <https://www.dicomstandard.org>: parts 3 (the PET Image IOD, section A.21, and the PET
   modules, C.8.9), 5 (data structures and encoding), 6 (the data dictionary), 7 (message
   exchange), 8 (network communication) and 10 (the file format); part 2 on conformance statements
-  and part 15 on security profiles.
+  and part 15 on security profiles and de-identification.
 - O. S. Pianykh, *Digital Imaging and Communications in Medicine (DICOM): A Practical
   Introduction and Survival Guide*, 2nd edition, Springer, 2012.
 - IHE International, *IHE Radiology Technical Framework*, volume 1, the Scheduled Workflow
