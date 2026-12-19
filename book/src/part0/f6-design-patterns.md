@@ -10,8 +10,7 @@
 A design pattern names a solution that keeps coming back: "the sink is an adapter", "the bus is
 an observer". The name lets a team discuss a design in a sentence, and a reviewer recognize a
 known trap. C++ gives most patterns three forms (inheritance, templates, and `std::function` or
-`std::variant`), each with a measurable cost. This chapter teaches the patterns in code, with
-those costs and the MiniDAQ code that uses each. Appendix A takes them to the architecture.
+`std::variant`), each with a measurable cost. Appendix A takes them to the architecture.
 :::
 
 **A day in the life.** A control client subscribes to state changes, receives "running", and
@@ -26,9 +25,8 @@ MiniDAQ: 45 minutes.
 
 ## Why patterns, and when not
 
-A pattern is worth its cost when what it makes easy actually changes. A strategy object for a
-rule unchanged in ten years is an indirection every reader follows for nothing. The SOLID
-principles say what "easy to change" means, each with a failure that shows why:
+A pattern is worth its cost when what it makes easy actually changes. The SOLID principles say
+what "easy to change" means, each with a failure that shows why:
 
 - **Single responsibility.** A class has one reason to change. Counterexample: a `Run` class that
   decodes packets, writes files and formats the status page, so a status-page change retests the
@@ -47,20 +45,11 @@ principles say what "easy to change" means, each with a failure that shows why:
 ## The three mechanisms behind every pattern
 
 Almost every pattern here is one idea, *the caller does not name the code it calls*, built with
-one of three language mechanisms. Most catalog entries below name a use of one of them.
-
-**An interface with virtual functions.** The caller holds a base-class pointer or reference, and
-the object decides at run time which function runs (Chapter F1). The set of implementations is
-*open*: anyone can add a class later, without touching the caller. The price is an indirect call,
-and objects that usually live on the heap behind a `std::unique_ptr`.
-
-**A template parameter.** The caller is a template, compiled separately for each type. The call is
-direct and can be inlined, so it costs nothing at run time. The choice is fixed at compile time,
-the code lives in a header, and a concept (Chapter F2) says what the type must provide.
-
-**A value that holds one of several things.** `std::variant<A, B, C>` holds one of a *closed* list
-of types, and `std::visit` calls the right function for it. `std::function` holds any callable of
-one signature. Both are ordinary values: copied, stored and queued, with no base class.
+one of three mechanisms. **A virtual interface** (Chapter F1) decides at run time; anyone can add
+a class later, at the price of an indirect call and usually a heap object. **A template
+parameter** is fixed at compile time and can be inlined, with a concept (Chapter F2) saying what
+the type must provide. **A value**, `std::variant` over a *closed* list of types or
+`std::function` over any callable, can be copied, stored and queued with no base class.
 
 | | Chosen | New cases are added by | The compiler checks every case | Typical cost |
 |---|---|---|---|---|
@@ -69,11 +58,10 @@ one signature. Both are ordinary values: copied, stored and queued, with no base
 | `std::variant` | at run time | editing the list of types | yes, in every `std::visit` | a branch on the index |
 | `std::function` | at run time | any callable | no | an indirect call that is not inlined |
 
-The second and third columns are the real choice. If plug-ins or test doubles must be added
-without editing the caller, the set is open: use an interface, or a template when the type is
-known at compile time. If a specification fixes the set (a protocol's request types, a machine's
-states), it is closed: use a variant or an enum, and let the compiler find every place a new case
-must be handled.
+The second and third columns are the real choice. If test doubles or plug-ins must be added
+without editing the caller, the set is open: use an interface or a template. If a specification
+fixes the set (a protocol's request types, a machine's states), it is closed: use a variant or an
+enum, and let the compiler find every place a new case must be handled.
 
 ### Dependency inversion, before and after
 
@@ -115,12 +103,10 @@ class AcquisitionService {
 };
 ```
 
-The service now depends on two small interfaces that say what *it* needs, in its own words.
-`UdpReceiver` and `ListModeFile` implement them, and only `main` knows both sides. The dependency
-has turned round: low-level code depends on an interface the high-level code owns. A test hands
-in a `DetectorPort` that returns three batches and then fails, and a sink that records what it
-got. It runs in a millisecond, with no socket and no disk. Every pattern under "Structure" is a
-way of standing behind such a port.
+The service now depends on two small interfaces that say what *it* needs, and only `main` knows
+both sides. A test hands in a `DetectorPort` that returns three batches and then fails, and a sink
+that records what it got: a millisecond, with no socket and no disk. Chapter 6 builds MiniDAQ's
+service this way.
 
 ## Creating objects
 
@@ -135,24 +121,20 @@ source is added:
 
 Two decisions matter more than the pattern. An unknown name is an error that lists the known
 ones; a silent default would turn a typo into a simulated run with real-looking data. And `main`
-builds the registry and passes it down, not a global, so a test can make its own.
+passes the registry down, not a global, so a test can make its own.
 
 ### Builder
 
-A *builder* assembles an object with many optional parts that must be valid when finished. A
-configuration is the usual case: set the fields in any order, then `build()` checks them together
-and returns the object or the errors. C++20's designated initializers cover simple cases without
-a builder:
+A *builder* assembles an object with many optional parts that must be valid when finished:
+`build()` checks them together and returns the object or the errors. C++20's designated
+initializers cover simple cases without one:
 
 ```cpp
 const SorterConfig cfg{.window = Picoseconds{4'000}, .delay = Picoseconds{100'000}};
 ```
 
-A builder earns its class when validation crosses fields (a delay well above the window) or the
-object is immutable once built. MiniDAQ's configuration reader plays that role: it collects every
-error with its JSON path, and returns a configuration only when there is none (Chapter 6).
-
-The shape of one, for a time window whose two fields must agree:
+A builder earns its class when validation crosses fields, as in MiniDAQ's configuration reader
+(Chapter 6). The shape of one, for a time window whose two fields must agree:
 
 ```cpp
 class WindowBuilder {
@@ -175,20 +157,15 @@ class WindowBuilder {
 auto cfg = WindowBuilder{}.window(Picoseconds{4'000}).delay(Picoseconds{100'000}).build();
 ```
 
-Three properties make it worth a class. A `SorterConfig` that exists is valid, so no later code
-checks it again. Every error is reported at once, which helps whoever corrects the file by hand.
-And a missing field's default is computed in one place, from the other fields.
+A `SorterConfig` that exists is valid, so no later code checks it again. Every error is reported
+at once, and a missing field's default is computed in one place.
 
 ### Why not a singleton
 
-A singleton is a class with exactly one instance, reached from anywhere through a static function.
-It behaves like a global variable. Every caller of `Config::instance()` has a hidden input that a
-test cannot change, tests in one process share its state, and its construction order against
+A singleton is a class with one instance, reached from anywhere: a global variable. Every caller of
+`Config::instance()` has a hidden input a test cannot change, and its construction order against
 other statics is undefined across translation units. Pass the object as a parameter instead.
-MiniDAQ has no singleton; the closest is Chapter 21's process-wide crash handler, forced by the
-signal interface.
-
-The difference shows in the first test:
+MiniDAQ has no singleton but Chapter 21's crash handler, forced by the signal interface:
 
 ```cpp
 bool in_window(const Single& a, const Single& b) {            // hidden input
@@ -200,18 +177,16 @@ bool in_window(const Single& a, const Single& b, Picoseconds window) {   // stat
 ```
 
 A test of the second passes three values and checks a boolean. A test of the first must set and
-then restore a global configuration, and cannot run in parallel with a test that wants another
-window. The second's signature also tells the truth about what the function depends on.
+restore a global configuration, and cannot run in parallel with a test that wants another window.
 
 ## Structure
 
 ### Adapter: ports and adapters
 
-An *adapter* makes an existing thing fit an interface it was not written for. MiniDAQ's
-`DetectorPort` is what the acquisition needs ("give me words"). The UDP receiver, the simulator
-and a file replay adapt a socket, a generator and a file to it, and
-`minidaq/src/control/adapters.cpp` picks one from the configuration. Ports and adapters let every
-MiniDAQ test run without hardware (Chapter 18).
+An *adapter* makes an existing thing fit an interface it was not written for. The UDP receiver,
+the simulator and a file replay adapt a socket, a generator and a file to MiniDAQ's
+`DetectorPort`, and `minidaq/src/control/adapters.cpp` picks one (Chapter 6). Ports and adapters
+let every MiniDAQ test run without hardware (Chapter 18).
 
 ### Decorator
 
@@ -237,10 +212,9 @@ class MeteredSink final : public CoincidenceSinkPort {
 ### Pimpl and the stable ABI
 
 *Pointer to implementation* moves a class's private members into a struct defined only in the
-`.cpp`, held by a `std::unique_ptr` in the header. Includers no longer recompile when the private
-members change, and a shared library can change its implementation without breaking the *binary*
-interface (Chapter F3). It costs one allocation per object and one indirection per call. Declare
-the destructor in the header and define it in the `.cpp`, where the struct is complete.
+`.cpp`, held by a `std::unique_ptr`. Includers no longer recompile when they change, and a shared
+library keeps its *binary* interface (Chapter F3). It costs one allocation per object and one
+indirection per call.
 
 ```cpp
 // recorder.hpp: all that callers see
@@ -269,18 +243,15 @@ Recorder& Recorder::operator=(Recorder&&) noexcept = default;
 void Recorder::record(std::span<const std::uint64_t> words) { impl_->written += words.size(); }
 ```
 
-The header does not include `<fstream>`, and adding a member to `Impl` recompiles one file. A
-compiler-generated destructor would be generated in every includer, where `Impl` is incomplete.
-The resulting error about `std::unique_ptr` and an incomplete type is everyone's first encounter
-with this pattern.
+The header does not include `<fstream>`. The destructor is defined in the `.cpp`, where `Impl` is
+complete; a compiler-generated one would fail in every includer with an error about
+`std::unique_ptr` and an incomplete type.
 
 ### Composite
 
 A *composite* treats a group like one element: a detector holds modules, a module blocks, a block
-crystals, and "count the dead channels" works on any level. In C++ it is a class holding children
-of its own interface, or a tree of values with a recursive function. MiniDAQ's geometry is plain
-arrays and index arithmetic, because the tree never changes during a run and per-event code must
-not chase pointers.
+crystals, and "count the dead channels" works on any level. MiniDAQ's geometry is plain arrays and
+index arithmetic instead, because per-event code must not chase pointers.
 
 ## Behavior
 
@@ -309,36 +280,28 @@ million singles (4-core Xeon at 2.3 GHz, GCC 13, `-O2`).
 
 The virtual form is close to the template because GCC sees the one implementation behind the
 pointer. At 70 million singles per second, 1 ns per single is 7 % of a core, so the form matters
-in the per-event loop and nowhere else. MiniDAQ's sorter goes further: its window modes and
-multiples policies are a closed set, so they are enums and a `switch` the compiler checks.
+in the per-event loop and nowhere else. MiniDAQ's sorter's window modes are a closed set, so they
+are an enum and a `switch`.
 
 ### Observer
 
-An *observer* subscribes to another object's events without the source knowing it. The source
-keeps a list of callbacks and calls them. One rule binds every implementation: **do not call the
-observers while holding your own lock.** An observer may call back, and a callback is unknown
-code that may block or lock. Copy the list under the lock, release it, then call. MiniDAQ's state
-machine learned this the hard way (Chapter 6); its listener now runs outside the state lock, in
-transition order kept by a ticket.
+An *observer* subscribes to another object's events without the source knowing it. One rule binds
+every implementation: **do not call the observers while holding your own lock**, because a
+callback may call back or lock. Copy the list under the lock, release it, then call. MiniDAQ's
+state machine learned this the hard way (Chapter 6).
 
 ### Command
 
-A *command* turns a request into an object that can be queued, logged, sent, checked for
-permission and undone. MiniDAQ's control requests are commands: each JSON line is parsed into a
-request object, checked against the client's role, applied, and written to the audit trail with
-its result (Chapter 17). Only a request that is a value makes the audit trail and the permission
-check possible.
+A *command* turns a request into an object that can be queued, logged, checked for permission and
+undone. Each of MiniDAQ's JSON control lines becomes a request object, checked against the
+client's role, applied, and written to the audit trail with its result (Chapter 17).
 
 ### State
 
 The *state* pattern gives each state an object that decides what an event does. For a small,
-fixed machine a *table* is clearer. MiniDAQ's acquisition states and events are two enums, and
-`transitions` in `minidaq/include/minidaq/control/acquisition_state.hpp` is a `constexpr` array of
-(state, event, next state) rows that tests, documentation and diagram all read. An event with no
-row is an illegal transition, reported with both names. A state class hierarchy pays off only
-when each state has much behavior of its own.
-
-The table form for a machine with three states:
+fixed machine a *table* is clearer: MiniDAQ's `transitions` is a `constexpr` array of (state,
+event, next state) rows (Chapter 6). A state class hierarchy pays off only when each state has
+much behavior of its own. The table form for a machine with three states:
 
 ```cpp
 enum class State { idle, running, fault };
@@ -361,22 +324,17 @@ constexpr std::optional<State> next(State s, Event e) {
 static_assert(next(State::fault, Event::start) == std::nullopt);   // checked by the compiler
 ```
 
-Everything the machine may do is five lines, reviewable against a diagram; everything else is
-refused in one place. The `static_assert` is a requirement ("a faulted system does not start")
-checked at every build. The alternative grows by itself in most code bases: a `bool running_`, a
-`bool faulted_`, and `if`s everywhere deciding what the combination means, including
-`running_ && faulted_`, which nobody intended.
+Everything the machine may do is five lines; everything else is refused in one place. The
+`static_assert` is a requirement ("a faulted system does not start") checked at every build. The
+alternative grows by itself: a `bool running_`, a `bool faulted_`, and `if`s everywhere, including
+for `running_ && faulted_`, which nobody intended.
 
 ### Template method and CRTP
 
 A *template method* is a base-class function that fixes an algorithm's steps and calls virtual
-functions for the ones that vary: `run()` calls `open()`, `process()` and `close()`. The
-*curiously recurring template pattern* does it at compile time: the base, a template on the
-derived class, calls it through `static_cast<Derived&>(*this)`. C++23's *deducing this*
-(`this auto& self`) needs no template parameter. Use the virtual form when the derived class is
-chosen at run time, and CRTP for a hot loop with a known type.
-
-The three side by side, for a source whose `run` fixes the steps and whose `read_block` varies:
+functions for the ones that vary. The *curiously recurring template pattern* does it at compile
+time, through `static_cast<Derived&>(*this)`, and C++23's *deducing this* (`this auto& self`)
+needs no template parameter. The three side by side, for a source whose `read_block` varies:
 
 ```cpp
 class Source {                                   // 1. template method: a virtual step
@@ -409,10 +367,10 @@ class ReplaySource : public AnySource {
 };
 ```
 
-In the first, a derived class cannot change `run` (not virtual), and nobody outside can call the
-steps (private): the base keeps control of the order, the point of the pattern. In the second and
-third, `read_block` can be inlined, but there is no common base type: a `FileSource` and a
-`ReplaySource` cannot share a container without one of the first section's mechanisms.
+In the first, the base keeps control of the order: `run` is not virtual and the steps are private.
+In the second and third, `read_block` can be inlined, but a `FileSource` and a `ReplaySource` have
+no common base type to share a container. Use the virtual form when the type is chosen at run
+time, and CRTP for a hot loop with a known type.
 
 ### Visitor with `std::variant`
 
@@ -431,17 +389,12 @@ compiling. A chain of `std::holds_alternative` compiles on and answers "unknown 
 
 ### Null object
 
-A *null object* implements an interface by doing nothing, so callers need no `if (ptr)`. For
-`"type": "none"` in MiniDAQ's output section, the service gets a `CountingSink` that counts and
-discards coincidences, instead of a null pointer checked on every batch. The pattern is wrong
-when "nothing" must be noticed: a null *logger* in a regulated system hides the evidence.
+A *null object* implements an interface by doing nothing, so callers need no `if (ptr)`: for
+`"type": "none"`, MiniDAQ's service gets a `CountingSink` that counts and discards. The pattern is
+wrong when "nothing" must be noticed: a null *logger* in a regulated system hides the evidence.
 
 ::: box-mistakes
-- Calling observers, listeners or any callback while holding a lock.
-- A factory with a silent default for an unknown name.
-- A singleton for "the configuration", which every test then shares.
 - A strategy object for a rule that never varies.
-- A virtual function in the per-event loop when the type is known at compile time.
 :::
 
 ## C++ idioms
@@ -458,8 +411,8 @@ rename_no_replace(part, final_name);
 remove_part.release();  // done: keep the file
 ```
 
-The Library Fundamentals TS has `std::experimental::scope_exit`, but C++23 does not, so a project
-writes its own ten-line class:
+C++23 has no `scope_exit` (only the Library Fundamentals TS does), so a project writes its own
+ten-line class:
 
 ```cpp
 template <class F>
@@ -476,15 +429,13 @@ class scope_exit {
 };
 ```
 
-Without it, the function needs a `try` and `catch` that removes the file and rethrows, plus a
-second removal where `rename_no_replace` returns an error. The guard states the cleanup once,
-next to the step that needs it, and every way out runs it.
+Without it, the function needs a `try` and `catch` that removes the file, plus a second removal
+where `rename_no_replace` fails. The guard states the cleanup once, next to the step that needs it.
 
 ### Type erasure, written from zero
 
-`std::function` holds any callable of one signature, without a common base class. That is *type
-erasure*: a small interface (concept) and a template implementation (model) hidden inside a value
-type.
+`std::function` holds any callable of one signature without a common base class: *type erasure*,
+a small interface (concept) and a template implementation (model) hidden inside a value type.
 
 ```cpp
 class AnySink {
@@ -513,39 +464,30 @@ inside; the gain is that the user's types stay plain values.
 
 ### Policy-based design and concepts instead of tag dispatch
 
-A *policy* is a template parameter that supplies one decision: `BoundedQueue<T, BlockWhenFull>` or
-`BoundedQueue<T, DropWhenFull>`. It is the strategy pattern at compile time, and a concept says what
-a policy must provide, with an error at the call. *Tag dispatch* once chose an overload by an empty
-tag type (`std::random_access_iterator_tag`); a `requires` clause or `if constexpr` now says it
-directly.
+A *policy* is a template parameter that supplies one decision, `BoundedQueue<T, DropWhenFull>`:
+the strategy pattern at compile time, with a concept saying what a policy must provide. *Tag
+dispatch* once chose an overload by an empty tag type (`std::random_access_iterator_tag`); a
+`requires` clause or `if constexpr` now says it directly.
 
 ## When a pattern is wanted, and when it is not
 
-A beginner fresh from the catalog sees patterns everywhere. Better to wait for one of three signs
-in existing code:
+Wait for one of three signs in existing code:
 
-1. **The same `switch` or `if` chain appears in several functions.** One branch on `source.type`
-   is fine. Three places edited together when a type is added are a registry or a variant waiting
-   to be written: the third is the one that gets forgotten.
-2. **A test needs something it cannot have.** If testing a class needs a socket, a clock, a disk
-   that fills or a device, the class names a detail it should receive through a port. The test
-   is the interface's second user, and usually its reason to exist.
-3. **A change in one module forces changes in unrelated ones.** The status page changes and the
-   decoder is retested: a responsibility is misplaced, or a header shows too much (pimpl).
+1. **The same `switch` or `if` chain appears in several functions.** Three places edited together
+   when a type is added are a registry or a variant waiting to be written.
+2. **A test needs something it cannot have**: a socket, a clock, a disk that fills, a device. The
+   class should receive it through a port.
+3. **A change in one module forces changes in unrelated ones**: a responsibility is misplaced, or
+   a header shows too much (pimpl).
 
-And three signs that a pattern should come out again:
-
-- an interface with one implementation and no test double, after a year;
-- a factory that is called from one place with a constant argument;
-- a reader who must open five files to find the code that does the work.
-
-In a regulated project each abstraction has a second cost: the architecture document describes
-it and a reviewer verifies it. MiniDAQ's hot path has almost none, and its control plane has a
-handful of ports, each there because a test or a second adapter needed it.
+A pattern should come out again when an interface has one implementation and no test double after
+a year, a factory is called from one place with a constant, or a reader must open five files to
+find the code that does the work. In a regulated project each abstraction is also described and
+verified, so MiniDAQ's ports are each there because a test or a second adapter needed them.
 
 ## Concurrency patterns
 
-The previous chapters built each of these. By name, with where MiniDAQ uses them:
+The previous chapters built each of these; by name, with where MiniDAQ uses them:
 
 - **Producer-consumer**: a bounded queue between two threads (Chapter F5's `BoundedQueue`;
   MiniDAQ's list-mode sink hands full blocks to its own I/O thread).
@@ -563,12 +505,10 @@ The previous chapters built each of these. By name, with where MiniDAQ uses them
   the interval between them).
 
 ::: box-regulated
-IEC 62304 asks for a software architecture that identifies the software items and the interfaces
-between them, and for segregation where a risk control relies on it. Patterns are how those
-interfaces become real code: the ports are the interfaces of the architecture document, the
-adapters are the items behind them, and a test double of a port is how each item is verified
-alone. A pattern that a design document names should be visible in the code under the same
-name, so that a reviewer can check one against the other.
+IEC 62304 asks for an architecture that identifies the software items and their interfaces. The
+ports are those interfaces, the adapters the items behind them, and a test double of a port is how
+each item is verified alone. A pattern a design document names should appear in the code under
+the same name (Appendix A).
 :::
 
 ::: box-askteam
@@ -606,21 +546,21 @@ void publish(const std::string& event) {
 
 **Exercise F6.1 (E): A registry of sources.** *Goal:* replace a chain of `if`s with a silent default
 by a registry of factories, with an error that lists the known types for an unknown one. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in `exercises/f6/e1_source_registry/`.
+minutes. Files: `exercises/f6/e1_source_registry/`.
 
 **Exercise F6.2 (M): One strategy, three ways, measured.** *Goal:* write the coincidence window as a
 virtual interface, a template parameter and a `std::function`, check that they agree, and benchmark
-them. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+them. *Time:* 60 minutes. Files:
 `exercises/f6/e2_strategy_three_ways/`.
 
 **Exercise F6.3 (M): A visitor over control requests.** *Goal:* replace a `holds_alternative` chain
 that forgot one request type with `std::visit` and an overload set, and add a second visitor for the
-audit trail. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+audit trail. *Time:* 45 minutes. Files:
 `exercises/f6/e3_visitor_requests/`.
 
 **Exercise F6.4 (A): An observer that calls back under its own lock.** *Goal:* audit a recorded
 event bus that holds its mutex while calling subscribers, write the findings in `REVIEW.md` and fix
-it. *Time:* 45 minutes. The starter, the acceptance tests and the hints are in
+it. *Time:* 45 minutes. Files:
 `exercises/f6/e4_audit_observer_lock/`.
 
 ## Reading MiniDAQ {.unnumbered}
@@ -643,17 +583,12 @@ state machine.
 
 ## Summary {.unnumbered}
 
-- A pattern is a name for a known solution. Use it where the thing it makes easy actually
-  changes; SOLID says what "easy to change" means.
-- Factories and registries build objects from configuration, with errors for unknown names; a
-  builder validates parts together; a singleton is a global variable.
-- Adapters fit things to ports, decorators add behavior with the same interface, pimpl hides
-  layout, composites treat groups as one.
-- Strategy, observer, command, state, template method, visitor and null object each have
-  inheritance, template and value forms. Measure the per-event ones; choose the clearest elsewhere.
+- Use a pattern where the thing it makes easy actually changes.
+- Choose between an open set (interface, template) and a closed one (variant, enum) first.
+- A registry reports unknown names; a singleton is a global variable.
+- Each behavioral pattern has inheritance, template and value forms. Measure the per-event ones;
+  choose the clearest elsewhere.
 - Never call back under your own lock.
-- RAII, scope guards, type erasure, policies and CRTP are C++'s own patterns; concepts replace tag
-  dispatch.
 
 ## Further reading {.unnumbered}
 
