@@ -2,20 +2,19 @@
 
 ::: box-why
 IEC 62304 asks for unit verification of class B and C software, and MiniDAQ has had unit tests since
-its first commit. This chapter asks what a reviewer, an auditor or your team lead asks next: how
-good are the tests? Coverage says which code they run. Mutation testing says whether they would
-notice a mistake. Property-based testing checks the cases nobody thought of. MiniDAQ gets ten
-properties, interaction tests with GoogleMock, a coverage report per software item, and a mutation
-tool that finds the blind spots of the coincidence sorter's tests.
+its first commit. This chapter asks what a reviewer or your team lead asks next: how good are the
+tests? Coverage says which code they run. Mutation testing says whether they would notice a mistake.
+Property-based testing checks the cases nobody thought of. MiniDAQ gets ten properties, interaction
+tests with GoogleMock, a coverage report per software item, and a mutation tool.
 :::
 
 **A day in the life.** The design review for MiniDAQ 0.4 is on Thursday. The quality reviewer's
 third question reads: "The SRS says the sorter's window is inclusive. Show me the test that would
 fail if someone changed `<=` to `<`." `TheWindowIsInclusive` exists, and when you change the
 operator, the sorter's twelve tests fail. Then you change the comparison that rejects a delay
-above 1 ms, from `>` to `>=`, and all twelve pass. By Wednesday evening you have a tool that makes
-such changes automatically, a list of the 28 it made that no example test noticed, and tests for
-the ones that mattered. One of them showed that the requirement never stated the 1 ms limit.
+above 1 ms, from `>` to `>=`, and all twelve pass. By Wednesday evening a tool has made such
+changes automatically, 28 of them unnoticed by any example test, and you have tests for the ones
+that mattered.
 
 **Before you start.** Chapter 1 (GoogleTest and the presets), Chapter 6 (ports and adapters),
 Chapter 10 (the coincidence sorter), Chapter 14 (unit verification in IEC 62304 and the trace
@@ -27,38 +26,34 @@ Exercises 18.1 to 18.3 and leave the extras.
 ### The intuition
 
 A unit test runs a piece of your code on an input you chose and checks the result against the
-specification. Its value is the failure it would report. A test that cannot fail is worth nothing,
-and a test that fails for reasons nobody can read is worth little more. So ask of a test: "what
-mistake would make it fail?" and "when it fails, will the message say what broke?"
+specification. Its value is the failure it would report. So ask of a test: "what mistake would make
+it fail?" and "when it fails, will the message say what broke?"
 
-A unit test is also evidence. IEC 62304 clause 5.5 asks the manufacturer of class B and C software
-for a unit verification process, acceptance criteria for the software units, and verification of
-each unit against them (clauses 5.5.2 and 5.5.3; 5.5.4 adds criteria for class C). The standard does
-not say what the criteria are. MiniDAQ's development plan (`docs/regulatory/sdp.md`, section 6)
-does. A unit is accepted when its tests pass under every preset, static analysis reports nothing,
-its header documents its interface, and every requirement it implements is traced. So test quality
-is a matter of process: a weak test suite is a weak acceptance criterion.
+A unit test is also evidence. IEC 62304 clause 5.5 asks, for class B and C software, for a unit
+verification process, acceptance criteria for the units, and verification of each unit against
+them (clauses 5.5.2 and 5.5.3; 5.5.4 adds criteria for class C). MiniDAQ's development plan
+(`docs/regulatory/sdp.md`, section 6) sets the criteria: a unit's tests pass under every preset,
+static analysis reports nothing, its header documents its interface, and every requirement it
+implements is traced. A weak test suite is a weak acceptance criterion.
 
 ### Anatomy of a good test
 
 MiniDAQ's 273 unit tests follow a few rules. Most problems with tests come from breaking one.
 
 - **One behavior per test.** `TheWindowIsInclusive` checks one sentence of the specification. A
-  test that checks ten things fails for any of ten reasons, and the first failed assertion hides
-  the others.
+  test that checks ten things fails for any of ten reasons, and you debug the test before the code.
 - **A name that states the behavior.** `CoincidenceSorter.ChunkingDoesNotChangeTheResult` is read
-  in a CI log by someone who has never seen the code. `Test3` or `SorterWorks` tells them nothing.
+  in a CI log by someone who has never seen the code.
 - **Arrange, act, assert.** Build the input, call the code once, check the result. A long arrange
   part becomes a helper (MiniDAQ's tests have `at()`, `plain()`, `run()`), not a copy in every test.
 - **Through the public interface.** A test of a private detail breaks when the detail changes,
-  although the behavior did not. Then people learn to update tests without reading them.
+  although the behavior did not, and teaches people to "fix the test".
 - **Repeatable.** The same commit gives the same result on every machine and every run: no
-  unseeded randomness, no dependence on test order, no wall-clock waits. CAPA-0001 in Chapter 16
-  was about the last one. Every wait in a test now waits for a condition with a long deadline
-  (`eventually()`), and the test `tests.waits` checks that every `sleep_for` in a test says why.
+  unseeded randomness, no dependence on test order, no wall-clock waits. Since CAPA-0001 (Chapter
+  16) every wait waits for a condition with a long deadline (`eventually()`), and the test
+  `tests.waits` checks that every `sleep_for` in a test says why.
 - **Fast.** All of MiniDAQ's unit tests run in about a minute in the `debug` build in one process,
-  and in a fraction of that with `ctest -j4`. So they run on every build. A test that needs minutes
-  belongs to a slower label.
+  and in a fraction of that with `ctest -j4`, so they run on every build.
 
 The assertion matters as much as the call. On failure, `EXPECT_EQ(round_trip(t), t)` prints every
 value that came back wrong; a loop with `EXPECT_TRUE(ok)` prints "false". Matchers (`ElementsAre`,
@@ -86,13 +81,6 @@ eleven commands, six fields, eleven values and four kinds of client.
 - **A test without an assertion that can fail.** It covers code and checks nothing. Run a new test
   once against a deliberately broken implementation (or let mutation testing do it) before you
   trust it.
-- **Testing the implementation.** A test that checks which private function was called, or the
-  contents of an internal buffer, fails on every refactoring and teaches people to "fix the test".
-- **Sleeping instead of waiting.** `sleep_for(100ms)` before an assertion is too short on a busy
-  runner and too long everywhere else. Wait for the condition (`eventually()`).
-- **Unseeded randomness.** A test that draws a new random input on each run fails next month for a
-  reason nobody can reproduce. Seed it, print the seed, or use a property harness that does both.
-- **One test, ten behaviors.** When it fails, you debug the test before you debug the code.
 - **A test that violates the code's precondition.** The unwrapper assumes less than half a wrap
   between words; a test that steps by two thirds of a wrap fails on correct code (Exercise 18.1's
   notes show the case).
@@ -103,30 +91,29 @@ eleven commands, six fields, eleven values and four kinds of client.
 ### Seams and dependency injection
 
 Michael Feathers calls a *seam* a place where you can change what a program does without editing
-it there. MiniDAQ's seams are the ports of Chapter 6. The acquisition service receives factories
-for a `DetectorPort` and a `CoincidenceSinkPort` in its `ServiceOptions`. The application passes
-the real adapters (`with_default_adapters()`); a test passes its own. This dependency injection
-lets the service's tests run without a detector, a network or a disk.
+it there. MiniDAQ's seams are the ports of Chapter 6: the service receives factories for a
+`DetectorPort` and a `CoincidenceSinkPort` in its `ServiceOptions`. The application passes the
+real adapters (`with_default_adapters()`); a test passes its own, and runs without a detector, a
+network or a disk.
 
 The same idea works below the service. The list-mode sink calls `write(2)` and `fsync(2)` through a
 `FileOps` interface, so `test_listmode_sink.cpp` can fill the disk on the third block or fail the
-rename at the end of a run. Such faults are hard to make on a real file system. The sequence
-tracker takes the time as a parameter (`offer(p, now_ns, ...)`), so a test can let a gap age by
-exactly a millisecond. Four dependencies make code hard to test: a clock, a random generator, a
-file system and a device. Pass each one in. Figure [](#fig-ch18-seams) shows the four seams side
-by side.
+rename at the end of a run. The sequence tracker takes the time as a parameter
+(`offer(p, now_ns, ...)`), so a test can let a gap age by exactly a millisecond. Four dependencies
+make code hard to test: a clock, a random generator, a file system and a device. Pass each one in.
+Figure [](#fig-ch18-seams) shows the four seams.
 
 ```{.figure #fig-ch18-seams src="book/figures/tikz/ch18/seams.tex" caption="Seams. Each hard dependency reaches the code through a parameter or a port, so the application passes the real one and a test passes a double." alt="A central box, code under test, with four inputs on its left edge: DetectorPort, FileOps, now_ns and seed. Each input receives two arrows, one from an application adapter (UDP receiver, write fsync rename, steady clock, random device) and one from a test double (fake detector, disk full on block 3, a gap that ages exactly 1 ms, a fixed seed)." width="85%"}
 ```
 
-Code that talks to an FPGA is tested the same way. The register code sits behind an interface
-(Chapter 22). The logic above it is tested against a fake of the documented device, and fewer
-tests run against the real board on a bench (Chapter 19). The same contract tests run against
-both, so the fake cannot drift from the hardware unnoticed.
+Code that talks to an FPGA is tested the same way: the register code sits behind an interface
+(Chapter 22), the logic above it is tested against a fake of the documented device, and fewer
+tests run on the real board (Chapter 19). The same contract tests run against both, so the fake
+cannot drift from the hardware unnoticed; add each real-device surprise to the fake.
 
 ### Test doubles: fakes, stubs, mocks and decorators
 
-Gerard Meszaros named the kinds of stand-in a test can use, and the names help in a review:
+Gerard Meszaros named the kinds of stand-in a test can use:
 
 - A **stub** returns canned answers: a detector whose `fault()` always says "link down".
 - A **fake** is a working, simplified implementation: `ScriptedDetector` in the service tests
@@ -135,12 +122,11 @@ Gerard Meszaros named the kinds of stand-in a test can use, and the names help i
 - A **spy** records the calls for the test to inspect afterwards.
 
 Exercise 18.4 adds a **decorator**: it wraps a real port and injects only the failure (a fault
-after N words, a dropped word every n-th word, a stall). The words still come from the simulated
-detector through the real pipeline, and the failure is exactly where the test wants it.
+after N words, a dropped word every n-th word, a stall), exactly where the test wants it.
 
 Most of MiniDAQ's tests use fakes, because most of what matters is state: counters, the state of
-the run, the integrity verdict. A mock earns its place when the interaction is the behavior. At the
-end of a clean run the service must call the sink's `close()` exactly once, after the last
+the run, the integrity verdict. A mock earns its place when the interaction itself is required. At
+the end of a clean run the service must call the sink's `close()` exactly once, after the last
 `write()`, because `close()` makes the data durable and stores the run record. No counter shows the
 order of two calls, so a mock checks it:
 
@@ -151,9 +137,8 @@ order of two calls, so a mock checks it:
 ```
 
 `InSequence` orders the two expectations. Once `close()` has been called, the `write()`
-expectation is retired, and a later `write()` fails the test as an unexpected call (a three-line
-experiment confirms it). `NiceMock` lets calls the test does not care about, such as `describe()`,
-pass silently. Writing these tests showed that no requirement stated the order, so the SRS gained
+expectation is retired, and a later `write()` fails the test as an unexpected call. `NiceMock` lets
+calls the test does not care about, such as `describe()`, pass silently. Writing these tests showed that no requirement stated the order, so the SRS gained
 SRS-CTL-035. Its third test checks the other half: after a fault the sink is never closed, and its
 files keep the `.part` names that say they are not known to be complete (Chapter 12).
 
@@ -161,13 +146,9 @@ files keep the `.part` names that say they are not known to be complete (Chapter
 **Doubles that lie.**
 
 - **Mocking everything.** A test with five mocks and twenty expectations checks that the code
-  makes the calls it makes. Use a mock for an interaction that is itself required, and a fake
-  for the rest.
+  makes the calls it makes.
 - **Over-specified expectations.** `Times(3)` for a call whose count does not matter breaks the
   test when the batching changes. Say `AnyNumber()` unless the number is the point.
-- **A fake that drifts from the real thing.** A fake detector that never reorders packets hides
-  every reordering bug. Run the same contract tests against the fake and the real adapter, and
-  add each real-device surprise to the fake.
 - **Mocking types you do not own.** A mock of a library's interface encodes your guess of how the
   library behaves. Wrap the library in an adapter of your own and test that against the real
   library.
@@ -180,8 +161,7 @@ files keep the `.part` names that say they are not known to be complete (Chapter
 An example-based test checks one input whose answer you worked out. A property-based test states
 something that must hold for every input of a kind, generates many inputs, and checks each. The
 idea comes from QuickCheck, by Koen Claessen and John Hughes (2000). Its value is in the inputs
-nobody chose: two singles with the same time, a batch boundary inside a window, a sequence number
-one below the wrap.
+nobody chose: two singles with the same time, a sequence number one below the wrap.
 
 Generated inputs are large and ugly, so a property harness also *shrinks* a failing input to a
 small one that still fails. "80 singles, window 4,317 ps, cuts at 12, 40 and 77" is a debugging
@@ -201,10 +181,9 @@ small enough to review. Generators draw numbers from a `Source`, which records e
 ```
 
 The recorded choice is the offset from the lower bound, so a smaller choice always means a value
-closer to it. Shrinking then needs no knowledge of the generator. The harness deletes blocks of
+closer to it, and shrinking needs no knowledge of the generator. The harness deletes blocks of
 choices and lowers each one by bisection, replays the generator, and keeps every edit after which
-the property still fails. A shorter sequence makes shorter lists; smaller choices make smaller
-numbers and earlier options. This is the approach of the Python library Hypothesis; RapidCheck
+the property still fails. This is the approach of the Python library Hypothesis; RapidCheck
 shrinks values instead, with a shrinker per type.
 
 ```{.cpp include="minidaq/tests/support/property.hpp" snippet="check"}
@@ -215,8 +194,7 @@ Three rules make the property tests evidence rather than a lottery:
 - The seed is fixed per test (a hash of its name), so every run of a commit checks the same inputs.
 - `MINIDAQ_PROP_SEED` and `MINIDAQ_PROP_CASES` widen the search on purpose: the release checks run
   every property with 100 times the cases.
-- A failure prints the seed, the shrunk input and its choices, and `MINIDAQ_PROP_REPLAY` replays
-  them, so a failure in CI is reproduced on a desk.
+- A failure prints the seed and the shrunk input, and `MINIDAQ_PROP_REPLAY` replays it on a desk.
 
 ### Choosing properties
 
@@ -236,11 +214,10 @@ The hard part is the property, not the harness. Four kinds cover most of MiniDAQ
    into batches must not change the coincidences (`BatchSizesDoNotMatter`), which is SRS-SRT-008
    stated as a property.
 
-The reference model deserves care. It must not share code with what it checks, or one bug is in
-both; MiniDAQ's reference shares only the geometry test `good()`, which has its own tests. And it
-must be simpler, not a copy. The streaming sorter manages a buffer, a horizon, a compaction and a
-delayed window that moves with the openers; the reference filters the whole stream and cuts it into
-windows with two loops.
+The reference model must not share code with what it checks, or one bug is in both; MiniDAQ's
+shares only the geometry test `good()`, which has its own tests. And it must be simpler, not a
+copy. The streaming sorter manages a buffer, a horizon, a compaction and a delayed window; the
+reference filters the whole stream and cuts it into windows with two loops.
 
 ```{.cpp include="minidaq/tests/unit/test_properties.cpp" snippet="sorter_model"}
 ```
@@ -249,13 +226,12 @@ windows with two loops.
 
 A property finds a defect only if the generator produces an input that shows it. A time drawn
 uniformly from a microsecond almost never lands exactly one window after another single, and a
-uniform float energy is essentially never exactly 585.0 keV. A sorter whose window or energy gate
-excludes its edge passes every property with such a generator. MiniDAQ's sorter generator
-therefore draws each time step from four kinds (half a window, two windows, across the delayed
-window, backwards) and most energies from inside the gate. Exercise 18.2 shows the difference.
-With uniform steps and energies, four of its eight seeded mistakes survive every property: two
-need an exact edge, and two need three singles inside one window. With a generator that produces
-the boundaries and crowded windows, none survives (`measurements/ch18/uniform-generator.md`).
+uniform float energy is essentially never exactly 585.0 keV. MiniDAQ's sorter generator therefore
+draws each time step from four kinds (half a window, two windows, across the delayed window,
+backwards) and most energies from inside the gate. In Exercise 18.2, with uniform steps and
+energies, four of eight seeded mistakes survive every property: two need an exact edge, and two
+need three singles inside one window. With a generator that produces the boundaries and crowded
+windows, none survives (`measurements/ch18/uniform-generator.md`).
 
 The tracker's generator shows that a generator encodes the precondition. The tracker restores
 order only for packets displaced by less than its reorder window; a longer run of stale packets is,
@@ -265,8 +241,8 @@ window. Outside those limits the behavior needs its own properties.
 ### What the properties found
 
 All ten properties pass, at 200 cases each on every run and at 20,000 in a longer search: no
-defect. That is typical for code with careful example tests. The properties are a net for the next
-change, checking new code on inputs its author did not think of.
+defect, as is typical for code with careful example tests. The properties are a net for the next
+change.
 
 They also make claims cheap to check. Can a lossy link make the tracker drop a packet that did
 arrive, because its gap was declared lost when the window filled? Five lines added to the tracker
@@ -277,20 +253,13 @@ longer than the run.
 
 The harness tests itself, too. `TheHarnessShrinksACounterexample` checks that a false property
 ("no list sums to more than 1000") fails and shrinks to a list whose sum is exactly 1001. That is a
-*local* minimum: no single deletion or lowering still fails. Shrinking promises not the smallest
-counterexample, only one where every remaining part matters.
+*local* minimum: shrinking promises only a counterexample where every remaining part matters.
 
 ::: box-mistakes
 **Properties that prove little.**
 
 - **A property that the empty answer satisfies.** "Every prompt is inside the window" holds for a
   sorter that finds nothing. Pair invariants with a reference or a count.
-- **The reference is the code.** A reference that calls the function under test, or copies it,
-  agrees with every bug.
-- **A generator that misses the boundaries.** Draw exact edges on purpose: equal times, exactly
-  one window apart, energies on the gate, sequence numbers next to the wrap.
-- **A new seed on every run.** A property that fails one day in thirty is a flaky test. Fix the
-  seed and widen the search deliberately.
 - **Properties instead of examples.** Keep the hand-made example for each rule of the
   specification: it documents the rule, and its failure message is the clearest.
 :::
@@ -319,8 +288,8 @@ if (!(e >= cfg_.energy_low_kev && e <= cfg_.energy_high_kev)) {
 Clang measures all of these from the source. `-fprofile-instr-generate -fcoverage-mapping`
 instruments the code, and Clang 18 adds `-fcoverage-mcdc` for MC/DC (with at most six conditions
 per decision; Clang 19 raises the limit). MiniDAQ's `coverage` preset uses them. `tools/coverage.py`
-runs the unit tests, merges the profiles of every process they start (the Python tests start the
-applications), and reports each software item of `docs/architecture/software-items.json`. At tag
+runs the unit tests, merges the profiles of every process they start, and reports each software
+item of `docs/architecture/software-items.json`. At tag
 `ch18` it reported this (the simulator was then a class B item; since release 2.0 it is a library
 the product does not link, CR-0029):
 
@@ -350,18 +319,16 @@ tools      -      52.6%   421/801    39.5%   177/448    10.7%     8/75     71.0%
 all               85.2%  5586/6558   71.7%  2218/3094   49.7%   250/503    94.3%   597/633  
 ```
 
-Test code, exercises, fuzz targets and benchmarks are excluded: the question is how much of the
-shipped code the tests run. Figure [](#fig-ch18-coverage) draws the same table. The spread between
-the three marks of one item says more than any of them alone.
+Test code, exercises, fuzz targets and benchmarks are excluded. Figure [](#fig-ch18-coverage)
+draws the same table; the spread between the three marks of one item says more than any of them.
 
 ```{.figure #fig-ch18-coverage src="book/figures/plots/ch18/coverage.py" caption="Coverage per software item from the same run. MC/DC is lower than branch coverage, which is lower than line coverage, almost everywhere; the client is covered by the system tests of Chapter 19, not by unit tests." alt="Dot plot with one row per software item and three markers per row for line, branch and MC/DC condition coverage. Lines are between 80 and 100 percent for all items except the client, near zero; branches mostly 65 to 93 percent; MC/DC spreads from 0 to 100 percent." width="80%" inputs="measurements/ch18/coverage"}
 ```
 
 ### Reading the uncovered branches
 
-A number hides more than it shows. `tools/coverage.py build/coverage OUT --uncovered FILE` lists
-each line of a file with a branch the tests took only one way. For the coincidence sorter at tag
-`ch18` (later chapters move its line numbers):
+`tools/coverage.py build/coverage OUT --uncovered FILE` lists each line of a file with a branch the
+tests took only one way. For the coincidence sorter at tag `ch18`:
 
 ```text
 $ tools/coverage.py build/coverage OUT --uncovered minidaq/src/processing/coincidence_sorter.cpp
@@ -377,43 +344,41 @@ Two of the file's 138 branches were taken only one way, and each needs a differe
 
 Line 153 decides when the buffer of singles is compacted. Its second condition (more than half of
 the buffer is spent) was true whenever the first was, because a window closes long before 4,096
-singles pile up behind it. A test could reach the false branch, but could check nothing through
-the public interface: compaction never changes a result. The review records this once, for the
-branch and for the six surviving mutants of this line.
+singles pile up behind it. A test could reach the false branch but check nothing through the
+public interface: compaction never changes a result. The review records this once, for the branch
+and for the six surviving mutants of this line.
 
 Line 174's second condition can never be false. A window closes only when a single later than its
 horizon (`delay + window`) arrives, and that single is not yet in the buffer. The condition is dead
-by design. Either remove it and state the invariant in an assertion, or keep it as a guard with the
-reason in the review. MiniDAQ keeps it: the horizon is computed in the constructor, a hundred lines
-away, and a change there would make the condition necessary again. Leaving it unexplained is the
-only wrong choice.
+by design. MiniDAQ keeps it as a guard, with the reason in the review: the horizon is computed in
+the constructor, a hundred lines away, and a change there would make the condition necessary again.
+Leaving it unexplained is the only wrong choice.
 
 The report also found something to delete. No test and no code called
 `CoincidenceSorter::config()`. Removing it took the sorter's line coverage from 99.5% to 100% and
 its function coverage from 95.2% to 100%. The header's 11 untaken branches are in the
-defaulted `operator==` of `SorterStats`: every comparison in the tests was of equal statistics. That
-is a fact about the tests (a failing comparison would still print both sides), and the review
-accepts it.
+defaulted `operator==` of `SorterStats`: every comparison in the tests was of equal statistics, and
+the review accepts it.
 
 Two other rows stand out: the two programs an operator runs. `server`, the `main()` of
-`minidaq_server`, has no numbers at all, because no test starts the program. An early version of
-`tools/coverage.py` left such an item out of the table, which hid the largest gap of all; now it
-says so. `ctl`, the operator's client, has 6 of 237 lines, because no unit test starts it either.
-Its parts (TLS context, stream, secret file reader, protocol) are tested where they live, but not
-how the client joins them, such as checking the server's certificate before sending the token. It is
-a class B item that controls a hazard, so the gap is recorded, with the server's, as problem report
-MDQ-PR-015. Chapter 19's system tests close it by running the client against the server.
+`minidaq_server`, has no numbers, because no test starts the program. An early version of
+`tools/coverage.py` left such an item out of the table, which hid the largest gap of all. `ctl`,
+the operator's client, has 6 of 237 lines. Its parts are tested where they live, but not how the
+client joins them, such as checking the server's certificate before sending the token. It is a
+class B item that controls a hazard, so the gap is recorded, with the server's, as MDQ-PR-015.
+Chapter 19's system tests close it.
 
-Coverage of concurrent items moves from run to run: `pipeline` went from 98.0% to 98.3% of its
-lines between two runs that differed only in the sorter's header, because the scheduler decides
-which branches of its threads run. Compare such items by their uncovered lines.
+Coverage of concurrent items moves from run to run (`pipeline` went from 98.0% to 98.3% between
+two runs), because the scheduler decides which branches of its threads run. Compare such items by
+their uncovered lines.
+
 
 ### What coverage proves, and what it does not
 
 Coverage measures what the tests did not do. An uncovered branch is a fact: no test checked it. A
-covered branch proves nothing, since a test without an assertion covers as much as one with. So
-100% line coverage says every line ran, not that any result was checked, nor that the inputs that
-matter (a window's edge, a counter's wrap, two threads at once) were among them.
+covered branch proves nothing, since a test without an assertion covers as much as one with. 100%
+line coverage does not say that the inputs that matter (a window's edge, a counter's wrap, two
+threads at once) were among those run.
 
 IEC 62304 asks for no coverage number. The FDA's *General Principles of Software Validation*
 (2002) lists structural coverage measures (statement, decision, condition, multi-condition, loop,
@@ -422,8 +387,7 @@ path and data flow coverage) as part of the developer's testing, with rigor that
 
 - a coverage report from the released commit;
 - a stated target;
-- a review of what is not covered, each uncovered branch either reached by a new test or accepted
-  with a reason.
+- a review of each uncovered branch: reached by a new test or accepted with a reason.
 
 MiniDAQ's development plan (version 5) states its rule as a ratchet. No class B item may lose
 coverage from one release to the next, and every uncovered branch in a class B file that changed
@@ -433,11 +397,10 @@ coverage targets of your scanner's own development plan).
 ### Mutation testing
 
 Mutation testing asks whether the tests would notice if the code were wrong. A tool makes one
-small change to the code (a *mutant*: `<` for `<=`, `&&` for `||`, `+` for `-`, a
-condition negated), rebuilds, and runs the tests. If a test fails, the mutant is *killed*. If all
-pass, it *survived*. Either it is *equivalent* to the original (no input can tell them apart), or
-it is a mistake the tests would let through. The idea is from Richard DeMillo, Richard Lipton and
-Frederick Sayward (1978); Google reports surviving mutants as code review comments.
+small change to the code (a *mutant*: `<` for `<=`, `&&` for `||`, `+` for `-`, a condition
+negated), rebuilds, and runs the tests. If a test fails, the mutant is *killed*. If all pass, it
+*survived*: either it is *equivalent* to the original, or it is a mistake the tests would let
+through. The idea is from Richard DeMillo, Richard Lipton and Frederick Sayward (1978).
 
 `tools/mutation_test.py` is a small mutation tool for one file. It finds binary operators by the
 spaces around them (as clang-format writes them, which keeps template brackets and `<<` out),
@@ -452,16 +415,16 @@ On the coincidence sorter it made 171 mutants; 7 do not compile and are not coun
   (which counts as killed: the tests noticed), 28 survived. The *mutation score* is 82.9%.
 - With the property tests added: 139 killed, 4 timeouts, 21 survived (87.2%).
 
-Each mutant is a rebuild and a test run of a few seconds in the `release` build, so the two runs
-took 13 and 21 minutes on the book's machine (`measurements/ch18/`).
+Each mutant is a rebuild and a test run, so the two runs took 13 and 21 minutes on the book's
+machine (`measurements/ch18/`).
 
 Eleven survivors were gaps, mistakes the tests would have let through:
 
 - **Limits that nobody tested exactly.** Five mutants turn a limit of the configuration from
   inclusive to exclusive: a window of exactly 1 µs, a delay of exactly 1 ms, a lower energy of 0,
-  an energy window of one value, a sector difference of exactly 12. Each needs one test on the
-  limit. One showed more than a missing test: SRS-SRT-007 listed every limit but the delay's, so
-  the code enforced a rule no requirement stated. The SRS now states it.
+  an energy window of one value, a sector difference of exactly 12. One showed more than a missing
+  test: SRS-SRT-007 listed every limit but the delay's, so the code enforced a rule no requirement
+  stated. The SRS now states it.
 - **A geometry checked from one side.** `sa > sb ? sa - sb : sb - sa` with the first `-` turned into
   `+` survives because every test of the sector cut had the lower sector first. The field-of-view
   cross product with `-` turned into `+` survives because every test LOR had one crystal on an
@@ -486,9 +449,10 @@ report:
 - `cross * cross > fov_r2_ * len2` written with `>=`: only a line exactly on the field-of-view
   boundary, in double arithmetic, tells them apart, and no configuration can aim at that reliably.
 
-With the three new tests the sorter's mutants were run once more: 150 killed, 4 timeouts, and the
-ten equivalent survivors (93.9%). That run is the evidence a reviewer wants: not the score, but the
-list of what survives and why. Figure [](#fig-ch18-mutation) shows the three runs.
+With the three new tests: 150 killed, 4 timeouts, and the ten equivalent survivors (93.9%). The
+evidence a reviewer wants is not the score but the list of what survives and why.
+Figure [](#fig-ch18-mutation) shows the three runs.
+
 
 ```{.figure #fig-ch18-mutation src="book/figures/plots/ch18/mutation.py" caption="Mutation testing of the coincidence sorter, three runs: the example tests, with the properties, and with three tests written for the survivors." alt="Three horizontal stacked bars of 164 mutants each, split into killed, timeout and survived. The survivors fall from 28 with the example tests to 21 with the properties and to 10 with three new tests, for scores of 82.9, 87.2 and 93.9 percent." width="80%" inputs="measurements/ch18"}
 ```
@@ -501,12 +465,8 @@ LLVM-based tool (Mull, for example) mutates the compiled code and needs no rebui
 
 - **A target on the whole code base.** "85% line coverage" is met by testing the easy code twice
   and the hard code never. Set targets per item, by class, and review the uncovered branches.
-- **Tests written for the number.** A test that calls a function to cover it and checks nothing
-  raises coverage and lowers the value of the suite. Mutation testing finds such tests.
 - **Excluding code to meet the target.** An exclusion marker in the source is a decision; it
   needs a reason that a reviewer accepts, like any other.
-- **Coverage from a different build.** The report must come from the released commit, built the
-  way it is tested. A report from last month's branch is not evidence.
 :::
 
 ## Test documentation
@@ -530,10 +490,9 @@ required for every change. It is the reviewer's tool for code that implements a 
 ### What a test case record needs
 
 Some teams keep a written specification for each unit test: an ID, the requirement, the steps and
-the expected result. For an automated test the code is more exact than prose: the name is the
-behavior, the arrange part the input, the assertions the expected result. Keep beside it what the
-code does not show: the requirement (the `REQ` tag) and, where needed, a comment on why the test
-exists. Ask what your team's procedure requires.
+the expected result. For an automated test the code is more exact than prose. Keep beside it what
+the code does not show: the requirement (the `REQ` tag) and, where needed, why the test exists.
+Ask what your team's procedure requires.
 
 ::: box-regulated
 What the regulated setting adds to this chapter's examples:
@@ -624,12 +583,10 @@ chapter fails. Tag `ch18`.
 
 ## Summary {.unnumbered}
 
-- Unit tests are evidence of unit verification (IEC 62304 clause 5.5). The development plan sets
-  their acceptance criteria, so the suite's quality is a matter of process.
-- A good test checks one behavior through the public interface, names it, repeats, and fails with
-  a message that says what broke.
-- Seams and dependency injection let a test replace every hardware dependency. Fakes suit state,
-  mocks suit required interactions, and a decorator injects faults into a real stream.
+- Unit tests are evidence of unit verification (IEC 62304 clause 5.5); a good one checks one
+  behavior through the public interface and fails with a message that says what broke.
+- Seams let a test replace every hardware dependency. Fakes suit state, mocks suit required
+  interactions, and a decorator injects faults into a real stream.
 - Property-based tests check invariants, round trips, reference models and metamorphic relations,
   and shrink failures. Generators must produce the boundaries; the seed is fixed.
 - Coverage shows what the tests did not run, not that anything was checked. Review the uncovered
