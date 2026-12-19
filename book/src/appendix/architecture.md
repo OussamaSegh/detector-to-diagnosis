@@ -6,57 +6,52 @@
 
 # Software architecture and design {#app-architecture}
 
-Chapter 6 gave MiniDAQ its shape: four layers, ports owned by the application, a table-driven
-state machine, a validated configuration and a control API. Forty-five chapters later the shape has
-held, with much built inside it, from the readout link to a GPU projector. This appendix looks at
-the whole architecture at once, as a reviewer, an auditor or a new team member would. It goes
-deeper than Chapter 6 in four directions:
+Chapter 6 gave MiniDAQ its shape: four layers, ports owned by the application, a table-driven state
+machine, a validated configuration and a control API. Forty-five chapters later the shape has held,
+with much built inside it, from the readout link to a GPU projector. This appendix looks at the
+whole architecture as a reviewer, an auditor or a new team member would, going deeper than Chapter 6
+in four directions:
 
-- **what IEC 62304 expects of an architecture**, and where MiniDAQ's records meet each
-  expectation;
-- **the software items and their boundaries**: which items exist, why they are drawn there, what
-  processes and layers separate, and where the SOUP sits;
-- **the patterns and their tradeoffs**: each recurring design move, the decision record that chose
-  it, what it cost, and what would change the choice;
+- **what IEC 62304 expects of an architecture**, and where MiniDAQ's records meet it;
+- **the software items and their boundaries**: why they are drawn there, what processes and layers
+  separate, and where the SOUP sits;
+- **the patterns and their tradeoffs**: each recurring design move, its decision record, its cost,
+  and what would change it;
 - **keeping the architecture true and designing for change**: the checks that fail when code and
   description drift apart, and the versioned interfaces that let one part change alone.
 
-It quotes the repository's records: the architecture description
+Every number or rule here comes from the repository's records: the architecture description
 `docs/architecture/architecture.md`, the item list `docs/architecture/software-items.json`, the
 layer rules `docs/architecture/layers.json`, the SOUP list and the 50 decision records in
-`docs/adr/`. Every number or rule here comes from one of those files.
+`docs/adr/`.
 
 ## What IEC 62304 asks of an architecture
 
-The standard's development process has a separate architecture activity, between the requirements
-and the detailed design. This section describes it in the book's words, as Chapter 13 did for the
-whole standard. The exact clauses, and which apply to which safety class, are in the edition your
-organization works to; read it, since the 2015 amendment changed several.
-
-In outline, the architecture activity asks the manufacturer to:
+The standard has a separate architecture activity, between the requirements and the detailed design.
+This section describes it in the book's words, as Chapter 13 did for the whole standard; the exact
+clauses, and which apply to which class, are in the edition your organization works to, since the
+2015 amendment changed several. In outline, the manufacturer must:
 
 1. **Turn the requirements into an architecture** that describes the software's structure and
-   identifies its software items. An item is any part of the software identified for
-   classification, verification and change: a whole system, a component or a single unit.
-2. **Describe the interfaces** between the items, and between the items and what lies outside the
-   software: hardware, the operating system, other software.
+   identifies its software items: any part identified for classification, verification and change,
+   from a whole system to a single unit.
+2. **Describe the interfaces** between the items, and with what lies outside the software: hardware,
+   the operating system, other software.
 3. **State the functional and performance requirements of every SOUP item** the architecture uses,
    and the hardware and software each needs to run correctly.
 4. **Identify any segregation that a risk control relies on**, and state how it is made effective.
-5. **Verify the architecture**: it implements the system and software requirements, supports the
-   interfaces and risk controls, and is consistent with the requirements and the items.
+5. **Verify the architecture**: it implements the requirements, supports the interfaces and risk
+   controls, and is consistent with the items.
 
-The detailed design that follows subdivides items into units. For an item of the highest class it
-adds a design of every unit and every interface between units, detailed enough to implement, and a
-verification of that design. For a lower class the subdivision is enough. So an item's boundary
-matters: the class is decided per item, and the class decides how much design, documentation and
-verification the item needs (Chapter 14).
+The detailed design subdivides items into units. For an item of the highest class it adds a verified
+design of every unit and every interface between units; for a lower class the subdivision is enough.
+So an item's boundary matters: the class, decided per item, decides how much design, documentation
+and verification the item needs (Chapter 14).
 
-The standard names no method, notation or layout, as long as the description identifies the items,
-interfaces, SOUP and segregation, and is verified and under change control. MiniDAQ uses Markdown
-text and tables, two Graphviz diagrams, and three JSON files that tools read: tools can check JSON
-and reviewers can read tables. A company may require something else (assumption: confirm with team
-which templates and notations your quality system prescribes).
+The standard names no method or notation. MiniDAQ uses Markdown text and tables, two Graphviz
+diagrams, and three JSON files that tools check and reviewers can read as tables. A company may
+require something else (assumption: confirm with team which templates and notations your quality
+system prescribes).
 
 The map from these expectations to MiniDAQ's records:
 
@@ -73,39 +68,36 @@ The map from these expectations to MiniDAQ's records:
 
 ## The software items and why they are drawn where they are
 
-`software-items.json` lists MiniDAQ's 22 items, each with the files it owns, its process, its
-class, the hazards it can contribute to and a rationale. Section 4 of the architecture description
-repeats them in a table. This section explains the reasoning behind the boundaries.
+`software-items.json` lists MiniDAQ's 22 items, each with its files, process, class, hazards and
+rationale; section 4 of the architecture description repeats them. This section explains the
+boundaries.
 
 ### Items follow responsibility, not files or layers
 
 An item is classified, verified and changed as a unit, so its boundary should enclose one
-responsibility that can fail in one way. Test it on every change: *which item does this change, and
-does it stay inside it?* If a typical change touches three items, the boundaries are wrong.
-
-Three of MiniDAQ's boundaries show the rule at work.
+responsibility that can fail in one way. Ask on every change: *which item does this change, and does
+it stay inside it?* If a typical change touches three items, the boundaries are wrong. Three of
+MiniDAQ's boundaries show the rule:
 
 - **The sorter, the merger and the energy filter are in three items, though all live in
-  `processing/`.** Each decides something different: which singles pair into a coincidence, in which
-  order many boards' singles go downstream, and which singles have an energy worth keeping. The
-  sorter and the merger are items of their own (`sorter`, `merger`). The energy filter belongs to
-  `processing`, with the calibration and the singles counter. Each has its own requirements
-  (SRS-SRT, SRS-MRG, the energy window rows), its own ground-truth tests and its own failure. One
-  `processing` item would make every energy filter change a change to the item that decides every
-  coincidence. The item map draws them by path prefix (`processing/coincidence_sorter`,
-  `processing/stream_merger`, `processing/energy_filter`), and the longest prefix wins.
-- **The item `hw` spans three layers.** The typed registers and bus interface (`hw/`) are in the
-  core; the hardware description reader (`config/hardware_config`) in the application layer; the
-  adapter reporting slow control to the service (`control/hardware`) in the adapters layer. They are
-  one item because they are one responsibility: keeping the boards' bias right for their temperature
-  and switching it off on a fault (hazard H-10). A layer says what code may depend on what; an item
-  says what is classified and changed together. They need not coincide.
+  `processing/`.** They decide different things: which singles pair, in which order many boards'
+  singles go downstream, which energies are worth keeping. The sorter and the merger are items of
+  their own (`sorter`, `merger`); the energy filter belongs to `processing`, with the calibration
+  and the singles counter. Each has its own requirements (SRS-SRT, SRS-MRG, the energy window rows),
+  ground-truth tests and failure; one item would make every energy filter change a change to the
+  item that decides every coincidence. The item map draws them by path prefix
+  (`processing/coincidence_sorter`, `processing/stream_merger`, `processing/energy_filter`), and the
+  longest prefix wins.
+- **The item `hw` spans three layers:** the typed registers and bus interface (`hw/`) in the core,
+  the hardware description reader (`config/hardware_config`) in the application layer, and the
+  slow-control adapter (`control/hardware`) in the adapters layer. They are one responsibility:
+  keeping the boards' bias right for their temperature and off on a fault (hazard H-10). A layer
+  says what may depend on what; an item says what is classified and changed together.
 - **`sim` was an item of the shipped server, and is now a tool.** Until 2.0 the simulated detector
-  was linked into `minidaq_server`, and MDQ-PR-009 recorded the cost. Test code ran in the process
-  that acquires patient data, so it carried the server's class and verification. An acquisition
-  configured with a simulated source would produce plausible but invented data (HZ-3). The run
-  record names the source, but that is a control by information. CR-0029 made it a control by
-  design:
+  was linked into `minidaq_server` (MDQ-PR-009): test code in the process that acquires patient
+  data, carrying the server's class, and an acquisition configured with it would produce plausible
+  but invented data (HZ-3). The run record named the source, a control by information. CR-0029 made
+  it a control by design:
   - the simulator and simulated board are the library `minidaq_simulation`;
   - the `product` preset (option `MINIDAQ_WITH_SIMULATOR` off) does not link it into the server;
   - the service refuses the synthetic source at `configure`;
@@ -121,74 +113,64 @@ Figure [](#fig-app-items) draws every item with the hazards the item list gives 
 ### Processes are the only segregation MiniDAQ claims
 
 Section 10 of the architecture description is short and blunt. Inside `minidaq_server` there is no
-memory isolation between items, so a memory error in any of them can corrupt any other. MiniDAQ
-claims no segregation inside the process, and every item there has the class of the highest one.
-`metrics`, which only observes latencies, and `audit`, which only records, would be class A on their
-own. They are developed and verified as class B, and their rationales say so.
+memory isolation between items, so MiniDAQ claims no segregation there, and every item has the class
+of the highest one. `metrics` and `audit`, which only observe and record, would be class A alone;
+their rationales say why they are class B.
 
-`check_items.py`'s rule 3 (all items of one process share the highest class there) is a statement
-about C++, not about MiniDAQ. One out-of-bounds write in a histogram can overwrite a sorter's
-window; a use-after-free in the audit log can corrupt a batch in flight. Memory safety, a separate
-address space or a hypervisor partition changes that argument. A namespace, a library boundary or a
-code review does not.
+`check_items.py`'s rule 3 (all items of one process share its highest class) is a statement about
+C++: an out-of-bounds write in a histogram can overwrite a sorter's window. Memory safety, a
+separate address space or a hypervisor partition changes that argument; a namespace, a library
+boundary or a code review does not.
 
-The figure below shows the boundaries that do segregate: three processes, each an item or a group
-of items, and the interfaces between them. Each crossing validates what comes in.
+The figure shows the boundaries that do segregate: three processes and the interfaces between them,
+each crossing validating what comes in.
 
 ```{.dot include="book/src/diagrams/app-boundaries.dot" caption="MiniDAQ's boundaries. A thick box is a process; the dashed boxes inside the server are its layers, which order dependencies but do not isolate memory. A dashed arrow crosses a process boundary through an interface that validates its input. The component shapes are SOUP." width="100%"}
 ```
 
-- **`minidaq_ctl`** runs in its own process and reaches the server only through the control
-  protocol, which validates every request. Until Chapter 17 that let `ctl` be class A: a defect
-  could only send a wrong but valid command, which the server reports back. Since CR-0004 the
-  client holds an operator token and must check the server's certificate before sending it, so a
-  defect can hand a token to an impostor (HZ-4). Process isolation still separates its memory but
-  no longer limits what its failure can cause, and `ctl` became class B. Segregation lowers a class
-  only when it bounds the consequence, not merely the memory.
-- **`minidaq_update`** runs as root in its own process. It shares nothing with the server but the
-  files it installs, which the server cannot write (`ProtectSystem=strict` in the unit). The
-  platform image installs the updater outside the two slots, so a defective update cannot replace
-  the program that rolls it back (Chapter 25).
+- **`minidaq_ctl`** reaches the server only through the control protocol, which validates every
+  request. Until Chapter 17 that made `ctl` class A: a defect could only send a wrong but valid
+  command. Since CR-0004 the client holds an operator token and must check the server's certificate
+  before sending it, so a defect can hand a token to an impostor (HZ-4), and `ctl` became class B.
+  Segregation lowers a class only when it bounds the consequence, not merely the memory.
+- **`minidaq_update`** runs as root in its own process, sharing with the server only the files it
+  installs, which the server cannot write (`ProtectSystem=strict`). The updater sits outside the two
+  slots, so a defective update cannot replace the program that rolls it back (Chapter 25).
 - **The offline chain** (corrections, reconstruction, analysis, DICOM export) runs after the
-  acquisition, in other processes, from files. In this book it is a set of tools, not items of the
-  device, because MiniDAQ's images are never used for a diagnosis: the corrections and
-  reconstruction TL-30 and TL-31 and the DICOM export TL-44 are class T3, the analysis package
-  TL-33 class T2. In a scanner the same code is device software. Chapter 35's HZ-5 (an image filed
-  under the wrong patient) is serious, which would make the export class C unless a control outside
-  the software is credited (assumption: confirm with team).
+  acquisition, in other processes, from files. In this book it is a set of tools, because MiniDAQ's
+  images are never used for a diagnosis: the corrections and reconstruction (TL-30, TL-31) and the
+  DICOM export (TL-44) are class T3, the analysis package TL-33 class T2. In a scanner the same code
+  is device software, and Chapter 35's serious HZ-5 (an image filed under the wrong patient) would
+  make the export class C unless a control outside the software is credited (assumption: confirm
+  with team).
 
 ### What class C would add
 
-No MiniDAQ item is class C, and `check_items.py` would refuse one in the server process unless
-every item there became C. If a risk analysis found a hazard only a class C item could carry, the
-architecture would have two choices.
+No MiniDAQ item is class C, and `check_items.py` would refuse one in the server process unless every
+item there became C. A hazard only a class C item could carry would leave two choices:
 
-1. **Raise the process.** Every item in `minidaq_server` becomes class C: a detailed design of every
-   unit and every interface between units, its verification, and the other activities reserved for
-   that class. For about 10,700 lines of code in the server's items (Chapter 34's survey), that is a
-   large, permanent cost, paid by code unrelated to the hazard.
-2. **Segregate the item.** Move the class C responsibility into its own process, with an interface
-   that validates everything it receives and a failure mode the rest cannot corrupt. The boards'
-   bias control is MiniDAQ's natural candidate. It already runs on its own thread, owns the bias,
-   reports through a port, and is backed by the board's hardware protection above 60 C (ADR 0017). A
-   process would cost an interprocess protocol and its tests, and bound the class C work to one
-   small program.
+1. **Raise the process.** Every item in `minidaq_server` becomes class C, with a detailed design and
+   verification of every unit and interface: for about 10,700 lines (Chapter 34's survey), a large,
+   permanent cost paid by code unrelated to the hazard.
+2. **Segregate the item.** Move the class C responsibility into its own process, behind an interface
+   that validates everything it receives. The boards' bias control is the natural candidate: its own
+   thread, a port, and the board's hardware protection above 60 C (ADR 0017). It would cost an
+   interprocess protocol and its tests, and bound the class C work to one small program.
 
-Devices usually take the second, so keep the most dangerous responsibilities small, behind ports,
-and free of dependencies on the rest.
+Devices usually take the second: keep the most dangerous responsibilities small, behind ports, and
+free of dependencies on the rest.
 
 ## The interfaces
 
-The architecture description lists both internal and external interfaces; this section adds the
-rules that keep them stable.
+The architecture description lists the interfaces; this section adds the rules that keep them
+stable.
 
 ### Interfaces inside the server
 
-The internal interfaces are C++ classes, and every one that crosses a layer is owned by the layer
-that uses it. The application layer declares `DetectorPort`, `CoincidenceSinkPort`, `HardwarePort`
-and `AuditSink` in `control/ports.hpp`, and adapters implement them. The core does not know they
-exist; the service knows only the ports. Chapter 6 showed the declarations. The contracts worth
-repeating are about threads and failure, which a compiler does not check:
+The internal interfaces are C++ classes, each crossing a layer owned by the layer that uses it: the
+application declares `DetectorPort`, `CoincidenceSinkPort`, `HardwarePort` and `AuditSink` in
+`control/ports.hpp`, and adapters implement them (Chapter 6). The contracts worth repeating are
+about threads and failure, which a compiler does not check:
 
 | Interface | Called on | Must not | Reports failure by |
 |---|---|---|---|
@@ -203,25 +185,23 @@ Three rules run through the table:
 
 - **The hot path never waits on the control plane.** A stage thread calls only `read` or `write`;
   everything else is polled from the monitor or control threads.
-- **Failures are values, not exceptions, at a thread boundary.** A fault is a string the monitor
-  reads, because an exception thrown on a stage thread has nowhere useful to go.
-- **Each call has one owner thread**, written in the header comment, so ThreadSanitizer and a reader
-  can check it.
+- **Failures are values, not exceptions, at a thread boundary:** an exception on a stage thread has
+  nowhere useful to go.
+- **Each call has one owner thread**, written in the header comment for ThreadSanitizer and readers.
 
-The hardware interface goes one level lower. A `RegisterBus` is the only way to reach a board, and
-every implementation reports every failure in its return type:
+One level lower, a `RegisterBus` is the only way to reach a board, and every implementation reports
+every failure in its return type:
 
 ```{.cpp include="minidaq/include/minidaq/hw/register.hpp" snippet="bus"}
 ```
 
-The memory-mapped bus, the simulated board and the bus a test makes hang are three implementations
-of these two functions. The typed registers above them are generated from one specification
-(`tools/regmap_gen.py`, TL-25), so a write to a read-only register is a compile error, not a review
-finding.
+The memory-mapped bus, the simulated board and a bus a test makes hang implement these two
+functions. The typed registers above them are generated from one specification
+(`tools/regmap_gen.py`, TL-25), so a write to a read-only register is a compile error.
 
 ### External interfaces and their versions
 
-Every external interface MiniDAQ owns carries a version, and every reader checks it. The versions
+Every external interface MiniDAQ owns carries a version that every reader checks. The versions
 MiniDAQ {{version}} uses:
 
 | Interface | Version | Rule for a reader |
@@ -238,11 +218,10 @@ MiniDAQ {{version}} uses:
 
 Two habits make these versions useful rather than decorative:
 
-- **A reader refuses what it does not understand.** A configuration of a newer minor version is
-  refused, because a reader that skipped an unknown key would run an acquisition with settings the
-  operator did not choose.
-- **The version is in the data, not in the file name or the build.** A list-mode file names its own
-  format and a response names its API, so a record read years later can still be interpreted.
+- **A reader refuses what it does not understand.** A reader that skipped an unknown key would run
+  an acquisition with settings the operator did not choose.
+- **The version is in the data, not in the file name or the build,** so a record read years later
+  can still be interpreted.
 
 Figure [](#fig-app-interfaces) puts the nine on one page.
 
@@ -266,39 +245,37 @@ threads, decided at start:
 - **The watchdog** under systemd, which pings only while every heartbeat is recent (ADR 0020).
 - **The main thread**, which waits for a signal and shuts down in order.
 
-The sharing rules are few and strict. Stage threads share only the channels between neighbors.
-With the control plane they share only atomics: per-thread counters with relaxed stores,
-histograms, the stop request and the heartbeats. Control threads take the service's mutex; stage
-threads never do. No stage thread allocates after start: every batch comes from a pool the channel
-allocated at construction, and returns through a second ring.
+The sharing rules are few and strict. Stage threads share only the channels between neighbors, and
+with the control plane only atomics: relaxed per-thread counters, histograms, the stop request and
+the heartbeats. Control threads take the service's mutex; stage threads never do, and allocate
+nothing after start: every batch comes from a pool allocated at construction and returns through a
+second ring.
 
 Figure [](#fig-app-threads) draws the threads and what they share.
 
 ```{.figure #fig-app-threads src="book/figures/tikz/appendix/threads.tex" caption="The server's threads, fixed at start. The five stages share only their channels; the control plane reaches them only through atomics." alt="Top row: source, decode, sort, pair and write, joined by SPSC channels, noted as the hot path with no lock, no allocation after start and no system call per batch. The write stage feeds the list-mode I/O thread, which returns buffers. A dashed line marks atomics only: counters, histograms, stop request and heartbeats. Bottom row: the service monitor every 20 ms, the slow control, the control server with poll and 8 clients, the watchdog under systemd, and the main thread that shuts down in order; they take the service's mutex, which stage threads never do." width="95%"}
 ```
 
-The channel's ring shows how small the shared surface is. The producer writes a slot and publishes
-its index with a release store. The consumer reads the index with an acquire load, then reads the
-slot. Each side caches the other's index and reads the shared atomic only when the ring looks full
-or empty. The hot path needs no sequential consistency, lock or system call. A full pipeline shows
-up as *no empty batch available* at the producer, the one place the drop policy acts and counts.
+The channel's ring (Chapter 3, F7) hands off each slot with one release store and one acquire load,
+and each side reads the other's index only when the ring looks full or empty: no lock, sequential
+consistency or system call on the hot path. A full pipeline shows up as *no empty batch available*
+at the producer, the one place the drop policy acts and counts.
 
 Figure [](#fig-app-ring) draws one channel.
 
 ```{.figure #fig-app-ring src="book/figures/tikz/appendix/ring.tex" caption="A batched SPSC channel. One release store and one acquire load order each hand-off; empty batches come back through a second ring, and the drop policy acts only when none is left." alt="A ring of eight slots, three filled with full batches. On the left the producer stage writes a slot and then stores the head index with release; on the right the consumer stage loads it with acquire and then reads the slot. An arrow below returns empty batches through a second ring; when no empty batch is available, the drop policy acts and counts. A note says each side caches the other's index and reads the shared atomic only when the ring looks full or empty." width="90%"}
 ```
 
-ThreadSanitizer runs every test with these threads (the `tsan` preset), and the stress run repeats
-the concurrent tests a hundred times under it each release; it found Chapter 6's lock-order
-inversion before any test had hung. And because each loop that matters stamps a heartbeat, the
-watchdog can tell a hung server from a slow one.
+ThreadSanitizer runs every test (the `tsan` preset), and the stress run repeats the concurrent tests
+a hundred times under it each release; it found Chapter 6's lock-order inversion before any test had
+hung. Each loop that matters stamps a heartbeat, so the watchdog can tell a hung server from a slow
+one.
 
 ## SOUP boundaries
 
-A SOUP item is software the project did not develop for the device and cannot fully verify: a
-library, the operating system, a toolkit. Chapter 7 wrote its requirements and needs in
-`soup-list.md`. The architecture decides **where** each SOUP item is allowed, because the boundary
-decides what a defect in it can reach.
+A SOUP item is software not developed for the device, with requirements and needs in `soup-list.md`
+(Chapter 7). The architecture decides **where** each may be used, because the boundary decides what
+a defect in it can reach.
 
 | SOUP | Allowed in | Forbidden in | Why the boundary is there |
 |---|---|---|---|
@@ -309,19 +286,18 @@ decides what a defect in it can reach.
 | pybind11 3.1.0 | the projector's Python module | the server | The offline chain only |
 | pydicom, pynetdicom | the DICOM export's tests | the export itself | Independent oracles; nothing of them is needed to export |
 
-The first two rows are enforced, not only documented. `layers.json` lists the headers each layer may
-not include, and `tools/check_layers.py` fails the unit tests if a core file includes `nlohmann/`,
-`openssl/` or a socket header:
+The first two rows are enforced: `layers.json` lists the headers each layer may not include, and
+`tools/check_layers.py` fails the unit tests if a core file includes `nlohmann/`, `openssl/` or a
+socket header:
 
 ```{.json include="docs/architecture/layers.json"}
 ```
 
-The records show two consequences. A JSON library defect can misread a configuration (HZ-3) or crash
-the control plane, but cannot change the data of a run in progress; so the nlohmann/json SOUP entry
-names no hot-path requirement. And an OpenSSL advisory concerns two items and the three programs
-that link them, not the whole server. The vulnerability triage (threat model, section 8) can say
-which features the advisory touches and whether MiniDAQ uses them, because the SOUP entry lists the
-features used and not used.
+Two consequences follow. A JSON library defect can misread a configuration (HZ-3) or crash the
+control plane, but cannot change a run's data, so the nlohmann/json SOUP entry names no hot-path
+requirement. And an OpenSSL advisory concerns two items and three programs, not the whole server;
+the vulnerability triage (threat model, section 8) can say whether MiniDAQ uses the touched
+features, because the SOUP entry lists the features used and not used.
 
 Figure [](#fig-app-soup) draws the boundaries on the layers.
 
@@ -329,24 +305,21 @@ Figure [](#fig-app-soup) draws the boundaries on the layers.
 ```
 
 The last boundary is the test oracle. A SOUP item used only by tests, such as pydicom checking the
-export's files, is not in the product but is part of its verification. Its failure cannot harm a
-patient directly; it can let a defect through. So the export's own strict reader checks the same
-files. measurements/ch35 records a sequence with its item tag in the wrong byte order that pydicom
-read without a warning and the export's reader refused. Two independent checks that disagree are
-worth more than one that is trusted.
+export's files, cannot harm a patient directly but can let a defect through, so the export's own
+strict reader checks the same files. measurements/ch35 records a sequence item tag in the wrong byte
+order that pydicom read without a warning and the export's reader refused.
 
 ## Patterns, and the decisions that chose them
 
-A few design moves recur through the book, each chosen in a decision record. This section gives
-each with its cost: a pattern without its cost is advice, which does not survive a change of
-requirements.
+A few design moves recur through the book, each chosen in a decision record. Each is given with its
+cost: a pattern without its cost is advice, which does not survive a change of requirements.
 
 ### Ports and adapters
 
-The application owns interfaces for everything it needs from outside (a detector, a sink, the
-hardware, an audit trail), and adapters implement them (Chapter 6). The service can be tested
-without hardware, with a backwards detector, a sink that fails on its third block or a board that
-overheats. In Chapter 9 a UDP receiver replaced the simulator without a change to the service.
+The application owns interfaces for everything it needs from outside, and adapters implement them
+(Chapter 6). The service is tested without hardware, with a backwards detector, a sink that fails on
+its third block or a board that overheats; in Chapter 9 a UDP receiver replaced the simulator
+without a change to the service.
 
 *Cost:* a virtual call per batch on the hot path, which batching makes rare, and one more class
 per external thing. *Revisit when:* never for the control plane. For the hot path only if a profile
@@ -370,11 +343,10 @@ ADR 0010's watermark merger, which keeps each channel SPSC.
 
 ### An explicit state machine (ADR 0005)
 
-States and events are enums, transitions are one `constexpr` table, and a small wrapper applies
-events under a lock and notifies listeners outside it. A test compares a JSON copy of the table with
-the code, so the architecture description's diagram cannot drift. The rejected options were flags
-spread over functions, the State pattern (each state local, the whole set spread over classes), and
-a state machine library (SOUP and templates for five states).
+States and events are enums, transitions one `constexpr` table, and a small wrapper applies events
+under a lock and notifies listeners outside it. A test compares a JSON copy of the table with the
+code, so the description's diagram cannot drift. Rejected: flags spread over functions, the State
+pattern (the set spread over classes), and a library (SOUP and templates for five states).
 
 *Cost:* actions are not in the table; the service implements them around it, so a reader looks in
 two places. *Revisit when:* the machine grows guards that depend on data, such as a calibration
@@ -383,23 +355,22 @@ table stays a table.
 
 ### Validate at the boundary, refuse what is not understood
 
-Every input from outside is parsed by a reader that checks types, ranges and versions and reports
-**every** error with its location, before anything acts on it. That covers the configuration, the
-hardware description, the calibration table, control requests, readout packets, update bundles and
-archive responses. An invalid configuration changes nothing; an unknown key is an error with a
-suggestion; a newer minor version is refused. Inside the boundary, code works with validated types
-and does not check again.
+Every input from outside (configuration, hardware description, calibration table, control requests,
+readout packets, update bundles, archive responses) is parsed by a reader that checks types, ranges
+and versions and reports **every** error with its location, before anything acts on it. An invalid
+configuration changes nothing, an unknown key is an error with a suggestion, a newer minor version
+is refused. Inside the boundary, code works with validated types.
 
 *Cost:* long readers and longer tests; a field added to a format needs a reader change, a schema
-change and a test. *Revisit when:* never in a device. Chapter 7's fuzzers test this pattern hardest,
-which is why they found crashes in the readers and not in the code behind them.
+change and a test. *Revisit when:* never in a device. Chapter 7's fuzzers found crashes in the
+readers, not in the code behind them.
 
 ### Count everything, drop only by policy
 
 Every stage counts what it received, passed, filtered and dropped. Only the source may drop, by a
-configured policy; the sink pushes back instead. Chapter 33's end-to-end check turns this into
-conservation equations over the counters, so a lost single becomes a failed equation with a name.
-The UDP receiver also asks the kernel for the drops it caused (ADR 0018).
+configured policy; the sink pushes back. Chapter 33 turns the counters into conservation equations,
+so a lost single is a failed equation with a name; the UDP receiver also asks the kernel for its
+drops (ADR 0018).
 
 *Cost:* counters on every stage, relaxed atomics on separate cache lines, and status fields that
 are part of the versioned API (ADR 0013), so a counter cannot be renamed freely. *Revisit when:*
@@ -407,10 +378,10 @@ never. A DAQ that loses data silently is the hazard HZ-1.
 
 ### Generate from one specification
 
-The register map, the design file index and the SBOM are generated from one source each. The
-configuration's schema document and the state diagram are compared with the code. Either way, a
-test fails while a copy differs from its source. The typed registers (ADR 0017) are the strongest
-case: the compiler refuses an access the specification forbids.
+The register map, the design file index and the SBOM are generated from one source each; the
+configuration's schema document and the state diagram are compared with the code. Either way, a test
+fails while a copy differs from its source. The typed registers (ADR 0017) are the strongest case:
+the compiler refuses an access the specification forbids.
 
 *Cost:* a generator is a tool to qualify (TL-25), and generated code must be readable enough to
 review. *Revisit when:* the firmware team already has a register tool; then generate from its output
@@ -419,11 +390,11 @@ instead of keeping a second specification.
 ### Own the small, buy the large
 
 MiniDAQ wrote its own framing, property harness, flight recorder, register generator, list-mode
-format and DICOM encoder. It bought JSON, TLS, the test framework, the benchmark library, the
-binding generator and the numerical libraries. The rule, visible across ADRs 0003, 0004, 0012,
-0014, 0015, 0016, 0017 and 0030: write a part in house when it is small, central to what the book
-teaches and testable byte for byte; buy it when it is large, security critical or specialist. Every
-bought part is SOUP with requirements; every own part is code to maintain.
+format and DICOM encoder, and bought JSON, TLS, the test framework, the benchmark library, the
+binding generator and the numerical libraries. The rule (ADRs 0003, 0004, 0012, 0014, 0015, 0016,
+0017 and 0030): write a part when it is small, central to what the book teaches and testable byte
+for byte; buy it when it is large, security critical or specialist. Every bought part is SOUP with
+requirements; every own part is code to maintain.
 
 *Cost:* both columns have one. A product would more likely replace the own DICOM encoder with a
 toolkit (ADR 0030 says so); the own property harness has fewer generators than RapidCheck.
@@ -439,8 +410,8 @@ The same pattern appears four times:
 - a DICOM instance leaves the outbox only on the archive's success status;
 - an update switches slots only after the new slot is verified and written.
 
-Write to a temporary place, make it durable, then make it visible in one atomic step. A crash at any
-point leaves either the old state or the new one.
+Write to a temporary place, make it durable, then make it visible in one atomic step, so a crash
+leaves either the old state or the new one.
 
 *Cost:* fsync time, temporary files, journals, and tests that cut the power after every step
 (Chapters 12 and 25). *Revisit when:* a measurement shows the fsync policy limits throughput; then
@@ -449,9 +420,8 @@ change the policy, not the pattern.
 ### Offline what can be offline (ADR 0022)
 
 The corrections, reconstruction, analysis and DICOM export run after the acquisition, from the
-list-mode files and the run record. The server records; the physicists' tools compute; the run
-record ties them together. A new correction method changes a tool, not the class B server, and the
-same data can be processed again with a better method.
+list-mode files and the run record that ties them together. A new correction method changes a tool,
+not the class B server, and the same data can be processed again with a better method.
 
 *Cost:* no corrected image during the scan, and a run record that must carry everything the tools
 need (the `corrections` object). *Revisit when:* a clinical workflow needs an image before the
@@ -460,9 +430,9 @@ it cannot write back to, keeps the boundary.
 
 ## Tradeoffs at a glance
 
-The table collects the main decisions with a reasonable alternative, the cost of MiniDAQ's choice,
-and the evidence that would reverse it. Reversing a decision is not a failure: it is a new ADR that
-supersedes the old one, as ADR 0012 superseded ADR 0007.
+The table collects the main decisions with an alternative, the cost of MiniDAQ's choice, and the
+evidence that would reverse it. Reversing a decision is a new ADR that supersedes the old one, as
+ADR 0012 superseded ADR 0007.
 
 | Decision | Chosen | Main alternative | Cost of the choice | What would reverse it |
 |---|---|---|---|---|
@@ -486,8 +456,8 @@ supersedes the old one, as ADR 0012 superseded ADR 0007.
 
 ## Keeping the architecture true
 
-An architecture description is a claim about the code, and claims drift. MiniDAQ makes every claim
-a machine can check into a test, and leaves to reviewers only the claims that need judgment.
+An architecture description is a claim about the code, and claims drift. MiniDAQ turns every claim a
+machine can check into a test, and leaves reviewers the claims that need judgment.
 
 | Claim | Check | When it runs |
 |---|---|---|
@@ -501,58 +471,53 @@ a machine can check into a test, and leaves to reviewers only the claims that ne
 | A change of a requirement, a hazard or the item map names a change request | `tools/check_commits.py` (Chapter 36) | CI, from the policy's first commit |
 | Where the changes concentrate; no file without an owner, no prefix without a file | `tools/survey.py` (Chapter 34) | On demand, at a release |
 
-The last row looks forward. Chapter 34's survey counts commits and changed lines per item from the
-history, finds the file hotspots, and checks the item map itself: product files no item claims,
-files two items claim, prefixes that claim no file. Two items whose changes always come together
-suggest a misplaced boundary; an item that never changes is finished or unused. Neither fails a
-test, but both feed the next architecture review.
+The last row looks forward. Chapter 34's survey counts changes per item, finds the file hotspots,
+and checks the item map for unclaimed files, files two items claim and empty prefixes. Two items
+whose changes always come together suggest a misplaced boundary; an item that never changes is
+finished or unused. Neither fails a test, but both feed the next architecture review.
 
 Figure [](#fig-app-checks) arranges the table by when each check runs.
 
 ```{.figure #fig-app-checks src="book/figures/tikz/appendix/checks.tex" caption="Keeping the architecture true: each claim a machine can check, by when it runs. Only whether the architecture is still the right one is left to the review." alt="Five lanes. Every ctest run: layers and forbidden headers, every file in one item, requirements and the trace matrix, state diagram equals table, register map equals specification, SOUP pins equal the list and the SBOM. CI: a change of a requirement, hazard or the item map names a change request. Release checks: a changed controlled document has a new version. On demand: the survey of hotspots, unclaimed files and empty prefixes. Review: whether the architecture is still the right one, with every ADR and at every release." width="90%"}
 ```
 
-No check can decide whether the architecture is still the right one. That is the review's job, with
-two triggers in MiniDAQ's process. Every ADR is reviewed with the code that implements it, in the
-same change. And at each release, the architecture description, the item list and the open issues
-in the description's section 12 are read again against what the release changed; the description's
-version and history record the result.
+No check can decide whether the architecture is still the right one. That is the review's, with two
+triggers: every ADR is reviewed with the code that implements it, and at each release the
+description, the item list and the open issues of section 12 are read again against what the release
+changed, with the result in the description's version and history.
 
-The reviews find drift the checks miss. Writing this appendix found two pieces. Section 12 of the
-description listed "ADR 0001 to 0020" as its decisions, twelve records behind. Its table of threads
-in section 6 had no row for the slow control's thread, which Chapter 22 added. No test compared the
-range with the directory, or the table with the threads the code starts. Both fixes were a line
-each and a new document version (version 19). The lesson is general: a sentence that summarizes a
-list goes stale as soon as the list grows. A link to the list, or a check, is better.
+The reviews find drift the checks miss. Writing this appendix found two pieces: section 12 listed
+"ADR 0001 to 0020" as its decisions, twelve records behind, and section 6's table of threads had no
+row for the slow control's thread, which Chapter 22 added. Both fixes were a line each and a new
+document version (version 19). A sentence that summarizes a list goes stale as soon as the list
+grows; a link to the list, or a check, is better.
 
 ## Designing for change
 
 A scanner's DAQ lives ten years or more, through new detectors, operating systems, compilers and
-teams. The architecture's job is to make each change local:
+teams. The architecture makes each change local:
 
-- **A new detector or readout.** The detector is a port (Chapters 9 and 22). A new packet format
-  adds a decoder in `format/` and an adapter, and changes no item above them.
+- **A new detector or readout.** The detector is a port (Chapters 9 and 22): a new packet format
+  adds a decoder in `format/` and an adapter, and changes nothing above them.
 - **A new acquisition setting.** Schemas 1.1 to 1.4 each added a section with defaults, and every
   earlier file stayed valid. Removing or redefining a key is a new major version, which old readers
   refuse.
 - **A new client of the control API.** A new console needs the protocol document and a token, not
   MiniDAQ's code; `minidaq_ctl` is only the reference client.
-- **A new compiler or standard library.** Code is written against `minidaq::Expected`. It held a
-  shim for Clang 18 and became an alias of `std::expected` everywhere once the platform's compilers
-  all had it (3.0, ADR 0046), without changing a call site. The workflow presets build with two
-  compilers, and the hardened release build is checked by reading the binaries, not the flags.
+- **A new compiler or standard library.** Code is written against `minidaq::Expected`, a shim for
+  Clang 18 that became an alias of `std::expected` once the platform's compilers all had it (3.0,
+  ADR 0046), without changing a call site. The presets build with two compilers, and the hardened
+  build is checked by reading the binaries, not the flags.
 - **A new platform release.** A new `platform/platform.json`, a SOUP review and the platform tests,
   not a search through the code for assumptions.
 - **A new reconstruction or correction method.** A new tool version, run again on the same data;
   the class B server does not change.
-- **A new team.** The ADRs keep their rejected options, each controlled document keeps its history,
-  and every commit since the policy's first names its change request when it changes a requirement.
-  A new engineer can answer *why is it like this?* from the repository, the question that otherwise
-  costs a team the most time.
+- **A new team.** The ADRs keep their rejected options, each controlled document its history, and
+  every commit that changes a requirement names its change request, so a new engineer can answer
+  *why is it like this?* from the repository.
 
-Each likely change has one place to happen, and a check that notices when it happens elsewhere. In a
-regulated product, that is what an architecture is for: boundaries that make the next change cheap
-to make and cheap to verify.
+Each likely change has one place to happen, and a check that notices when it happens elsewhere: in a
+regulated product, boundaries that make the next change cheap to make and to verify.
 
 Figure [](#fig-app-change) collects the list.
 
