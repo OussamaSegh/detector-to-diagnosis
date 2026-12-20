@@ -230,7 +230,7 @@ The series UID comes from the study UID and a SHA-256 digest of the image and al
 each instance UID from the series UID and the slice. The same image gives the same UIDs on any
 machine, and any change, even one pixel, gives different ones.
 
-That is what the day in the life lacked: a series sent again is the same series. An archive keeps,
+That is what the opening lacked: a series sent again is the same series. An archive keeps,
 replaces or refuses an instance it already has, by site setting, but never adds a second series. A
 new reconstruction is a new series and never replaces the old one.
 

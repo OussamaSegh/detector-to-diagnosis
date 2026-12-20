@@ -97,7 +97,7 @@ would load into an uninstrumented interpreter.
 
 A NumPy array is memory with a dtype, a shape and strides, the bytes to the next element along each
 dimension. C order stores rows; `a.T` and `np.asfortranarray(a)` store columns; `a[::2, ::3]` skips
-elements. Indexing as `row * cols + col` is right only for C order: the day in the life's mistake,
+elements. Indexing as `row * cols + col` is right only for C order: the opening's mistake,
 and Exercise 29.1's starter. Figure [](#fig-ch29-strides) shows both layouts.
 
 ```{.figure #fig-ch29-strides src="book/figures/tikz/ch29/strides.tex" caption="Two arrays with the same values and different strides. Indexing the data pointer as row times columns plus column reads the right element only from the C-ordered one." alt="A 2 by 3 array with values a to f. Below it, its memory in C order, a b c d e f, strides 24 and 8, where element 3 is d, right; and in Fortran order, a d b e c f, strides 8 and 16, where element 3 is e, wrong." width="80%"}

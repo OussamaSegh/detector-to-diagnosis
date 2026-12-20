@@ -177,12 +177,12 @@ Figure [](#fig-ch34-coupling) shows the twenty pairs as a matrix.
 
 ## Before the first change: characterization tests
 
-In the day in the life, the code's behavior was a contract with unlisted programs. The defense is
+In the opening, the code's behavior was a contract with unlisted programs. The defense is
 M. Feathers' technique for legacy code: before changing what the code does, run it and write down
 what it does as tests. A **characterization test** pins today's behavior, so any change of behavior,
 mistake or improvement, fails a test and becomes a decision instead of an accident.
 
-Exercise 34.3 practices it on a live-time corrected count rate like the day in the life's. Seven
+Exercise 34.3 practices it on a live-time corrected count rate like the opening's. Seven
 changes are seeded into it: five mistakes and two well-meant fixes (a dead block reported as an
 error, the rate rounded instead of truncated). Your tests pass only when all seven fail them,
 because to the programs reading the value, an undecided fix is as much a change as a mistake.

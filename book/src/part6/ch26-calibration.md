@@ -303,7 +303,7 @@ gave:
 
 ### The calibration that passed and was wrong
 
-The measurement repeated the day in the life, without the partners criterion: a point source at
+The measurement repeated the opening, without the partners criterion: a point source at
 the center, 3 s.
 
 ```{.text include="measurements/ch26/calibration.txt" from="## 2." to="## 3."}
