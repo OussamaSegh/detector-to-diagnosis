@@ -395,15 +395,21 @@ A window opened at t is complete when a single later than t + horizon arrives; t
 window, plus the delay when the delayed window is on. Closing a window resolves the prompts, finds
 the delayed window by scanning forward, and moves the opener:
 
-```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="close"}
+```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" from="void CoincidenceSorter::close_window(" to="=}"}
 ```
+
+`close_ready`, which calls it for each complete window, is in the same file,
+`minidaq/src/processing/coincidence_sorter.cpp`.
 
 No window is copied: a window is an index range, and one `erase` compacts the buffer from time to
 time. The buffer holds about one horizon, 104 ns: a handful of singles. The multiples policies are
 one loop over the candidate pairs:
 
-```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="resolve"}
+```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" from="for (std::size_t i = b; i < last_first; ++i) {" to="=}"}
 ```
+
+The windows of one and two singles, and the choice of the winner after the loop, are in
+`resolve_prompts`, in `minidaq/src/processing/coincidence_sorter.cpp`.
 
 ### Chunking does not matter
 
@@ -430,8 +436,11 @@ The sorter replaces Chapter 3's placeholder pair stage. The pipeline creates it 
 `PipelineConfig::sorter` in its constructor, so a bad configuration throws before any thread runs.
 The pair stage pushes each batch into the sorter and copies the result:
 
-```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="pair"}
+```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="sorter.push(in->view(), found);" to="lat.record("}
 ```
+
+The whole of `run_pair`, with `publish`, which copies the coincidences into output batches and the
+counters into atomics, is in `minidaq/src/pipeline/acquisition_pipeline.cpp`.
 
 - **Latency origin.** A coincidence can come out one batch after its singles but must carry its
   first single's batch origin for Chapter 4's latency histogram, so the stage keeps a small ring of

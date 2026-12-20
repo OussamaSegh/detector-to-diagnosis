@@ -53,8 +53,11 @@ adapters, parse command lines and handle signals.
 The interesting arrows point from adapters *up* to the application. The application defines what
 it needs from a detector as an interface, and the adapters implement it:
 
-```{.cpp include="minidaq/include/minidaq/control/ports.hpp" snippet="ports"}
+```{.cpp include="minidaq/include/minidaq/control/ports.hpp" from="class DetectorPort {" to="=};"}
 ```
+
+The sink's and the boards' ports, and the factories, are in the same file,
+`minidaq/include/minidaq/control/ports.hpp`.
 
 The service creates its ports through factories someone else supplies, so its source includes no
 adapter. The server chooses the production adapters in one place:
@@ -173,8 +176,11 @@ Each command checks the state, does its work, and only then applies the event. `
 validates everything before the state changes, so an invalid configuration leaves the previous
 one in force:
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="configure"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="config_ = cfg;" to="return result(true);"}
 ```
+
+These are the last lines of `configure`; its checks of the state, the paths, the real-time
+profile and the calibration table come before them in `minidaq/src/control/acquisition_service.cpp`.
 
 A factory failure in `start` returns `device_error` and stays in configured. `stop` only
 *requests* a stop, because a command must not block the control thread; the transition back to
@@ -385,8 +391,11 @@ service's *monitor thread* wakes every 20 ms and turns their counters into event
 or a late single becomes `error` and an audit record, a finished pipeline `drained`. Once per
 second it copies the histogram buckets for `status`.
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="monitor"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="void AcquisitionService::monitor(" to="=}"}
 ```
+
+Each pass calls `check_run_locked`, in `minidaq/src/control/acquisition_service.cpp`, which
+turns the faults into events.
 
 The interval percentiles are Exercise 4.3's: two snapshots, subtracted. The cumulative histogram
 is never reset, because a reset would race with its writer. Figure [](#fig-ch06-telemetry) shows
@@ -395,8 +404,11 @@ who writes and who reads.
 ```{.figure #fig-ch06-telemetry src="book/figures/tikz/ch06/telemetry.tex" caption="Telemetry off the hot path. Stages only bump counters and record into histograms; the monitor thread turns them into status, events and audit records." alt="Five pipeline stages, each with a small counters-and-histogram box beneath it. Dashed arrows run from every box to a monitor thread polling every 20 ms, which feeds the status reply, error and drained events, and the audit file." width="95%"}
 ```
 
-```{.cpp include="minidaq/include/minidaq/metrics/histogram_interval.hpp" snippet="interval"}
+```{.cpp include="minidaq/include/minidaq/metrics/histogram_interval.hpp" from="inline LatencySummary interval_summary(" to="s.count = n;"}
 ```
+
+The percentiles are then read from these deltas; the whole function is in
+`minidaq/include/minidaq/metrics/histogram_interval.hpp`.
 
 ### The audit trail
 

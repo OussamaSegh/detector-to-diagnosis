@@ -503,8 +503,10 @@ the 1% level:
 The threshold alone fails at random on a noisy machine; the test alone flags real but irrelevant
 differences of 0.5%. The exact test is cheap for 5 to 20 repetitions:
 
-```{.python include="tools/perf_gate.py" snippet="mannwhitney"}
+```{.python include="tools/perf_gate.py" from="def mann_whitney_p_less" to="u = sum("}
 ```
+
+The rest of the function counts the exact distribution of U, in `tools/perf_gate.py`.
 
 The CI job, `.github/workflows/perf.yml`, runs only on a dedicated runner labelled `perf`, with its
 own baseline (`benchmarks/baseline/<runner>.json`), since shared cloud runners vary. Re-record the

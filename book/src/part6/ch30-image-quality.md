@@ -35,9 +35,10 @@ standard's text.
 ### A width, measured the same way every time
 
 NEMA NU 2 takes the maximum from a parabola through the highest sample and its neighbors, and each
-side's crossing by linear interpolation:
+side's crossing by linear interpolation (`parabolic_peak`, the parabola, is above `width` in
+`tools/recon/quality.py`):
 
-```{.python include="tools/recon/quality.py" snippet="width"}
+```{.python include="tools/recon/quality.py" from="def width(profile" to="return float((right - left) * step_mm)"}
 ```
 
 Counting samples above half the maximum makes a Gaussian of 3.5 samples FWHM 15% too narrow when

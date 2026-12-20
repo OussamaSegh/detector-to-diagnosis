@@ -72,7 +72,7 @@ the singles:
 Per crystal it counts singles inside the sorter's energy window, for the randoms; per block every
 valid single, for the dead time:
 
-```{.cpp include="minidaq/include/minidaq/processing/singles_counter.hpp" snippet="counter"}
+```{.cpp include="minidaq/include/minidaq/processing/singles_counter.hpp" from="class SinglesCounter {" to="[[nodiscard]] Snapshot snapshot() const;"}
 ```
 
 With one writer, each count is a relaxed load and store, not a read-modify-write; a snapshot is
@@ -149,9 +149,10 @@ The tool's first singles estimate, computed as written, was 31% too high:
 
 The reason is MiniDAQ's sorter. A paired single cannot also be in a random pair: with a third
 single in the window, kill-all (Chapter 10) discards all three. Here 13.5% of singles were paired.
-Taking each crystal's prompts off its singles first leaves -1.8%:
+Taking each crystal's prompts off its singles first leaves -1.8%. The body of
+`randoms_from_singles` (`tools/recon/corrections.py`, whose docstring gives the reasoning) is:
 
-```{.python include="tools/recon/corrections.py" snippet="randoms"}
+```{.python include="tools/recon/corrections.py" from="mrd = header.max_ring_difference if" to="return 2.0 * window_ps"}
 ```
 
 The literature calls this correcting for singles in coincidence (Stearns and others, 2003, in
@@ -202,9 +203,9 @@ about 290 s at 10 MBq simulated. A real normalization scan takes hours
 
 An efficiency depends on the energy window (a low-gain crystal loses a different share at the
 edge), the coincidence window and mode, and the calibration table. So the tool compares the run
-records:
+records; `incompatibilities` in `tools/recon/corrections.py` first checks that both have them:
 
-```{.python include="tools/recon/corrections.py" snippet="compatible"}
+```{.python include="tools/recon/corrections.py" from="for key in SETTINGS:" to="return problems"}
 ```
 
 It refuses any difference, or a missing `corrections` object, and names each (SRS-COR-003). This
@@ -252,9 +253,10 @@ short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls
 mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come from a
 model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with team
 which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
-perfect scanner, averaged over views, scaled to the tails:
+perfect scanner, averaged over views, scaled to the tails. The end of `tail_fit_scatter` in
+`tools/recon/corrections.py` does the scaling:
 
-```{.python include="tools/recon/corrections.py" snippet="tails"}
+```{.python include="tools/recon/corrections.py" from="shape = np.broadcast_to(np.asarray(shape" to="return scale * shape, sigma"}
 ```
 
 ### The fit that ran low

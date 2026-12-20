@@ -85,9 +85,9 @@ reconstruction models the depth of interaction).
 For 192 views of 227 bins and a 128 x 128 image, A has 43,584 rows and 16,384 columns, almost all
 0. A projector computes `A x` without storing A. Siddon's method (1985) uses each line's exact
 length in every pixel. Joseph's method (1982), used here, steps one column (or row) at a time,
-interpolating between the two nearest pixels:
+interpolating between the two nearest pixels. The core of `_weights` in `tools/recon/project.py`:
 
-```{.python include="tools/recon/project.py" snippet="joseph"}
+```{.python include="tools/recon/project.py" from="if along_x:   # one step per column" to="w = np.where((o >= 0)"}
 ```
 
 The weights are computed once per view: 89 MB, built in 0.3 s. A forward projection then takes
@@ -140,9 +140,10 @@ of its value in one iteration from the truth, and to 0.15 after 30.
 
 ### The corrections in the model
 
-`tools/recon/mlem.py` implements MLEM and OSEM together (OSEM below; with one subset it is MLEM):
+`tools/recon/mlem.py` implements MLEM and OSEM together (OSEM below; with one subset it is MLEM).
+The docstring of `osem` states the update; its loop is:
 
-```{.python include="tools/recon/mlem.py" snippet="osem"}
+```{.python include="tools/recon/mlem.py" from="groups = subsets(" to="return x"}
 ```
 
 The corrections sit in the expected counts, the ratio's weight and the sensitivity; `y` is never

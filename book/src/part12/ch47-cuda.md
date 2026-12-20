@@ -80,21 +80,21 @@ and `nvcc` compile. That tests the arithmetic, not barriers, shared memory or at
 the exercises run on `exercises/ch47/simt/simt.hpp`, about 350 lines of standard C++ that emulate
 the model, with each block a team of real `std::thread`s and a `std::barrier`, interleaving freely:
 
-```{.cpp include="exercises/ch47/simt/simt.hpp" snippet="launch"}
+```{.cpp include="exercises/ch47/simt/simt.hpp" from="std::barrier<> barrier(" to="barrier.arrive_and_drop();"}
 ```
 
 A kernel is a lambda that receives the thread's view of itself and reaches memory only through
 `Global<T>` and `Shared<T>`:
 
-```{.cpp include="exercises/ch47/simt/simt.hpp" snippet="thread"}
+```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Thread {" to="++epoch_;"}
 ```
 
-```{.cpp include="exercises/ch47/simt/simt.hpp" snippet="global"}
+```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Global {" to="return std::atomic_ref<T>(data_[i]).load"}
 ```
 
 Exercise 47.1's kernel on the emulator reads like the CUDA one:
 
-```{.cpp include="exercises/ch47/e1_histogram/solution/histogram.cpp" snippet="kernel"}
+```{.cpp include="exercises/ch47/e1_histogram/solution/histogram.cpp" from="auto local = t.shared<std::uint32_t>(kBins);" to="local.atomic_add("}
 ```
 
 Because every access goes through these classes, the emulator makes `compute-sanitizer`'s checks:
@@ -102,6 +102,7 @@ Because every access goes through these classes, the emulator makes `compute-san
 the same two barriers, one with a plain write) and *synccheck* (threads that passed a barrier
 different numbers of times). It also counts loads, stores and atomics, exactly; its times mean
 nothing.
+The whole file is `exercises/ch47/e1_histogram/solution/histogram.cpp`.
 
 ::: box-regulated
 A test without the target hardware verifies only the logic it exercises, and the record says so:
@@ -130,12 +131,13 @@ a column of a row-major image is not.
 block's threads read many times. In the convolution of Exercise 47.2, each output sums 9 neighbors,
 and a tiled kernel loads the block's inputs plus a *halo* of 4 on each side once:
 
-```{.cpp include="exercises/ch47/e2_tiled_convolution/solution/convolve.cpp" snippet="kernel"}
+```{.cpp include="exercises/ch47/e2_tiled_convolution/solution/convolve.cpp" from="// The tile starts kRadius" to="y.store(i, sum);"}
 ```
 
 The emulator counted 9.00 global reads per output for the direct kernel and 1.06 for the tiled one
 (`measurements/part12/ch47/counts.txt`). The barrier between loading and computing makes the tile
 correct: without it, racecheck reported a read after another thread's write, and both tests failed.
+The whole file is `exercises/ch47/e2_tiled_convolution/solution/convolve.cpp`.
 
 *Registers* are shared among the threads an SM keeps in flight: more registers per thread means
 fewer threads, a lower *occupancy* and less latency hidden. Occupancy is a means, not a goal.
@@ -161,11 +163,12 @@ never in lockstep, the agent's reduction of Exercise 47.4 gave a wrong total in 
 racecheck reports in each (`measurements/part12/ch47/counts.txt`). The corrected kernel waits after
 every step:
 
-```{.cpp include="exercises/ch47/e4_audit_reduction/solution/reduce.cpp" snippet="fix"}
+```{.cpp include="exercises/ch47/e4_audit_reduction/solution/reduce.cpp" from="s.store(tid, i < n" to="t.sync();  // every step"}
 ```
 
 Once the simple kernel is correct and measured, `__shfl_down_sync` reduces within a warp faster; the
 emulator does not model it.
+The whole file is `exercises/ch47/e4_audit_reduction/solution/reduce.cpp`.
 
 ::: box-mistakes
 - **A barrier in a branch.** Put the barrier outside the branch and the bounds check inside.
@@ -220,7 +223,7 @@ CMake treats CUDA as a language: `check_language(CUDA)`, `enable_language(CUDA)`
 `find_package(CUDAToolkit)` and the target `CUDA::cudart`. MiniDAQ's GPU projector builds behind an
 option that is off by default:
 
-```{.cmake include="recon/CMakeLists.txt" snippet="gpu"}
+```{.cmake include="recon/CMakeLists.txt" from="if(MINIDAQ_BUILD_CUDA)" to="add_library(recon_cuda_kernels OBJECT"}
 ```
 
 The `.cu` file has its own object library, so the warnings `nvcc` rejects stay on the C++ files, and
@@ -228,6 +231,7 @@ the option refuses the sanitizer presets. Compiling needs the toolkit, not a GPU
 `.github/workflows/cuda.yml` builds the projector, its device tests (skipped) and the exercises'
 kernels on every push, on Ubuntu 24.04, since CUDA 12.8 accepts host compilers up to GCC 14
 (CR-0043). CUDA code never compiled rots.
+The whole file is `recon/CMakeLists.txt`.
 
 ## Reviewing a kernel
 

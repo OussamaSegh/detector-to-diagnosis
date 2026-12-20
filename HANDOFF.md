@@ -49,6 +49,14 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-20 (PR #55, round 4 of the shortening, user "990 is perfect", squash-merged
+locally): long included listings of Chapters 4 to 12 and 26 to 51 show the part the prose
+explains (from/to ranges) and name the whole file; KDP paperback 617 + 406 to 598 + 360 pages
+(958). MDQ-PR-138 closed (Chapter 20's two fences). Listing trims for Part 0 to Chapter 3 and
+Chapters 13 to 25 exist on branches claude/project-thread-vj3fnx and -3y4uyx, not merged (the
+target was met). Gotchas: a `to` that matches nothing runs to the end of the file; a `from` that
+starts with a space drops the attribute block; check with pandoc and BOOK_STRICT=1.
+
 Added 2026-12-20 (PR #54, round 3 of the shortening, user request "Next", squash-merged
 locally): one opening box-why per chapter (at most 90 words, the day-in-the-life scene folded in),
 "What this leaves out" folded into each summary's last bullet, mistakes boxes of at most three

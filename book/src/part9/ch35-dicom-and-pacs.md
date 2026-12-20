@@ -246,9 +246,10 @@ Before any service, the two sides make an **association**. The sender, the servi
 and its **presentation contexts**: for each SOP class, the transfer syntaxes it can send. The
 archive, the service class provider (SCP), answers A-ASSOCIATE-AC, accepting or refusing each
 context and giving its maximum PDU length, or A-ASSOCIATE-RJ with a reason. Protocol headers are
-big-endian; the data sets inside are little-endian.
+big-endian; the data sets inside are little-endian. `associate` in `tools/dicom/net.py` connects,
+then reads the answer:
 
-```{.python include="tools/dicom/net.py" snippet="associate"}
+```{.python include="tools/dicom/net.py" from="sock.sendall(associate_rq(" to="no presentation context accepted"}
 ```
 
 The export proposes PET Image Storage and Verification, each with both Little Endian syntaxes, and
@@ -299,9 +300,10 @@ Figure [](#fig-ch35-send) shows every configuration of the measurement.
 ## An outbox, not a send
 
 A failed send is normal operation. What must never happen is that an instance is reported sent, or
-deleted, before the archive said it stored it. So the export sends from an **outbox**:
+deleted, before the archive said it stored it. So the export sends from an **outbox**. The inner
+loop of `send` in `tools/dicom/outbox.py`, one association per series around it:
 
-```{.python include="tools/dicom/outbox.py" snippet="send"}
+```{.python include="tools/dicom/outbox.py" from="for path in files:" to="_move(path, dirs, action)"}
 ```
 
 The outbox is three directories and a journal:

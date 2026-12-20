@@ -81,7 +81,7 @@ The last rule was found, not chosen: it follows from how `lor_bin()` numbers vie
 and the end-to-end test below established it. The tool's Python binning (`tools/recon/sinogram.py`)
 mirrors the histogrammer's integer arithmetic, so an event on a bin's edge lands in the same bin:
 
-```{.python include="tools/recon/sinogram.py" snippet="tof-bins"}
+```{.python include="tools/recon/sinogram.py" from="a_is_first = (ta < tb) == ~wrapped" to="index.append(tof)"}
 ```
 
 So τ is −dt when the list mode's crystal a is the histogrammer's endpoint a, and +dt otherwise. A
@@ -100,11 +100,12 @@ measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a missi
 Chapter 29's `JosephProjector` walks each line one row or column at a time. Time of flight adds one
 quantity per step, the position `t` along the line:
 
-```{.cpp include="recon/src/joseph.cpp" snippet="walk"}
+```{.cpp include="recon/src/joseph.cpp" from="const double df = d_other / d_step;" to="const double t = t0 +"}
 ```
 
 It costs one multiplication and one addition per step, measured from the foot of the line's
 normal, which is the line's middle because both ends are on the ring.
+The whole file is `recon/src/joseph.cpp`.
 
 ### The kernel
 
@@ -146,7 +147,7 @@ kernel is computed once per step:
 The back projection must be the exact adjoint, or OSEM converges to something else (Chapter 28),
 so it uses the same kernel:
 
-```{.cpp include="recon/src/joseph.cpp" snippet="back"}
+```{.cpp include="recon/src/joseph.cpp" from="double value = 0.0;" to="mine[p] += w * value;"}
 ```
 
 The threads work as in Chapter 29, so the result does not depend on their number.
@@ -155,7 +156,7 @@ The numpy reference, `tools/recon/project.py`, computes the kernel of every step
 shape (lines, steps, K). Numpy has no erf, so the tool uses Abramowitz and Stegun's formula 7.1.26,
 within 1.5 × 10^−7^; forward and back share the values, so the adjoint holds to rounding.
 
-```{.python include="tools/recon/project.py" snippet="tof"}
+```{.python include="tools/recon/project.py" from="def _kernel(self, v):" to="return out"}
 ```
 
 ### What the tests check
@@ -300,8 +301,10 @@ correction is a change with its own verification, the monitor's offsets carry te
 error, and nothing corrects the interval in which the clock moved. A run without time of flight is
 valid; a wrongly corrected one is an image that looks right. The rule is in one function:
 
-```{.python include="tools/recon/chain.py" snippet="tof-guard"}
+```{.python include="tools/recon/chain.py" from="timing = run.get(" to='"reconstruct it without time of flight")'}
 ```
+
+The whole file is `tools/recon/chain.py`.
 
 Three cases refuse, each with a message that says what to do instead:
 
