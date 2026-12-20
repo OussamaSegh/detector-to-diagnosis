@@ -24,8 +24,8 @@ measured and plain; what changes is the length of its sentences and how often it
    harmonisation date. The prose keeps one sentence that points to it.
 8. **Point back, do not teach again.** A topic an earlier chapter teaches gets one sentence and a
    reference ("Chapter F5 shows how to start and stop a thread"), not a second explanation.
-9. **"What this leaves out" is two or three sentences.** Name what is left out and where to
-   read about it.
+9. **What the chapter leaves out is one or two sentences** in the summary's last bullet: name
+   it and where to read about it. No separate section.
 10. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
     release history may be used as an example.
 

@@ -829,8 +829,8 @@ Style:
 
 Each chapter follows this template:
 
-1. box-why, a day-in-the-life opening, and one "**Before you start.**" paragraph (what the
-   reader needs and the time it takes).
+1. One box-why (at most 90 words, with a scene from the work) and one "**Before you start.**"
+   paragraph (what the reader needs and the time it takes).
 2. Sections that go from intuition to a worked example, with box-mistakes, box-regulated and
    box-askteam.
 3. Exercises (E/M/H), one short entry each: title, goal, time and the exercise folder, which
