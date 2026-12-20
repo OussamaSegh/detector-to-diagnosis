@@ -12,8 +12,6 @@ compatibility is checked.
 **Before you start.** Chapters 3 (concurrency), 6 (architecture, ADRs and the control API), 21
 (review), 41 and 42, and F5 (locks) and F6 (the observer pattern). Reading: about 3 hours.
 Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises 43.2 and 43.4.
-42. Reading: about 3 hours. Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises
-43.2 and 43.4.
 
 ## What is expensive to undo
 

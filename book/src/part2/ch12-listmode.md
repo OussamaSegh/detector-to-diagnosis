@@ -588,26 +588,26 @@ The list-mode file is where the DAQ's requirements become evidence.
 **Exercise 12.1 (M): A list-mode writer with versioning and block CRCs.** *Goal:* write and read
 MDQ-L1 files from the specification alone: a versioned header with its own CRC, blocks protected
 by a payload CRC and a header CRC, and a reader that detects one corrupted byte and skips
-exactly the damaged block. *Time:* 3 hours. Starter, acceptance tests and hints:
+exactly the damaged block. *Time:* 3 hours. Files:
 `exercises/ch12/e1_listmode_writer/`.
 
 **Exercise 12.2 (M): From list mode to a sinogram, in Python.** *Goal:* histogram a list-mode
 file into a 2D sinogram of 192 views and 227 radial bins, look at it, and get the point source
-back from its sinusoid. *Time:* 2 hours. Starter, acceptance tests and hints:
+back from its sinusoid. *Time:* 2 hours. Files:
 `exercises/ch12/e2_sinogram/`.
 
 **Exercise 12.3 (H): A writer that keeps up with the sorter.** *Goal:* make a list-mode writer
 sustain the sorter's rate on a disk whose fsync is slow, without giving up durability, and
-document the fsync policy you would ship. *Time:* 6 hours. Starter, acceptance tests and hints:
+document the fsync policy you would ship. *Time:* 6 hours. Files:
 `exercises/ch12/e3_writer_rate/`.
 
 **Exercise 12.4 (E, extra): What the CRC can promise.** *Goal:* write the CRC-32 bit by bit and
 with a table until it matches zlib, then measure what it detects and see what it does not.
-*Time:* 1.5 hours. Starter, acceptance tests and hints: `exercises/ch12/e4_crc/`.
+*Time:* 1.5 hours. Files: `exercises/ch12/e4_crc/`.
 
 **Exercise 12.5 (M, extra): After the crash.** *Goal:* write the tool that puts a directory of
 list-mode files back in order after a crash, keeping every intact record and refusing what a
-crash cannot explain. *Time:* 2.5 hours. Starter, acceptance tests and hints:
+crash cannot explain. *Time:* 2.5 hours. Files:
 `exercises/ch12/e5_recovery/`.
 
 ## MiniDAQ milestone: a list-mode writer and a sinogram histogrammer {.unnumbered}

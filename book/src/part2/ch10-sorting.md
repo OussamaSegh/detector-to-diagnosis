@@ -626,32 +626,31 @@ The sorter's behavior is part of the device's intended performance.
 **Exercise 10.1 (M): A reference sorter, checked against the truth.** *Goal:* the simplest
 correct sorter (fixed windows, multiples discarded, an energy window), returning coincidences as
 indices into the input so each can be classified from the simulator's truth as a true, a scatter
-or a random. *Time:* 2 hours. Starter, acceptance tests and hints:
+or a random. *Time:* 2 hours. Files:
 `exercises/ch10/e1_reference_sorter/`.
 
 **Exercise 10.2 (M): Multiples policies.** *Goal:* implement the four policies as one function
 that resolves one window, measure what each does to trues and randoms from 1 to 40 MBq, and
-choose one for a brain scanner in one paragraph. *Time:* 2.5 hours. Starter, acceptance tests
-and hints: `exercises/ch10/e2_multiples_policies/`.
+choose one for a brain scanner in one paragraph. *Time:* 2.5 hours. Files: `exercises/ch10/e2_multiples_policies/`.
 
 **Exercise 10.3 (H): A parallel sorter that loses and doubles nothing.** *Goal:* split a
 time-ordered stream into slices, sort each on its own thread with `CoincidenceSorter`, join the
 results into exactly the serial result, and write down why the cut rule is correct. *Time:* 4
-hours. Starter, acceptance tests and hints: `exercises/ch10/e3_parallel_slices/`.
+hours. Files: `exercises/ch10/e3_parallel_slices/`.
 
 **Exercise 10.4 (H): Reach the throughput target.** *Goal:* make a correct, slow sorter at least
 twice as fast, and fast enough for 30 M singles per second inside the energy window on one core,
 without changing a single coincidence; write a one-page performance report. *Time:* 4 hours plus
-the report. Starter, acceptance tests and hints: `exercises/ch10/e4_fast_sorter/`.
+the report. Files: `exercises/ch10/e4_fast_sorter/`.
 
 **Exercise 10.5 (M, extra): Merge by time slices, and measure it against the heap.** *Goal:* a
 slice merger whose output is identical to `StreamMerger`'s, ties included, and a measurement of
 both for 4, 24 and 72 boards, with a sentence on what each costs in latency. *Time:* 2 hours.
-Starter, acceptance tests and hints: `exercises/ch10/e5_slice_merge/`.
+Files: `exercises/ch10/e5_slice_merge/`.
 
 **Exercise 10.6 (E, extra): Randoms from the singles rates.** *Goal:* derive R = 2τS~1~S~2~ and
 check it on simulated streams, with independent singles only and with true pairs added, where it
-must agree with the delayed-window count. *Time:* 1 hour. Starter, acceptance tests and hints:
+must agree with the delayed-window count. *Time:* 1 hour. Files:
 `exercises/ch10/e6_randoms_estimate/`.
 
 ## MiniDAQ milestone: the coincidence sorter {.unnumbered}

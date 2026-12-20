@@ -147,9 +147,6 @@ two singles (the `classify` snippet of Chapter 10). The *scatter fraction* SF = 
 describes the object and the energy window, not the rate, so the standard measures it at low
 activity.
 
-The *scatter fraction* SF = S / (T + S) describes the object and the energy window, not the rate,
-so the standard measures it at low activity.
-
 ### The noise-equivalent count rate
 
 More prompts do not mean a better image: scatters put counts on the wrong line, randoms add noise
@@ -470,28 +467,24 @@ Count-rate performance is part of the device's specified performance, measured f
 
 **Exercise 11.1 (M): Count-rate curves and the NECR peak.** *Goal:* measure trues, scatters,
 randoms, the scatter fraction and the NECR against activity with MiniDAQ's simulator, with and
-without dead time, and find the activity of the NECR peak. *Time:* 3 hours. Starter, acceptance
-tests and hints: `exercises/ch11/e1_count_rate/`.
+without dead time, and find the activity of the NECR peak. *Time:* 3 hours. Files: `exercises/ch11/e1_count_rate/`.
 
 **Exercise 11.2 (M): Dead time and pile-up in a block detector.** *Goal:* add a dead-time model
 to the simulator's output, one dead time per block, non-paralyzable or paralyzable, with
-optional pile-up, and check the recorded rate against the two models. *Time:* 2 hours. Starter,
-acceptance tests and hints: `exercises/ch11/e2_dead_time/`.
+optional pile-up, and check the recorded rate against the two models. *Time:* 2 hours. Files:
+`exercises/ch11/e2_dead_time/`.
 
 **Exercise 11.3 (H): Find the first bottleneck.** *Goal:* raise the rate through MiniDAQ's
 pipeline until something gives; find which stage gave first, at which rate and how you know, and
-document it as a measurement report. *Time:* 4 hours, half of it measuring. Starter, acceptance
-tests and hints: `exercises/ch11/e3_bottleneck/`.
+document it as a measurement report. *Time:* 4 hours, half of it measuring. Files: `exercises/ch11/e3_bottleneck/`.
 
 **Exercise 11.4 (E, extra): Correcting a measured rate for dead time.** *Goal:* invert both
 models, with the paralyzable model's two branches and its maximum, and derive how much the
-correction amplifies the uncertainty of the measured rate. *Time:* 1 hour. Starter, acceptance
-tests and hints: `exercises/ch11/e4_dead_time_correction/`.
+correction amplifies the uncertainty of the measured rate. *Time:* 1 hour. Files: `exercises/ch11/e4_dead_time_correction/`.
 
 **Exercise 11.5 (E, extra): An end-to-end throughput budget.** *Goal:* write the chain's budget
 as code: give each stage a load that grows with the activity in its own unit, then find which
-stage saturates first and where, with and without a margin. *Time:* 1 hour. Starter, acceptance
-tests and hints: `exercises/ch11/e5_throughput_budget/`.
+stage saturates first and where, with and without a margin. *Time:* 1 hour. Files: `exercises/ch11/e5_throughput_budget/`.
 
 ## MiniDAQ milestone: a count-rate test harness {.unnumbered}
 
