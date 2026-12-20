@@ -1,19 +1,13 @@
 # Software architecture for a long-lived DAQ {#ch06}
 
 ::: box-why
-As DAQ lead, the structure is yours: which parts may depend on which, how an operator controls
-it, what it records, and how it can change for ten years. A scanner's acquisition software
-outlives several detector boards, operating systems and developers. Each change is cheap if
-hardware access, processing and control are separated by stable interfaces. In a regulated
-product the structure is also a deliverable that an auditor reads before your code.
+As DAQ lead, the structure is yours: which parts depend on which, how an operator controls it, what
+it records, how it changes over ten years of boards and developers. A new link
+protocol should be a new adapter behind `DetectorPort`; an operator's laptop going to sleep should
+cost one audit line, not a scan; QA's "which configuration did Thursday's phantom run use?" should
+be answered by the audit trail's record of every `configure`. In a regulated product the structure
+is a deliverable an auditor reads first.
 :::
-
-**A day in the life.** The detector team asks whether firmware with a new link protocol can be
-tested on Monday. A site engineer reports that a scan stopped when the operator's laptop went to
-sleep. Quality assurance asks which configuration last Thursday's phantom acquisition used. After
-this chapter, each is a short answer. The new link is a new adapter behind `DetectorPort`. The run
-belongs to the service, so a disconnect is one audit line. The audit trail holds the effective
-configuration of every `configure`, with who and when.
 
 **Before you start.** Chapters 1 to 5, in particular the pipeline and its counters (Chapter 3) and
 the latency histograms (Chapter 4). The patterns at the level of the code, such as strategy,
@@ -21,11 +15,10 @@ observer and type erasure, are in Chapter F6. You need Graphviz (`dot`) for the 
 (netcat) to talk to the server by hand. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone:
 4 hours.
 
-MiniDAQ grows a second library in this chapter. `minidaq_core` keeps the hot path: types,
-formats, the pipeline, histograms, real-time settings and the simulator. The new
-`minidaq_control` holds everything an operator touches: configuration, the state machine, the
-acquisition service, the audit trail and the TCP control API. Two programs use it:
-`minidaq_server` and the command-line client `minidaq_ctl`.
+MiniDAQ grows a second library here. `minidaq_core` keeps the hot path: types, formats, the
+pipeline, histograms, real-time settings and the simulator. `minidaq_control` holds everything an
+operator touches: configuration, the state machine, the acquisition service, the audit trail and the
+TCP control API, used by `minidaq_server` and the command-line client `minidaq_ctl`.
 
 ## Layers, ports and adapters
 
@@ -33,10 +26,10 @@ acquisition service, the audit trail and the TCP control API. Two programs use i
 
 Architecture is the set of decisions that are expensive to change later, and for a DAQ they are
 about *dependencies*. If the sorter calls the network receiver, you cannot test it without a
-network. If the acquisition loop reads command-line flags, a GUI cannot reconfigure it. So group
+network; if the acquisition loop reads command-line flags, a GUI cannot reconfigure it. So group
 code by its reason to change, give each group a stable interface, and let dependencies point from
-the outside world towards the policy. Chapter F6 teaches the pattern, *ports and adapters*, and
-Appendix A records why MiniDAQ chose it.
+the outside world towards the policy. Chapter F6 teaches the pattern, *ports and adapters*; Appendix
+A records why MiniDAQ chose it.
 
 ### MiniDAQ's four layers
 
@@ -70,10 +63,10 @@ adapter. The server chooses the production adapters in one place:
 control::ServiceOptions opt = control::with_default_adapters({}, run_key);  // minidaq_server.cpp
 ```
 
-(the run key signs each run's record, Chapters 12 and 25), and a test chooses its own. Three
-details are deliberate. `read()` returns 0 at once when nothing is available, so the source
-thread notices a stop request. A monitor thread polls `fault()`, never the hot path. And the
-factories run at every `start`, so each run gets a fresh detector.
+(the run key signs each run's record, Chapters 12 and 25), and a test chooses its own. `read()`
+returns 0 at once when nothing is available, so the source thread notices a stop request; a monitor
+thread, never the hot path, polls `fault()`; and the factories run at every `start`, so each run
+gets a fresh detector.
 
 Why virtual functions, after Chapter 5 removed an indirect call from the sort? The cost is paid
 once per *read* of up to a batch, not per single. Inside the per-event loops, templates stay the
@@ -92,16 +85,15 @@ from MiniDAQ's tests sends two full batches, the second *older* than the first:
 
 The test starts a run of the real service with it and expects the fault state with the message
 `sort: 512 singles arrived out of time order`. In 10 ms it exercises the late-single counter, the
-monitor, the state machine and the status report, and makes Chapter 1's promise checkable.
-Exercise 6.5 builds a general fault-injecting adapter.
+monitor, the state machine and the status report. Exercise 6.5 builds a general fault-injecting
+adapter.
 
 ### Rules that a machine checks
 
-A layer diagram is a claim, and one convenient `#include` makes it wrong. Two mechanisms keep it
-true. `minidaq_core` does not link `nlohmann_json`, so a JSON include in core does not compile.
-And `tools/check_layers.py`, the unit test `architecture.layers`, checks every `#include` against
-`docs/architecture/layers.json`. Add an adapter include to the service and a JSON include to a
-core header, and it fails:
+A layer diagram is a claim, and one convenient `#include` makes it wrong. `minidaq_core` does not
+link `nlohmann_json`, so a JSON include in core does not compile, and `tools/check_layers.py`, the
+unit test `architecture.layers`, checks every `#include` against `docs/architecture/layers.json`.
+With an adapter include in the service and a JSON include in a core header, it fails:
 
 ```text
 minidaq/include/minidaq/pipeline/backoff.hpp: core may not include <nlohmann/json.hpp>
@@ -109,9 +101,9 @@ minidaq/src/control/acquisition_service.cpp: application may not include adapter
 check_layers: 51 files, 2 violation(s)
 ```
 
-The first version of the service did contain that adapter include, to fill in a default
-detector. Writing the rule down exposed it, and `with_default_adapters()` in the adapter layer
-fixed it. Architecture rules that nobody checks are usually already broken.
+The first version of the service did contain that adapter include, for a default detector; writing
+the rule down exposed it, and `with_default_adapters()` in the adapter layer fixed it. Architecture
+rules nobody checks are usually already broken.
 
 ::: box-mistakes
 - **Layers by technical type instead of by reason to change.** "utils", "models" and
@@ -125,11 +117,11 @@ fixed it. Architecture rules that nobody checks are usually already broken.
 
 ### The intuition
 
-The most dangerous control bugs are commands accepted in the wrong state: a reconfiguration
-while data flows, a second start that leaks threads, a reset that hides a fault. Booleans such as
-`running_` and `configured_` allow nonsense combinations and spread the rules over every handler.
-An explicit state machine puts all the rules in one place. Chapter F6 compares a table with the
-State pattern; Appendix A records the decision (ADR 0005).
+The most dangerous control bugs are commands accepted in the wrong state: a reconfiguration while
+data flows, a second start that leaks threads, a reset that hides a fault. Booleans such as
+`running_` and `configured_` allow nonsense combinations and spread the rules over every handler; an
+explicit state machine puts them in one place. Chapter F6 compares a table with the State pattern;
+Appendix A records the decision (ADR 0005).
 
 ### Five states, six events, one table
 
@@ -158,9 +150,9 @@ fails if it differs from the code, and Exercise 6.1's test if the drawing differ
 Commands arrive on the control server's thread and system events on the monitor thread, so the
 machine must be thread-safe, and listener calls (which write the audit trail) must arrive in
 transition order. MiniDAQ's first machine held the state mutex while taking a second mutex that
-serialized listener calls, and the listener read the state. The tests did not hang, but
-ThreadSanitizer reported a *lock-order inversion*: at the wrong moment, two threads would have
-deadlocked the control plane. The fix keeps the order without ever holding both locks:
+serialized listener calls, and the listener read the state. The tests passed, but ThreadSanitizer
+reported a *lock-order inversion*: at the wrong moment, two threads would have deadlocked the
+control plane. The fix keeps the order without holding both locks:
 
 ```{.cpp include="minidaq/src/control/acquisition_state.cpp" snippet="apply"}
 ```
@@ -197,10 +189,10 @@ configured comes later, from the monitor.
 
 ### The intuition
 
-A configuration file's client is a person with a text editor at the end of a long day. A
-misspelled key (`pair_fracton`) that is silently ignored means the default applies, unnoticed. A
-newer file read by an older program is half understood. The rule: *reject anything you do not
-fully understand, explain exactly why, and record what you accepted.*
+A configuration file's client is a person with a text editor at the end of a long day. A misspelled
+key (`pair_fracton`) silently ignored means the default applies, unnoticed; a newer file read by an
+older program is half understood. The rule: *reject anything you do not fully understand, explain
+exactly why, and record what you accepted.*
 
 ### Validation that reports everything
 
@@ -211,8 +203,8 @@ of stopping at the first. This part reads a number:
 ```{.cpp include="minidaq/src/config/object_reader.hpp" snippet="reader_number"}
 ```
 
-`finish()` reports every key nobody asked for as unknown, with a suggestion within edit distance
-2. The answer to `minidaq_ctl configure bad.json`:
+`finish()` reports every key nobody asked for as unknown, with a suggestion within edit distance 2.
+The answer to `minidaq_ctl configure bad.json`:
 
 ```text
 /schema_version: written for a newer MiniDAQ (3.1 > 3.0)
@@ -222,9 +214,9 @@ of stopping at the first. This part reads a number:
 /pipeline/overflow: must be one of "block", "drop"
 ```
 
-All five at once, so the operator fixes the file in one pass. Over the control API they come
-back as `{path, message}` objects that a GUI can highlight. Figure [](#fig-ch06-config) shows the
-path from file to object.
+All five come at once, so the operator fixes the file in one pass; over the control API they are
+`{path, message}` objects that a GUI can highlight. Figure [](#fig-ch06-config) shows the path from
+file to object.
 
 ```{.figure #fig-ch06-config src="book/figures/tikz/ch06/config.tex" caption="Configuration validation. Every key is read and checked, unknown keys are reported with suggestions, and a Config object exists only when there are no errors." alt="Pipeline from run.json through parse, read every key and unknown keys to a Config object. Arrows from the two checking stages lead down to a red box listing three path-prefixed error messages." width="95%"}
 ```
@@ -240,10 +232,10 @@ Adding an optional key with a default is *minor*. A 1.0 reader still refuses a 1
 may rely on the new key. Renaming or removing a key, or changing a unit, is *major*: the program
 refuses other major versions, and a migration tool moves old files forward.
 
-MiniDAQ has made two major changes. Schema 2.0 (CR-0030) moved and renamed keys and made
-`source.type` required. Schema 3.0 (Chapter 41) made the readout nodes a required `topology`. A
-3.0 reader refuses a 2.x file with a message naming `tools/migrate_config.py`, which converts it
-and says what it changed; `docs/migration-3.0.md` lists every change.
+MiniDAQ has made two major changes: schema 2.0 (CR-0030) moved and renamed keys and made
+`source.type` required, and schema 3.0 (Chapter 41) made the readout nodes a required `topology`. A
+3.0 reader refuses a 2.x file with a message naming `tools/migrate_config.py`, which converts it and
+says what it changed; `docs/migration-3.0.md` lists every change.
 
 ### The schema document, and keeping it honest
 
@@ -267,9 +259,8 @@ stores it at every `configure`. That answers quality assurance's question.
 
 ### The intuition
 
-The control API is the contract with everything that drives MiniDAQ: the console, scripts, the
-test harness, systems you have not met yet. Its design is mostly about *change*: new commands
-without breaking old clients, and what neither side may assume.
+The control API is the contract with everything that drives MiniDAQ: the console, scripts, the test
+harness, systems you have not met yet. Its design is mostly about *change*.
 
 ### Choosing a transport
 
@@ -281,11 +272,10 @@ without breaking old clients, and what neither side may assume.
 | Debug by hand | `grpcurl` | `curl` | small script | `nc` |
 | Security (TLS, auth) | built in | built in with HTTPS | CURVE mechanism | build or tunnel it yourself |
 
-For one acquisition PC with local clients, MiniDAQ chose the last column (ADR 0003): one request
-per line, one response per line, no new dependency, testable with `nc`. Message handling is
-independent of the transport, so moving to gRPC later replaces only the server. If the console
-sits on another computer, Chapter 17's security requirements favour a transport with TLS built
-in.
+For one acquisition PC with local clients, MiniDAQ chose the last column (ADR 0003): one request per
+line, one response per line, no new dependency, testable with `nc`. Message handling is independent
+of the transport, so moving to gRPC later replaces only the server; a console on another computer
+would favour a transport with TLS built in (Chapter 17).
 
 ### The protocol
 
@@ -327,9 +317,9 @@ The compatibility rules are few and strict:
 - Every error has a documented `code` that programs branch on and a `message` that people read.
   Codes are part of the contract; messages are not.
 
-Unknown keys are errors in a configuration file but ignored in a request. A request is written by
-versioned, tested code, and tolerance lets clients and servers upgrade independently; a
-configuration is written by a person, and tolerance hides mistakes.
+Unknown keys are errors in a configuration file but ignored in a request: versioned, tested code
+writes requests, and tolerance lets clients and servers upgrade independently; a person writes a
+configuration, and tolerance hides mistakes.
 
 ### Framing and the server
 
@@ -357,18 +347,18 @@ in `status` and stop it. A second client, after the first disconnected:
 <- {"api":"4.0","id":2,"ok":true,"state":"stopping"}
 ```
 
-Even if a risk analysis finds an unattended acquisition hazardous, the answer is not "stop when
-the TCP connection drops", because connections drop for harmless reasons. It is an explicit
-*lease*: the client holds the run with a heartbeat, and the service stops, visibly, when the lease
-expires. Figure [](#fig-ch06-session) traces the default behavior.
+If a risk analysis finds an unattended acquisition hazardous, the answer is still not "stop when the
+TCP connection drops", because connections drop for harmless reasons. It is an explicit *lease*: the
+client holds the run with a heartbeat, and the service stops, visibly, when the lease expires.
+Figure [](#fig-ch06-session) traces the default behavior.
 
 ```{.figure #fig-ch06-session src="book/figures/tikz/ch06/session.tex" caption="A control session. Client A configures and starts a run, then disconnects; the run continues and client B stops it." alt="Sequence diagram with lifelines for client A, service and client B. Client A sends hello, start (rejected as illegal in idle), configure and start; the service replies running. Client A disconnects, the service audits it and keeps running, then client B asks status and sends stop." width="85%"}
 ```
 
 ::: box-mistakes
 - **Tying the run to the session.** A sleeping laptop stops a patient scan.
-- **One read, one message.** It works on a quiet localhost and fails under load or over a WAN. Frame the stream, and fuzz
-  the framer (Chapter 7).
+- **One read, one message.** It works on a quiet localhost and fails under load or over a WAN. Frame
+  the stream, and fuzz the framer (Chapter 7).
 - **Listening on all interfaces by default** with no authentication.
 :::
 
@@ -376,10 +366,9 @@ expires. Figure [](#fig-ch06-session) traces the default behavior.
 
 ### The intuition
 
-A DAQ needs three kinds of output. *Telemetry* answers "how is it doing now?" for dashboards and
-alarms. *Diagnostic logs* answer "what happened before it broke?" for developers. An *audit trail*
-answers "who did what, when, and with what result?" for quality assurance and investigations.
-None may slow the stages.
+A DAQ needs three kinds of output: *telemetry* ("how is it doing now?") for dashboards and alarms,
+*diagnostic logs* ("what happened before it broke?") for developers, and an *audit trail* ("who did
+what, when, with what result?") for quality assurance and investigations. None may slow the stages.
 
 ### What MiniDAQ records, and where
 
@@ -458,12 +447,12 @@ decision gets a new record that supersedes it. This chapter wrote MiniDAQ's firs
 | 0006 | C++20 with a `std::expected` shim (Chapter 1) | Accepted (superseded by 0035 in 2.0) |
 | 0007 | List-mode file format | Proposed |
 
-The most valuable section is *Options*: a record with one option is a description, not a
-decision. *Negative consequences* is a close second. ADR 0006 shows the life cycle: it said when
-to look again, ADR 0035 superseded it when C++23 became the baseline, and ADR 0046 retired the
-shim (Chapter 1). Record 0007 is *Proposed* on purpose, so that an open question is not decided by
-whoever writes the first file writer. Exercise 6.3 writes a linter that MiniDAQ's records pass in
-every CI run. Figure [](#fig-ch06-adr) shows the life cycle.
+The most valuable section is *Options*: a record with one option is a description, not a decision;
+*Negative consequences* is second. ADR 0006 shows the life cycle: it said when to look again, ADR
+0035 superseded it when C++23 became the baseline, and ADR 0046 retired the shim (Chapter 1). Record
+0007 is *Proposed* on purpose, so that whoever writes the first file writer does not decide an open
+question. Exercise 6.3 writes a linter that MiniDAQ's records pass in every CI run.
+Figure [](#fig-ch06-adr) shows the life cycle.
 
 ```{.figure #fig-ch06-adr src="book/figures/tikz/ch06/adr.tex" caption="The life of an architecture decision record. A record is never rewritten; a changed decision gets a new record that supersedes it." alt="State diagram: Proposed leads to Accepted by review or down to Rejected; Accepted leads to Superseded when the context changes. A side box lists what each record contains: context, options, decision and negative consequences." width="90%"}
 ```
@@ -489,10 +478,10 @@ licensed copy. Its sections are:
 11. how the architecture is verified;
 12. decisions and open issues.
 
-Section 10 deserves a second look. Separation between items can be part of a risk control, and
-then it must be real. MiniDAQ's layers are separated at build time and its clients by process
-boundaries, but the control plane and the pipeline share one address space, and the document says
-so. Section 11 lists the test behind each architectural claim. Chapter 14 builds on both.
+Section 10 deserves a second look: separation between items can be part of a risk control, and then
+it must be real. MiniDAQ's layers are separated at build time and its clients by process boundaries,
+but the control plane and the pipeline share one address space, and the document says so. Section 11
+lists the test behind each claim; Chapter 14 builds on both.
 
 ::: box-mistakes
 - **ADRs written after the fact.** Write them in the same change, so review can still change
@@ -514,9 +503,9 @@ so. Section 11 lists the test behind each architectural claim. Chapter 14 builds
 - **The control API is an interface with requirements.** Its commands, states, errors and
   compatibility rules are specified, versioned and verified, and a breaking change is a change
   request with impact analysis.
-- **Audit trails may become records.** If the quality system or a customer treats acquisition
-  logs as records, retention, integrity and access control follow (Chapter 16), and in some
-  markets electronic-record rules too (ask your regulatory team which apply).
+- **Audit trails may become records.** If the quality system or a customer treats acquisition logs
+  as records, retention, integrity and access control follow (Chapter 16), in some markets with
+  electronic-record rules (ask your regulatory team).
 :::
 
 ::: box-askteam
@@ -540,7 +529,8 @@ minutes. Files: `exercises/ch06/e1_diagrams/`.
 
 **Exercise 6.2 (M): Implement the state machine with illegal-transition tests.** *Goal:* a state
 machine built from a written specification that adds a calibrating state to MiniDAQ's, correct for
-all 42 state/event pairs and under concurrent events. *Time:* 2 hours. Files: `exercises/ch06/e2_state_machine/`.
+all 42 state/event pairs and under concurrent events. *Time:* 2 hours. Files:
+`exercises/ch06/e2_state_machine/`.
 
 **Exercise 6.3 (M): Write three ADRs: queue choice, file format, control protocol.** *Goal:* three
 decision records in the format of ADR 0001, and a linter that keeps every future record in that
@@ -583,18 +573,17 @@ recorded, and its layering is checked by a test. **Start:** tag `ch05`. **End:**
 6. Add `docs/architecture/` (`architecture.md`, `components.dot`, `states.dot`,
    `acquisition-states.json`, `acquisition-config.schema.json`, `layers.json`), `docs/adr/`
    (0001 to 0007 and an index), and `tools/check_layers.py` as the test `architecture.layers`.
-7. Add the `release` preset to `ci/run_all.sh` and the CI matrix. (This step once added a
-   `gcc-cxx23` preset; it was retired when C++23 became the baseline, as the section on decision
-   records explains, and `release` took its place.)
+7. Add the `release` preset to `ci/run_all.sh` and the CI matrix (it replaced a retired `gcc-cxx23`
+   preset when C++23 became the baseline).
 
-**Definition of done.** `ci/run_all.sh` is green on all five presets (debug, clang-release,
-release, asan-ubsan, tsan), and the control tests pass ten times in a row under `tsan`
-(`ctest --preset tsan -R "AcquisitionState|AcquisitionService|ControlServer" --repeat
-until-fail:10`). By hand: start `minidaq_server --audit audit.jsonl`, run `minidaq_ctl
-configure minidaq/configs/short-run.json`, `minidaq_ctl start` and `minidaq_ctl wait configured
-5`; the audit trail shows the configuration, both transitions and the end of the run. A
-configuration with a misspelled key is rejected with a suggestion. Every ADR passes the Exercise
-6.3 linter. Tag `ch06`.
+**Definition of done.** `ci/run_all.sh` is green on all five presets (debug, clang-release, release,
+asan-ubsan, tsan), and the control tests pass ten times in a row under `tsan`
+(`ctest --preset tsan -R "AcquisitionState|AcquisitionService|ControlServer" --repeat until-fail:10`).
+By hand: start `minidaq_server --audit audit.jsonl`, run
+`minidaq_ctl configure minidaq/configs/short-run.json`, `minidaq_ctl start` and
+`minidaq_ctl wait configured 5`; the audit trail shows the configuration, both transitions and the
+end of the run. A configuration with a misspelled key is rejected with a suggestion. Every ADR
+passes the Exercise 6.3 linter. Tag `ch06`.
 
 ## Summary {.unnumbered}
 
