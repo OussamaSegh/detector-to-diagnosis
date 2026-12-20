@@ -85,9 +85,10 @@ three multiplications, two additions and a subtraction:
 ### The limits of a working detector
 
 `CalibrationTable::make` refuses the whole table if any entry exceeds limits no working detector
-exceeds:
+exceeds. The curvature check is below; `check_entry` in `minidaq/src/processing/calibration.cpp`
+has all six:
 
-```{.cpp include="minidaq/src/processing/calibration.cpp" snippet="check"}
+```{.cpp include="minidaq/src/processing/calibration.cpp" from="// Curvature bounded each way" to="=}"}
 ```
 
 The limits are loose on purpose: they bound what the server will ever apply, whoever made the table.
@@ -130,9 +131,9 @@ The acquisition configuration names the table and the scanner it must belong to 
 
 The path is relative to the data root, `/var/lib/minidaq`; since release 3.0.0 no file outside it
 (CR-0048, Chapter 17). The service checks the table at configuration, before the patient is on the
-bed:
+bed (the signature check before these is in `minidaq/src/control/acquisition_service.cpp`):
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="configure-calibration"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="auto parsed = config::parse_calibration(text);" to="table = std::make_shared<const CalibrationTable>"}
 ```
 
 The most likely wrong table is one copied from another scanner of the same model; the serial check
@@ -149,9 +150,11 @@ The status (control API 2.4), the run record and every list-mode file name the t
 
 ### The decode stage
 
-The decode stage applies the table to each batch right after decoding, unless it is the identity:
+The decode stage applies the table to each batch right after decoding, unless it is the identity
+(`calibration` is then null; the whole stage is `run_decode` in
+`minidaq/src/pipeline/acquisition_pipeline.cpp`):
 
-```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode"}
+```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode-count"}
 ```
 
 Its cost was not measurable: BM_Pipeline/4096/64 (Chapter 5) ran at about 30 M singles/s with and
@@ -171,10 +174,11 @@ Figure [](#fig-ch26-reorder) shows the example.
 ```{.figure #fig-ch26-reorder src="book/figures/tikz/ch26/reorder.tex" caption="A time correction reorders the singles. A arrives first and is corrected to later; B arrives later and is corrected to earlier. The sort stage holds back every single within the offsets' spread of the newest corrected time." alt="Two time axes from 600 to 1400 ps. On the reported axis, A at 1000 ps with offset minus 300 and B at 1100 ps with offset plus 400. Arrows take A to 1300 and B to 700 on the corrected axis. Below, a bar shows the singles older than the newest corrected time minus the spread of the offsets as free to go, and those within the spread as held for the next batch." width="90%"}
 ```
 
-```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="sort-hold"}
+```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="// Orders each batch by time." to="const std::int64_t hold_ps"}
 ```
 
-The comment at the top is the proof. `CalibratesEverySingleAndTheCorrectionMakesNoneLate` runs
+The comment at the top is the proof; the rest of `run_sort` does the holding back.
+`CalibratesEverySingleAndTheCorrectionMakesNoneLate` runs
 offsets spanning 600 ps: without the hold-back 47 singles came out late, with it none. The
 simulated detector's spread is 4,077 ps (`time_spread_ps` in the status).
 
@@ -201,9 +205,10 @@ a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the orde
 ### Photopeaks
 
 Each crystal's spectrum has 4 codes per bin; its photopeak is a Gaussian on a background. All
-18,432 crystals are fitted at once with array operations:
+18,432 crystals are fitted at once with array operations; the excerpt is the core of
+`fit_photopeaks` in `tools/calib/energy.py`:
 
-```{.python include="tools/calib/energy.py" snippet="peak"}
+```{.python include="tools/calib/energy.py" from="# The background bands: 3 to 3.5" to="w = y * y"}
 ```
 
 Three choices in it were each wrong once:
@@ -243,9 +248,9 @@ than 4 ns, with no third within 4 ns:
 With 18,432 unknowns, the normal equations are L d = r, where L is the Laplacian of the graph of
 crystals joined by pairs: L_ii counts crystal i's pairs, L_ij is minus the pairs of i with j. L is
 sparse, symmetric and positive semi-definite, so conjugate gradients solve it, and L x needs only
-two `bincount`s:
+two `bincount`s (the conjugate-gradient loop follows in `tools/calib/timing.py`):
 
-```{.python include="tools/calib/timing.py" snippet="solve"}
+```{.python include="tools/calib/timing.py" from="def solve_delays(" to="cj, weights=x[ci], minlength=n_crystals)"}
 ```
 
 On 2.7 million pairs it took 54 iterations and a few seconds. Random coincidences pull every delay
@@ -282,17 +287,18 @@ oblique lines; a longer cylinder would remove the 10 ps.
 
 ### What the procedure checks
 
-The procedure writes a table only when every crystal passes every criterion:
+The procedure writes a table only when every crystal passes every criterion. The whole list is
+`CRITERIA` in `tools/calib/__main__.py`; the two for the delays are:
 
-```{.python include="tools/calib/__main__.py" snippet="criteria"}
+```{.python include="tools/calib/__main__.py" from="# Distinct crystals each crystal is paired" to="\"max_residual_ps\": 400.0,"}
 ```
 
 Each bounds what one step can get wrong: counts and pairs the statistical errors, width and gain
 a fit that found something else, the curve error the model, the residual what the delays did not
 explain (assumption: confirm with team, against your scanner's specification). Then come the
-server's own limits:
+server's own limits, which `server_refusals` in `tools/calib/table.py` applies:
 
-```{.python include="tools/calib/table.py" snippet="limits"}
+```{.python include="tools/calib/table.py" from="# The server's own limits" to="\"max_abs_time_offset_ps\": 5000}"}
 ```
 
 On failure it names every failing crystal, writes no table, and exits with 1. A 0.5 s acquisition
@@ -341,13 +347,13 @@ which is versioned and named in the table's `procedure` field.
 A table drifts: temperature (Chapter 22 compensates imperfectly), a replaced board, an ageing
 SiPM. So every run, the decode stage counts calibrated singles between 430 and 590 keV per block:
 
-```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="monitor"}
+```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" from="// The photopeak position per detector block" to="void reset() noexcept;"}
 ```
 
 and the status reports each block's count and mean energy. Once a block has 1,000 singles, it is
-flagged if its mean is further from 511 keV than the tolerance:
+flagged if its mean is further from 511 keV than the tolerance (`calibration_json_locked`):
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="calibration-status"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="constexpr std::uint64_t enough = 1'000;" to="=}"}
 ```
 
 Scatter pulls the window mean down: with a 90 mm water phantom it was 506.5 keV, 0.9% below 511

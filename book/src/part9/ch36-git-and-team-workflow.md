@@ -177,9 +177,10 @@ Git has one precise rule for trailers, used by `git interpret-trailers` and
 `git log --format=%(trailers)`. The trailer block is the message's last paragraph, never the
 subject. It counts if every line is a trailer or a continuation, or if it holds a line Git generates
 (`Signed-off-by:` or `(cherry picked from commit ...)`) and at least a quarter of its lines are
-trailers. MiniDAQ's check implements the rule and tests it against Git's own parser:
+trailers. MiniDAQ's check implements the rule and tests it against Git's own parser. Once
+`trailers` in `tools/check_commits.py` has found the last paragraph, it decides:
 
-```{.python include="tools/check_commits.py" snippet="trailers"}
+```{.python include="tools/check_commits.py" from="block = lines[start:]" to="return []"}
 ```
 
 That rule produced the finding that started this chapter's tool. The procedure asked for the line
@@ -215,9 +216,10 @@ Figure [](#fig-ch36-message) labels the three parts on one of the project's own 
 
 A rule nobody checks drifts, and all of MiniDAQ's commit conventions were unchecked. Chapter 36
 writes them down as a **commit policy**, `tools/commit_policy.json`, with six rules, checked over a
-range of commits by `tools/check_commits.py` (TL-46):
+range of commits by `tools/check_commits.py` (TL-46). Each rule is a function there; the review
+rule is:
 
-```{.python include="tools/check_commits.py" snippet="rules"}
+```{.python include="tools/check_commits.py" from="def review(commit, policy):" to=":' trailer\"]"}
 ```
 
 - **identity:** no-reply or placeholder addresses only, since an address in a public commit is

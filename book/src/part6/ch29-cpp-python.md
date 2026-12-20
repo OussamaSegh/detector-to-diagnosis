@@ -35,9 +35,11 @@ checks it for every caller.
 ### An interface a binding can call
 
 The library, `recon/`, is C++23 without Python: spans and sizes in, standard exceptions for
-anything that does not fit, stated thread guarantees:
+anything that does not fit, stated thread guarantees. Its two projections are below; the
+constructors above them in `recon/include/recon/joseph.hpp` throw `std::invalid_argument` for sizes
+that do not match:
 
-```{.cpp include="recon/include/recon/joseph.hpp" snippet="api"}
+```{.cpp include="recon/include/recon/joseph.hpp" from="// out[k * bins + b] = the line integral" to="std::span<double> image, unsigned threads = 0) const;"}
 ```
 
 Without Python it runs under GoogleTest and the sanitizers, serves C++ callers without an
@@ -45,9 +47,10 @@ interpreter, and leaves the binding one job: checking and converting.
 
 ### Weights on the fly
 
-NumPy needed precomputed weights; C++ computes each line's weights as it walks it:
+NumPy needed precomputed weights; C++ computes each line's weights as it walks it. The loop of
+`walk` in `recon/src/joseph.cpp` is below; the lines before it turn the line into `f0` and `df`:
 
-```{.cpp include="recon/src/joseph.cpp" snippet="walk"}
+```{.cpp include="recon/src/joseph.cpp" from="for (std::ptrdiff_t k = 0; k < size; ++k) {" to="=}"}
 ```
 
 `walk` calls `visit(pixel, weight, t)` for every pixel of a line, `t` being the position along it
@@ -59,9 +62,9 @@ deciding per line would make the two differ near 45 degrees.
 
 Forward gives each thread a contiguous chunk of lines, one writer per output. In the
 backprojection every pixel lies on many lines, so threads would race (Chapter 3); each adds into its
-own image, summed in thread order:
+own image, summed in thread order at the end of `back` in `recon/src/joseph.cpp`:
 
-```{.cpp include="recon/src/joseph.cpp" snippet="back"}
+```{.cpp include="recon/src/joseph.cpp" from="// Two lines write to the same pixel" to="mine[p] += w * y[0]; });"}
 ```
 
 It costs 0.5 MB for four threads; nothing waits, and the same thread count gives the same bits.
@@ -103,9 +106,11 @@ and Exercise 29.1's starter. Figure [](#fig-ch29-strides) shows both layouts.
 ```{.figure #fig-ch29-strides src="book/figures/tikz/ch29/strides.tex" caption="Two arrays with the same values and different strides. Indexing the data pointer as row times columns plus column reads the right element only from the C-ordered one." alt="A 2 by 3 array with values a to f. Below it, its memory in C order, a b c d e f, strides 24 and 8, where element 3 is d, right; and in Fortran order, a d b e c f, strides 8 and 16, where element 3 is e, wrong." width="80%"}
 ```
 
-The module asks pybind11 for exactly what the C++ reads, and checks the rest itself:
+The module asks pybind11 for exactly what the C++ reads, and checks the rest itself;
+`require_shape3` and `view_list` in `recon/python/recon_cpp.cpp` do the same for 3-D arrays and
+views:
 
-```{.cpp include="recon/python/recon_cpp.cpp" snippet="check"}
+```{.cpp include="recon/python/recon_cpp.cpp" from="void require_shape(const Array& a" to="=}"}
 ```
 
 With `py::array_t<double, py::array::c_style | py::array::forcecast>`, pybind11 hands over a
@@ -134,7 +139,7 @@ Figure [](#fig-ch29-boundary) follows one array across the boundary.
 
 `tools/recon/project.py` wraps the module in a class with the numpy projector's interface:
 
-```{.python include="tools/recon/project.py" snippet="cpp"}
+```{.python include="tools/recon/project.py" from="class CppProjector:" to="return self._p.back("}
 ```
 
 OSEM and the tests take either. `load_cpp` finds the module in `MINIDAQ_RECON_CPP`, set by CTest to
