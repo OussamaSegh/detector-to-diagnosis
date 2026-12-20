@@ -7,18 +7,13 @@
 # Data structures and algorithms for a DAQ, up to lock-free {#chf7}
 
 ::: box-why
-A data acquisition system is a few data structures under heavy load: a ring between two threads,
-a heap that merges the boards' streams, a table of per-channel constants, a pool of batches that
-never touches the allocator. Choosing them is half algorithm and half hardware. The textbook's
-O(log n) loses to an O(n) scan that stays in the cache, and a lock-free queue right on paper frees
-memory another thread still reads.
+A data acquisition system is a few data structures under heavy load: a ring between two threads, a
+heap that merges the boards' streams, a pool of batches that never touches the allocator. The
+textbook's O(log n) loses to an O(n) scan that stays in the cache. A colleague's lock-free queue
+from a well-known paper passed its stress test fifty times, then crashed once inside `pop`, on freed
+memory: the paper assumed a garbage collector, and C++ has none. You will audit that change in
+Exercise F7.4.
 :::
-
-**A day in the life.** A colleague replaces the monitoring queue's mutex with a lock-free queue
-from a well-known paper. The stress test passes fifty times. A week later the server crashes once,
-during a long run, inside `pop`, on what looks like freed memory. The algorithm was written
-correctly, but the paper assumed a garbage collector, and C++ has none. You will audit that change
-in Exercise F7.4.
 
 **Before you start.** Chapters F1, F2 and F5: templates, containers, threads, mutexes and atomics.
 Reading: about 3 hours 30 minutes. Exercises: 4 hours 15 minutes. Reading MiniDAQ: 1 hour.
@@ -95,8 +90,9 @@ every binary search mispredict.
 ## Heaps and merging
 
 A *binary heap* is a complete binary tree in an array: element `i` has children at `2i + 1` and
-`2i + 2`, and no parent is larger than its children (a min-heap). `push` and `pop` are O(log n)
-with no pointers (`std::push_heap`, `std::pop_heap`). `std::priority_queue` is a max-heap unless given `std::greater<>`.
+`2i + 2`, and no parent is larger than its children (a min-heap). `push` and `pop` are O(log n) with
+no pointers (`std::push_heap`, `std::pop_heap`). `std::priority_queue` is a max-heap unless given
+`std::greater<>`.
 
 The heap's classic DAQ job is the *k-way merge*. Each board delivers singles in time order, and
 the sorter needs one stream. Keep one heap entry per board, the time of its next single: pop the
@@ -112,10 +108,11 @@ board has reported far enough to release its singles.
 ## Memory
 
 A general-purpose allocator is fast on average and unpredictable at worst, so a DAQ's hot path
-avoids it (Chapter 2). An **arena** (*bump allocator*, *monotonic buffer*) hands out memory from one buffer by moving a
-pointer, and frees everything at once: right for objects that die together. A **pool** keeps
-fixed-size blocks on a *free list* threaded through the blocks themselves. **`std::pmr`** lets
-standard containers use either through a `std::pmr::memory_resource`; Chapter 2 lists them. The arena of Exercise F7.2:
+avoids it (Chapter 2). An **arena** (*bump allocator*, *monotonic buffer*) hands out memory from one
+buffer by moving a pointer, and frees everything at once: right for objects that die together. A
+**pool** keeps fixed-size blocks on a *free list* threaded through the blocks themselves.
+**`std::pmr`** lets standard containers use either through a `std::pmr::memory_resource`; Chapter 2
+lists them. The arena of Exercise F7.2:
 
 ```{.cpp include="exercises/f7/e2_arena/solution/arena.hpp" snippet="arena"}
 ```
@@ -319,11 +316,13 @@ zero times. *Time:* 60 minutes. Files:
 `exercises/f7/e2_arena/`.
 
 **Exercise F7.3 (M): A Treiber stack, with ABA shown and then fixed.** *Goal:* play the ABA schedule
-through a test hook, then fix it with a tagged head. *Time:* 60 minutes. Files: `exercises/f7/e3_treiber_aba/`.
+through a test hook, then fix it with a tagged head. *Time:* 60 minutes. Files:
+`exercises/f7/e3_treiber_aba/`.
 
 **Exercise F7.4 (A): A lock-free queue that frees a node another thread still reads.** *Goal:* audit
 a recorded Michael-Scott queue that frees the old head right after unlinking it, write the findings
-in `REVIEW.md`, and fix it with hazard pointers. *Time:* 90 minutes. Files: `exercises/f7/e4_audit_reclamation/`.
+in `REVIEW.md`, and fix it with hazard pointers. *Time:* 90 minutes. Files:
+`exercises/f7/e4_audit_reclamation/`.
 
 ## Reading MiniDAQ {.unnumbered}
 

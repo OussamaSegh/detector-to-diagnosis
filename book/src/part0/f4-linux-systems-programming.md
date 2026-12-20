@@ -7,17 +7,13 @@
 # Linux systems programming: the kernel's interface from C++ {#chf4}
 
 ::: box-why
-An acquisition program spends its life talking to the kernel. It reads packets, writes list-mode
-files, waits for a command, a timer and a detector at once, starts helpers, and stops cleanly when
-systemd asks. Each is a system call with rules the C++ library hides: a write that writes only
-part of the data, a signal that interrupts a call, a descriptor that leaks into a child.
+An acquisition program spends its life talking to the kernel, and each system call has rules the C++
+library hides. After a power cut on a test bench, a run's last list-mode file ended in the middle of
+block 790 while the log said "block 812 written". The write function returned success when
+`write(2)` had written only part of a block, and nothing called `fsync`, so the "written" blocks
+were still in the kernel's page cache when the power went. You will audit that write function in
+Exercise F4.4.
 :::
-
-**A day in the life.** After a power cut on a test bench, a run's last list-mode file is too
-short. The log says "block 812 written", and the file ends in the middle of block 790. Two things
-were wrong. The write function returned success when `write(2)` had written only part of a block.
-And nothing called `fsync`, so the "written" blocks were still in the kernel's page cache when the
-power went. You will audit that write function in Exercise F4.4.
 
 **Before you start.** Chapters F1 to F3: classes and RAII, `std::expected`, the shell and `strace`.
 Reading: about 4 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
@@ -335,9 +331,9 @@ run a thread per source, or ask the kernel to wait for all of them and say which
 ### `poll` and `epoll`
 
 `poll` takes an array of descriptors with the events wanted and a timeout, and returns when one is
-ready. Each call passes the whole array, so its cost grows with the count; MiniDAQ's control
-server uses it for a handful of connections. `epoll` keeps the set in the kernel (`epoll_ctl` adds a descriptor once) and returns
-only the ready ones, so idle connections cost nothing.
+ready. Each call passes the whole array, so its cost grows with the count; MiniDAQ's control server
+uses it for a handful of connections. `epoll` keeps the set in the kernel (`epoll_ctl` adds a
+descriptor once) and returns only the ready ones, so idle connections cost nothing.
 
 Two descriptors make everything an event. A `timerfd` becomes readable when a timer expires, and
 reading it returns the expirations since the last read. An `eventfd` is a counter that becomes
@@ -451,10 +447,10 @@ bool Connection::on_readable() {
 }
 ```
 
-Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. In one read, the loop calls
-`on_line` twice. As `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server
-that treats each `read` as a message passes every loopback test and fails on a real network. The
-limit at the end stops a client that never sends a newline.
+Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. In one read, the loop calls `on_line`
+twice. As `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server that treats
+each `read` as a message passes every loopback test and fails on a real network. The limit at the
+end stops a client that never sends a newline.
 
 ### Which mechanism for which job
 
@@ -502,7 +498,8 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 
 **Exercise F4.1 (E): A child process supervisor.** *Goal:* replace `std::system` with `fork`,
 `execv` and `waitpid`, report how a child ended (exit status, signal, or could not start), and
-restart a failing child a limited number of times. *Time:* 45 minutes. Files: `exercises/f4/e1_supervisor/`.
+restart a failing child a limited number of times. *Time:* 45 minutes. Files:
+`exercises/f4/e1_supervisor/`.
 
 **Exercise F4.2 (M): An epoll loop with two sockets and a timer.** *Goal:* add a `timerfd` and an
 `eventfd` to an event loop, so that it serves two sockets and a timer on one thread and wakes at

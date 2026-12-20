@@ -7,16 +7,13 @@
 # Concurrency from zero: threads, locks and waiting {#chf5}
 
 ::: box-why
-MiniDAQ runs five threads in its pipeline, one in its control server, one in its list-mode sink,
-and more in its tools, each sharing something with another. Concurrency bugs are the hardest in
-this book to find: the program is right on almost every run, and wrong on the one that matters.
+MiniDAQ runs five threads in its pipeline, one in its control server and one in its list-mode sink,
+each sharing something with another. Concurrency bugs are right on almost every run and wrong on the
+one that matters. A bench reported 4,999,812 coincidences for a source known to give 5,000,000; the
+next run gave 5,000,000 exactly. Four worker threads each added to one shared integer, unread for a
+year because "it works". Under ThreadSanitizer the counter's first unit test fails, naming the two
+lines. You fix it in Exercise F5.1.
 :::
-
-**A day in the life.** A test bench reports 4,999,812 coincidences for a calibration source known
-to give 5,000,000, within its statistics. The next run gives 5,000,000 exactly. Four worker
-threads each add to one shared integer. Nobody had looked at the code for a year, because "it
-works". Under ThreadSanitizer the counter's first unit test fails, naming the two lines. You will
-fix that counter in Exercise F5.1.
 
 **Before you start.** Chapter F1 (classes, RAII, lambdas) and Chapter F2 (`std::optional`, move
 semantics). A machine with at least two cores. Reading: about 4 hours. Exercises: 4 hours. Reading
@@ -428,9 +425,10 @@ Chapter 3 explains why.
 
 ## The parallel algorithms
 
-C++17 gave most algorithms an *execution policy*: `std::sort(std::execution::par, v.begin(),
-v.end())` may sort on several threads, and `par_unseq` may also vectorize. The function you pass
-must be safe to call concurrently, and must not lock under `par_unseq`.
+C++17 gave most algorithms an *execution policy*:
+`std::sort(std::execution::par, v.begin(), v.end())` may sort on several threads, and `par_unseq`
+may also vectorize. The function you pass must be safe to call concurrently, and must not lock under
+`par_unseq`.
 
 libstdc++ runs the parallel policies on Intel's Threading Building Blocks (TBB) when its headers
 are installed, and on a *serial* backend when not (`_GLIBCXX_USE_TBB_PAR_BACKEND`). TBB is not an
@@ -521,7 +519,8 @@ atomic. *Time:* 30 minutes. Files:
 `exercises/f5/e1_race_counter/`.
 
 **Exercise F5.2 (M): A bounded blocking queue.** *Goal:* write the queue of the worked example with
-two condition variables, a bound and `close()`. *Time:* 60 minutes. Files: `exercises/f5/e2_blocking_queue/`.
+two condition variables, a bound and `close()`. *Time:* 60 minutes. Files:
+`exercises/f5/e2_blocking_queue/`.
 
 **Exercise F5.3 (M): A thread pool with futures.** *Goal:* start a fixed number of workers that take
 tasks from a queue, return results and exceptions through futures, and finish queued work before the
@@ -544,9 +543,9 @@ findings in `REVIEW.md` and fix it. *Time:* 45 minutes. Files: `exercises/f5/e4_
    order; Chapter 3 answers them.
 3. **`minidaq/include/minidaq/control/listmode_sink.hpp`.** Find the two condition variables.
    Which thread waits on each, for what, and which thread notifies it?
-4. **`minidaq/src/control/acquisition_state.cpp`, `apply` and `apply_locked`.** Read it with Chapter 6's account of
-   the lock-order inversion. Which lock is held when the listener is called, and how does the
-   ticket keep the listener calls in order without holding the state lock?
+4. **`minidaq/src/control/acquisition_state.cpp`, `apply` and `apply_locked`.** Read it with Chapter
+   6's account of the lock-order inversion. Which lock is held when the listener is called, and how
+   does the ticket keep the listener calls in order without holding the state lock?
 
 Then read Chapter 3's introduction and its section on the memory model.
 

@@ -7,17 +7,13 @@
 # Design patterns in modern C++ {#chf6}
 
 ::: box-why
-A design pattern names a solution that keeps coming back: "the sink is an adapter", "the bus is
-an observer". The name lets a team discuss a design in a sentence, and a reviewer recognize a
-known trap. C++ gives most patterns three forms (inheritance, templates, and `std::function` or
-`std::variant`), each with a measurable cost. Appendix A takes them to the architecture.
+A design pattern names a recurring solution, so a team can discuss a design in a sentence and a
+reviewer can spot a known trap. C++ gives most patterns three forms (inheritance, templates, and
+`std::function` or `std::variant`), each with a cost. A control client unsubscribed from inside its
+callback, and the server stopped answering: the event bus held its mutex while calling the client,
+and `unsubscribe` waited for that mutex on the same thread, forever. You will audit that observer in
+Exercise F6.4; Appendix A takes patterns to the architecture.
 :::
-
-**A day in the life.** A control client subscribes to state changes, receives "running", and
-unsubscribes from inside its callback. The server stops answering, with no crash and no log. The
-event bus held its mutex while calling the client, and the client's `unsubscribe` waited for the
-same mutex, on the same thread, forever. The bus was an observer, written with the one mistake the
-pattern is known for. You will audit it in Exercise F6.4.
 
 **Before you start.** Chapters F1, F2 and F5: classes, virtual functions, templates and concepts,
 lambdas, `std::variant`, mutexes. Reading: about 4 hours. Exercises: 3 hours 30 minutes. Reading

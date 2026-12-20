@@ -7,17 +7,13 @@
 # Modern C++, from C++11 to C++23 {#chf2}
 
 ::: box-why
-C++ changes every three years, and code written to different standards reads like different
-languages. Medical device software lives for a decade, so its codebase holds all of them: a loop
-from 2008 next to a range pipeline from 2022. You will review all of it, and decide which features
-your team may use on which compiler.
+C++ changes every three years, and a medical device codebase that lives for a decade holds all its
+dialects: a loop from 2008 next to a range pipeline from 2022. A teammate's `std::ranges::to`, a
+C++23 feature, builds on their machine and fails on the build server with
+`'to' is not a member of 'std::ranges'`. Both compile with `-std=c++23`; the standard libraries
+differ, GCC 14's against GCC 13's. The fix is a decision, not a patch: which compiler the project
+uses, and what the code does where a feature is missing.
 :::
-
-**A day in the life.** A teammate replaces a helper with `std::ranges::to`, a C++23 feature. The
-build passes on their machine and fails on the build server: `'to' is not a member of
-'std::ranges'`. Both compile with `-std=c++23`; the standard libraries differ, GCC 14's against
-GCC 13's. The fix is a decision, not a patch: which compiler the project uses, and what the code
-does where a feature is missing.
 
 **Before you start.** Chapter F1, or the equivalent: classes, RAII, templates, the containers and
 lambdas. Reading: about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 minutes.
@@ -85,8 +81,8 @@ std::vector<int> spectrum(const std::vector<Single>& singles, float lo, float hi
 `auto` deduces a type from the initializer. Use it where the type is obvious or unspeakable (a
 lambda, an iterator); spell the type where it documents something (a unit, a width). Brace
 initialization (`Single s{1, 2, 3.0F}`) refuses narrowing conversions, such as a `double` into an
-`int`. Its trap: braces prefer a `std::initializer_list` constructor, so `std::vector<int> v{10,
-0}` holds 10 and 0, while `v(10, 0)` holds ten zeros.
+`int`. Its trap: braces prefer a `std::initializer_list` constructor, so `std::vector<int> v{10, 0}`
+holds 10 and 0, while `v(10, 0)` holds ten zeros.
 
 ### `constexpr`, `static_assert` and `enum class`
 
@@ -120,7 +116,6 @@ arguments.
 ::: box-mistakes
 - `std::move` on a `const` object: it cannot move, so it silently copies.
 - `return std::move(local);`: it disables copy elision and is never faster.
-- `auto x = some_vector[0];` when you meant a reference: `auto` drops references and `const`.
 - A `std::string_view` member or return value that points into a temporary string.
 :::
 
@@ -473,14 +468,16 @@ separate. The result is returned, never copied. (`std::ranges::fold_left` is C++
 
 **Exercise F2.1 (E): The spectrum with ranges and std::ranges::to.** *Goal:* the energies in a
 window, an energy histogram and the photopeak fraction, written with views, with a `to_vector` that
-uses `std::ranges::to` where the library has it. *Time:* 45 minutes. Files: `exercises/f2/e1_ranges_spectrum/`.
+uses `std::ranges::to` where the library has it. *Time:* 45 minutes. Files:
+`exercises/f2/e1_ranges_spectrum/`.
 
 **Exercise F2.2 (M): A sinogram view in the shape of std::mdspan.** *Goal:* a non-owning
 two-dimensional view with C++23's `v[angle, bin]`, a checked `at`, and `row` as a span. *Time:* 60
 minutes. Files: `exercises/f2/e2_sinogram_view/`.
 
 **Exercise F2.3 (M): A generator over a list-mode file.** *Goal:* rewrite an eager reader and an
-eager filter as coroutines that `co_yield` one single at a time. *Time:* 60 minutes. Files: `exercises/f2/e3_generator/`.
+eager filter as coroutines that `co_yield` one single at a time. *Time:* 60 minutes. Files:
+`exercises/f2/e3_generator/`.
 
 **Exercise F2.4 (A): A view that dangles.** *Goal:* audit a recorded change that returns a
 `std::span` and a `std::string_view` "because they do not copy". Write your findings in `REVIEW.md`
