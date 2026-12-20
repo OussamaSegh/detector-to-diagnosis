@@ -8,18 +8,12 @@
 
 ::: box-why
 Every later chapter assumes you can read a C++ class and say who owns each resource, when each
-object dies, and what happens when an error leaves a function half-way. The answers decide whether
-code leaks, crashes or corrupts data. They follow from a few rules that Python, Java and C never
-needed, taught here on data acquisition code.
+object dies, and what an error leaves half-done. A colleague's run-log class allocates a header and
+an index with `new` and deletes them in the destructor. When the index's constructor throws on a
+capacity of zero, the header leaks: no destructor runs for an object whose constructor did not
+finish. The server grows by hundreds of megabytes a day. You will audit it in Exercise F1.4, and fix
+it with less code.
 :::
-
-**A day in the life.** A colleague adds a small class that keeps the log of a run: a header and
-an index, both allocated with `new` in the constructor and deleted in the destructor. The tests
-pass. A week later the acquisition server, which reloads its configuration many times a day, has
-grown by a few hundred megabytes. The leak is in a line that does not exist. When the index's
-constructor throws on a capacity of zero, the header is never freed: the destructor of an object
-whose constructor did not finish never runs. You will audit that change in Exercise F1.4, and fix
-it by writing less code, not more.
 
 **Before you start.** You can write a loop, a function and a data structure in some programming
 language, and you have a Linux machine set up as *How to use this book* describes, with GCC 15,
@@ -680,7 +674,8 @@ special members of a buffer that owns a `new[]` array: deep copies, stealing mov
 `exercises/f1/e2_rule_of_five/`.
 
 **Exercise F1.3 (E): Algorithms instead of loops on singles.** *Goal:* answer seven questions about
-a batch of singles, each with the standard algorithm that names it. *Time:* 45 minutes. Files: `exercises/f1/e3_algorithms/`.
+a batch of singles, each with the standard algorithm that names it. *Time:* 45 minutes. Files:
+`exercises/f1/e3_algorithms/`.
 
 **Exercise F1.4 (A): A class that leaks on an exception.** *Goal:* audit a recorded change in which
 a coding assistant added a run log with two raw owning pointers and said there was no leak. Write
