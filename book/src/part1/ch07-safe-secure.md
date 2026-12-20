@@ -231,8 +231,11 @@ the 16-byte raw format, the configuration reader, the control protocol, later th
 "Does not crash" is the weakest useful property; a good target checks what must hold for every
 input. MiniDAQ's decoder target:
 
-```{.cpp include="fuzz/fuzz_decoder.cpp" snippet="target"}
+```{.cpp include="fuzz/fuzz_decoder.cpp" from="// The same bytes in chunks" to="return 0;"}
 ```
+
+This is the end of the target; the reference decode in one call, with its counts and round trips,
+comes before it in `fuzz/fuzz_decoder.cpp`.
 
 The first byte chooses a chunk size, so the fuzzer also explores how bytes arrive. Every word must
 be accounted for (decoded, an invalid crystal, or a time marker), every single must encode back to
@@ -288,8 +291,11 @@ handling). Figure [](#fig-ch07-fuzz) shows the three curves.
 asks every question of the descriptor, not of the name, which could change in between (a
 time-of-check to time-of-use race, CERT FIO45-C):
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="read_small_file"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="std::string read_small_file(" to="std::to_string(max_bytes >> 10U)"}
 ```
+
+The reading loop, which also notices a file that grew, follows in
+`minidaq/src/control/acquisition_service.cpp`.
 
 `ProfilePathMustBeASmallRegularFile` tries `/dev/zero`, a directory and a missing file; Exercise 7.4
 adds symbolic links and FIFOs. Since 3.0 every path must also stay below the server's data root

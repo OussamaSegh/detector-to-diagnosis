@@ -392,14 +392,20 @@ a validated toolkit such as GATE (Jan et al. 2004).
 
 The configuration names the source, the phantom and the detector model:
 
-```{.cpp include="minidaq/include/minidaq/sim/detector_simulator.hpp" snippet="config"}
+```{.cpp include="minidaq/include/minidaq/sim/detector_simulator.hpp" from="struct SimulatorConfig {" to="=};"}
 ```
+
+The source shape, the phantom and the detector model with its defaults are declared above it, in
+`minidaq/include/minidaq/sim/detector_simulator.hpp`.
 
 Decays arrive as a Poisson process; each emits two photons, tracked through the phantom into a
 crystal:
 
-```{.cpp include="minidaq/src/sim/detector_simulator.cpp" snippet="track"}
+```{.cpp include="minidaq/src/sim/detector_simulator.cpp" from="// 1. Through the water phantom" to="=}"}
 ```
+
+The next steps of `track_photon` (the ring, the crystal, the energy, the time and what the board
+reports) are in `minidaq/src/sim/detector_simulator.cpp`.
 
 Every single carries its truth:
 

@@ -325,8 +325,11 @@ The [TSC]{.idx key="time-stamp counter (TSC)"} is a 64-bit counter in every x86 
 scaling (`constant_tsc` in `/proc/cpuinfo`), ticking in deep idle (`nonstop_tsc`). Exercise 4.5
 calibrates TSC ticks against `CLOCK_MONOTONIC`:
 
-```{.cpp include="exercises/ch04/e5_tsc_clock/solution/tsc_clock.cpp" snippet="calibrate"}
+```{.cpp include="exercises/ch04/e5_tsc_clock/solution/tsc_clock.cpp" from="TscClock TscClock::calibrate(" to="=}"}
 ```
+
+`TscClock::now_ns` then scales the ticks since the base, in
+`exercises/ch04/e5_tsc_clock/solution/tsc_clock.cpp`.
 
 The midpoint of two TSC reads around the clock read bounds the calibration error; the test checks
 agreement within 0.1% over 100 ms. Such a clock suits benchmarks on one machine, not a wall clock:
@@ -388,8 +391,11 @@ An hour at 10,000 batches per second is 36 million samples. MiniDAQ's `LatencyHi
 Tene's HdrHistogram scheme (it is not that library): values below 256 get one bucket each, and every
 power-of-two range above is split into 128 buckets, so the relative error is below 0.8%:
 
-```{.cpp include="minidaq/include/minidaq/metrics/latency_histogram.hpp" snippet="index"}
+```{.cpp include="minidaq/include/minidaq/metrics/latency_histogram.hpp" from="// Bucket index of a value." to="=}"}
 ```
+
+The inverse functions, `lowest_in` and `highest_in`, follow in
+`minidaq/include/minidaq/metrics/latency_histogram.hpp`.
 
 The range up to 2^40^ ns (about 18 minutes) takes 4,353 buckets, 34 KiB, allocated once.
 Recording takes no allocation, lock or system call:

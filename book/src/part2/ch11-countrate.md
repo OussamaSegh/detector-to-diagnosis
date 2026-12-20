@@ -123,8 +123,11 @@ the output, and that every single is recorded or lost.
 
 Correction inverts the model, from the recorded m back to the true n:
 
-```{.cpp include="minidaq/src/sim/dead_time.cpp" snippet="theory"}
+```{.cpp include="minidaq/src/sim/dead_time.cpp" from="case DeadTimeModel::paralyzable: {" to="return std::min(n, 1.0 / tau_s);"}
 ```
+
+This is the paralyzable case of `true_rate`; the other cases, and the model itself in
+`recorded_rate`, are in `minidaq/src/sim/dead_time.cpp`.
 
 The non-paralyzable inverse is n = m / (1 − mτ), valid for m < 1/τ. The paralyzable one has no
 closed form short of the Lambert W function; on the branch n < 1/τ the curve is increasing and
