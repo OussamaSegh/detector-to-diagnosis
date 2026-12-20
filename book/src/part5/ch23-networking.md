@@ -1,20 +1,13 @@
 # High-throughput networking {#ch23}
 
 ::: box-why
-Chapter 9 left one result open: the last packets of a burst could vanish with no counter saying so.
-On a scanner the link is a card, a driver, a softirq, IP, UDP and a socket, and each can drop a
-datagram with its own counter. The engineer who can say *where* data was lost fixes it in an hour.
-This chapter names every queue and its counter, makes MiniDAQ count its socket's drops, sizes a
-buffer from measurement, and decides about kernel bypass with numbers.
+In acceptance tests, the count-rate test at the highest activity is 3% short, yet every run is
+complete: no `packets_lost`, no fault. `netstat -su` shows 2,041 more `receive buffer errors`. The
+buffer, sized for the steady rate, overflowed when the boards flushed their FIFOs at the stop, and
+the run's last datagrams left no sequence gap. Every layer drops with its own counter. This chapter
+names every queue and counter, counts the socket's drops, sizes the buffer from measurement and
+decides about kernel bypass with numbers.
 :::
-
-**A day in the life.** On the second day of a new scanner's acceptance tests, the count-rate test at
-the highest activity is 3% short of the reference. Every run is marked complete: no `packets_lost`,
-no fault. You compare `netstat -su` before and after a run: 2,041 more `receive buffer errors`.
-At each stop the boards flush their FIFOs in a few milliseconds. The buffer, sized for the steady
-rate, overflowed, and the dropped datagrams were the run's last, so no sequence gap showed it. By
-the afternoon MiniDAQ counts its socket's drops in the verdict, and the buffer is sized for the
-flush.
 
 **Before you start.** Chapter 4 (scheduling and latency), Chapter 5 (measuring performance), Chapter
 9 (the readout link and MDQ-R1), Chapter 15 (the fault tree of H-01) and Chapter 22 (how Linux
@@ -26,10 +19,10 @@ Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is short, do Exercises 
 
 ### The intuition
 
-A datagram waits in a row of queues on its way to MiniDAQ. Each has a size, a filler, an emptier,
+A datagram waits in a row of queues on its way to MiniDAQ, each with a size, a filler, an emptier,
 and a counter for what did not fit. A drop happens where filling outpaces emptying for longer than
 the queue absorbs, and that counter is its only record. To find a loss, read the counters in path
-order. To prevent one, make the stalling queue larger or its emptying more regular.
+order; to prevent one, make the stalling queue larger or its emptying more regular.
 
 | Where | Filled by | Emptied by | Counter of what did not fit | Sized by |
 |---|---|---|---|---|
@@ -48,11 +41,11 @@ Figure [](#fig-ch23-path) draws the table as the row of queues a datagram passes
 ### The card and its ring
 
 The driver gives the card a *ring* of receive descriptors, each pointing to a buffer. The card
-writes each frame into the next free buffer by DMA and interrupts at most as often as its
-*interrupt coalescing* allows (`ethtool -c`). The handler only schedules the *NAPI* poll, which runs
-in a softirq and empties the ring until it is empty or its budget is spent. When the ring is full,
-the card drops frames and counts them. Rings hold a few hundred to a few thousand descriptors
-(`ethtool -g`). At a million frames per second, a ring of 1,024 is one millisecond of traffic.
+writes each frame into the next free buffer by DMA and interrupts at most as often as its *interrupt
+coalescing* allows (`ethtool -c`); the handler only schedules the *NAPI* poll, which empties the
+ring in a softirq until it is empty or its budget is spent. A full ring drops frames and counts
+them. Rings hold a few hundred to a few thousand descriptors (`ethtool -g`): at a million frames per
+second, a ring of 1,024 is one millisecond of traffic.
 
 A card with several queues spreads flows over them by a hash of addresses and ports (*receive
 side scaling*, RSS). A readout link from one board is one flow, so it lands on one queue and one
@@ -191,11 +184,11 @@ and the socket dropped 4,287: the other 2,071 were the end of the burst, after t
 datagram. A run whose drops were *all* at the end, as a flush at the stop produces, would have
 been judged complete.
 
-*A buffer does not make a burst safe.* The 4 MiB buffer that kept all 12,291 datagrams in runs 2
-and 3 dropped 180 in run 1 (82 in gaps, 98 in the tail). The 1 MiB buffer kept everything in run 1
-and dropped 5,109 in run 3. What varies is how long the receiving thread was not reading, on four
+*A buffer does not make a burst safe.* The 4 MiB buffer that kept all 12,291 datagrams in runs 2 and
+3 dropped 180 in run 1 (82 in gaps, 98 in the tail); the 1 MiB buffer kept everything in run 1 and
+dropped 5,109 in run 3. What varies is how long the receiving thread was not reading, on four
 virtual CPUs shared with the sender, the pipeline and the softirq. Figure [](#fig-ch23-drops) shows
-all twelve burst runs, with the tail drawn apart from the gaps.
+all twelve burst runs.
 
 ```{.figure #fig-ch23-drops src="book/figures/plots/ch23/drops.py" caption="Where the datagrams of a burst went, every run of every buffer size. Delivered plus dropped is always the number sent; the red tail is what the sequence gaps never show." alt="Stacked bars for twelve runs, three per buffer size of 64 KiB, 256 KiB, 1 MiB and 4 MiB, each totalling 12,291 datagrams. Green is delivered, orange hatched is dropped with a sequence gap, red dotted is dropped at the tail. Small buffers lose 3,000 to 5,000 per run; the same buffer size varies widely between runs, and even 4 MiB lost 180 once." width="85%" inputs="measurements/ch23/drop_accounting.txt"}
 ```
@@ -269,10 +262,10 @@ frames need every device on the path to accept them, and each lost frame costs m
 before you assume them.
 
 *At MiniDAQ's rates, receiving is cheap.* Chapter 9's link budget gives 54,945 datagrams per second
-at 10 M singles per second. At 300 ns each, the receiving thread spends 16 ms per second, under 2%
-of one core: not the bottleneck. Batching stays, because it costs nothing and helps on CPUs whose
-security mitigations make a system call several times dearer (measure with `bm_udp_receive`).
-Figure [](#fig-ch23-cost) shows the spread behind the medians.
+at 10 M singles per second; at 300 ns each, the receiving thread spends 16 ms per second, under 2%
+of one core. Batching stays: it costs nothing and helps where security mitigations make a system
+call several times dearer (measure with `bm_udp_receive`). Figure [](#fig-ch23-cost) shows the
+spread behind the medians.
 
 ```{.figure #fig-ch23-cost src="book/figures/plots/ch23/cost.py" caption="The receiving thread's cost per datagram. Batching changes little; the size of the datagram decides." alt="Dot and range chart of nanoseconds per datagram for recv and recvmmsg with batches of 8, 32 and 64. Datagrams of 1,472 bytes cost about 300 ns in every case; datagrams of 8,208 bytes cost 620 to 740 ns, with larger batches slightly slower and wider ranges." width="70%" inputs="measurements/ch23/receive_cost.txt"}
 ```
@@ -286,14 +279,14 @@ that drops, run again. The settings, in that order:
   `rx_fifo_errors` grow.
 - **Interrupt coalescing** (`ethtool -C`): less CPU for more latency. A millisecond budget
   (Chapter 4) affords tens of microseconds; measure end-to-end latency after a change.
-- **Interrupt affinity** (`/proc/irq/N/smp_affinity_list`, with `irqbalance` kept away): the
-  softirq runs on that CPU. Measure whether the receiving thread does better on it or beside it,
-  and keep both off the CPUs Chapter 4 isolated.
+- **Interrupt affinity** (`/proc/irq/N/smp_affinity_list`, with `irqbalance` kept away): the softirq
+  runs on that CPU. Measure the receiving thread on it and beside it, both off the CPUs Chapter 4
+  isolated.
 - **The softirq's budget** (`netdev_budget`, `netdev_budget_usecs`): raise it when `time_squeeze`
   grows and the CPU has room.
 - **The socket buffer** (`SO_RCVBUF`, `rmem_max`): sized as in the previous section.
-- **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the thread polls the card's queue
-  itself. Lower jitter for a spinning core, rarely worth it in a PET DAQ.
+- **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the thread polls the card's queue itself,
+  trading a spinning core for jitter; rarely worth it in a PET DAQ.
 
 Every setting belongs to the platform configuration, applied by the image (Chapter 25) and
 checked at start. A tuning in an engineer's shell history is lost at the first reinstallation.
@@ -313,8 +306,8 @@ copy. Two forms are common:
 - **AF_XDP** (since Linux 4.18): a small verified program in the driver redirects the readout
   flow to a socket that shares memory with the application; other traffic uses the normal stack.
   It needs XDP driver support, and the application manages the frames' memory.
-- **DPDK**: user-space drivers take the card from the kernel and poll it from dedicated cores. It
-  reaches the highest rates and needs a supported card, hugepages and cores spinning at 100%.
+- **DPDK**: user-space drivers take the card from the kernel and poll it from dedicated cores, for
+  the highest rates, with a supported card, hugepages and cores spinning at 100%.
 
 They give millions of packets per second per core, where the kernel manages perhaps one to a few
 million when tuned. They cost the kernel's counters, `tcpdump` and a stack the distribution
@@ -324,8 +317,7 @@ product's lifetime (Chapters 7 and 17).
 MiniDAQ's decision is ADR 0018: no kernel bypass now. The receive cost is under 2% of a core, and
 every drop was at the socket buffer. The ADR names what would reopen it: on the target PC at the
 highest rate, more than a quarter of a core spent receiving, or drops at the card or backlog that
-tuning does not remove. Figure [](#fig-ch23-bypass) compares the
-three paths.
+tuning does not remove. Figure [](#fig-ch23-bypass) compares the three paths.
 
 ```{.figure #fig-ch23-bypass src="book/figures/tikz/ch23/bypass.tex" caption="The kernel's receive path against AF_XDP and DPDK. Bypass trades the kernel's layers, counters and maintenance for packet rate." alt="Three stacks side by side above a card. Kernel stack: application, socket with recvmmsg copy, IP and UDP, softirq, driver. AF_XDP: application, shared memory without copy, an XDP program that redirects, driver with XDP support. DPDK: application over a user-space driver with polling cores and hugepages, the kernel not involved. Notes below compare counters and tools, other traffic, and maintenance." width="75%"}
 ```
@@ -381,12 +373,14 @@ for a given stall. *Time:* 30 minutes. Files:
 
 **Exercise 23.4 (H): A batch receiver.** *Goal:* write a receive loop with `recvmmsg` into buffers
 allocated once, that recognizes a datagram that is too long, keeps the kernel's drop count of each
-datagram, and keeps the error of a failed receive. *Time:* 90 minutes. Files: `exercises/ch23/e4_batch_receiver/`.
+datagram, and keeps the error of a failed receive. *Time:* 90 minutes. Files:
+`exercises/ch23/e4_batch_receiver/`.
 
 **Exercise 23.5 (A): Audit an agent's loss counter.** *Goal:* an agent finished the loss counter of
 a readout link, the numbers an operator reads to judge whether a scan is complete; its six tests
 pass, and it says no edge case is left. Check that every counter means what the specification says,
-for everything a network and a link do to datagrams. *Time:* 1 hour. Files: `exercises/ch23/audit-loss-counter/`.
+for everything a network and a link do to datagrams. *Time:* 1 hour. Files:
+`exercises/ch23/audit-loss-counter/`.
 
 ## MiniDAQ milestone: every drop is counted {.unnumbered}
 
@@ -424,8 +418,8 @@ datagram delivered or counted in every run; every starter of the chapter fails. 
 - The kernel charges truesize, not payload. Size the buffer for the burst rate over the longest
   stall, and record `rmem_max` with the platform.
 - Receiving costs per datagram, so larger datagrams are the lever; at MiniDAQ's rates it is cheap.
-- Kernel bypass buys packet rate with hardware, cores and SOUP; record the evidence and what would
-  reopen the decision.
+- Kernel bypass buys packet rate with hardware, cores and SOUP; record the evidence and what reopens
+  the decision.
 
 ## Further reading {.unnumbered}
 

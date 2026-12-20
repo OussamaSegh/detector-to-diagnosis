@@ -49,6 +49,13 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-20 (PR #54, round 3 of the shortening, user request "Next", squash-merged
+locally): one opening box-why per chapter (at most 90 words, the day-in-the-life scene folded in),
+"What this leaves out" folded into each summary's last bullet, mistakes boxes of at most three
+items, the longest chapters 11 to 15% shorter. Book words 309,877 to 289,829; KDP paperback 636 +
+412 to 617 + 406 pages (1,023). Gotcha: rewrap scripts can duplicate a paragraph's tail when a
+wrapped line starts with a number and a period; scan for repeated sentences after an edit.
+
 Added 2026-12-20 (PR #53, round 2 of the shortening, user request "Continue making it better",
 squash-merged locally): a second style pass on every chapter in seven parallel threads (prose 12
 to 33% shorter per chapter, summaries of at most five bullets, mistakes boxes with new items only,
@@ -829,8 +836,8 @@ Style:
 
 Each chapter follows this template:
 
-1. box-why, a day-in-the-life opening, and one "**Before you start.**" paragraph (what the
-   reader needs and the time it takes).
+1. One box-why (at most 90 words, with a scene from the work) and one "**Before you start.**"
+   paragraph (what the reader needs and the time it takes).
 2. Sections that go from intuition to a worked example, with box-mistakes, box-regulated and
    box-askteam.
 3. Exercises (E/M/H), one short entry each: title, goal, time and the exercise folder, which

@@ -1,18 +1,12 @@
 # Concurrency and lock-free pipelines {#ch03}
 
 ::: box-why
-A data acquisition system (DAQ) is a pipeline: receive, decode, sort, pair, write. At tens of
-millions of events per second each stage runs on its own core, and the stages talk through
-queues. That takes hand-offs that cost nanoseconds, a shutdown that never loses data, and a
-precise answer to "what happens when the disk is slower than the detector?".
+A data acquisition system (DAQ) is a pipeline: receive, decode, sort, pair, write, each stage on its
+own core, talking through queues. It needs nanosecond hand-offs, a shutdown that loses no data, and
+an answer to "what if the disk is slower than the detector?". A phantom run's file held 0.3% fewer
+coincidences than the hardware sent, with no error logged; the writer had warned of slow disk writes
+while the decoder's "dropped" counter read zero. The fix took an afternoon; finding it took a week.
 :::
-
-**A day in the life.** A long phantom acquisition produced a list-mode file with 0.3% fewer
-coincidences than the hardware counters say were sent. No error was logged. On the test bench
-nothing goes wrong for an hour. Then you notice that the writer warned about slow disk writes at
-the moment of the gap, while the decoder's "dropped" counter is zero. Batches were thrown away
-between the network and the disk, and nobody counted them. The fix takes an afternoon; finding
-it took a week, because the pipeline kept no accounts.
 
 **Before you start.** Chapters 1 and 2 (`Single`, MDQ-P1, false sharing) and Chapter F5's threads,
 mutexes and condition variables. No prior experience with atomics. Reading: about 3.5 hours.
@@ -22,23 +16,22 @@ Exercises: 10 to 14 hours, of which Exercise 3.3 alone takes 4 to 6. Milestone: 
 
 ### The intuition
 
-Chapter F5 teaches threads, `std::jthread`, condition variables and stop tokens from zero; this
-section shows how MiniDAQ's pipeline uses them. A DAQ runs a small, fixed number of long-lived
-threads, one per stage, and never creates a thread per packet or batch.
+This section shows how MiniDAQ's pipeline uses Chapter F5's threads, `std::jthread`, condition
+variables and stop tokens: a few long-lived threads, one per stage, never one per packet or batch.
 
 ### std::jthread: a thread that cleans up after itself
 
 A [`std::jthread`]{.idx key="jthread"} requests a stop and joins in its destructor, and passes a
-[stop token]{.idx key="stop token"}, a cooperative cancellation flag, to its function. MiniDAQ's pipeline starts its five stages
-like this:
+[stop token]{.idx key="stop token"}, a cooperative cancellation flag, to its function. MiniDAQ
+starts its five stages like this:
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="void AcquisitionPipeline::start()" to="=}"}
 ```
 
 Two design choices matter. Consumers start before producers, so the source never fills a queue
 nobody reads. And only the source receives a stop token: stopping a pipeline means stopping the
-*input*, and every later stage runs until its input is closed and drained, so a stop never
-discards accepted data. Figure [](#fig-ch03-jthread) shows the order.
+*input*, and every later stage runs until its input is closed and drained, so a stop never discards
+accepted data. Figure [](#fig-ch03-jthread) shows the order.
 
 ```{.figure #fig-ch03-jthread src="book/figures/tikz/ch03/jthread.tex" caption="Starting and stopping the pipeline. The consumers start first and the source last; only the source has a stop token, and every later stage ends because its input ends." alt="Five boxes in a row, source, decode, sort, pair and write, joined by arrows, numbered in start order: write first, source fifth. A stop token points only at the source. A note says that on stop the source ends its input, each stage drains what it accepted, sees its input closed and returns, so no accepted data is discarded, and each std::jthread's destructor then requests stop and joins, so an early return cannot call std::terminate." width="90%"}
 ```
@@ -52,29 +45,25 @@ so a blocked worker still wakes for a stop. Exercise 3.6 builds a worker on it:
 ```{.cpp include="exercises/ch03/e6_stop_token/solution/worker.hpp" from="void run(std::stop_token st) {" to="=}"}
 ```
 
-When the wait returns, an empty queue means "stopped and drained"; anything else is work. The
-handler runs without the lock (Chapter F5).
+When the wait returns, an empty queue means "stopped and drained"; anything else is work, handled
+without the lock (Chapter F5).
 
-MiniDAQ's hot-path stages do not use condition variables: a notify costs a system call when a
-thread is waiting, acceptable at 10,000 batches per second, not at 10 million items. They use the
-`Backoff` policy instead: spin briefly, then yield, then sleep for short intervals. Condition
-variables are right for the control plane.
+MiniDAQ's hot-path stages avoid condition variables: a notify costs a system call when a thread
+waits, fine at 10,000 batches per second, not at 10 million items. They use the `Backoff` policy:
+spin (with x86's `PAUSE` instruction, which frees resources for the other hyper-thread), then yield,
+then sleep for short intervals. On an isolated core under Chapter 4's real-time profile, spin only;
+on a shared CI runner, sleeping keeps idle stages from starving busy ones.
 
 ```{.cpp include="minidaq/include/minidaq/pipeline/backoff.hpp" from="class Backoff {" to="=};"}
 ```
 
-The `PAUSE` instruction tells an x86 core it is spinning, which frees resources for the other
-hyper-thread. On an isolated core under Chapter 4's real-time profile, spin only; on a shared CI
-runner, sleeping keeps idle stages from starving busy ones.
-
 ### Thread pools: right for reconstruction, wrong for acquisition
 
-A [thread pool]{.idx} (Chapter F5) suits reconstruction: image slices, normalization factors,
-Monte Carlo batches. It fits a DAQ pipeline badly. Order matters: batch 1001 is paired after batch
-1000. Each stage's latency must be bounded, not queued behind unrelated tasks. And each stage has
-state that belongs to one thread: the time unwrapper, the carried single, the open file. If a
-stage is too slow for one core, split it by data (boards 0 to 11 on one thread, 12 to 23 on
-another) and merge downstream (Chapter 9).
+A [thread pool]{.idx} (Chapter F5) suits reconstruction (image slices, normalization factors, Monte
+Carlo batches) but not a DAQ pipeline: order matters (batch 1001 is paired after batch 1000), stage
+latency must be bounded, and each stage's state (the time unwrapper, the carried single, the open
+file) belongs to one thread. A stage too slow for one core is split by data (boards 0 to 11 on one
+thread, 12 to 23 on another) and merged downstream (Chapter 9).
 
 ::: box-mistakes
 - **Stopping every stage at once.** Batches in flight are lost without a count. Stop the
@@ -85,23 +74,20 @@ another) and merge downstream (Chapter 9).
 
 ### The intuition
 
-With several threads, the illusion that every statement runs in order breaks: compilers reorder
-memory accesses, CPUs execute out of order and buffer stores, and each core sees memory through
-its own caches. The [C++ memory model]{.idx key="memory model"} says which reorderings you can
-observe and how to forbid the ones you cannot tolerate. Its key rule, from Chapter F5: **a
-[data race]{.idx} is undefined behavior.** The compiler may read a struct as one 8-byte word in
-one build and two 4-byte words in another; a later section shows a tool missing a race for this
-kind of reason.
+Compilers reorder memory accesses, CPUs execute out of order and buffer stores, and each core sees
+memory through its own caches. The [C++ memory model]{.idx key="memory model"} says which
+reorderings you can observe and how to forbid them. Its key rule, from Chapter F5: **a
+[data race]{.idx} is undefined behavior**; the compiler may read a struct as one 8-byte word in one
+build and two 4-byte words in another.
 
 ### Happens-before, in one picture
 
-[Happens-before]{.idx key="happens-before"} is the order the model guarantees. Within a thread,
-program order applies ("sequenced-before"). Between threads, the main tool is a **release** in one
-thread observed by an **acquire** in another. If thread P writes data, then stores a flag with
-`memory_order_release`, and thread C loads the flag with `memory_order_acquire` and sees the
-value, everything P wrote before the store happens-before everything C does after the load. That
-is the [message-passing]{.idx key="message passing"} pattern, and every queue in this chapter is
-built on it.
+[Happens-before]{.idx key="happens-before"} is the order the model guarantees: program order within
+a thread and, between threads, mainly a **release** observed by an **acquire**. If thread P writes
+data and then stores a flag with `memory_order_release`, and thread C loads the flag with
+`memory_order_acquire` and sees the value, everything P wrote before the store happens-before
+everything C does after the load: the [message-passing]{.idx key="message passing"} pattern under
+every queue in this chapter.
 
 ```{.dot caption="Message passing with release and acquire. The release store and the acquire load that reads its value synchronize. Program order inside each thread plus that synchronization edge make the write of the payload happen before its read." width="50%"}
 digraph mp {
@@ -137,17 +123,18 @@ MiniDAQ's tests include this pattern as a stress test:
 | `acq_rel` (read-modify-write) | Both of the above | Not needed in this chapter |
 | `seq_cst` (default) | Acquire/release plus a single total order of all seq_cst operations, agreed on by every thread | Simple flags where cost does not matter |
 
-Every `std::atomic` operation defaults to `seq_cst`: the easiest to reason about and, on x86, the
-most expensive for stores. On x86, an acquire load and a release store compile to plain `MOV`s,
-while a `seq_cst` store becomes an `XCHG` (or `MOV` plus `MFENCE`), which waits for the store
-buffer to drain. On AArch64, acquire and release map to `LDAR` and `STLR`.
+Every `std::atomic` operation defaults to `seq_cst`, the easiest to reason about and, on x86, the
+costliest for stores: acquire loads and release stores are plain `MOV`s, but a `seq_cst` store is an
+`XCHG` (or `MOV` plus `MFENCE`) that drains the store buffer. On AArch64, acquire and release map to
+`LDAR` and `STLR`.
 
 ### What seq_cst buys: store buffering, measured
 
-What does `seq_cst` forbid that acquire/release allows? The classic case is [store buffering]{.idx key="store buffering"}. Two threads each store to one variable and then load the other. Under
-`seq_cst`, at least one sees the other's store. Under acquire/release both can read the old value:
-a store waits in the core's store buffer for a few nanoseconds, and the next load of a different
-variable can complete first.
+What does `seq_cst` forbid that acquire/release allows? The classic case is
+[store buffering]{.idx key="store buffering"}: two threads each store to one variable, then load the
+other. Under `seq_cst` at least one sees the other's store; under acquire/release both can read the
+old value, because a store waits in the store buffer while a later load of another variable
+completes.
 
 ```{.cpp include="minidaq/tests/unit/test_memory_model.cpp" snippet="sb"}
 ```
@@ -156,10 +143,9 @@ On the book's machine (4 vCPU Intel Xeon VM at 2.30 GHz, GCC 13.3, -O2), five ru
 trials gave 2, 7, 4, 11 and 5 "both read zero" outcomes with acquire/release, and 0 every time
 with `seq_cst`. A one-in-200,000 event happens many times per second in a DAQ.
 
-An SPSC queue does not need `seq_cst`, because it never relies on store-then-load ordering across
-*different* variables in one thread. Each decision ("is there data?", "is there space?") depends
-on one index written by one thread: exactly message passing. Algorithms that do rely on it, such
-as Dekker-style mutual exclusion or some hazard-pointer schemes, need `seq_cst` or fences.
+An SPSC queue needs no `seq_cst`: each decision ("is there data?", "is there space?") reads one
+index written by one thread. Dekker-style mutual exclusion and some hazard-pointer schemes rely on
+store-then-load order across *different* variables and need `seq_cst` or fences.
 Figure [](#fig-ch03-storebuffer) shows the store-buffering case.
 
 ```{.figure #fig-ch03-storebuffer src="book/figures/tikz/ch03/storebuffer.tex" caption="Store buffering. Each thread stores one variable and then loads the other; while the stores wait in the cores' store buffers, both loads can read 0 under acquire/release, never under seq_cst." alt="Two threads side by side. Thread 1 does x.store(1) then r1 = y.load(); thread 2 does y.store(1) then r2 = x.load(). Each store goes into a store buffer drawn between them, x equals 1 in store buffer 1 and y equals 1 in store buffer 2. Below: with acquire/release, r1 and r2 can both be 0, 2 to 11 times per million trials here; with seq_cst at least one thread sees the other's store, 0 times." width="75%"}
@@ -167,37 +153,33 @@ Figure [](#fig-ch03-storebuffer) shows the store-buffering case.
 
 ### Fences, briefly
 
-`std::atomic_thread_fence(order)` orders without an atomic variable of its own: a release fence
-then a relaxed store acts like a release store. MiniDAQ uses none: an explicit order on the
-variable that carries the information is easier to review, and reviewability is a safety
-property.
+`std::atomic_thread_fence(order)` orders without an atomic variable of its own. MiniDAQ uses none:
+an explicit order on the variable that carries the information is easier to review, and
+reviewability is a safety property.
 
 ### The ABA problem
 
-Chapter F7 explains the [ABA problem]{.idx key="ABA problem"} of compare-and-swap (CAS) on
-pointers, and its defenses. MiniDAQ's queues avoid it by design. The SPSC ring's 64-bit indices
-only grow and never repeat in practice (at a billion operations per second, 2^64 takes about 584
-years). The multi-producer queue below uses per-slot sequence numbers. Neither frees memory while
-running.
+Chapter F7 explains the [ABA problem]{.idx key="ABA problem"} of compare-and-swap (CAS) on pointers.
+MiniDAQ's queues avoid it by design: the SPSC ring's 64-bit indices never repeat in practice (at a
+billion operations per second, 2^64 takes about 584 years), the multi-producer queue below uses
+per-slot sequence numbers, and neither frees memory while running.
 
 ::: box-mistakes
-- **Relaxed flags that publish data.** The reader can see the flag and stale data. Exercise
-  3.2 seeds exactly this bug.
-- **`volatile` for threads.** It gives no atomicity and no ordering. It is for memory-mapped
-  hardware registers.
-- **Reasoning from x86.** A missing acquire often works on x86 and fails on ARM, or at -O2.
-  If you cannot point to the release/acquire pair that orders an access, the code is wrong.
+- **Relaxed flags that publish data.** The reader can see the flag and stale data; Exercise 3.2
+  seeds exactly this bug.
+- **`volatile` for threads.** No atomicity, no ordering: it is for memory-mapped hardware registers.
+- **Reasoning from x86.** A missing acquire often works on x86 and fails on ARM, or at -O2: if you
+  cannot name the release/acquire pair that orders an access, the code is wrong.
 :::
 
 ## Ring buffers: SPSC, MPMC and batching
 
 ### The intuition
 
-A [ring buffer]{.idx} is an array used as a circular queue (Chapter F7). The producer writes at
-`tail`, the consumer reads at `head`, and each index has exactly one writer. That makes the
-single-producer single-consumer case cheap: no locks, no compare-and-swap, just loads and stores
-with the right orders (Leslie Lamport, 1983). MiniDAQ's version follows Erik Rigtorp's
-`SPSCQueue`.
+A [ring buffer]{.idx} is an array used as a circular queue (Chapter F7): the producer writes at
+`tail`, the consumer reads at `head`, and each index has one writer, so the single-producer
+single-consumer case needs only loads and stores with the right orders (Leslie Lamport, 1983).
+MiniDAQ's version follows Erik Rigtorp's `SPSCQueue`.
 
 ```{.dot caption="An SPSC ring of capacity 8 holding three items (indices 10, 11 and 12 in slots 2, 3 and 4). Indices grow without bound and are masked with capacity - 1 to find the slot, so tail - head is the fill level and the ring can use all eight slots. The producer owns tail, the consumer owns head, and each keeps a cached copy of the other's index on its own cache line." width="85%"}
 digraph ring {
@@ -226,9 +208,8 @@ The indices grow without bound and wrap modulo 2^64, so `tail - head` is always 
 ```{.cpp include="minidaq/include/minidaq/pipeline/spsc_ring.hpp" snippet="layout"}
 ```
 
-**Cached indices.** To check for space, the producer must read `head`, a line the consumer keeps
-writing. Instead it keeps a private copy of `head` and re-reads the shared one only when the copy
-says "full"; the consumer does the same with `tail`.
+**Cached indices.** The producer keeps a private copy of `head`, a line the consumer keeps writing,
+and re-reads the shared one only when the copy says "full"; the consumer does the same with `tail`.
 
 **Memory orders.** Each side reads its own index `relaxed` (nobody else writes it), reads the
 other side's index with `acquire`, and publishes its own with `release`:
@@ -239,16 +220,15 @@ other side's index with `acquire`, and publishes its own with `release`:
 ```{.cpp include="minidaq/include/minidaq/pipeline/spsc_ring.hpp" snippet="pop"}
 ```
 
-Read the pairs. The producer's release store of `tail + 1` publishes the slot it wrote, and the
-consumer's acquire load of `tail` makes the contents visible. In the other direction, the
-consumer's release store of `head + 1` says "I have finished reading this slot"; without that
-second pair, the producer could overwrite a slot still being read.
+Read the pairs. The producer's release store of `tail + 1` publishes the slot, and the consumer's
+acquire load of `tail` makes it visible. The consumer's release store of `head + 1` says "done
+reading this slot"; without it, the producer could overwrite a slot still being read.
 
 ### Measured: what each choice is worth
 
-The benchmark `bm_spsc` moves 4 Mi (4,194,304) 64-bit values from a producer to a consumer per
-iteration, with the threads pinned to CPUs 0 and 1. `NaiveRing` and `AcqRelRing` are the ring
-without cached indices, with `seq_cst` and with acquire/release:
+The benchmark `bm_spsc` moves 4 Mi (4,194,304) 64-bit values per iteration between a producer and a
+consumer pinned to CPUs 0 and 1. `NaiveRing` and `AcqRelRing` are the ring without cached indices,
+with `seq_cst` and with acquire/release:
 
 ```{.cpp include="benchmarks/bm_spsc.cpp" snippet="naive"}
 ```
@@ -266,22 +246,22 @@ Measured on the book's machine (4 vCPU Intel Xeon VM at 2.30 GHz, GCC 13.3, -O2,
 | `SpscRing`, batches of 16 | 142.3 | 159.0 | 227.6 |
 | `SpscRing`, batches of 256 | 363.7 | 386.8 | 462.7 |
 
-Three conclusions held in every run, with gaps far larger than the noise:
+Three conclusions held in every run, far beyond the noise:
 
 1. **The memory order is worth almost an order of magnitude.** The `seq_cst` ring barely beats a
-   mutex: every store waits for the store buffer to drain, twice per item.
-2. **Batching is the biggest lever of all.** A hand-off costs per synchronization, not per byte,
-   so 256 items per index update give seven times the per-item rate. MiniDAQ's pipeline passes
-   batches, not singles.
-3. **Generality costs.** The multi-producer queue pays for a compare-and-swap on every operation,
-   even with one producer.
+   mutex: each store drains the store buffer, twice per item.
+2. **Batching is the biggest lever of all.** A hand-off costs per synchronization, not per byte, so
+   256 items per index update give seven times the per-item rate. MiniDAQ passes batches, not
+   singles.
+3. **Generality costs.** The multi-producer queue pays a compare-and-swap on every operation, even
+   with one producer.
 
-This machine does **not** say what cached indices are worth. The uncached ring varied from 36 to
-140 M/s between runs; the cached ring stayed between 40 and 64 M/s, and once reached 363 M/s in a
-heap-allocated rerun. Per-item hand-off in lockstep is very sensitive to the hypervisor and to
-whether the ring settles nearly empty or nearly full. Repeat the comparison on bare metal with
-isolated cores (Chapter 4). A result that changes by 4x between repetitions is not a result:
-report the spread with the median (Chapter 5).
+This machine does **not** say what cached indices are worth: the uncached ring varied from 36 to 140
+M/s between runs, the cached one stayed between 40 and 64 M/s and once reached 363 M/s in a
+heap-allocated rerun. Lockstep hand-off is sensitive to the hypervisor and to whether the ring
+settles nearly empty or nearly full; repeat it on bare metal with isolated cores (Chapter 4). A
+result that changes by 4x between repetitions is not a result: report the spread with the median
+(Chapter 5).
 
 Exercise 3.1 asks for 50 M singles per second between two pinned threads. The reference solution's
 per-item median was 33 M/s on this VM, and batches of 64 reached 314 M/s.
@@ -292,20 +272,19 @@ Figure [](#fig-ch03-spsc) shows the table on a log scale, with the spread of eve
 
 ### Multiple producers: Vyukov's bounded queue
 
-Sometimes several threads feed one queue: in Chapter 9, one receiver thread per group of boards
-feeds a merger. MiniDAQ then uses Dmitry Vyukov's [bounded MPMC queue]{.idx key="MPMC queue"}
-(multi-producer multi-consumer). Each slot carries a sequence number that says whose turn it is.
-A producer claims a position with a CAS on `enqueue_pos_`, writes the value, then releases the
-slot by storing `pos + 1` into its sequence:
+In Chapter 9, one receiver thread per group of boards feeds a merger. For several producers MiniDAQ
+uses Dmitry Vyukov's [bounded MPMC queue]{.idx key="MPMC queue"} (multi-producer multi-consumer):
+each slot carries a sequence number that says whose turn it is. A producer claims a position with a
+CAS on `enqueue_pos_`, writes the value, then releases the slot by storing `pos + 1` into its
+sequence:
 
 ```{.cpp include="minidaq/include/minidaq/pipeline/mpmc_queue.hpp" snippet="push"}
 ```
 
-It has no lock, but strictly it is not lock-free: a producer preempted between winning the CAS
-and publishing the slot blocks that slot's consumer (Chapter F7's progress guarantees). With
-pinned threads such a stall is rare; on an overloaded machine it is a latency spike. The measured
-cost (29 M/s against 52 M/s for SPSC, both single-item) says: keep multi-producer queues off the
-hottest path, and restructure as several SPSC queues where you can.
+It has no lock but is not strictly lock-free: a producer preempted between its CAS and publishing
+the slot blocks that slot's consumer (Chapter F7's progress guarantees), a latency spike on an
+overloaded machine. At 29 M/s against 52 M/s for SPSC, both single-item, keep it off the hottest
+path and use several SPSC queues where you can.
 
 ### When to use what
 
@@ -318,25 +297,22 @@ hottest path, and restructure as several SPSC queues where you can.
 | Large configuration read by hot threads | Immutable object published through an atomic pointer, or a mutex | Readers never see a half-written object |
 
 ::: box-mistakes
-- **Calling a ring from the wrong side.** Reviewing this chapter's code found a
-  `Channel::release_unused()` that pushed onto the ring of empty batches *from the producer
-  side*, making it a two-producer ring. No test failed, because the path was rare. The spare
-  batch now stays in a producer-local slot. Write in the header which thread may call each
-  function, and check every call site.
-- **Non-power-of-two capacity with masking.** Round up in the constructor, as `std::bit_ceil`
-  does.
-- **Benchmarking per-item hand-off and calling it throughput.** Measure the batched hand-off
-  you will actually use.
+- **Calling a ring from the wrong side.** Review found a `Channel::release_unused()` that pushed
+  empty batches *from the producer side*, making a two-producer ring; no test failed, because the
+  path was rare. Write in the header which thread may call each function, and check every call site.
+- **Non-power-of-two capacity with masking.** Round up in the constructor with `std::bit_ceil`.
+- **Benchmarking per-item hand-off and calling it throughput.** Measure the batched hand-off you
+  will use.
 :::
 
 ## Pipeline design: batches, back-pressure and drop accounting
 
 ### The intuition
 
-A pipeline is a chain of stages joined by bounded queues. Its throughput is that of its slowest
-stage; its latency is the sum of stage latencies plus queueing time. Queues must be bounded: an
-unbounded queue in front of a slow stage grows until memory runs out, turning a slowdown into a
-crash. When a bounded queue is full, something has to give, and the design question is what.
+A pipeline is a chain of stages joined by bounded queues: its throughput is its slowest stage's, its
+latency the sum of stage latencies plus queueing. An unbounded queue before a slow stage grows until
+memory runs out, turning a slowdown into a crash. When a bounded queue is full, something has to
+give: the design question is what.
 
 ```{.dot caption="MiniDAQ's acquisition pipeline in Chapter 3. Five threads, four channels. Each channel is a pool of pre-allocated batches that circulate between two SPSC rings: full batches flow downstream, empty ones flow back. Only the source may drop data, and only under the drop policy; every stage counts what it receives, emits, drops and filters." width="45%"}
 digraph pipeline {
@@ -362,19 +338,18 @@ digraph pipeline {
 ### Batches and channels
 
 MiniDAQ's `Channel<T>` connects one producer stage to one consumer stage. It owns a fixed pool of
-`Batch<T>` objects, each a pre-sized vector plus a size and a sequence number. Two SPSC rings carry
-*pointers* to batches: full ones forward, empty ones back. Nothing is allocated after
-construction, and "the pipeline is full" shows in one place only: the producer finds no empty
-batch.
+`Batch<T>` objects (a pre-sized vector, a size and a sequence number), and two SPSC rings carry
+*pointers* to them: full ones forward, empty ones back. Nothing is allocated after construction, and
+"the pipeline is full" shows in one place: the producer finds no empty batch.
 
 ```{.cpp include="minidaq/include/minidaq/pipeline/channel.hpp" from="// Producer side." to="queued_approx"}
 ```
 
-The `closed()` comment states an essential rule. A consumer that sees `receive()` return nothing
-and then sees `closed()` must call `receive()` once more: the last batch may have arrived between
-its two checks. `close()` is a release store and `closed()` an acquire load, so seeing the flag
-guarantees every batch published before it is visible. The test
-`ChannelStress.CloseAfterLastPublishIsNeverMissed` runs that race 200 times.
+The `closed()` comment states an essential rule: a consumer that sees `receive()` return nothing and
+then `closed()` must call `receive()` once more, since the last batch may have arrived between its
+two checks. `close()` is a release store and `closed()` an acquire load, so every batch published
+before the flag is visible. The test `ChannelStress.CloseAfterLastPublishIsNeverMissed` runs that
+race 200 times.
 
 Bigger batches amortize the hand-off; smaller ones cut latency and cache footprint. At 10 M
 singles/s, a batch of 4,096 singles holds about 0.4 ms of data, and 64 batches per channel about
@@ -382,61 +357,60 @@ singles/s, a batch of 4,096 singles holds about 0.4 ms of data, and 64 batches p
 
 ### Back-pressure or drop: the policy is a requirement
 
-When the source finds no empty batch, it has two choices. With **back-pressure** it waits, and the
-delay propagates upstream to the network stack, the switch buffers and the boards' FIFOs: lossless
-on a flow-controlled link until the hardware buffers overflow. With **drop**, the source still
-reads the data, so the boards never stall, but throws the batch away and counts every word.
+When the source finds no empty batch, it can apply **back-pressure**: wait, and let the delay
+propagate to the network stack, the switch buffers and the boards' FIFOs, lossless on a
+flow-controlled link until the hardware buffers overflow. Or it can **drop**: still read the data,
+so the boards never stall, but throw the batch away and count every word.
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="source"}
 ```
 
-Which policy is right depends on what the front-end does when it is not drained. assumption:
-confirm with team whether the boards have flow control, how deep their buffers are, and whether
-losing a burst or stalling the detector is the lesser harm. What *is* non-negotiable: a loss is
-counted where it happens, and reported, because dead-time and randoms corrections assume you know
-how much data was lost (Chapter 11). Exercise 3.5 implements three drop policies with exact
-accounting.
+Which policy is right depends on the front-end. assumption: confirm with team whether the boards
+have flow control, how deep their buffers are, and whether losing a burst or stalling the detector
+is the lesser harm. Non-negotiable: a loss is counted where it happens and reported, because
+dead-time and randoms corrections need to know how much data was lost (Chapter 11). Exercise 3.5
+implements three drop policies with exact accounting.
 
-**Stages inside the PC always block.** If the writer falls behind, the pair stage waits for an
-empty batch, then the sort stage, and so on back to the source, where the policy decides. Nothing
-drops silently in the middle, and an alarm is raised when the drop counter moves.
-Figure [](#fig-ch03-backpressure) shows the one decision point.
+**Stages inside the PC always block.** If the writer falls behind, the pair stage waits for an empty
+batch, then the sort stage, back to the source, where the policy decides. Nothing drops silently in
+the middle, and an alarm fires when the drop counter moves. Figure [](#fig-ch03-backpressure) shows
+the one decision point.
 
 ```{.figure #fig-ch03-backpressure src="book/figures/tikz/ch03/backpressure.tex" caption="Back-pressure inside the PC, one decision at the entry. When the writer falls behind, every stage waits for an empty batch in turn, back to the source; only there does the policy choose between stalling the boards and dropping with a count." alt="A row: the boards' FIFOs, the source highlighted, decode, sort, pair, and write marked as falling behind. Arrows under the row run backwards from write to the source: inside the PC every stage blocks, and waiting propagates back. A dashed arrow from the source back to the boards says waits propagate to hardware. Under the source: the decision point; back-pressure waits and stalls the boards when they fill, drop reads, discards and counts." width="95%"}
 ```
 
 ### Keeping accounts
 
-Every stage owns a `StageStats` on its own cache line, with relaxed atomic increments that the
-control API reads without stopping the pipeline (Chapter 6). Keep two counters apart:
+Every stage owns a `StageStats` on its own cache line, with relaxed atomic increments the control
+API reads without stopping the pipeline (Chapter 6). Keep two counters apart:
 
-- `items_dropped`: data lost because the system was too slow. Only the source, only under the
-  drop policy.
-- `items_filtered`: data removed *by design*. Invalid words rejected by the decoder, singles that
+- `items_dropped`: data lost because the system was too slow; only the source, only under the drop
+  policy.
+- `items_filtered`: data removed *by design*: invalid words rejected by the decoder, singles that
   found no coincidence partner.
 
 The test `Pipeline.MatchesSingleThreadedReference` checks the books at every boundary. Source
 `in == out + dropped`. Decode `in == out + dropped + filtered`. Sort `in == out`. Pair
 `in == 2 * out + filtered`, since two singles make one coincidence. A first draft of Exercise 3.3
-stated `in == out + dropped` for every stage, and the reference solution failed at once: a test
-written as an equation finds a wrong specification as fast as a wrong implementation.
+stated `in == out + dropped` for every stage, and the reference solution failed at once: an equation
+finds a wrong specification as fast as a wrong implementation.
 
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode"}
 ```
 
 ### Determinism: sort by a total order
 
-This chapter's sort stage sorts each batch by time; Chapter 10 replaces it with a merge. Its first
-version sorted by time only, and the test against a single-threaded reference failed on
-coincidence number 998. At 5 ps resolution and 10 M singles/s, two singles now and then share a
-timestamp, and `std::sort` is not stable. The fix is a total order (Chapter F1):
+This chapter's sort stage sorts each batch by time (Chapter 10 replaces it with a merge). Sorting by
+time only, the test against a single-threaded reference failed on coincidence number 998: at 5 ps
+resolution and 10 M singles/s two singles now and then share a timestamp, and `std::sort` is not
+stable. The fix is a total order (Chapter F1):
 
 ```{.cpp include="minidaq/include/minidaq/pipeline/acquisition_pipeline.hpp" snippet="order"}
 ```
 
-If two runs over the same input differ, a regression test cannot tell a bug from noise, and a
-field problem cannot be reproduced from a recorded raw file. (Two singles with one time that fall
-into two batches still escaped; Chapter 19 tells that story.)
+If two runs over the same input differ, a regression test cannot tell a bug from noise, and a field
+problem cannot be reproduced from a recorded raw file. (Two singles with one time in two batches
+still escaped; Chapter 19 tells that story.)
 
 ### Measured: the pipeline runs at the speed of its slowest stage
 
@@ -452,12 +426,12 @@ second:
 | 4,096 | 8 | (one run) | 34.4 | |
 
 Why is the largest batch slowest? Cache footprint was the first hypothesis, but 8 batches barely
-helped. Timing the stages separately finds the cause. Decoding runs at 230 to 260 M words/s here
+helped; timing the stages separately found the cause. Decoding runs at 230 to 260 M words/s here
 (Chapter 5's dedicated benchmark measures 330). Sorting a batch alone runs at about 90 M singles/s
 for batches of 64, 42 to 50 for 512, and 35 to 37 for 4,096: O(n log n) grows *per single* with
-batch size, so at 4,096 the sort stage sets the pipeline's speed. At 64, the hand-off and
-scheduling of five threads on four cores dominate. Exercise 3.3 adds busy-time accounting, and
-Chapter 5's profiler finds the sort three times slower than it had to be.
+batch size, so at 4,096 the sort stage sets the pace. At 64, the hand-off and scheduling of five
+threads on four cores dominate. Exercise 3.3 adds busy-time accounting, and Chapter 5's profiler
+finds the sort three times slower than it had to be.
 
 Even the slowest configuration handles 33 M words/s: three times the working rate of 10 M
 singles/s (assumption: confirm with team), but only just above Chapter 2's high-activity estimate
@@ -478,17 +452,16 @@ its sort stage against the batch size.
 
 ### The intuition
 
-A passing test says only that the interleavings it ran were fine (Chapter F5). *Stress tests* make
-bad interleavings likely, and *race detectors* report a race even when it did no harm in this
-run. Neither proves absence of bugs; with code whose synchronization you can point to, they are
-the best evidence you can produce.
+A passing test shows only that the interleavings it ran were fine (Chapter F5). *Stress tests* make
+bad interleavings likely; *race detectors* report a race even when it did no harm. Neither proves
+absence of bugs, but with synchronization you can point to, they are the best evidence there is.
 
 ### ThreadSanitizer
 
 Chapter F5 shows how [ThreadSanitizer]{.idx key="ThreadSanitizer (TSan)"} (TSan) reports two
 unordered accesses with both stacks. It cannot share a build with AddressSanitizer, so MiniDAQ has
-separate `asan-ubsan` and `tsan` presets and CI runs both. Exercise 3.2 seeds two races. TSan's
-report for the first, two decoder threads incrementing the same histogram bin (abridged):
+separate `asan-ubsan` and `tsan` presets, both in CI. Exercise 3.2 seeds two races; TSan's report
+for the first, two decoder threads incrementing one histogram bin (abridged):
 
 ```text
 WARNING: ThreadSanitizer: data race
@@ -499,16 +472,15 @@ WARNING: ThreadSanitizer: data race
   Location is stack of main thread.
 ```
 
-Read a report from the top: the two accesses, the variable, then the thread creation stacks. The
-fix is almost never "add a mutex around this line": ask which thread should own the data, and
-what ordering the readers need.
+Read a report from the top: the two accesses, the variable, then the thread creation stacks. The fix
+is rarely "a mutex around this line": ask which thread should own the data, and what ordering the
+readers need.
 
 ### What TSan missed, and why the preset builds at -O0
 
-The second seeded race publishes a configuration through a relaxed flag. Under the `tsan` preset
-as first configured, at -O2 like most sanitizer setups, TSan **never reported it**. The test even
-saw a torn window (a new `low` with an old `high`) in one of ten runs, so the race was real.
-Investigation with Clang 18 showed:
+The second seeded race publishes a configuration through a relaxed flag. Under the first `tsan`
+preset, at -O2 like most sanitizer setups, TSan **never reported it**, although the test saw a torn
+window (a new `low` with an old `high`) in one of ten runs. Investigation with Clang 18 showed:
 
 | Monitor object | -O0 | -O1 | -O2 | -O3 |
 |---|---|---|---|---|
@@ -516,11 +488,10 @@ Investigation with Clang 18 showed:
 | on the heap | reported 4/4 | not measured | reported 4/4 | not measured |
 | static | not measured | not measured | reported 4/4 | not measured |
 
-In the optimized builds, the reader's two `float` loads from the stack object were not
-instrumented at all (the LLVM IR has no `__tsan_read` call before them), although the object's
-address reached the other thread through a lambda capture. LLVM's TSan pass skips stack objects
-that escape analysis considers local to one thread, and this one was evidently judged so. So the
-`tsan` preset now builds at -O0, the exercise test keeps the shared object on the heap, and the
+In the optimized builds the reader's two `float` loads from the stack object were not instrumented
+at all (no `__tsan_read` call in the LLVM IR), although its address reached the other thread through
+a lambda capture: LLVM's TSan pass skips stack objects that escape analysis judges thread-local. So
+the `tsan` preset builds at -O0, the exercise test keeps the shared object on the heap, and the
 review checklist says: **a clean TSan run is evidence, not proof**. TSan also cannot see
 check-then-act on two atomics.
 
@@ -528,30 +499,29 @@ check-then-act on two atomics.
 
 A good concurrent stress test has five properties, each visible in `minidaq/tests/unit/`:
 
-1. **Small capacities.** A ring of 1,024 slots fills and empties constantly. A channel of 2 to 8
-   batches makes "full" and "closed" happen often.
-2. **Payloads that encode their identity.** Sequence numbers (and a second field derived from
-   them, such as `~i`) reveal lost, duplicated, reordered and torn items.
-3. **A reference.** `Pipeline.MatchesSingleThreadedReference` computes the expected
-   coincidences with a plain loop over the same words and compares element by element.
+1. **Small capacities.** A ring of 1,024 slots fills and empties constantly; a channel of 2 to 8
+   batches makes "full" and "closed" frequent.
+2. **Payloads that encode their identity.** Sequence numbers (and a derived field such as `~i`)
+   reveal lost, duplicated, reordered and torn items.
+3. **A reference.** `Pipeline.MatchesSingleThreadedReference` computes the expected coincidences
+   with a plain loop over the same words and compares element by element.
 4. **Repetition of the dangerous moment.** The close/drain race happens once per run, so the
    test runs it 200 times:
 
    ```{.cpp include="minidaq/tests/unit/test_channel.cpp" from="TEST(ChannelStress, CloseAfterLastPublishIsNeverMissed)" to="=}"}
    ```
 
-5. **A deadline.** The first tests of Exercise 3.1 spun forever against the unfinished starter.
-   They now give up after 30 seconds and release the producer through a scope guard, so the
-   failure is a clear message, not a timeout.
+5. **A deadline.** The first tests of Exercise 3.1 spun forever against the unfinished starter; they
+   now give up after 30 seconds and release the producer through a scope guard, so the failure is a
+   clear message, not a timeout.
 
 ### std::latch and std::barrier
 
-Chapter F5 introduces both. A [`std::latch`]{.idx key="latch"} starts all stages at the same
-moment in a benchmark or stress test. A [`std::barrier`]{.idx key="barrier"} runs a completion
-function once per phase, after every participant arrives: iterative calibrations that alternate
-"every worker computes" and "one step merges" map onto it. The barrier orders every worker's
-writes before the completion function, so it can read and reset per-worker partial results
-without atomics:
+A [`std::latch`]{.idx key="latch"} (Chapter F5) starts all stages at once in a benchmark or stress
+test. A [`std::barrier`]{.idx key="barrier"} runs a completion function once per phase, after every
+participant arrives, as iterative calibrations need ("every worker computes", then "one step
+merges"). It orders every worker's writes before the completion function, which can read and reset
+per-worker partial results without atomics:
 
 ```{.cpp include="exercises/ch03/e4_latch_barrier/solution/sync.hpp" snippet="barrier"}
 ```
@@ -559,37 +529,35 @@ without atomics:
 ::: box-mistakes
 - **Trusting a green run.** Run stress tests many times (`ctest --repeat until-fail:50`) and
   under TSan, and read the code for the release/acquire pairs anyway.
-- **Ignoring TSan reports "because it's only a counter".** A racy counter is undefined
-  behavior, and it hides real reports in the noise. Make it atomic.
+- **Ignoring TSan reports "because it's only a counter".** A racy counter is undefined behavior and
+  hides real reports in the noise. Make it atomic.
 :::
 
 ::: box-regulated
-Concurrency is where software risk analysis and code review meet.
 
-- **Unit acceptance criteria.** For class C software, IEC 62304 asks for additional unit
-  acceptance criteria, among them proper event sequence, data and control flow, and planned
-  resource allocation (clause 5.5.4). This chapter's thread ownership rules, queue capacities
-  and drain-on-stop sequence are such criteria. Write them in the detailed design, where
-  reviewers can check code against them.
+- **Unit acceptance criteria.** For class C, IEC 62304 lists proper event sequence, data and control
+  flow, and planned resource allocation among further unit acceptance criteria (clause 5.5.4). This
+  chapter's thread ownership rules, queue capacities and drain-on-stop sequence are such criteria:
+  write them in the detailed design, where reviewers check code against them.
 - **Data loss is a hazard input.** Silently dropped batches bias count rates and quantitative
-  values. The drop policy and its counters are risk controls, verified by the tests of
+  values. The drop policy and its counters are risk controls, verified by tests of
   `in == out + dropped + filtered` at every stage (Chapters 14 and 15).
-- **Tools are part of the evidence.** A claim of "race-free under the tested scenarios" records
-  the TSan build configuration with it. The -O0 finding is the kind of tool limitation a
-  verification plan should mention.
-- **SOUP.** The standard library's threading and atomics are SOUP like any library you did not
-  develop. Record the toolchain version in the SOUP list (Chapter 14).
+- **Tools are part of the evidence.** A claim of "race-free under the tested scenarios" records the
+  TSan build configuration; the -O0 finding is the kind of tool limitation a verification plan
+  should mention.
+- **SOUP.** The standard library's threading and atomics are SOUP; record the toolchain version in
+  the SOUP list (Chapter 14).
 :::
 
 ::: box-askteam
-1. How many threads does the current acquisition software run, which ones are on the hot path,
-   and how do they communicate (locks, queues, shared memory)?
-2. What happens today when the writer falls behind? Is there back-pressure to the front-end,
-   and do the boards have flow control and how much buffering?
+1. How many threads does the acquisition software run, which are on the hot path, and how do they
+   communicate (locks, queues, shared memory)?
+2. What happens when the writer falls behind? Is there back-pressure to the front-end, and do the
+   boards have flow control and buffering?
 3. Where are data losses counted, and do the counts reach the acquisition log and the
    service tools?
 4. Is ThreadSanitizer (or another race detector) run in CI, and on which tests?
-5. Has the team ever had a race condition in the field? How was it found and fixed?
+5. Has the team had a race condition in the field? How was it found and fixed?
 :::
 
 ## Exercises {.unnumbered}
@@ -601,7 +569,8 @@ threads. *Time:* 2 to 3 hours. Files:
 
 **Exercise 3.2 (M): Catch a seeded race with ThreadSanitizer.** *Goal:* find the two data races in
 `EnergyMonitor` with TSan, fix them with the weakest correct synchronization, and write a report
-with the TSan excerpts, causes and fixes. *Time:* 90 minutes. Files: `exercises/ch03/e2_seeded_race/`.
+with the TSan excerpts, causes and fixes. *Time:* 90 minutes. Files:
+`exercises/ch03/e2_seeded_race/`.
 
 **Exercise 3.3 (H): A four-stage pipeline that reports on itself.** *Goal:* decode, sort, pair and
 write on four threads with bounded queues. Each stage reports items in, out, dropped and filtered,
@@ -634,16 +603,16 @@ account for every item, a block or drop policy at the entry, and a drain-on-stop
 1. Add the pipeline headers under `minidaq/include/minidaq/pipeline/`: `spsc_ring.hpp`,
    `mpmc_queue.hpp`, `backoff.hpp`, `channel.hpp`, `stage_stats.hpp` and
    `acquisition_pipeline.hpp`, plus `minidaq/src/pipeline/acquisition_pipeline.cpp`.
-2. Add the synthetic source `minidaq/include/minidaq/sim/synthetic_source.hpp` and its `.cpp`.
-   It emits a Poisson stream of MDQ-P1 words with about 30% partner singles. This is not physics;
-   Chapter 8 replaces it.
+2. Add the synthetic source `minidaq/include/minidaq/sim/synthetic_source.hpp` and its `.cpp`: a
+   Poisson stream of MDQ-P1 words with about 30% partner singles, not physics (Chapter 8 replaces
+   it).
 3. Link `Threads::Threads` publicly from `minidaq_core`.
 4. Add the unit tests `test_spsc_ring.cpp`, `test_mpmc_queue.cpp`, `test_channel.cpp`,
    `test_pipeline.cpp` and `test_memory_model.cpp`, with stress tests sized to finish in seconds
    under TSan.
 5. Add the `tsan` preset (Clang, -O0, `-fsanitize=thread`) to `ci/run_all.sh` and to the CI
    matrix.
-6. Add `benchmarks/bm_spsc.cpp` and `benchmarks/bm_pipeline.cpp`. Record your machine's numbers
+6. Add `benchmarks/bm_spsc.cpp` and `benchmarks/bm_pipeline.cpp`, and record your machine's numbers
    in your learning log: CPU, compiler, flags, pinning, and median and spread over at least five
    repetitions.
 

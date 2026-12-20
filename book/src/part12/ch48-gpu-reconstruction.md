@@ -1,16 +1,12 @@
 # GPU reconstruction {#ch48}
 
 ::: box-why
-OSEM spends nearly all its time in projections, millions of independent sums: the textbook case for
-a GPU. But the GPU's image is not the CPU's to the bit, so the team decides before the port how
-close is close enough, and tests against the CPU code, its oracle, on every change.
+OSEM spends nearly all its time in projections: the textbook case for a GPU. A team ported its
+backprojector with atomic additions; it was twenty times faster, the regression hash failed with a
+new value every run, and the team relaxed the test to 0.1%. A month later two reconstructions of the
+same data gave lesion uptakes that differed in the fourth digit. The team decides before the port
+how close is close enough, and tests against the CPU code, its oracle, on every change.
 :::
-
-**A day in the life.** A team ports its backprojector to a GPU with atomic additions into the
-pixels. It is twenty times faster, and the regression hash fails on every run with a new value. The
-team relaxes the test to 0.1%. A month later, two reconstructions of the same data give lesion
-uptakes that differ in the fourth digit. Nobody had decided whether the tool must give the same
-image twice; the atomics decided for them.
 
 **Before you start.** Chapters 28, 29, 39, 46 and 47. No GPU is needed. Reading: about 1.5 hours.
 Exercises: 6 hours. Milestone: 3 hours. If time is short, do Exercises 48.1 and 48.4.
@@ -277,11 +273,6 @@ record and weighs:
 None of this forbids a GPU; it makes the GPU a recorded design decision, not an optimization that
 arrived in a pull request.
 
-## What this leaves out
-
-This chapter leaves out three dimensions, Siddon's and distance-driven projectors, texture memory,
-several GPUs and libraries such as cuBLAS. The further reading covers them.
-
 ## Exercises {.unnumbered}
 
 Exercises 48.1, 48.2 and 48.4 run on Chapter 47's emulator, with the CPU oracles and geometry of
@@ -343,7 +334,9 @@ CR-0040; every starter fails. Tag `ch48`.
 - On the CPU the gather was ten times slower than the scatter, and the book reports no GPU times.
   Keeping OSEM's arrays on the device cut the copies 35 times; fixed-point integer atomics make a
   list-mode scatter reproducible and more accurate.
-- A GPU in a product is an architecture decision: need, validation, SOUP, supply and failure.
+- A GPU in a product is an architecture decision: need, validation, SOUP, supply and failure. Three
+  dimensions, Siddon's and distance-driven projectors, texture memory, several GPUs and cuBLAS are
+  left out; see the further reading.
 
 ## Further reading {.unnumbered}
 

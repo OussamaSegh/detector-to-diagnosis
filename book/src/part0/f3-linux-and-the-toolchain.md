@@ -7,17 +7,12 @@
 # Linux for the C++ engineer: the shell and the toolchain {#chf3}
 
 ::: box-why
-A scanner's acquisition computer runs Linux, and so do its build servers and test benches. There
-you will find out why a service did not start, why a program cannot find its library, and what a
-stuck process is doing. None of that is C++, and all of it decides how quickly you reach the C++
-problem.
+A scanner's acquisition computer, its build servers and its test benches run Linux, and there you
+find out why a service did not start or what a stuck process is doing. One night a bench's release
+job ran a new cleaning step, `rm -rf ./$STAGE/*`, with `STAGE` unset, and the shell ran
+`rm -rf ./*`: an empty variable is an empty string. By morning the home directory was empty. One
+`set -u` and one `${STAGE:?}` would have stopped it. You will audit that change in Exercise F3.4.
 :::
-
-**A day in the life.** A test bench's nightly release job fails, and next morning the bench's home
-directory is empty. The log shows nothing unusual until the line `rm -rf ./*`. A change the week
-before had added a cleaning step, `rm -rf ./$STAGE/*`, and that night `STAGE` was not set. The
-shell did exactly what it was told: an empty variable is an empty string. One `set -u` and one
-`${STAGE:?}` would have stopped it. You will audit that change in Exercise F3.4.
 
 **Before you start.** A Linux machine or virtual machine set up as *How to use this book* describes,
 and Chapter F1's compilation model. Reading: about 4 hours, best done at a terminal. Exercises: 3 to
@@ -395,8 +390,8 @@ $ readelf -d calibrate | grep -E 'NEEDED|RUNPATH'
 
 The loader searches for each `NEEDED` library in `LD_LIBRARY_PATH`, then the executable's **run
 path** (`RUNPATH`, which CMake sets), then the `ldconfig` cache and the system directories
-(`ld.so(8)` adds the older `RPATH`). "cannot open shared object file" means that search failed; `ldd` shows which
-library.
+(`ld.so(8)` adds the older `RPATH`). "cannot open shared object file" means that search failed;
+`ldd` shows which library.
 
 ### Symbols, visibility and the missing symbol
 
@@ -442,7 +437,8 @@ MiniDAQ's presets name these combinations, so you type `cmake --preset asan-ubsa
 ### Processes and `/proc`
 
 `ps aux` lists every process with its user, process id (PID), CPU and memory use. `ps -eLf` adds
-threads, and `pgrep -a minidaq` finds processes by name. `top` or `htop` shows them live. Everything `ps` knows comes from `/proc/<pid>/`:
+threads, and `pgrep -a minidaq` finds processes by name. `top` or `htop` shows them live. Everything
+`ps` knows comes from `/proc/<pid>/`:
 
 | File | What it holds |
 |-------------------------|----------------------------------------------------------|
@@ -489,9 +485,10 @@ to an acquisition.
 
 ### Core dumps
 
-When a program dies of a fatal signal, the kernel can write a **core dump**, an image of its
-memory, for a debugger. On Ubuntu `systemd-coredump` collects them: `coredumpctl list` shows the
-crashes and `coredumpctl gdb <pid>` opens one in `gdb`. Chapter 21 uses core dumps to find where the server hung.
+When a program dies of a fatal signal, the kernel can write a **core dump**, an image of its memory,
+for a debugger. On Ubuntu `systemd-coredump` collects them: `coredumpctl list` shows the crashes and
+`coredumpctl gdb <pid>` opens one in `gdb`. Chapter 21 uses core dumps to find where the server
+hung.
 
 ### Working on a machine that is somewhere else
 
@@ -499,8 +496,8 @@ A scanner's acquisition computer is in a cabinet, reached over the network. `ssh
 opens a shell there after checking your key; `ssh-keygen` makes the pair, and the private half
 never leaves your machine. `rsync -av dir/ daq@scanner-07:dir/` copies only what changed.
 
-A command started over `ssh` dies when the connection drops. Start long work inside `tmux`: `tmux
-new -s soak` opens a session, Ctrl-B then D detaches, and `tmux attach -t soak` reattaches the
+A command started over `ssh` dies when the connection drops. Start long work inside `tmux`:
+`tmux new -s soak` opens a session, Ctrl-B then D detaches, and `tmux attach -t soak` reattaches the
 next morning, output intact.
 
 On a medical device, every session is an access somebody answers for: named accounts, keys, a log
@@ -520,8 +517,8 @@ A colleague installs a new build on a bench, and the service fails. Ask these qu
 1. *Did it start at all, and how did it end?* `systemctl status minidaq` shows `failed`, the exit
    status `1/FAILURE` and the last log lines.
 2. *What did it say?* `journalctl -u minidaq -b -n 50` shows
-   `minidaq_server: error while loading shared libraries: libssl.so.3: cannot open shared object
-   file`. The program never ran: the loader failed.
+   `minidaq_server: error while loading shared libraries: libssl.so.3: cannot open shared object file`.
+   The program never ran: the loader failed.
 3. *Which library, and where was it looked for?* `ldd /opt/minidaq/current/bin/minidaq_server`
    shows `libssl.so.3 => not found`.
 4. *Which package provides it?* `apt-file search libssl.so.3` (or `dpkg -S` on a machine that has
@@ -545,9 +542,10 @@ shared library from the linker's message and `nm`, then make the library export 
 *Time:* 45 minutes. Files:
 `exercises/f3/e2_shared_library/`.
 
-**Exercise F3.3 (M): An strace of the server, read line by line.** *Goal:* read a recorded `strace
--f` of `minidaq_server` by eye, then write a reader that answers the same questions for any trace:
-calls, failures, threads, signals, exit codes and open descriptors. *Time:* 90 minutes. Files: `exercises/f3/e3_strace_reader/`.
+**Exercise F3.3 (M): An strace of the server, read line by line.** *Goal:* read a recorded
+`strace -f` of `minidaq_server` by eye, then write a reader that answers the same questions for any
+trace: calls, failures, threads, signals, exit codes and open descriptors. *Time:* 90 minutes.
+Files: `exercises/f3/e3_strace_reader/`.
 
 **Exercise F3.4 (A): A release script that deletes the wrong directory.** *Goal:* audit a recorded
 change that adds `rm -rf ./$STAGE/*` to a release script, write the findings in `REVIEW.md` and fix

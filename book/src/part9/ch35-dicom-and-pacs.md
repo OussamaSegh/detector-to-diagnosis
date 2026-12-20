@@ -1,18 +1,13 @@
 # DICOM and PACS: getting the image to the hospital {#ch35}
 
 ::: box-why
-A radiologist reads the image in a viewer that has never heard of your scanner, from the
-hospital's archive. The only language they share is DICOM. The export is a small piece of code, yet
-it can file an image under the wrong patient, flip left and right, shrink every value to zero, or
-lose the image while the console says "sent", and the image still looks right. This chapter writes
-the export byte by byte and makes each mistake fail a test.
+A PET scan's send is cut halfway by an archive restart. The technologist presses "send again"; the
+export gives every send fresh identifiers, so the archive holds two series: one with 112 of its 220
+slices, one complete. The radiologist's viewer opens the first, without a small lesion in the lower
+slices. A DICOM export can also file an image under the wrong patient, flip left and right, or zero
+every value while the image looks right. This chapter writes it byte by byte, each mistake failing a
+test.
 :::
-
-**A day in the life.** A PET scan finishes late on a Friday. Halfway through the send, the
-archive's storage node restarts and drops the connection. The technologist presses "send again".
-The export gives every send fresh identifiers, so the archive now holds two series of the same
-scan: one with 112 of its 220 slices, one complete. On Monday the viewer opens the earlier one. A
-small lesion in the lower slices is not in it.
 
 **Before you start.** Chapter 12 (the list-mode file and its run record), Chapter 15 (hazards and
 risk controls), Chapters 28 and 30 (the reconstructed image and its figures of merit) and Chapter 33
@@ -129,9 +124,10 @@ check of a series use the same lists:
 
 A few attributes carry the image's meaning. Each is a decision to make with the physicists:
 
-- **Units** (0054,1001). `BQML` (Bq/mL) for an image calibrated to activity concentration.
-  MiniDAQ has no dose calibration, so it writes `PROPCNTS`, a defined term of the PET Series module. A viewer computes a standardized uptake
-  value only from `BQML`; writing it for an uncalibrated image would give a wrong one.
+- **Units** (0054,1001). `BQML` (Bq/mL) for an image calibrated to activity concentration. MiniDAQ
+  has no dose calibration, so it writes `PROPCNTS`, a defined term of the PET Series module. A
+  viewer computes a standardized uptake value only from `BQML`; writing it for an uncalibrated image
+  would give a wrong one.
 - **Corrected Image** (0028,0051). `NORM`, `ATTN`, `SCAT`, `RAN`, `DECY` and others; Chapter 33's
   phantom has no scatter correction, and the attribute says so.
 - **Decay Correction** (0054,1102). `START` or `NONE`. The export refuses `START` without `DECY`
@@ -234,7 +230,7 @@ The series UID comes from the study UID and a SHA-256 digest of the image and al
 each instance UID from the series UID and the slice. The same image gives the same UIDs on any
 machine, and any change, even one pixel, gives different ones.
 
-That is what the day in the life lacked: a series sent again is the same series. An archive keeps,
+That is what the opening lacked: a series sent again is the same series. An archive keeps,
 replaces or refuses an instance it already has, by site setting, but never adds a second series. A
 new reconstruction is a new series and never replaces the old one.
 
@@ -363,12 +359,6 @@ first sites.
   says that.
 :::
 
-## What this leaves out
-
-A scanner's export adds much more, from the Enhanced PET IOD and compression to storage
-commitment, DICOM over TLS and a conformance statement. O. Pianykh's introduction is a good start,
-and the standard is more readable than its size suggests.
-
 ::: box-regulated
 - **Classification.** In a scanner the export is software of the medical device. A series filed
   under the wrong patient is a serious hazard (H-15, preliminary hazard HZ-5), which makes the
@@ -456,7 +446,9 @@ fails. Tag `ch35`.
   back within half a slope.
 - Only off-axis, non-square test data in every supported position proves the geometry.
 - Patient and study come from the order unchanged; derived UIDs make a resend the same series.
-- Only the archive's status says an instance is stored; the outbox keeps it until then.
+- Only the archive's status says an instance is stored; the outbox keeps it until then. A scanner's
+  export adds the Enhanced PET IOD, compression, storage commitment, DICOM over TLS and a
+  conformance statement; O. Pianykh's introduction is a good start.
 
 ## Further reading {.unnumbered}
 

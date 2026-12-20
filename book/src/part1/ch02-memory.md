@@ -1,18 +1,12 @@
 # Memory, caches and data-oriented design {#ch02}
 
 ::: box-why
-At tens of millions of events per second, arithmetic is almost free and memory is everything: one
-cache miss to DRAM costs as much as a few hundred additions. How events are laid out in memory,
-on the wire and on disk is expensive to change once firmware, files and analysis code depend on
-it.
+At tens of millions of events per second, a cache miss to DRAM costs a few hundred additions, and a
+layout is costly to change once firmware and files depend on it. A merge request adds a `bool` and a
+`float` to `Single`; tests pass, but the sorter drops from 41 to 33 million singles per second.
+Padding grew the struct from 16 to 24 bytes: 50% more bytes per stage, and a working set too big for
+L2. Keep the hot 16-byte record; put rare fields in a "cold" array.
 :::
-
-**A day in the life.** The physics team wants a pile-up flag and a depth-of-interaction estimate
-on every single. A colleague's merge request adds a `bool` and a `float` to `Single`, and the
-unit tests pass. Before approving, you run the throughput benchmark: the sorter drops from 41 to
-33 million singles per second. The struct grew from 16 to 24 bytes, because the `bool` dragged in
-padding. Every stage now moves 50% more bytes, and the sorter's working set no longer fits in
-L2. You propose keeping the hot 16-byte record and a parallel "cold" array for the rare fields.
 
 **Before you start.** Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU
 cache is, and of how the standard containers store their elements (Chapter F7). Reading: about 3
@@ -58,18 +52,18 @@ Figure [](#fig-ch02-ladder) draws the table on a log scale.
 
 ### Bandwidth, prefetching and why sequential access is cheap
 
-Latency is the cost of one isolated miss. For a sequential or constant-stride pattern the
-hardware prefetcher fetches lines ahead of use, and one core streams 10 to 20 GB/s from DRAM. So a `Single`
+Latency is the cost of one isolated miss. For a sequential or constant-stride pattern the hardware
+prefetcher fetches lines ahead of use, and one core streams 10 to 20 GB/s from DRAM. So a `Single`
 stream read in order is cheap; a hash table of per-crystal state accessed at random is expensive.
 **Sequential bytes are cheap, random lines are expensive.**
 
 ### The TLB and huge pages
 
 The translation lookaside buffer ([TLB]{.idx key="TLB (translation lookaside buffer)"}) caches
-recent virtual-to-physical translations from the page table. With 4 KiB pages, a 64-entry first-level data TLB
-covers only 256 KiB, so a random access over 1 GiB also pays a page walk: part of why the table's
-last row is the slowest. A huge page (2 MiB on x86-64) covers 512 times more. Chapter 4 allocates
-the big ring buffers on huge pages.
+recent virtual-to-physical translations from the page table. With 4 KiB pages, a 64-entry
+first-level data TLB covers only 256 KiB, so a random access over 1 GiB also pays a page walk: part
+of why the table's last row is the slowest. A huge page (2 MiB on x86-64) covers 512 times more.
+Chapter 4 allocates the big ring buffers on huge pages.
 
 ### Putting a stream into numbers
 
@@ -98,9 +92,9 @@ filled buffers hot, and that is where L1 starts to matter (Chapter 10).
 ### The intuition
 
 An array of structures (AoS) stores each event's fields together:
-`time crystal energy | time crystal energy | ...`. A structure of arrays (SoA) stores each field
-in its own array: `time time time ... | crystal crystal ... | energy energy ...`. The right layout is the one where
-**each pass over the data reads only the bytes it needs, sequentially**.
+`time crystal energy | time crystal energy | ...`. A structure of arrays (SoA) stores each field in
+its own array: `time time time ... | crystal crystal ... | energy energy ...`. The right layout is
+the one where **each pass over the data reads only the bytes it needs, sequentially**.
 
 ```{.dot caption="Array of structures versus structure of arrays for four singles. A pass that needs only energies (green) streams through every byte of the AoS layout but only through the energy array of the SoA layout." width="95%"}
 digraph G {
@@ -229,8 +223,8 @@ Figure [](#fig-ch02-alloc) sketches the three patterns.
 The arena is about 12% faster than allocating per batch, and about the same as reusing a vector:
 glibc is fast for repeated same-sized allocations. The reason to remove allocation is the *worst*
 case: a `malloc` that calls `mmap`, a first touch that page-faults (more than a microsecond), a
-contended lock (Chapter 4 measures them as tail latency). **Allocate at start-up, recycle in the loop, and prove it with a
-test.**
+contended lock (Chapter 4 measures them as tail latency). **Allocate at start-up, recycle in the
+loop, and prove it with a test.**
 
 ### Proving a loop does not allocate
 
@@ -304,9 +298,9 @@ wire* does. MiniDAQ defines all wire and file formats as little-endian, the nati
 and of ARM as usually configured, so the conversion is a no-op but stays correct on a big-endian
 host (`std::byteswap`, `std::endian::native`).
 
-To reinterpret a `float`'s bits as a `uint32_t`, use `std::bit_cast<std::uint32_t>(f)`: well-defined,
-and it compiles to nothing. `reinterpret_cast` between unrelated types and type punning through a
-`union` are undefined behavior in C++.
+To reinterpret a `float`'s bits as a `uint32_t`, use `std::bit_cast<std::uint32_t>(f)`:
+well-defined, and it compiles to nothing. `reinterpret_cast` between unrelated types and type
+punning through a `union` are undefined behavior in C++.
 
 ### Rollover: getting absolute time back
 
@@ -466,7 +460,8 @@ time, fine time and energy, encode/decode functions and a design note justifying
 `exercises/ch02/e4_packed_word/`.
 
 **Exercise 2.5 (M, extra): Per-stage counters without false sharing.** *Goal:* lay out per-stage
-counters so that no two stages share a cache line, and measure the speedup. *Time:* 45 minutes. Files: `exercises/ch02/e5_false_sharing/`.
+counters so that no two stages share a cache line, and measure the speedup. *Time:* 45 minutes.
+Files: `exercises/ch02/e5_false_sharing/`.
 
 **Exercise 2.6 (E, extra): Shrink a struct by reordering its fields.** *Goal:* reduce a 40-byte
 status struct to 24 bytes by reordering members only, and account for every padding byte. *Time:* 20

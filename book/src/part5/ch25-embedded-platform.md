@@ -1,19 +1,13 @@
 # The embedded Linux platform: services, watchdogs and updates {#ch25}
 
 ::: box-why
-A scanner's acquisition PC runs for months unattended, loses power when someone trips over a
-cable, and is updated between two patients. Everything below MiniDAQ is SOUP your device file must
-identify. How it starts, what restarts it, what it may touch and how a new version arrives is
-design. This chapter writes it down: a checked platform definition, a systemd service with a
-watchdog that sees inside the process, least privilege, and a signed two-slot updater that survives
-a power cut at any step.
+A site lost Friday evening's acquisition. The process was alive, its port open, every command timing
+out: the slow-control thread was blocked in a register read, holding the lock every status command
+waits for. The site had been updated by copying programs from a USB stick, and a power cut
+interrupted the copy. How the PC starts, restarts and updates is design. This chapter writes it
+down: a checked platform definition, a systemd watchdog that sees inside the process, least
+privilege, and a signed two-slot updater.
 :::
-
-**A day in the life.** On Monday a site reports that the scanner "lost" Friday evening's
-acquisition. The process was alive, its port open, every command timing out, the crash report
-empty. A thread dump shows the slow-control thread blocked in a register read, holding the lock
-every status command waits for. And the site was updated by copying programs over the old ones from
-a USB stick; a power cut interrupted the copy, and a second copy "made it work again".
 
 **Before you start.** Chapter 4 (real-time profiles and their privileges), Chapter 7 (SBOM and
 SOUP), Chapter 14 (maintenance and configuration management in IEC 62304), Chapter 17 (threat model,
@@ -25,21 +19,20 @@ hours. Milestone: 5 hours. If time is short, do Exercises 25.1 and 25.3.
 
 ### What is below MiniDAQ
 
-`ldd` on `minidaq_server` shows the C and C++ libraries and OpenSSL. It does not show the kernel,
-its command line (Chapter 4), its settings (Chapter 23), the device permissions (Chapter 22),
-systemd, or `tar`, which the updater uses. All are SOUP (Chapters 7 and 14), and the product SBOM
-does not list them, because the build does not know them. Two PCs with the same MiniDAQ on
-different kernels are two systems for verification. Figure [](#fig-ch25-stack) draws the two
-halves.
+`ldd` on `minidaq_server` shows the C and C++ libraries and OpenSSL, not the kernel, its command
+line (Chapter 4), its settings (Chapter 23), the device permissions (Chapter 22), systemd, or `tar`,
+which the updater uses. All are SOUP (Chapters 7 and 14) the product SBOM cannot list, because the
+build does not know them. Two PCs with the same MiniDAQ on different kernels are two systems for
+verification. Figure [](#fig-ch25-stack) draws the two halves.
 
 ```{.figure #fig-ch25-stack src="book/figures/tikz/ch25/stack.tex" caption="What is below MiniDAQ. The product SBOM covers only the top layer; the platform definition names everything under it, and a test run verifies the whole stack it ran on." alt="Six stacked layers: MiniDAQ's three programs; the C and C++ libraries and OpenSSL; systemd and tar; the settings files for sysctl, udev, the user and the units; the kernel with its command line; the PC and boards. A bracket marks the top layer as the product SBOM, another the four below as the platform definition with its own SBOM." width="80%"}
 ```
 
 ### Two ways to a controlled platform
 
-- **A distribution with pinned versions.** Start from a long-term release (MiniDAQ uses Ubuntu
-  26.04 LTS), install exactly the verified versions, turn off automatic updates, and capture an
-  image. You get its security team and backported fixes, and inherit its size and rhythm.
+- **A distribution with pinned versions.** Start from a long-term release (MiniDAQ uses Ubuntu 26.04
+  LTS), install exactly the verified versions, turn off automatic updates, and capture an image: its
+  security team and backported fixes, with its size and rhythm.
 - **An image built from source** with the Yocto Project or Buildroot: a small, fully known root file
   system with an SBOM from the build. You follow security fixes yourself, or buy that work.
 
@@ -186,8 +179,8 @@ minute. The server ran under a stand-in for systemd with `WatchdogSec=10s`:
 | systemd's deadline: the last ping plus `WatchdogSec` | 10.01 |
 
 A healthy server pinged every 5.00 s for 32 s. The bound is the interval plus the longest silence
-limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start (assumption: confirm
-with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
+limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start
+(assumption: confirm with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
 
 ```{.figure #fig-ch25-watchdog src="book/figures/tikz/ch25/watchdog.tex" caption="The measured run with the hung_bus fault. The slow control never beats; the first check after its 3 s limit withholds the ping, and systemd acts 10 s after the last ping it received." alt="Time line from 0 to 16 seconds. The slow-control row is hung from the start. A dashed line at 3 s marks it unhealthy. The watchdog thread pings at 0.01 s, and at 5.01 s it sends an unhealthy status and no ping. A line at 10.01 s marks systemd acting. Arrows show WatchdogSec as 10 s and the worst case for any hang as 15 s." width="95%"}
 ```
@@ -203,8 +196,8 @@ Figure [](#fig-ch25-service) shows the whole life cycle.
 ```
 
 A hung kernel needs the PC's hardware watchdog (`RuntimeWatchdogSec=` in `system.conf`), which
-resets the machine; whether a reset suits a scan is a platform decision (assumption: confirm with
-team).
+resets the machine; whether a reset suits a scan is a platform decision
+(assumption: confirm with team).
 
 ## Least privilege for a service
 
@@ -242,11 +235,10 @@ machine. The test `packaging.units` checks the central directives and `systemd-a
 | the same service without its hardening lines | 9.4 | UNSAFE |
 | `minidaq.service` as shipped | 1.7 | OK |
 
-A score is not a proof. The real question is whether the filter refuses a call the server needs
-on a rare path. Under `strace -f -c`, configure, start, wait and status made 45 different system
-calls, none refused, with the synthetic source. UDP and list-mode add `recvmmsg`, `fsync` and the
-scheduling calls, all in `@system-service`; system tests against the installed unit cover the
-rest.
+A score is not a proof: does the filter refuse a call the server needs on a rare path? Under
+`strace -f -c`, configure, start, wait and status made 45 different system calls, none refused, with
+the synthetic source. UDP and list-mode add `recvmmsg`, `fsync` and the scheduling calls, all in
+`@system-service`; system tests against the installed unit cover the rest.
 
 ## Updates that can be rolled back
 
@@ -331,11 +323,10 @@ An installation extracts into the idle slot, checks every file, records a trial 
 ```
 
 The unit does the rest. `ExecStartPost=+/usr/lib/minidaq/minidaq_update confirm` runs after
-`READY=1`. A version that does not come up fails three times, and `OnFailure=` starts
-`minidaq-rollback.service`. If the failing version is the confirmed one, `rollback` exits with 3
-(SRS-PLT-010) and waits for a person. The updater lives outside the slots, so no update can break
-the way back. "Comes up" is a weak "works"; a stricter confirmation, after a daily QC scan, is open
-in ADR 0020.
+`READY=1`; a version that fails three times makes `OnFailure=` start `minidaq-rollback.service`. If
+the failing version is the confirmed one, `rollback` exits with 3 (SRS-PLT-010) and waits for a
+person. The updater lives outside the slots, so no update can break the way back. "Comes up" is a
+weak "works"; confirming after a daily QC scan is open in ADR 0020.
 
 Installing three programs (0.7 MB, 1.7 MB unpacked) took 46 to 62 ms, a rollback 5 ms and a
 confirmation 4 ms. Figure [](#fig-ch25-measured) shows them next to the exposure score.
@@ -383,10 +374,10 @@ Exercise 25.4).
 
 ### Image updates and their frameworks
 
-Updating the platform is the same problem at scale. RAUC, SWUpdate and Mender install root file
-systems into A/B partitions with bootloader fallback; OSTree switches versioned trees at boot. All
-sign bundles and become platform SOUP. A secure-boot chain moves the check into the hardware's root
-of trust. The choice is the platform team's (assumption: confirm with team); MiniDAQ's updater only
+Updating the platform is the same problem at scale: RAUC, SWUpdate and Mender install root file
+systems into A/B partitions with bootloader fallback, OSTree switches versioned trees at boot, all
+signing bundles and all platform SOUP, and secure boot moves the check into the hardware's root of
+trust. The choice is the platform team's (assumption: confirm with team); MiniDAQ's updater only
 touches `/opt/minidaq`. Figure [](#fig-ch25-images) shows both kinds of update.
 
 ```{.figure #fig-ch25-images src="book/figures/tikz/ch25/images.tex" caption="Updating the platform and updating MiniDAQ. A secure-boot chain verifies each stage before it runs the next; an image framework writes the root file system that is not running and the bootloader falls back if it fails. MiniDAQ's updater touches only its own two slots under /opt/minidaq. A generic drawing, not any framework's layout." alt="Left: four stacked boxes, firmware as the root of trust, bootloader, kernel and root file system, each verifying the next. Right: a disk with a boot partition holding the bootloader and its state, two root file systems, root A running and root B holding the update, with arrows from the boot partition: boot the update to root B and, dashed, fall back if it fails to root A. Below them, /opt/minidaq with MiniDAQ's own slots a and b. A note says an image framework such as RAUC, SWUpdate, Mender or OSTree writes root A or B, while MiniDAQ's updater writes only its slots." width="95%"}
@@ -463,7 +454,7 @@ The tests are mostly about what must fail: a changed byte, a record changed by o
 file or signature, an unknown key (`Signing.ASignedRunVerifiesUntilAFileOrItsRecordChanges`). A
 signature says who wrote the record, not that it is well formed: the first version threw on a signed
 size that was a string or a file named `..` (MDQ-PR-071). Each test makes its own keys; a key that
-has been in a repository must be treated as public.
+has been in a repository is public.
 
 `tools/calib --sign` signs a calibration table, and a server with `--calibration-keys` refuses an
 unsigned one (SRS-CAL-008). The QC tool refuses a run it cannot verify (`minidaq-qc --keys`) and
@@ -481,7 +472,8 @@ someone must decide what to do with it.
 datagram into its assignments. *Time:* 30 minutes. Files: `exercises/ch25/e1_watchdog_env/`.
 
 **Exercise 25.2 (M): Which version is newer.** *Goal:* parse versions and compare their precedence
-exactly as Semantic Versioning 2.0.0 defines it. *Time:* 45 minutes. Files: `exercises/ch25/e2_semver/`.
+exactly as Semantic Versioning 2.0.0 defines it. *Time:* 45 minutes. Files:
+`exercises/ch25/e2_semver/`.
 
 **Exercise 25.3 (H): Survive a power cut at any step.** *Goal:* install, confirm and roll back on a
 model of the disk so that a power failure after any write leaves a system that starts a checked
@@ -516,16 +508,16 @@ roll back by themselves when they do not start, and survive a power cut at any s
 6. Add the measurement `measurements/ch25/service_and_update.py` and Exercises 25.1 to 25.4.
 
 **Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified; `systemd-analyze security
---offline=true` rates the unit "OK"; the system-call filter refuses nothing the measurement's run
-made; every starter of the chapter fails. Tag `ch25`.
+nothing; the trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified;
+`systemd-analyze security --offline=true` rates the unit "OK"; the system-call filter refuses
+nothing the measurement's run made; every starter of the chapter fails. Tag `ch25`.
 
 ## Summary {.unnumbered}
 
 - The platform below MiniDAQ is SOUP. `platform/platform.json` defines it; `tools/platform_check.py`
   checks an installed system and writes its SBOM.
-- Ping the watchdog only while every watched loop has beaten within its limit; a hung register
-  read is then killed with a crash report that shows where.
+- Ping the watchdog only while every watched loop has beaten within its limit, so a hung register
+  read is killed with a crash report.
 - Run as an unprivileged user; resource limits give the real-time priorities. Hardening took the
   exposure from 9.4 to 1.7.
 - Updates are signed bundles, verified before parsing, installed into the idle slot as a trial

@@ -70,24 +70,16 @@ Chapters 50 and 51; for the others, the chapter's summary gathers the points the
 
 You can also read by the nine skills of an engineer whose team uses AI agents. Appendix B, the
 skills map, links each skill to its chapters, exercises and records, and ends with a
-self-assessment. In this order, each step resting on the one before (the numbers are Appendix B's):
-
-1. **Domain and foundations** (skill 8): Chapters 8, 1 to 3 and 10, and the Part 0 chapters you
-   need.
-2. **Specify** (skill 1): Chapters 14, 18 and 41, then 33's acceptance.
-3. **Review and verify** (skill 2): Chapters 21, 37 and 42, and the audit exercises, marked A.
-4. **Risk and safety** (skill 4): Chapters 15, 17 and 42.
-5. **Architecture and interfaces** (skill 3): Chapters 6 and 43, and Appendix A.
-6. **Tools under the quality system** (skill 5): Chapters 16, 20 and 45.
-7. **Debug and measure** (skill 6): Chapters 5, 21 and 23.
-8. **Agent workflows** (skill 7): Chapters 37, 36, 44 and 45, and Appendix C.
-9. **Communicate and work in a team** (skill 9): Chapters 50 and 51, then 34 and 21 again.
-
-Each audit exercise gives you a change as an agent proposed it, with its specification and session,
-and asks for the tests that reject it and accept the corrected change. The sessions were written for
-the book and frozen in the repository, so every reader audits the same change; in Parts I to X each
-defect comes from MiniDAQ's own problem reports. On this path, do them even when time is short: an
-hour each, and they train the judgment the rest of the work depends on.
+self-assessment. Take them in this order, each resting on the one before (Appendix B's numbers in
+parentheses): domain and foundations (8), Chapters 8, 1 to 3 and 10 and the Part 0 chapters you
+need; specify (1), Chapters 14, 18, 41 and 33's acceptance; review and verify (2), Chapters 21, 37
+and 42; risk and safety (4), Chapters 15, 17 and 42; architecture and interfaces (3), Chapters 6
+and 43 and Appendix A; tools under the quality system (5), Chapters 16, 20 and 45; debug and
+measure (6), Chapters 5, 21 and 23; agent workflows (7), Chapters 37, 36, 44 and 45 and Appendix
+C; communicate and work in a team (9), Chapters 50 and 51, then 34 and 21 again. On that path, do the audit exercises (marked A) even when
+time is short. Each gives you a change as an agent proposed it, with its specification and frozen
+session, and asks for the tests that reject it; in Parts I to X each defect comes from MiniDAQ's
+own problem reports. An hour each, they train the judgment the rest of the work depends on.
 
 ## The companion repository {.unnumbered}
 

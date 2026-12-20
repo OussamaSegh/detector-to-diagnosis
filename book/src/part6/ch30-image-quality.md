@@ -1,19 +1,12 @@
 # Image quality: resolution, contrast and noise {#ch30}
 
 ::: box-why
-Whether an image is good enough is answered in numbers by a specification, an acceptance test and
-a weekly check: sharpness, a small object's contrast, background noise. Each depends on easily
-omitted choices. On MiniDAQ one point source gives a width of 0.76 or 1.90 mm depending only on the
-pixel, and one image a contrast of 0.99 or 1.29 depending only on the region. This chapter measures
-MiniDAQ's images as the PET standard does, in 2D, fixes every choice in code and tests, and turns
-the results into a protocol with limits.
+After an update, a weekly phantom check shows the smallest sphere's contrast down from 0.61 to 0.52:
+the update had reset the post-filter from 4 to 6 mm. Nobody sees a 15% contrast loss by eye; the
+check, with a baseline recorded with its protocol, does. On MiniDAQ one point source gives a width
+of 0.76 or 1.90 mm depending only on the pixel, one image a contrast of 0.99 or 1.29 depending only
+on the region. This chapter fixes every such choice in code and tests.
 :::
-
-**A day in the life.** After a software update of the reconstruction workstation, a site's weekly
-phantom check shows the smallest sphere's contrast down from 0.61 to 0.52; everything else is in
-its limits. The update had reset the brain protocol's post-filter from 4 to 6 mm, the default.
-Nobody sees a 15% contrast loss in a small lesion by eye; the check found it because the baseline
-was recorded with its protocol. The fix was one line and a note in the change record.
 
 **Before you start.** Chapter 27 (the corrections), Chapter 28 (the projector and OSEM) and Chapter
 29 (the C++ projector, for speed). Reading: about 2.5 hours. Exercises: 2.75 hours. Milestone: 4
@@ -322,23 +315,19 @@ standard deviations. Two rules (Exercise 30.3):
    is that stated where they are reported?
 :::
 
-## What this leaves out
-
-MiniDAQ's measurements are 2D and simulated. NEMA NU 2 also covers axial resolution, sensitivity,
-count rate performance and scatter fraction (Chapter 11), correction accuracy and timing resolution;
-a clinical evaluation adds observer studies (assumption: confirm with team which of these your
-scanner's design verification includes).
-
 ## Exercises {.unnumbered}
 
 **Exercise 30.1 (E): A width that does not depend on the pixels.** *Goal:* measure a FWHM and a FWTM
-from a parabolic peak and linear interpolation. *Time:* 30 minutes. Files: `exercises/ch30/e1_width/`.
+from a parabolic peak and linear interpolation. *Time:* 30 minutes. Files:
+`exercises/ch30/e1_width/`.
 
 **Exercise 30.2 (E): Contrast and noise from regions of interest.** *Goal:* compute a contrast
-recovery coefficient and a background variability from regions. *Time:* 30 minutes. Files: `exercises/ch30/e2_regions/`.
+recovery coefficient and a background variability from regions. *Time:* 30 minutes. Files:
+`exercises/ch30/e2_regions/`.
 
 **Exercise 30.3 (M): Acceptance limits and a trend.** *Goal:* review weekly results against limits
-from a fixed baseline, and find a small shift by its run. *Time:* 45 minutes. Files: `exercises/ch30/e3_qc/`.
+from a fixed baseline, and find a small shift by its run. *Time:* 45 minutes. Files:
+`exercises/ch30/e3_qc/`.
 
 **Exercise 30.4 (E): The uniformity of a uniform cylinder.** *Goal:* measure the integral and
 differential uniformity of an image of a uniform cylinder so that a gradient or a defect shows and
@@ -379,7 +368,11 @@ realization; every starter of the chapter fails. Tag `ch30`.
   it; measure the scanner's resolution by FBP.
 - Background variability is the spread of placed regions' means, per size.
 - One image is one sample, and the region changes the number by up to 0.4.
-- A weekly check compares with a fixed baseline and looks for runs.
+- A weekly check compares with a fixed baseline and looks for runs. MiniDAQ's measurements are 2D
+  and simulated; NEMA NU 2 also covers axial resolution, sensitivity, count rate performance and
+  scatter fraction (Chapter 11), correction accuracy and timing resolution, and a clinical
+  evaluation adds observer studies (assumption: confirm with team which of these your scanner's
+  design verification includes).
 
 ## Further reading {.unnumbered}
 

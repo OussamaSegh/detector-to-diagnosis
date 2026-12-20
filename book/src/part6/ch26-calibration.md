@@ -1,20 +1,12 @@
 # Detector calibration: energy, timing and the procedure behind them {#ch26}
 
 ::: box-why
-Every number in a PET image starts as one crystal's energy code and time stamp, and no two
-crystals report them alike: gains differ by 10%, SiPMs saturate, and every channel has its own
-delay. Uncalibrated, the energy window keeps a different share of each crystal's events and the
-coincidence window misses true pairs, silently. This chapter builds the calibration table, its
-checks, its correction in the pipeline and the procedure that makes it, and shows a calibration
-that passes every criterion and is still wrong.
+After a block was replaced, the daily quality-control images have a faint ring. A diff of the 18,432
+rows of two calibration tables shows the new block's gains changed, as they should, but so did every
+crystal's delay, by up to 300 ps: the technician used a point source at the center, not the cylinder
+phantom. Crystal gains differ by 10% and every channel has its own delay. This chapter builds the
+calibration table, its checks, its correction and the procedure that makes it.
 :::
-
-**A day in the life.** On Wednesday a physicist brings you two calibration tables of the same
-scanner, a week apart; since the second, after a block was replaced, the daily quality-control
-images have a faint ring. You diff the 18,432 rows: the replaced block's gains changed, as they
-should, but so did every crystal's delay, by up to 300 ps. The technician had used a point source
-at the center instead of the cylinder phantom, and the timing residual was even smaller than
-usual. By Friday the procedure refuses that source and every run record names its table.
 
 **Before you start.** Chapter 8 (PET physics: photopeak, Compton scatter, time of flight), Chapter
 10 (the coincidence sorter), Chapter 12 (the list-mode file and its run record), Chapter 15 (risk
@@ -81,11 +73,11 @@ The energy is a quadratic in the code c, E = a + b c + q c^2; the time is the re
 the offset. The identity table (a = 0, b = 0.5 keV, q = 0, offset 0) is used without a calibration.
 The table also records its scanner, id, version, validity, detector temperature and procedure.
 
-A lookup table of 2,048 energies per crystal would be exact but 150 MB. Three coefficients fit in
+A lookup table of 2,048 energies per crystal would be exact but 150 MB; three coefficients fit in
 300 kB and make a wrong curve visible. The exact inverse, E = -E_sat ln(1 - S / E_sat), is not a
-quadratic: fitted over 200 to 700 keV it is within 0.44% for every simulated crystal, fitted down
-to 100 keV 1.5% off somewhere. The range of validity belongs in the documentation (ADR 0021).
-Applying it costs three multiplications, two additions and a subtraction:
+quadratic: fitted over 200 to 700 keV it is within 0.44% for every simulated crystal, fitted down to
+100 keV 1.5% off somewhere, so the range of validity is documented (ADR 0021). Applying it costs
+three multiplications, two additions and a subtraction:
 
 ```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="apply"}
 ```
@@ -98,12 +90,11 @@ exceeds:
 ```{.cpp include="minidaq/src/processing/calibration.cpp" snippet="check"}
 ```
 
-The limits are loose on purpose: they bound what the server will ever apply, whoever made the
-table. One was wrong at first. The curvature was bounded at 40% of the linear term at the top code,
-both ways, but saturation bends the curve up: for gain 0.6 and E_sat 1500 keV, the quadratic term
-at code 2,047 is 1.15 times the linear one. The server refused the first real table for all 18,432
-crystals. The limit is now 0.4 down and 1.5 up, and a test on each side checks that the procedure
-and the server agree.
+The limits are loose on purpose: they bound what the server will ever apply, whoever made the table.
+One was wrong at first: the curvature was bounded at 40% of the linear term at the top code, both
+ways, but saturation bends the curve up, and for gain 0.6 and E_sat 1500 keV the quadratic term at
+code 2,047 is 1.15 times the linear one. The server refused the first real table for all 18,432
+crystals. The limit is now 0.4 down and 1.5 up, with a test on each side.
 
 ### The file and its integrity
 
@@ -122,8 +113,8 @@ and an integer, little-endian:
 ```
 
 Two readers that round a decimal differently get different coefficients, which a CRC over the text
-would miss; the procedure also writes each coefficient as the exact decimal of its float. A CRC
-detects damage, not forgery. ADR 0021 records why neither a signature nor SHA-256 (no OpenSSL in the
+would miss, so the procedure writes each coefficient as the exact decimal of its float. A CRC
+detects damage, not forgery; ADR 0021 records why neither a signature nor SHA-256 (no OpenSSL in the
 configuration layer, Chapter 14) was chosen at first. Release 1.3.0 added the signature as an option
 (`tools/calib --sign`, `--calibration-keys`), passed to the service as a function so the
 configuration layer still knows nothing of OpenSSL (Chapter 25, ADR 0034).
@@ -281,7 +272,8 @@ The simulator's truth allows the comparison a real calibration never gets:
 | Summed photopeak | 435 keV and 23.0% FWHM before, 511 keV and 12.0% after |
 | Time | 95 s to simulate, 29 s to calibrate |
 
-: The calibration of the simulated detector (measurements/ch26/calibration.txt, section 1). Gains of 10% rms, E_sat 1500 keV, delays of 500 ps rms, a cylinder at 20 MBq for 3 s.
+: The calibration of the simulated detector (measurements/ch26/calibration.txt, section 1). Gains of
+10% rms, E_sat 1500 keV, delays of 500 ps rms, a cylinder at 20 MBq for 3 s.
 
 The end rings are biased because the 100 mm cylinder in a 118 mm ring is seen asymmetrically by
 oblique lines; a longer cylinder would remove the 10 ps.
@@ -311,7 +303,7 @@ gave:
 
 ### The calibration that passed and was wrong
 
-The measurement repeated the day in the life, without the partners criterion: a point source at
+The measurement repeated the opening, without the partners criterion: a point source at
 the center, 3 s.
 
 ```{.text include="measurements/ch26/calibration.txt" from="## 2." to="## 3."}
@@ -319,9 +311,9 @@ the center, 3 s.
 
 Every crystal passed. The residual was 129 ps, smaller than the cylinder's 326 ps, yet the delays
 were 130 ps rms wrong. A central point pairs each crystal only with the few opposite it, so the
-graph falls into groups joined by a few pairs. Between groups the delays are undetermined, and a
-constant per group explains the data equally well. The solver needed 740 iterations instead of 54,
-the sign of a nearly disconnected graph. Figure [](#fig-ch26-graph) draws the two graphs.
+graph falls into groups joined by a few pairs, and between groups a constant per group explains the
+data equally well. The solver needed 740 iterations instead of 54, the sign of a nearly disconnected
+graph. Figure [](#fig-ch26-graph) draws the two graphs.
 
 ```{.figure #fig-ch26-graph src="book/figures/tikz/ch26/graph.tex" caption="The graph of pairs for three crystals of a 24-crystal ring. A centerd cylinder gives each crystal a fan of partners across the ring, which ties every delay to every other; a point source at the center gives each crystal only the crystals opposite, and the graph falls into groups." alt="Two rings of 24 crystals. Left, uniform cylinder: three crystals each joined by lines to nine crystals across the ring, forming a dense web. Right, point source: the same three crystals each joined only to the three crystals directly opposite. Notes give the measured numbers: least partners 178 and delays right to 21 ps for the cylinder; at most 13 partners, 740 iterations and delays 130 ps wrong for the point source." width="70%"}
 ```
@@ -340,9 +332,9 @@ Some inputs make a table that passes everything and is wrong:
   flight-time difference, absorbed into the delays (Exercise 26.3).
 - **A detector that changed during the acquisition** gives a table of its average.
 
-So H-11 keeps a residual risk, controlled by daily quality control with a phantom (assumption:
-confirm with team). The source, its holder and its position are part of the procedure, which is
-versioned and named in the table's `procedure` field.
+So H-11 keeps a residual risk, controlled by daily quality control with a phantom
+(assumption: confirm with team). The source, its holder and its position are part of the procedure,
+which is versioned and named in the table's `procedure` field.
 
 ## Watching the calibration during a run
 
@@ -413,11 +405,13 @@ gain. *Time:* 75 minutes. Files:
 
 **Exercise 26.2 (M): A flood map and its crystal lookup table.** *Goal:* find the 256 crystals of a
 16 by 16 block in a flood with compressed edges and bent rows, order them, and build the lookup
-table that names the crystal of every pixel. *Time:* 90 minutes. Files: `exercises/ch26/e2_flood_map/`.
+table that names the crystal of every pixel. *Time:* 90 minutes. Files:
+`exercises/ch26/e2_flood_map/`.
 
 **Exercise 26.3 (H): Channel delays by least squares.** *Goal:* solve the delays of a four-ring
 scanner from its coincident pairs by conjugate gradients without a matrix, refuse pairs that do not
-connect every crystal, and set random coincidences aside. *Time:* 2 hours. Files: `exercises/ch26/e3_time_offsets/`.
+connect every crystal, and set random coincidences aside. *Time:* 2 hours. Files:
+`exercises/ch26/e3_time_offsets/`.
 
 **Exercise 26.4 (M): A second energy line.** *Goal:* write the check that sees a wrong saturation
 energy, which puts every photopeak at 511 keV and passes every criterion above, and find the

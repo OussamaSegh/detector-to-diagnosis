@@ -1,20 +1,12 @@
 # C++ and Python: the projector behind a binding {#ch29}
 
 ::: box-why
-Physicists write their algorithms in Python, and should; C++ earns its place in the few loops that
-take the time. Moving one across the language boundary is little code and a large responsibility:
-a wrongly laid-out array becomes a pointer that reads the wrong numbers, exceptions must become
-errors, and two implementations drift. This chapter moves Chapter 28's projector into C++ behind
-pybind11 and runs one set of tests on both sides: a first C++ version no faster than NumPy, an array
-read transposed, and a test that passed with a data race.
+An image shows the hot rod below the center; the phantom has it to the right. The phantom script
+used `.T`, which in NumPy changes how an array is read, not where its numbers sit, and the C code
+called through `ctypes` read memory as rows. The image was mirrored on the diagonal. This chapter
+moves Chapter 28's projector into C++ behind pybind11, tested on both sides: a first C++ version no
+faster than NumPy, an array read transposed, and a test that passed with a data race.
 :::
-
-**A day in the life.** A research group projects a CT-derived phantom with the clinical projector,
-C code called through `ctypes`. The reconstruction shows the hot rod below the center; the phantom
-has it to the right. The cause is `.T` in the phantom script: in NumPy it changes how an array is
-read, not where its numbers sit, and the C code read memory as rows. Nothing failed; the image was
-plausible and mirrored on the diagonal. Now the binding converts any layout or refuses it, and a
-test compares a transposed array with a contiguous one.
 
 **Before you start.** Chapter 3 (threads and data races), Chapter 7 (static analysis and
 sanitizers), Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
@@ -105,7 +97,7 @@ would load into an uninstrumented interpreter.
 
 A NumPy array is memory with a dtype, a shape and strides, the bytes to the next element along each
 dimension. C order stores rows; `a.T` and `np.asfortranarray(a)` store columns; `a[::2, ::3]` skips
-elements. Indexing as `row * cols + col` is right only for C order: the day in the life's mistake,
+elements. Indexing as `row * cols + col` is right only for C order: the opening's mistake,
 and Exercise 29.1's starter. Figure [](#fig-ch29-strides) shows both layouts.
 
 ```{.figure #fig-ch29-strides src="book/figures/tikz/ch29/strides.tex" caption="Two arrays with the same values and different strides. Indexing the data pointer as row times columns plus column reads the right element only from the C-ordered one." alt="A 2 by 3 array with values a to f. Below it, its memory in C order, a b c d e f, strides 24 and 8, where element 3 is d, right; and in Fortran order, a d b e c f, strides 8 and 16, where element 3 is e, wrong." width="80%"}
@@ -338,14 +330,17 @@ that Python calls through pybind11, and make the boundary safe for any array a c
 
 **Exercise 29.2 (M): Work shared between threads.** *Goal:* share a loop between threads so that
 every index is processed exactly once, and add many contributions into one output from several
-threads without a data race and with a reproducible result. *Time:* 60 minutes. Files: `exercises/ch29/e2_threads/`.
+threads without a data race and with a reproducible result. *Time:* 60 minutes. Files:
+`exercises/ch29/e2_threads/`.
 
 **Exercise 29.3 (E): Is the second implementation the same?** *Goal:* write the check that a second
-implementation of a projector does what the reference does. *Time:* 45 minutes. Files: `exercises/ch29/e3_equivalence/`.
+implementation of a projector does what the reference does. *Time:* 45 minutes. Files:
+`exercises/ch29/e3_equivalence/`.
 
 **Exercise 29.4 (M): Write into the caller's array, without a copy and without the GIL.** *Goal:*
 add into an array the Python caller owns, in place, while other Python threads run, and refuse every
-output the C++ could only write by converting it. *Time:* 45 minutes. Files: `exercises/ch29/e4_in_place/`.
+output the C++ could only write by converting it. *Time:* 45 minutes. Files:
+`exercises/ch29/e4_in_place/`.
 
 ## MiniDAQ milestone: the projector in C++ {.unnumbered}
 

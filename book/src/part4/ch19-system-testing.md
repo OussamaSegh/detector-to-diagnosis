@@ -1,20 +1,13 @@
 # Integration, system and hardware-in-the-loop testing {#ch19}
 
 ::: box-why
-A unit test shows that one piece of code meets its specification. A scanner fails between the
-pieces: two units that together do what neither specification allows, a client and a server that
-disagree on an exit status, a program that runs ten minutes in CI and leaks for eight hours at a
-site. IEC 62304 asks for integration testing of class B and C software and for system testing of
-every class, with procedures, pass criteria and records. This chapter builds them for MiniDAQ, and
-the first system test finds a defect no unit test could see.
+A scanner fails between the pieces: two units that together do what neither specification allows, a
+client and a server that disagree on an exit status, a program that leaks for eight hours at a site.
+IEC 62304 asks for integration and system testing with procedures, pass criteria and records, and
+this chapter builds them. The first system test, two seeded runs through the real server, finds
+equal counts and spectra but record 135,698 of 231,650 different: a pair with equal time stamps and
+swapped crystals.
 :::
-
-**A day in the life.** The last system test before the 0.4 review runs the same seeded acquisition
-twice through the real server and checks that both runs wrote the same records. You expect a
-formality. The test fails: the counts and spectra are equal, the SHA-256 of the records is not.
-Record 135,698 of 231,650 is a pair whose two singles have the same time stamp, with crystals A
-and B swapped. The fix is five lines. The problem report, the requirement and the property take
-the rest of the day.
 
 **Before you start.** Chapter 3 (the pipeline and its batches), Chapter 6 (the control API and the
 state machine), Chapter 9 (the readout link and its sequence numbers), Chapter 10 (the coincidence
@@ -29,18 +22,17 @@ system tests are in Python with the standard library only. Reading: about 3 hour
 Each test level reaches one place where a defect can live:
 
 - A **unit test** runs one unit through its interface, with everything else replaced (Chapter 18).
-  It finds only what is inside the unit.
-- An **integration test** runs several units together in one process: the pipeline with its
-  stages and queues, the service with its ports. It finds mistakes in how units fit: a stage that
-  assumes the previous one sorted its output, a port called in an order its fake never saw.
-- A **system test** runs the shipped programs, each in its own process, through the interfaces an
-  operator and a board use: options, signals, TCP or TLS, UDP, files, exit status. It reaches code
-  no other level reaches: `main()`, option parsing, the start-up token, the shutdown on a signal.
+- An **integration test** runs several units together in one process, such as the pipeline with its
+  stages and queues. It finds mistakes in how units fit: a stage that assumes the previous one
+  sorted its output, a port called in an order its fake never saw.
+- A **system test** runs the shipped programs, each in its own process, through options, signals,
+  TCP or TLS, UDP, files and exit status. It reaches `main()`, option parsing, the start-up token
+  and the shutdown on a signal.
 - A **hardware-in-the-loop** (HIL) test replaces the simulated board by a real one, on a bench.
 
-Test a defect at the lowest level that can show it. A failing system test says something is wrong
-somewhere; a failing unit test says which line. When a system test finds a defect that a unit test
-could show, add that test too. Figure [](#fig-ch19-levels) nests the levels.
+Test a defect at the lowest level that can show it: a failing system test says something is wrong
+somewhere, a failing unit test says which line. When a system test finds a defect a unit test could
+show, add that test too. Figure [](#fig-ch19-levels) nests the levels.
 
 ```{.figure #fig-ch19-levels src="book/figures/tikz/ch19/levels.tex" caption="Test levels as nested scopes, with what each reaches and how often MiniDAQ runs it." alt="Four nested rounded boxes: unit inside integration inside system inside hardware in the loop. Each is labelled with what it exercises, from one unit with the rest replaced to a real readout board on a bench, and with its cadence: every change for the inner three, each product release for the outermost." width="85%"}
 ```
@@ -49,7 +41,7 @@ could show, add that test too. Figure [](#fig-ch19-levels) nests the levels.
 
 MiniDAQ has had unit and integration tests since Chapter 1, in one GoogleTest binary
 (`minidaq_unit_tests`). This chapter adds the system tests in `minidaq/tests/system/` and the soak,
-and writes the levels down in a system test plan (`docs/regulatory/verification/stp.md`):
+written down in a system test plan (`docs/regulatory/verification/stp.md`):
 
 | Level | What it verifies | Where | Runs |
 |---|---|---|---|
@@ -59,146 +51,133 @@ and writes the levels down in a system test plan (`docs/regulatory/verification/
 | Soak | one long acquisition: memory, counters, latency | `tools/soak.py` | each release |
 | HIL | the system with a real readout board | a bench | each product release |
 
-The unit and integration tests carry the CTest label `unit`, the system tests `system`. Every
-change runs them in all six presets, and the product's own tests in the `product` preset. The
-hardware-in-the-loop row is what a product would do (assumption: confirm with team). The system
-tests run under the sanitizers too: a use-after-free in the server's shutdown path is found by
-`asan-ubsan` running the real server. The release build is what ships, and its optimizer exposes
-undefined behavior a debug build hides.
+The unit and integration tests carry the CTest label `unit`, the system tests `system`, and every
+change runs them in all six presets (assumption: confirm with team for the hardware-in-the-loop
+row). The system tests run under the sanitizers too, so `asan-ubsan` running the real server finds a
+use-after-free in its shutdown path, and in the release build, whose optimizer exposes undefined
+behavior a debug build hides.
 
-Since 2.0 the `product` preset builds the server without the simulator (CR-0029), so it gets its
-own tests. `test_product_system.py` checks that it refuses the synthetic source and simulated
-boards, and reads its symbols with `nm` to show that no simulator code is in it.
-`test_readout_system.py` runs it on UDP data from `minidaq_send`. In a development build the same
-file checks the opposite, so a broken symbol check cannot pass.
+Since 2.0 the `product` preset builds the server without the simulator (CR-0029).
+`test_product_system.py` checks that it refuses the synthetic source and simulated boards and, with
+`nm`, that no simulator code is in it; `test_readout_system.py` runs it on UDP data from
+`minidaq_send`. In a development build the same file checks the opposite, so a broken symbol check
+cannot pass.
 
 ### Testing the programs as shipped
 
-A system test starts real processes, with their problems: ports that are taken, files left
-behind, programs slow to start and slow to stop. MiniDAQ's harness,
-`minidaq/tests/system/systest.py`, solves each once:
+A system test starts real processes, with ports that are taken, files left behind, and programs slow
+to start and stop. MiniDAQ's harness, `minidaq/tests/system/systest.py`, solves each once:
 
 - **Free ports.** The server takes `--port 0`, binds a port the kernel chooses, and prints it in its
-  banner (`control API on 127.0.0.1:PORT (`), which the harness reads. The UDP readout does the
-  same. No two tests compete for a port, or with a developer's own server.
-- **Isolation.** Every test case gets its own temporary directory and runtime directory
-  (`MINIDAQ_RUNTIME_DIR`) for the start-up token, and its own server with that directory as data
-  root (`--data-root`, CR-0048). No test depends on another's leftovers or on test order.
-- **Waiting.** Every wait polls for a condition with a deadline (rule 5.5, Chapter 16). The
-  sanitizer presets run programs several times slower, so `MINIDAQ_TEST_TIME_FACTOR` (10 there, 1
-  elsewhere) stretches every deadline. A deadline is when waiting longer is pointless, not the time
-  the test expects to need.
+  banner (`control API on 127.0.0.1:PORT (`), which the harness reads; the UDP readout does the
+  same.
+- **Isolation.** Every test case gets its own temporary directory, runtime directory
+  (`MINIDAQ_RUNTIME_DIR`) and server with that directory as data root (`--data-root`, CR-0048).
+- **Waiting.** Every wait polls for a condition with a deadline (rule 5.5, Chapter 16), stretched by
+  `MINIDAQ_TEST_TIME_FACTOR` (10 in the slower sanitizer presets, 1 elsewhere). A deadline is when
+  waiting longer is pointless, not the time the test expects to need.
 - **Missing programs fail.** CTest sets `MINIDAQ_APPS` to the build's directory. An early version
-  skipped a test whose program was missing, and most runners report a skip as success. Now a
-  missing program is a failure that says what to set.
+  skipped a test whose program was missing, and most runners report a skip as success.
 
 ```{.python include="minidaq/tests/system/systest.py" snippet="harness"}
 ```
 
-The harness also has a `Server` context manager that starts `minidaq_server` and stops it with a
-signal, returning exit status and output; a `Ctl` wrapper that runs `minidaq_ctl` and parses its
-JSON; a small PKI made with `openssl` for the TLS tests; and a reader of list-mode files (MDQ-L2,
-and the MDQ-L1 of files written before release 3.0). It uses only the Python standard library, so
-it adds no SOUP.
+The harness also has a `Server` context manager, a `Ctl` wrapper that parses `minidaq_ctl`'s JSON, a
+small PKI made with `openssl` for the TLS tests, and a reader of list-mode files (MDQ-L2, and the
+MDQ-L1 of files written before release 3.0). It uses only the Python standard library, so it adds no
+SOUP.
 
 ::: box-mistakes
-- **Asserting on log text.** A test that greps for "acquisition started" breaks when someone
-  rewords a message. Assert on the interfaces: status fields, exit codes, files.
+- **Asserting on log text.** A test that greps for "acquisition started" breaks when someone rewords
+  a message; assert on status fields, exit codes and files.
 :::
 
 ## The control client against the server
 
 ### Exit status, roles and shutdown
 
-Chapter 18's coverage report showed two class B items without an automated test: the client
-`minidaq_ctl` (6 of 237 lines reached) and the server program's `main()` (not run at all): problem
-report MDQ-PR-015. A test needs a requirement first. The SRS (version 8) adds four, and the
-coverage review below a fifth:
+Chapter 18's coverage report showed two class B items without an automated test: `minidaq_ctl` (6 of
+237 lines reached) and the server's `main()` (not run at all), problem report MDQ-PR-015. The SRS
+(version 8) adds four requirements, and the coverage review below a fifth:
 
-- **SRS-CTL-040**: the client authenticates before the command, prints the response, and exits
-  with `0` if the command was accepted, `1` if the server refused it or the token, and `2` on a
-  usage, token-file or connection error. Scripts depend on those numbers.
+- **SRS-CTL-040**: the client authenticates before the command, prints the response, and exits with
+  `0` if the command was accepted, `1` if the server refused it or the token, and `2` on a usage,
+  token-file or connection error.
 - **SRS-CTL-041**: given a CA file, the client sends nothing, neither token nor command, to a
   server whose certificate that CA did not sign or that is not certified for the address.
 - **SRS-CTL-042**: `wait` polls the status until a state or a deadline, and exits with `1` at the
   deadline.
-- **SRS-CTL-043**: the server refuses contradicting options, and on `SIGINT` or `SIGTERM` stops
-  and drains a running acquisition, records the shutdown in the audit trail, removes its start-up
-  token and exits with `0`.
+- **SRS-CTL-043**: the server refuses contradicting options, and on `SIGINT` or `SIGTERM` stops and
+  drains a running acquisition, audits the shutdown, removes its start-up token and exits with `0`.
 - **SRS-CTL-044**: given `--config FILE`, the server configures the acquisition from the file at
   start-up, or exits with a nonzero status and the file's errors.
 
 The tests in `test_control_system.py` follow the requirements. The shutdown test sends `SIGTERM`
 during a run and reads the audit trail: the stop by the signal comes before the end of the run, the
-shutdown is the last entry, and the run's record says the run is complete. No unit test can check
-that order: it spans three components and a signal handler.
+shutdown is the last entry, and the run's record says the run is complete, an order spanning three
+components and a signal handler.
 
 ### A client that must refuse an impostor
 
 SRS-CTL-041 is part of a risk control (hazard H-08 of Chapter 15: an operator token handed to an
-impostor). Testing it means building the impostor: a TLS server in Python's `ssl` module, with a
-certificate the client must not accept. The test points the client at it with a real token and
-records every byte the impostor receives:
+impostor). Testing it means building the impostor: a TLS server in Python's `ssl` module that
+records every byte it receives from a client holding a real token:
 
 ```{.python include="minidaq/tests/system/test_control_system.py" snippet="impostor"}
 ```
 
-One impostor's certificate is signed by another CA. The other's is signed by the right CA but
-certified for `10.0.0.7` instead of the address the client connected to. In both cases the client
-exits with `2`, and the impostor receives nothing. That last assertion matters most: a client that
-sent its token and then complained would pass the exit-status check.
+One impostor's certificate is signed by another CA; the other's is signed by the right CA but
+certified for `10.0.0.7`. In both cases the client exits with `2`, and the impostor receives
+nothing. That last assertion matters most: a client that sent its token and then complained would
+pass the exit-status check.
 
-This is a **negative control**: a test that shows the check can fail. A test that only connects to
-the right server shows that TLS works, not that the client checks anything.
+This is a **negative control**: a test that shows the check can fail. Connecting only to the right
+server shows that TLS works, not that the client checks anything.
 
-With these tests, unit and system tests together reach 81.9% of the client's lines and 77.0% of
-its branches (from 2.5% and none), and 80.4% of the server program's lines and 81.1% of its
-branches (from not run at all). `measurements/ch19/README.md` reviews the open branches group by
-group (operating-system failures, TLS failures after the handshake, option-parsing variants), and
-MDQ-PR-015 is closed. One group was not accepted: the server's `--config` option had no
-requirement and no test. It got both (SRS-CTL-044), which is what a coverage review is for.
+With these tests, unit and system tests reach 81.9% of the client's lines and 77.0% of its branches
+(from 2.5% and none), and 80.4% and 81.1% of the server program's. `measurements/ch19/README.md`
+reviews the open branches by group (operating-system failures, TLS failures after the handshake,
+option-parsing variants), and MDQ-PR-015 is closed. One group was not accepted: the server's
+`--config` option had no requirement and no test, and got both (SRS-CTL-044).
 
 ## Golden data and reproducibility
 
 ### Exact comparison
 
-**Golden data** is the recorded output of a reviewed and accepted run, against which later runs
-are compared. `minidaq/tests/system/golden/seed1.json` keeps what a one-second acquisition with the
+**Golden data** is the recorded output of a reviewed and accepted run, against which later runs are
+compared. `minidaq/tests/system/golden/seed1.json` keeps what a one-second acquisition with the
 synthetic source and seed 1 wrote: the prompt and delayed counts, a SHA-256 of every record in
-order, and histograms of the prompts' energies and time differences. The digest is small enough
-for the repository and exact enough to show a change in any record:
+order, and histograms of energies and time differences, small enough for the repository and exact
+enough to show a change in any record:
 
 ```{.python include="minidaq/tests/system/test_acquisition_system.py" snippet="summary"}
 ```
 
 An **exact comparison** is right where output must be reproducible: the same configuration and seed
-must give the same records (SRS-SYS-004). Without that, a site's problem cannot be reproduced on a
-desk. Figure [](#fig-ch19-golden) shows the exact comparison and the statistical one below.
+must give the same records (SRS-SYS-004), or a site's problem cannot be reproduced on a desk.
+Figure [](#fig-ch19-golden) shows the exact comparison and the statistical one below.
 
 ```{.figure #fig-ch19-golden src="book/figures/tikz/ch19/golden.tex" caption="Golden data. The same seed must give the same records; another seed must not differ by more than chance; only a person, on purpose, writes the golden file." alt="A run with seed 1 is compared exactly with golden/seed1.json, which holds counts, a SHA-256 of the records and two histograms. A run with seed 2 is compared statistically, with p at least 0.001, using a binomial test of rates and a chi-square test of histograms. An update-golden box, run by a person with a change request, writes the file." width="85%"}
 ```
 
 ### The defect that two correct units made
 
-The first run of the exact test failed, as the day in the life tells. Problem report MDQ-PR-017
-records the investigation.
+The first run of the exact test failed with the swapped pair; problem report MDQ-PR-017 records the
+investigation.
 
-The pipeline's sort stage (Chapter 3) orders each batch by time, then crystal, as its
-specification says. Batches are cut by size and by time (`max_batch_delay_us`), so where a batch
-ends depends on scheduling. Two singles with equal time stamps in one batch come out in crystal
-order; in two batches, in arrival order. The coincidence sorter (Chapter 10) takes singles in time
-order, and its specification says nothing about equal times; it took the first to arrive as
-single A. Both units met their specifications. Together, the output depended on where the batch
-boundaries fell.
+The pipeline's sort stage (Chapter 3) orders each batch by time, then crystal. Batches are cut by
+size and by time (`max_batch_delay_us`), so where a batch ends depends on scheduling: two singles
+with equal time stamps come out in crystal order in one batch and in arrival order across two. The
+coincidence sorter (Chapter 10) takes singles in time order, and its specification says nothing
+about equal times; it took the first to arrive as single A. Both units met their specifications;
+together, the output depended on where the batch boundaries fell.
 
-No unit test could find it. The properties of Chapter 18 fed the sorter directly, without batches,
-and their reference model took equal times in the same order as the sorter. Only an exact
-comparison of the two units together, with real scheduling, could see it: the swapped pair changes
-no count and no histogram.
+No unit test could find it: Chapter 18's properties fed the sorter without batches, and their
+reference model ordered equal times like the sorter. The swapped pair changes no count and no
+histogram, so only an exact comparison with real scheduling could see it.
 
-The fix makes the sorter's output a function of the singles alone. A single that arrives with the
-same time as the singles before it is moved into crystal order, among the singles still in an
-open window:
+The fix makes the sorter's output a function of the singles alone: a single with the same time as
+the singles before it is moved into crystal order, among the singles still in an open window:
 
 ```{.cpp include="minidaq/src/processing/coincidence_sorter.cpp" snippet="insert"}
 ```
@@ -208,100 +187,90 @@ The rest of the change makes it stay fixed:
 - a requirement, **SRS-SRT-013**: singles with equal times are taken in crystal order, whatever
   the order of arrival (and, since the wide property search of release 0.4.0 found two singles
   of one crystal with one time stamp, MDQ-PR-027, those in energy order);
-- a unit-level property, `TheOrderOfTiesDoesNotMatter`, which permutes singles of equal times and
-  requires the same coincidences, with a generator that makes equal times common (about one step
-  in thirteen); it fails without the fix;
+- a unit-level property, `TheOrderOfTiesDoesNotMatter`, which permutes singles of equal times (about
+  one step in thirteen) and requires the same coincidences; it fails without the fix;
 - the properties' reference model, which now orders ties the same way;
 - a second exact system test with small batches and short batch delays
   (`batch_size` 257, `max_batch_delay_us` 50), which moves the boundaries everywhere;
-- the evaluation: not safety relevant, because both orders describe the same coincidence (same
-  line of response, energies and time, and a time difference of 0 has no sign), but a real
-  defect, because reproducibility is a requirement.
+- the evaluation: not safety relevant, because both orders describe the same coincidence (same line
+  of response, energies and time), but a real defect, because reproducibility is a requirement.
 
 Exercise 19.4 is this defect in small.
 
 ### Statistical comparison
 
 The run with seed 2 must not differ from the golden run by more than chance (SRS-SYS-005). A
-statistical test needs three decisions: what to compare, with which test, and at which
-significance level. MiniDAQ compares the prompt rate, the delayed rate, the energy spectrum and the
-spectrum of time differences.
+statistical test needs three decisions: what to compare (MiniDAQ compares the prompt rate, the
+delayed rate, the energy spectrum and the spectrum of time differences), with which test, and at
+which significance level.
 
 ```{.python include="minidaq/tests/system/test_acquisition_system.py" snippet="statistical"}
 ```
 
 **Two rates.** Two Poisson counts `n1` in time `t1` and `n2` in time `t2` have the same rate if,
-given their sum, `n1` is binomial with probability `t1 / (t1 + t2)`. The exact two-sided binomial
-test of that is the conditional test of two Poisson means (Further reading). MiniDAQ computes it
-exactly up to 200,000 counts, where an approximation would be poor, and by the normal
-approximation above. The exact test is conservative: it rejects at most as often as the
-significance level says.
+given their sum, `n1` is binomial with probability `t1 / (t1 + t2)`: the conditional test of two
+Poisson means (Further reading). MiniDAQ computes the exact two-sided binomial test up to 200,000
+counts and the normal approximation above. The exact test is conservative: it rejects at most as
+often as the significance level says.
 
 ```{.python include="minidaq/tests/system/stats.py" snippet="rates"}
 ```
 
 **Two histograms.** Two histograms come from the same distribution if each bin's counts are in
-proportion to the totals. The chi-square test of homogeneity measures the departure from
-proportion. Its statistic follows a chi-square distribution with one degree of freedom less than
-the number of bins, as long as no bin expects too few counts. Sparse bins in a spectrum's tails
-are merged with their neighbors until each expects at least five (Cochran's rule of thumb, Further
-reading):
+proportion to the totals. The chi-square test of homogeneity measures the departure; its statistic
+follows a chi-square distribution with one degree of freedom less than the number of bins, if no bin
+expects too few counts. Sparse tail bins are merged until each expects at least five (Cochran's rule
+of thumb, Further reading):
 
 ```{.python include="minidaq/tests/system/stats.py" snippet="homogeneity"}
 ```
 
-**The significance level.** A comparison fails when its p-value is below `0.001`. With four
-comparisons per run, a correct build fails about 0.4% of runs by chance, about one in 250; count
-the comparisons when you choose the level. The seeds are fixed, so a chance failure appears only
-when a change of the output moves the run to another sample. At `0.05`, one correct change in five
-would fail; at `1e-6`, real differences would pass. The test plan states the level and the reason.
+**The significance level.** A comparison fails when its p-value is below `0.001`, so with four
+comparisons a correct build fails about 0.4% of runs, one in 250; with fixed seeds, only when a
+change moves the run to another sample. At `0.05`, one correct change in five would fail; at `1e-6`,
+real differences would pass. The test plan states the level and the reason.
 
 The statistics are in `minidaq/tests/system/stats.py`, in plain Python: the regularized incomplete
-gamma function for the chi-square distribution, the exact binomial, and the merging. A tool that
-decides whether a release passes must itself be verified (Chapter 20). `test_stats.py` checks the
-functions against tabulated chi-square quantiles and a binomial computed by hand, and checks that
-p-values are uniform when the null hypothesis holds: about 5% fall below 0.05 and about 1% below
-0.01.
+gamma function, the exact binomial, and the merging. A tool that decides whether a release passes
+must itself be verified (Chapter 20): `test_stats.py` checks the functions against tabulated
+chi-square quantiles and a binomial computed by hand, and that p-values are uniform when the null
+hypothesis holds (about 5% below 0.05, about 1% below 0.01).
 
 ### Can the comparison fail?
 
 A pass says the difference was not larger than chance makes likely, not that there was none. Two
 checks keep the comparison honest.
 
-The first is a **negative control**: a really different run must fail. The test runs seed 2 with
-an energy window 5 keV narrower on each side (440 to 580 keV instead of 435 to 585 keV), and
-requires the energy comparison to fail.
+The first is a **negative control**: seed 2 with an energy window 5 keV narrower on each side (440
+to 580 keV instead of 435 to 585 keV) must fail the energy comparison.
 
 The second is the **power** of each comparison: the smallest difference it finds with a stated
-probability. Power falls with the counts. The golden run has a few hundred thousand prompts but
-only a few thousand delayed coincidences. So the prompt comparison sees a change of about 1%, and
-the delayed comparison only one of more than 10% (Exercise 19.2 computes both and checks them by
-simulation). A pass of the delayed comparison is weak evidence: the test plan should say so, or
-the run should be longer.
+probability. The golden run has a few hundred thousand prompts but only a few thousand delayed
+coincidences, so the prompt comparison sees a change of about 1% and the delayed comparison only one
+of more than 10% (Exercise 19.2). A pass of the delayed comparison is weak evidence: the test plan
+should say so, or the run should be longer.
 
 ### Changing golden data
 
-Golden data is written only by `test_acquisition_system.py --update-golden`, after a change meant
-to change what the DAQ writes, and its diff is reviewed with that change. The fix of MDQ-PR-017 was
-such a change: the digest changed, the counts and histograms did not. A golden file updated without
-a reason, to make a test pass, is a nonconformity: it turns the test into a record of whatever the
-code does today.
+Golden data is written only by `test_acquisition_system.py --update-golden`, after a change meant to
+change what the DAQ writes, and its diff is reviewed with that change, as for MDQ-PR-017's fix (the
+digest changed, the counts and histograms did not). A golden file updated to make a test pass is a
+nonconformity: it turns the test into a record of whatever the code does today.
 
 ::: box-mistakes
-- **Golden data that is regenerated by CI.** A golden file written by the same run that is
-  compared with it can never fail.
-- **An exact comparison of random output.** Comparing histograms bin by bin for equality, or a
-  rate within "5%", fails at random or passes everything. Use a test whose error rate you know.
+- **Golden data that is regenerated by CI.** A golden file written by the run it is compared with
+  can never fail.
+- **An exact comparison of random output.** Histograms compared bin by bin, or a rate within "5%",
+  fail at random or pass everything; use a test whose error rate you know.
 :::
 
 ## Replayed and simulated data
 
 ### A board that damages its stream on purpose
 
-On the bench the UDP readout of Chapter 9 receives packets from a board; in CI, from
-`minidaq_send`. It simulates singles, cuts them into MDQ-R1 packets with sequence numbers, and
-damages the stream on purpose: it drops some packets, delays some, and sends some twice. Then it
-reports exactly what it did:
+On the bench the UDP readout of Chapter 9 receives packets from a board; in CI, from `minidaq_send`,
+which cuts simulated singles into MDQ-R1 packets with sequence numbers, drops some packets, delays
+some, sends some twice, and reports exactly what it did:
 
 ```
 singles 223355 in 0.5 s of detector time (1e+06 Bq)
@@ -310,88 +279,78 @@ injected: lost 13, delayed 15, duplicated 13, both delayed and duplicated 0
 sent 1228 datagrams, 1.81 MB in 0.500 s: 2456 packets/s, 28.9 Mbit/s, 0 send errors
 ```
 
-The server's link counters must account for every packet. A delayed packet that arrives in time
-is put back in order and counted as reordered. One that arrives after its gap was given up
-(Chapter 9) was already counted as lost, and is dropped as stale, like a duplicate. So the
-identities are:
+The server's link counters must account for every packet. A delayed packet that arrives in time is
+put back in order and counted as reordered; one that arrives after its gap was given up (Chapter 9)
+was already counted as lost, and is dropped as stale, like a duplicate. So the identities are:
 
 ```{.python include="minidaq/tests/system/test_readout_system.py" snippet="damaged"}
 ```
 
-The test asserts that the stream contained all three kinds of damage: a run with no duplicate
-would check nothing about duplicates. It also asserts that the run is marked incomplete, with the
-loss counter named. Two more tests send a clean stream, which must arrive complete, and a stream
-whose sequence numbers start 100 below 2^32, which must cross the wrap without a loss or a resync.
-Exercise 19.1 writes the full set of accounting identities and checks them against recorded runs.
+The test asserts that the stream contained all three kinds of damage, since a run with no duplicate
+checks nothing about duplicates, and that the run is marked incomplete, with the loss counter named.
+Two more tests send a clean stream, which must arrive complete, and one whose sequence numbers start
+100 below 2^32, which must cross the wrap without a loss or a resync. Exercise 19.1 writes the full
+set of identities.
 
-The end of the `injected` line exists because the first version of this test was right by luck. It
-passed with 1% of each kind of damage, and failed by two packets on Exercise 19.1's test data at 5%.
-A packet can be delayed and duplicated at once: the copy goes on time and the original late, so the
-late one is a duplicate, and the identities counted it twice. At 1% the chance of both is one in
-ten thousand, and the run of seed 5 had none; at 5% it is one in four hundred, and the run of seed
-8 had two. MDQ-PR-018 records the defect in the test tool. `minidaq_send` now reports such packets,
-the identity subtracts them, and a second test runs with 5% of each and requires at least one. A
-test is only as good as the cases its input contains, so make it assert that they are there.
+The end of the `injected` line exists because the first version of this test was right by luck: it
+passed with 1% of each kind of damage and failed by two packets on Exercise 19.1's test data at 5%.
+A packet can be delayed and duplicated at once; the copy goes on time and the original late, as a
+duplicate, and the identities counted it twice. At 1% the chance is one in ten thousand, and seed 5
+had none; at 5% it is one in four hundred, and seed 8 had two. MDQ-PR-018 records the defect in the
+test tool: `minidaq_send` now reports such packets, the identity subtracts them, and a second test
+runs with 5% of each and requires at least one. Make a test assert that the cases it needs are in
+its input.
 
-The new test then found a defect in the shipped code. It passed on a quiet machine and failed in
-one run of the coverage report, which runs all tests in parallel. With the four CPUs loaded on
-purpose it failed eight times in eight, always with `packets_reordered` one or two too high. The
-tracker counted a packet as reordered before checking whether it was a copy of one already held.
-Under load the server reads larger batches, packets wait longer, and the case becomes common.
-Nothing was lost, but a wrong diagnostic sends a link investigation the wrong way (MDQ-PR-019). The
-tracker now counts a packet as reordered only when it is used, and the unit test
-`ALateCopyOfAHeldPacketIsNotReordered` fails without the change. A system test that is flaky under
-load is reporting something: find it before you call it flaky, and run system tests under load on
-purpose.
+The new test then found a defect in the shipped code. It failed in one parallel coverage run and,
+with the four CPUs loaded on purpose, eight times in eight, with `packets_reordered` one or two too
+high: the tracker counted a packet as reordered before checking whether it copied one already held,
+a case common when packets wait longer under load. Nothing was lost, but a wrong diagnostic misleads
+a link investigation (MDQ-PR-019). The tracker now counts a packet as reordered only when it is
+used, and `ALateCopyOfAHeldPacketIsNotReordered` fails without the change. A system test flaky under
+load is reporting something.
 
 ### Replaying recorded data
 
-A simulation produces what its model knows; a recording produces what happened.
-`ReplaySource` (Chapter 11) replays a recorded stream of MDQ-P1 words at a fixed rate. At the
-packet level, a capture of what a board sent turns a field problem into a test: the same UDP
-datagrams, in the same order and with the same gaps, can be sent again as often as needed.
-Exercise 19.5 builds that tool.
+A simulation produces what its model knows; a recording produces what happened. `ReplaySource`
+(Chapter 11) replays recorded MDQ-P1 words at a fixed rate, and a capture of what a board sent can
+be sent again as the same UDP datagrams, in the same order and with the same gaps (Exercise 19.5
+builds that tool).
 
 A replay is a test only if the system's decisions depend on what it receives, not on when. Most of
-MiniDAQ's do: sequence numbers, time stamps and energies decide everything the sorter does. One
-does not: the tracker gives up a gap after `max_hold_us` (1 ms by default). A delayed packet that
-arrives 0.9 ms after its gap opened is used in one replay and too late in the next. A replay test
-sets the hold time long, so that the reorder window decides; a real link keeps the short default.
-Know which decisions the clock makes before you trust a replay to repeat.
+MiniDAQ's do; one does not: the tracker gives up a gap after `max_hold_us` (1 ms by default), so a
+packet 0.9 ms late is used in one replay and too late in the next. A replay test sets the hold time
+long, so that the reorder window decides.
 
 ## Soak tests
 
 ### What only time shows
 
 Some defects need hours to show: a slow memory leak, a 32-bit counter that wraps after 4.3 billion
-events (about 72 minutes at a million singles per second), a queue that grows one element per
-second, latency that drifts, a file handle never closed. A **soak test** (also called an endurance
-test) runs the system at working load for a long time and watches it. MiniDAQ's soak,
-`tools/soak.py`, runs one acquisition of the synthetic source at 1,000,000 singles/s through
-`minidaq_server`. Every 10 seconds it samples the server's resident memory (`VmRSS` from `/proc`),
-the sorter's input counter, the losses and faults, and the p99 and maximum end-to-end latency of
-the interval. Every sample goes to `samples.csv`, so the judgment can be checked and repeated.
+events (about 72 minutes at a million singles per second), a slowly growing queue, drifting latency.
+A **soak test** (also called an endurance test) runs the system at working load for a long time and
+watches it. MiniDAQ's `tools/soak.py` runs one synthetic acquisition at 1,000,000 singles/s through
+`minidaq_server`, and every 10 seconds writes resident memory (`VmRSS` from `/proc`), the sorter's
+input counter, losses and faults, and the interval's p99 and maximum end-to-end latency to
+`samples.csv`.
 
 ### Judging a trend
 
-Resident memory is noisy, so a soak that fails when the last sample exceeds the first fails at
-random. MiniDAQ's soak skips a 10-minute warm-up, fits a least-squares line through the rest, and
-fails only if the slope exceeds the limit (1 MiB per hour) by more than two standard errors:
+Resident memory is noisy, so a soak that compares the last sample with the first fails at random.
+MiniDAQ's soak skips a 10-minute warm-up, fits a least-squares line through the rest, and fails only
+if the slope exceeds the limit (1 MiB per hour) by more than two standard errors:
 
 ```{.python include="tools/soak.py" snippet="slope"}
 ```
 
-The longer the run, the smaller the standard error, and the smaller the leak it can find. Exercise
-19.3 extends the judgment to latency drift, counters that go down, stalls, losses and faults, and
-asks what a single late allocation does to a straight line.
+The longer the run, the smaller the leak it can find. Exercise 19.3 extends the judgment to latency
+drift, counters that go down, stalls, losses and faults.
 
 ### MiniDAQ's soak
 
-SRS-SYS-003 asks for 8 hours at 1,000,000 singles/s without a loss, a fault or memory growth above
-1 MiB per hour after the first 10 minutes. The release checks run 30 minutes on the book's 4-vCPU
-machine. The 8-hour run belongs to the system test on the acquisition PC, which the SRS states as
-an assumption to confirm with the team. The 30-minute run of this chapter
-(`measurements/ch19/soak/`):
+SRS-SYS-003 asks for 8 hours at 1,000,000 singles/s without a loss, a fault or memory growth above 1
+MiB per hour after the first 10 minutes. The release checks run 30 minutes on the book's 4-vCPU
+machine; the 8-hour run belongs to the system test on the acquisition PC, an assumption the SRS
+states. This chapter's 30-minute run (`measurements/ch19/soak/`):
 
 | Quantity | Result |
 |---|---|
@@ -402,41 +361,35 @@ an assumption to confirm with the team. The 30-minute run of this chapter
 | p99 latency per interval | median 1.33 ms; 5 of 181 intervals above 5 ms, at most 16.2 ms |
 | Verdict | pass |
 
-The latency outliers likely came from the machine, which was building this chapter's exercises
-during the run; the measurement's README records that as a deviation.
+The latency outliers likely came from the machine building this chapter's exercises during the run,
+a deviation the README records.
 
-A soak test is one sample of a long run, at this rate, with this configuration. A soak that writes
-no files cannot find a file handle leak in the writer. MiniDAQ's soak writes nothing (`output` is
-`none`) so the disk does not decide the rate; the writer's long run is the throughput measurement
-of Chapter 12. State the configuration with the result. Figure [](#fig-ch19-soak) shows the
-samples behind the table.
+A soak test is one sample of a long run, at this rate, with this configuration. MiniDAQ's soak
+writes nothing (`output` is `none`) so the disk does not decide the rate, and so cannot find a file
+handle leak in the writer, whose long run is Chapter 12's throughput measurement. State the
+configuration with the result. Figure [](#fig-ch19-soak) shows the samples behind the table.
 
 ```{.figure #fig-ch19-soak src="book/figures/plots/ch19/soak.py" caption="The 30-minute soak. Resident memory is flat after the warm-up, and its fitted trend is far below the limit; the latency outliers come from the machine, not the server." alt="Two stacked time series over 30 minutes. Top: resident memory rises to about 30.3 MiB in the first seconds and stays flat; a dashed fitted line after the 10-minute warm-up has a trend of minus 0.006 MiB per hour. Bottom: p99 latency per 10 s on a log scale, mostly near 1.3 ms with a few spikes up to 16 ms." width="90%" inputs="measurements/ch19/soak"}
 ```
 
 ## Hardware in the loop
 
-A **hardware-in-the-loop** bench replaces `minidaq_send` by a readout board, or a board's
-development kit, on a dedicated network interface of the acquisition PC, with a pulser or a
-radioactive source for known input (assumption: confirm with team which bench your scanner uses).
-The tests of `test_readout_system.py` are written against what the sender reports. On a bench, the
-board's own counters (packets sent, sequence numbers) take its place, and the same identities must
-hold.
+A **hardware-in-the-loop** bench replaces `minidaq_send` by a readout board on a dedicated network
+interface, with a pulser or a radioactive source for known input (assumption: confirm with team
+which bench your scanner uses). The board's own counters take the sender's place, and the same
+identities must hold. Only a bench shows:
 
-What only a bench shows:
-
-- the real link's loss and timing under load, with the real network interface, its interrupt
-  coalescing and its receive rings (Part V tunes them);
+- the real link's loss and timing under load, with its interrupt coalescing and receive rings (Part
+  V tunes them);
 - the firmware's behavior at start and stop, after a reset, and when the DAQ is slower than the
   board;
-- timing: a pulser at a known rate gives a known count, and two channels fed by one pulser give
-  a known time difference, which checks the whole chain of time stamps;
+- timing: a pulser gives a known count, and two channels fed by one pulser a known time difference,
+  which checks the whole chain of time stamps;
 - electrical and environmental conditions that software cannot simulate.
 
 A bench is slow to set up and shared, so HIL tests run per release and per change of the readout
-path. Keep the system tests the same at both levels, so a bench run is the CI run with another
-sender. And record what the bench sends: a capture becomes a replay test that runs on every commit
-(Figure [](#fig-ch19-hil)).
+path. Keep the system tests the same at both levels, and record what the bench sends: a capture
+becomes a replay test that runs on every commit (Figure [](#fig-ch19-hil)).
 
 ```{.figure #fig-ch19-hil src="book/figures/tikz/ch19/hil.tex" caption="A hardware-in-the-loop bench, and how a capture from it becomes a replay test that runs on every commit." alt="A dashed frame labelled the bench holds a pulser or source feeding a readout board, which sends UDP through a dedicated network interface to the acquisition PC running minidaq_server. From the interface, a capture leads to a replay test that runs in CI on every commit." width="85%"}
 ```
@@ -446,14 +399,13 @@ sender. And record what the bench sends: a capture becomes a replay test that ru
 ### The system test plan
 
 IEC 62304 asks for software integration testing (clause 5.6, class B and C) and software system
-testing (clause 5.7, every class since Amendment 1). Both need tests that cover the requirements,
-documented procedures and pass criteria, and records; anomalies go into problem resolution.
-MiniDAQ's development plan (version 6) adds the system tests to every change's `ctest`, and two
-checks to each release: the system test report and the soak.
+testing (clause 5.7, every class since Amendment 1), with tests that cover the requirements,
+documented procedures, pass criteria and records; anomalies go into problem resolution. MiniDAQ's
+development plan (version 6) adds the system tests to every change's `ctest`, and the system test
+report and the soak to each release.
 
-The **system test plan** (`docs/regulatory/verification/stp.md`, a controlled document listed in
-the design file under clause 7.3.6) says what is tested above the unit level, in nine short
-sections:
+The **system test plan** (`docs/regulatory/verification/stp.md`, a controlled document under clause
+7.3.6) has nine short sections:
 
 1. what is under test (`minidaq_server` and `minidaq_ctl` from one commit and preset) and what is
    a test tool (`minidaq_send`, the harness, the statistics, the soak and report tools), and how
@@ -467,15 +419,15 @@ sections:
 8. the records: the test report and the soak, per release;
 9. its own change history.
 
-The plan points to the test code and states the pass criteria in words a reviewer can check
-against it. Each test method names its requirements in a `# REQ:` comment, which
-`tools/trace_matrix.py` collects, so the trace matrix lists system tests next to unit tests.
+The plan states the pass criteria in words a reviewer can check against the test code. Each test
+method names its requirements in a `# REQ:` comment, which `tools/trace_matrix.py` collects, so the
+trace matrix lists system tests next to unit tests.
 
 ### A test report made by the run
 
 A report assembled by hand from CI logs is not evidence: nobody can tell which run it describes.
-MiniDAQ's report is written by the run it reports. `tools/test_report.py BUILD OUT.md` runs every
-system test module with a recording test result and writes:
+`tools/test_report.py BUILD OUT.md` runs every system test module with a recording test result and
+writes:
 
 - the identification: version, commit (and whether the working tree had uncommitted changes,
   which makes the report invalid as evidence), build type, compiler, sanitizers, machine, date
@@ -485,12 +437,11 @@ system test module with a recording test result and writes:
 - the deviations, with the failure message of each failed case;
 - the conclusion and a table for the signatures of tester and reviewer.
 
-It exits with `1` if a case failed, so a release cannot cite a failing report. The report of this
-chapter's release build is `measurements/ch19/system-test-report.md`. 34 test cases ran in 22
-seconds on commit `8d115d8`, the `release` preset with GCC, on the book's 4-vCPU machine: 15 of
-`test_control_system.py`, 5 of `test_acquisition_system.py`, 4 of `test_readout_system.py` and 10
-of `test_stats.py`. All 34 passed and the working tree was clean, so the deviations say "None".
-Its rows look like this:
+It exits with `1` if a case failed, so a release cannot cite a failing report. This chapter's
+release build report, `measurements/ch19/system-test-report.md`, ran 34 cases in 22 seconds on
+commit `8d115d8` (`release` preset, GCC, 4 vCPUs): 15 of `test_control_system.py`, 5 of
+`test_acquisition_system.py`, 4 of `test_readout_system.py` and 10 of `test_stats.py`, all passed on
+a clean tree. Its rows:
 
 ```text
 | Test case                                                    | Requirements | Result | Time, s |
@@ -502,27 +453,25 @@ Its rows look like this:
 The ten cases of `test_stats.py`, and the energy window's negative control, carry "(test tool)"
 instead of a requirement: they verify the statistics, not MiniDAQ.
 
-The signatures are left empty: someone other than the author reads the deviations, checks the
-commit, and signs. The tool makes the report, not the review.
+The signatures are left empty: someone other than the author checks the commit and the deviations,
+and signs. The tool makes the report, not the review.
 
 ::: box-regulated
 What the regulated setting adds to this chapter's examples:
 
-- Integration and system testing are activities of the development plan, with their own plan
-  (procedures and pass criteria), and their results are records kept with the release.
-- Every requirement of the SRS is verified by a test, a measurement or an inspection; a system
-  requirement (`SRS-SYS-*`) is verified at the system level, and the trace matrix shows where.
-- A test that failed and was fixed, or that fails and is accepted, goes into problem resolution
-  with its evaluation; the release states the open ones (MiniDAQ's known anomalies).
+- Integration and system testing have their own plan, and their results are records kept with the
+  release.
+- Every SRS requirement is verified by a test, a measurement or an inspection; a system requirement
+  (`SRS-SYS-*`) at the system level.
+- A test that failed and was fixed, or fails and is accepted, goes into problem resolution; the
+  release states the open ones (MiniDAQ's known anomalies).
 - Golden data and its updates are controlled: who may change it, and the review of the diff.
 - Test tools that decide whether a release passes (the harness, the statistics, the soak, the
   report generator) are verified for that use (Chapter 20).
-- System testing of the scanner goes on beyond the software: the software system test is one
-  input to the verification of the device and to its validation in the use environment
-  (ISO 13485 clause 7.3.7), which MiniDAQ alone cannot do.
-- Regression: after a change, the development plan says which tests are repeated. With automated
-  system tests in every change, the answer can be "all of them", which is the simplest argument to
-  make.
+- The software system test is one input to the device's verification and its validation in the use
+  environment (ISO 13485 clause 7.3.7), which MiniDAQ alone cannot do.
+- Regression: with automated system tests in every change, "which tests are repeated" can be
+  answered "all of them".
 :::
 
 ::: box-askteam
@@ -606,7 +555,6 @@ closed with their evidence; every starter of the chapter fails. Tag `ch19`.
   statistically, with a stated level, a negative control and a known power.
 - A soak judges trends against noise with a fitted slope and its standard error.
 - The test report is generated by the run it reports, and a person signs its review.
-
 
 ## Further reading {.unnumbered}
 

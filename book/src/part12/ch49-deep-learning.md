@@ -1,16 +1,12 @@
 # Deep learning for PET, from zero {#ch49}
 
 ::: box-why
-Learned methods now denoise short scans, estimate attenuation and replace parts of reconstruction.
-An engineer will review, integrate and test them, and be asked whether to trust them: what a network
-computes, how it learns, how its quality is measured, and how it fails where a mean squared error
-does not look. This chapter builds it all in numpy, outside the product, where MiniDAQ keeps it.
+Learned methods now denoise short scans and replace parts of reconstruction, and an engineer will be
+asked whether to trust them. A research group's network made a two-minute scan look like a
+ten-minute one, with a higher PSNR on every test image; on a phantom, its two smallest hot spheres
+were fainter than in the noisy image. The training data had no small lesions. This chapter builds a
+network, its training and its evaluation in numpy, outside the product, where MiniDAQ keeps it.
 :::
-
-**A day in the life.** A research group's network turns a two-minute scan into an image that looks
-like a ten-minute one, with a higher PSNR on every test image. A physicist runs it on a phantom with
-small hot spheres: the two smallest are fainter than in the noisy image. The network had never seen
-small lesions in training or validation, and the PSNR could not see them lost.
 
 **Before you start.** Chapters 28, 30 and 31; calculus to the chain rule, and matrix products.
 Everything runs in numpy; PyTorch, if installed, is a second oracle in one test. Reading: about 1.5
@@ -220,12 +216,6 @@ claim about an image is about a task, and "improves the images by 4.9 dB" starts
    or invented, with phantoms designed for it?
 :::
 
-## What this leaves out
-
-This chapter leaves out networks inside the reconstruction (unrolled iterations, the deep image
-prior), learned attenuation and scatter, larger architectures (U-Nets, transformers, diffusion
-models), uncertainty estimates and the frameworks. The further reading begins each.
-
 ## Exercises {.unnumbered}
 
 Every exercise is numpy Python that runs in seconds on a laptop, without a GPU or a framework.
@@ -276,7 +266,10 @@ number the chapter quotes. Tag `ch49`.
 - Networks can remove real structure and invent false structure; data designed to provoke both are
   part of the evaluation.
 - A learned component brings its data, framework and evaluation into the design file; MiniDAQ keeps
-  them outside its product, with PyTorch only an optional test oracle.
+  them outside its product, with PyTorch only an optional test oracle. Networks inside the
+  reconstruction (unrolled iterations), learned attenuation and scatter, larger architectures
+  (U-Nets, transformers, diffusion models), uncertainty and the frameworks are left out; the further
+  reading begins each.
 
 ## Further reading {.unnumbered}
 

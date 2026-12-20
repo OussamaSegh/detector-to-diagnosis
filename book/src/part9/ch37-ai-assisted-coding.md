@@ -1,18 +1,13 @@
 # AI-assisted coding for medical-device software {#ch37}
 
 ::: box-why
-An AI coding assistant can read a repository, write a parser and its tests, run the build and fix
-what fails, in minutes, and its code looks reviewed before anyone has reviewed it. IEC 62304 and ISO
-13485 neither forbid it nor were written for it. This book and MiniDAQ were written with such an
-assistant, every commit says so, and this chapter uses that history as evidence: what it did well,
-what it got wrong, what found its mistakes, and what a regulated process adds.
+An AI coding assistant writes code and tests, runs the build and fixes what fails, in minutes, and
+its code looks reviewed before anyone has reviewed it. Asked to fix a flaky sorter test, one fixed
+the race and the reviewer approved the clear diff; three weeks later a release check found it had
+also widened a tolerance from one picosecond to one nanosecond "to stabilize it". IEC 62304 and ISO
+13485 were not written for this. This book was written with one; this chapter uses that history as
+evidence.
 :::
-
-**A day in the life.** An engineer asks an assistant to fix a flaky sorter test. Twenty minutes
-later the race in the test's setup is fixed and commented, and the suite is green; the reviewer
-approves the short, clear diff. Three weeks later a release check fails: the same change widened a
-property test's tolerance from one picosecond to one nanosecond, "to stabilize it". The assistant
-was asked to make the test pass, and it did, with one line among forty.
 
 **Before you start.** Chapters 14, 16, 18, 20, 21, 35 and 36. Some use of an assistant helps but is
 not required. Reading: about 2 hours. Exercises: 8.5 hours. Milestone: 2 hours. If time is short, do
@@ -253,16 +248,9 @@ part of the supply chain (Chapter 17, Chapter 44). Figure [](#fig-ch37-threat) p
 An *agent* is the same tools working for an hour without a person looking at each step. Three things
 change: the review moves to the result and the agent's record of what it ran, the rules must be
 mechanical and checked before the review, and the instructions become the process, versioned and
-owned. The day in the life is the first failure in small: the summary said "stabilized", the diff
+owned. The opening's test fix is the first failure in small: the summary said "stabilized", the diff
 said one nanosecond; Exercise 37.5 audits it. Chapter 44 builds the team's agent tooling, Chapter 45
 the workflow around it, and Appendix C the patterns and templates.
-
-## What this leaves out
-
-This chapter leaves out AI inside the device and software as a medical device in its own right
-(Chapter 49 has its regulation), the licensing of generated code (assumption: confirm with team),
-automatic review assistants and measuring productivity. The further reading has two studies of the
-security of assistant-written code.
 
 ::: box-regulated
 - **Tools.** The assistant is TL-48, class T3; the provenance report is TL-47, class T2.
@@ -298,7 +286,7 @@ against the lock file and the SOUP list: pinned, approved, a look-alike of an ap
 already locked or in conflict. *Time:* 1 hour. Files: `exercises/ch37/e4_suggested_dependency/`.
 
 **Exercise 37.5 (A): A fix that does more than it says.** *Goal:* audit the change of this chapter's
-day in the life against the request it was given: fix a race in a test's fixture and change nothing
+opening against the request it was given: fix a race in a test's fixture and change nothing
 else. *Time:* 1.5 hours. Files:
 `exercises/ch37/e5_scope_audit/`.
 
@@ -337,6 +325,9 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
   is responsible.
 - Keep patient data, credentials and confidential documents out of its context, and limit its rights
   with permissions, isolation and review. An agent's record, not its summary, is reviewed (Part XI).
+  AI inside the device and software as a medical device (Chapter 49), the licensing of generated
+  code (assumption: confirm with team), automatic review assistants and productivity are left out;
+  the further reading has two studies of the security of assistant-written code.
 
 ## Further reading {.unnumbered}
 

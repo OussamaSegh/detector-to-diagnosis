@@ -1,18 +1,13 @@
 # Time of flight {#ch39}
 
 ::: box-why
-Every coincidence carries the difference of its photons' arrival times, and every reconstruction
-so far has thrown it away. That difference places the annihilation within a few centimeters along
-its line, so the reconstruction converges faster and gives a quieter image. It also trusts the time
-base to a few hundred picoseconds. This chapter adds time of flight to the reconstruction tool and
-refuses it for runs whose clocks the monitor did not vouch for.
+A coincidence's arrival-time difference places the annihilation within a few centimeters along its
+line, for a faster, quieter reconstruction that trusts the time base. A large patient's TOF scan
+once showed a faint streak crossing the liver; the run's record had the time base monitor at alarm
+for 40 seconds on six blocks, and the reconstruction script never read it. This chapter adds time of
+flight to the reconstruction tool and refuses it for runs whose clocks the monitor did not vouch
+for.
 :::
-
-**A day in the life.** With time of flight, the image quality phantom is smoother and its hot
-spheres come up after two iterations instead of four. A week later, a large patient's scan shows a
-faint streak crossing the liver and ending outside the body; without time of flight, nothing. The
-run's record says the time base monitor was at alarm for 40 seconds, on six blocks fed by one
-fan-out buffer. The reconstruction script had never read the record.
 
 **Before you start.** Chapter 8 (time of flight in physics), Chapter 12 (the list-mode format and
 the histogrammer's TOF bins), Chapter 26 (the timing calibration), Chapters 28 and 29 (OSEM and the
@@ -93,12 +88,12 @@ So τ is −dt when the list mode's crystal a is the histogrammer's endpoint a, 
 delayed coincidence (Chapter 10) has its 100 ns delay removed first.
 
 A convention is tested through the whole chain, because each piece can match its own description
-while the descriptions disagree. `EndToEnd.test_tof_bins_agree_with_the_histogrammer` simulates a
-point source at (60, −30) mm, bins it into 5 TOF bins of 250 ps with both the C++ histogrammer and
-the Python binning, and requires them to agree count for count. Then, in each view, it compares the
-mean position over the TOF bins with the source's position from geometry. The test requires a slope
-within 0.08 of 0.95 and measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a
-missing factor of two 2 or 0.5.
+while the descriptions disagree. `EndToEnd.test_tof_bins_agree_with_the_histogrammer` bins a
+simulated point source at (60, −30) mm into 5 TOF bins of 250 ps with both the C++ histogrammer and
+the Python binning, requires them to agree count for count, and in each view compares the mean
+position over the TOF bins with the source's position. It requires a slope within 0.08 of 0.95 and
+measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a missing factor of two 2 or
+0.5.
 
 ## A projector with time of flight
 
@@ -294,7 +289,7 @@ Only 14%, because OSEM finds the image that explains all lines together, and a d
 line still passes through the source. The rest becomes a faint smear on one side, and that smear is
 the danger: in a patient it lands on tissue with its own activity, and no reader can tell it apart.
 
-A single block off by 400 ps, Chapter 38's day in the life, barely changes a point source's image.
+A single block off by 400 ps, from Chapter 38's opening, barely changes a point source's image.
 It matters more for an object near that block and for quantitation, which is why ADR 0037 says a
 time-of-flight scanner needs tighter limits.
 
@@ -311,7 +306,7 @@ valid; a wrongly corrected one is an image that looks right. The rule is in one 
 Three cases refuse, each with a message that says what to do instead:
 
 - **No verdict at all.** A run whose monitor was off, or from a server before 2.0, has no `timing`
-  in its record. The day in the life took absence of evidence as evidence of absence.
+  in its record. The opening's script took absence of evidence as evidence of absence.
 - **An interval at alarm.** The message names the blocks, for the service engineer.
 - **A board's clock lost its lock** (RC-54 of Chapter 38). A relock on the same phase is harmless,
   but the record cannot tell.
@@ -336,10 +331,10 @@ One projection of 128 × 128 pixels onto all 192 views, with 21 TOF bins:
 | TOF, 21 bins | 4 | 0.265 | 0.294 |
 
 That is 43 to 44 times the time without time of flight on one thread, dominated by about 17 erf
-calls per step. On four cores the forward projection scales better with time of flight (3.7
-against 2.4), and the back projection about the same (3.3). The sinograms are K times larger: for
-MiniDAQ's 2D sinogram (192 views of 227 radial bins), about 7 MB instead of 0.35 MB; a clinical 3D
-TOF sinogram is gigabytes.
+calls per step. On four cores the forward projection scales better with time of flight (3.7 against
+2.4), the back projection about the same (3.3). The sinograms are K times larger: for MiniDAQ's 2D
+sinogram (192 views of 227 radial bins), about 7 MB instead of 0.35 MB; a clinical 3D TOF sinogram
+is gigabytes.
 
 Tabulating the kernel, single precision, a tighter cut-off or list mode would each be faster, and
 each is an approximation whose effect on the image must be measured (Chapter 29). MiniDAQ needs
@@ -350,12 +345,6 @@ none yet.
   crystal is a; the histogrammer fixes a by geometry.
 - **Splitting randoms over the TOF bins as if the bins covered the window.** Each bin gets w / W.
 :::
-
-## What this leaves out
-
-List-mode TOF reconstruction, per-pair timing resolution, TOF scatter estimation and joint
-attenuation and activity estimation (MLAA) are left out; the reviews in the further reading cover
-each.
 
 ::: box-regulated
 - **Risk control.** ISO 14971 clause 7.1: RC-55 is a protective measure for H-13's TOF sequences;
@@ -448,8 +437,9 @@ sanitizer and static analysis builds are clean; every starter of the chapter fai
 - At 300 ps, time of flight reached the rod's contrast in one iteration instead of three and
   lowered the background variability by 1.69; compare at equal contrast and the task's scale.
 - With time of flight, 18 blocks off by 400 ps moved 14% of a point's image away.
-- The tool refuses time of flight without a clean time base verdict (RC-55); it costs about 44
-  times a projection without.
+- The tool refuses time of flight without a clean time base verdict (RC-55); it costs about 44 times
+  a projection without. List-mode TOF reconstruction, per-pair timing resolution, TOF scatter and
+  joint estimation (MLAA) are left out; the further reading's reviews cover each.
 
 ## Further reading {.unnumbered}
 

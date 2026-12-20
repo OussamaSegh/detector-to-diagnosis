@@ -1,18 +1,12 @@
 # Working in a small regulated team {#ch51}
 
 ::: box-why
-A medical device software team is usually small: a few engineers and a lead, with a physicist,
-firmware and test engineers, quality and regulatory specialists, and someone clinical. Each holds
-part of the system nobody else holds, every decision leaves a record, and a release waits for all of
-them. How you estimate, meet, review and disagree decides how much of your work reaches a patient,
-and how soon. This chapter teaches those habits up to where a technical lead begins.
+A medical device software team is small, and a release waits for all of it. An engineer estimated a
+fix at "two days"; it merged three weeks later, after the change request, a week's wait for the
+bench, a second item found in review and the release record. The lead learned of the slip from the
+ticket board. How you estimate, meet, review and disagree decides how soon your work reaches a
+patient; this chapter teaches those habits up to where a technical lead begins.
 :::
-
-**A day in the life.** An engineer is asked how long a fix will take. The code is clear: "two days".
-The fix merges three weeks later. The code did take two days; the change request and risk review
-took four, the new test waited a week for the bench, the review found a second item reading the same
-counter, and the release record needed the evidence again. The lead, who had promised "next week",
-learned of the slip in the third week, from the ticket board.
 
 **Before you start.** Chapters 16 (change control), 21 (review), 34 (the first 90 days), 36 (the
 team's workflow) and 50 (writing). Reading: about 2.5 hours. Exercises: 4 hours. Milestone: 1 hour.
@@ -298,12 +292,6 @@ The first steps can be taken as an engineer, roughly in this order:
 9. What would I need to show to be considered for a technical lead's role here?
 :::
 
-## What this leaves out
-
-This chapter leaves out managing people, distributed and cross-cultural teams, project management
-methods and career ladders, which depend on the company (assumption: confirm with team). The further
-reading has starting points.
-
 ## Exercises {.unnumbered}
 
 **Exercise 51.1 (M): An estimate from your own history.** *Goal:* scale a new estimate by the
@@ -357,7 +345,8 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
   the risk manager as a problem report.
 - Knowledge held by one person is a risk the history reveals; a coding assistant holds none between
   sessions. The way to technical lead runs from code to system: decisions written down, others
-  multiplied, plans and risks.
+  multiplied, plans and risks. Managing people, distributed teams, project methods and career
+  ladders depend on the company and are left out (assumption: confirm with team).
 
 ## Further reading {.unnumbered}
 

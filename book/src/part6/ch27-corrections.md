@@ -1,19 +1,13 @@
 # Corrections: normalization, randoms, scatter, attenuation, dead time and decay {#ch27}
 
 ::: box-why
-A PET image shows becquerels per milliliter; a scanner counts coincidences. Six corrections lie
-between: crystal efficiencies, randoms, scatter, attenuation, dead time and decay. Physicists
-compute them from what the acquisition recorded, and each fails quietly if a number is missing or
-belongs to another scan. This chapter records those inputs in MiniDAQ and measures a Python
-corrections tool against the simulator's truth: an estimator 31% wrong because of your own
-sorter's rule, a fit 2.4 times the true scatter, and a check on the normalization's settings.
+Faint rings and a hot center appear in one scanner's brain images. A new protocol lowered the energy
+window from 435 to 410 keV, and the month-old normalization used the old window. Six corrections lie
+between counted coincidences and becquerels per milliliter, and each fails quietly if an input is
+missing or belongs to another scan. This chapter records those inputs in MiniDAQ and measures a
+corrections tool against the simulator's truth: an estimator 31% wrong, a scatter fit 2.4 times the
+truth, and a normalization check.
 :::
-
-**A day in the life.** On Monday the clinical team reports faint rings and a hot center in one
-scanner's brain images since last week; the DAQ's logs are clean. By Tuesday the physicist finds
-why: a new protocol lowered the energy window from 435 to 410 keV, and the month-old normalization
-used the old window. The fix takes a day: every run record names its windows and calibration
-table, and the tool refuses a normalization whose settings differ.
 
 **Before you start.** Chapter 8 (PET physics: annihilation, Compton scatter, attenuation), Chapter
 10 (the coincidence sorter, its windows and the kill-all rule), Chapter 11 (count rates and dead
@@ -201,8 +195,8 @@ Exercise 27.1 builds the general form for a source not every crystal sees alike.
 
 The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
 averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
-about 290 s at 10 MBq simulated. A real normalization scan takes hours (assumption: confirm with
-team how long yours is and how often it is repeated).
+about 290 s at 10 MBq simulated. A real normalization scan takes hours
+(assumption: confirm with team how long yours is and how often it is repeated).
 
 ### A normalization belongs to its settings
 
@@ -236,11 +230,11 @@ The tool models a water cylinder, averaged over each slice's oblique ring pairs:
 
 ### The outline is a model
 
-A scanner with a CT converts its image to coefficients at 511 keV; one without models the head
-from emission or MR data as water plus, at best, a skull (assumption: confirm with team which
-attenuation correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a
-central line: exp(0.096) = 1.10, 10% too many counts. Exercise 27.3 computes an elliptical outline.
-No software test can tell whether the outline is the patient's: part of H-12's residual risk.
+A scanner with a CT converts its image to coefficients at 511 keV; one without models the head from
+emission or MR data as water plus, at best, a skull (assumption: confirm with team which attenuation
+correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a central line:
+exp(0.096) = 1.10, 10% too many counts (Exercise 27.3). No software test can tell whether the
+outline is the patient's: part of H-12's residual risk.
 
 ## Scatter
 
@@ -254,10 +248,10 @@ object. The classic Gaussian in s failed:
 ```
 
 The 33 mm Gaussian gave 2.4 times the true scatter, almost 4 times at the center. The tails are
-short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls off within about
-15 mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come
-from a model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with
-team which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
+short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls off within about 15
+mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come from a
+model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with team
+which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
 perfect scanner, averaged over views, scaled to the tails:
 
 ```{.python include="tools/recon/corrections.py" snippet="tails"}
@@ -266,19 +260,19 @@ perfect scanner, averaged over views, scaled to the tails:
 ### The fit that ran low
 
 The first scale, a least-squares fit to the normalized data, gave 0.78 times the true scatter,
-although the shape matched the truth within 1%. In the end slices the normalization is a few
-percent of the center's, so a bin holds mostly 0 and now and then 1/n, and least squares averaged
-huge values and zeros. The scale is now the Poisson maximum likelihood, `sum(P) / sum(n S)`. A
-unit test with sensitivities from 0.01 to 1 shows least squares 1.5 times as noisy.
+though the shape matched within 1%. In the end slices the normalization is a few percent of the
+center's, so a bin holds mostly 0 and now and then 1/n, and least squares averaged huge values and
+zeros. The scale is now the Poisson maximum likelihood, `sum(P) / sum(n S)`; a unit test with
+sensitivities from 0.01 to 1 shows least squares 1.5 times as noisy.
 
 ### What the tails cannot do
 
 Two limits remain. The tails hold nearly six randoms per scatter count (23,976 against 4,173); the
 randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14 times the truth, 1.01
 with the true randoms. And one slice's tails hold about 66 scatters among 431 prompts, so a scale
-per slice is 42% noisy; one scale for all slices is 14%. A patient's tails are also cut by the bed
-and shoulders. Both model and scale need validation with phantoms (Chapter 30).
-Figure [](#fig-ch27-scatter) plots the four estimates.
+per slice is 42% noisy, one for all slices 14%. A patient's tails are also cut by the bed and
+shoulders; model and scale need validation with phantoms (Chapter 30). Figure [](#fig-ch27-scatter)
+plots the four estimates.
 
 ```{.figure #fig-ch27-scatter src="book/figures/plots/ch27/scatter.py" caption="Scatter estimates by tail fitting over the true scatter, at five positions across the projection. The Gaussian is fitted where the tails are and is wrong everywhere else; the model's shape is right, and its remaining 14% comes from the randoms left in the tails." alt="Ratio of estimate to true scatter on a log scale against s from 0 to 95 mm. The Gaussian runs from 3.8 at the center down to 0.76 at 80 mm. The model with a scale per slice and with one scale stay near 1.15. The model with the true randoms subtracted stays near 1.0. The tail region near 95 mm is shaded." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```
@@ -341,9 +335,9 @@ Figure [](#fig-ch27-profile) draws the profiles.
 ```{.figure #fig-ch27-profile src="book/figures/plots/ch27/profile.py" caption="The radial profile of the phantom's central slices after each correction, scaled to a mean of 1. Only the attenuation correction makes it flat, to 1.9% rms against the truth's 1.1%; the drop at 75 mm is the detector's resolution at the source's edge, in the truth too." alt="Profile against s from 0 to 75 mm for six steps. Prompts as measured, minus randoms and normalized rise from about 0.85 at the center to 1.25 at 60 mm; minus scatter is steeper, 0.79 to 1.32. Attenuation corrected is flat near 1 to 60 mm, then drops to 0.70 at 75 mm, following the dotted truth." width="85%" inputs="measurements/ch27/corrections.txt"}
 ```
 
-Figure [](#fig-ch27-brain) applies the model to a head-shaped slice, reconstructed with Chapter
-28's OSEM three ways. Without attenuation correction the edge is too hot and the center too cold;
-without scatter correction the background rises and the lesion's contrast falls.
+Figure [](#fig-ch27-brain) applies the model to a head-shaped slice, reconstructed with Chapter 28's
+OSEM three ways. Without attenuation correction the edge is too hot and the center too cold; without
+scatter correction the background rises and the lesion's contrast falls.
 
 ```{.figure #fig-ch27-brain src="book/figures/plots/ch27/brain.py" inputs="tools/recon/project.py tools/recon/mlem.py" caption="The corrections on a synthetic head slice: attenuation, a smooth scatter of 25% of the trues, uniform randoms of 10%, Poisson noise at about 3 million trues, OSEM with 8 subsets and 6 iterations. The image without attenuation correction is scaled to the same mean over the brain, so that its shape is compared, not its level." alt="Top row: the attenuation map, an oval of water with a brighter skull ring; the attenuation factors, a sinogram brightest where lines cross the most head; the measured noisy sinogram; and the object, with a bright cortex ring, two deep gray structures, dark ventricles and one small hot lesion. Bottom row: three OSEM images, with every correction, without attenuation correction where the outer ring is too bright, and without scatter correction where the background is raised; and a profile through the lesion comparing the object with the three images." width="100%"}
 ```
@@ -396,7 +390,8 @@ patient is the validation of the image chain (Chapter 30).
 
 **Exercise 27.1 (M): Crystal efficiencies from a normalization scan.** *Goal:* find each crystal's
 relative efficiency from the coincidences of a normalization scan, for a source whose projection you
-know, and normalize another scan with it. *Time:* 90 minutes. Files: `exercises/ch27/e1_normalization/`.
+know, and normalize another scan with it. *Time:* 90 minutes. Files:
+`exercises/ch27/e1_normalization/`.
 
 **Exercise 27.2 (M): The randoms of every line.** *Goal:* estimate the randoms of every line from
 the singles rates and from the delayed coincidences with their noise removed. *Time:* 90 minutes.

@@ -16,15 +16,16 @@ measured and plain; what changes is the length of its sentences and how often it
 5. **At most one record identifier per paragraph in running text** (MDQ-PR, CR, SRS, H-, RC-,
    ADR, TL-). Where a paragraph needs more, end the section with one line, "Records: ...".
    Identifiers inside "Regulated" boxes and tables are fine.
-6. **Say each point once per chapter.** The "why" box says why the chapter matters (at most 80
-   words). The day in the life tells one scene (at most 100 words) and does not end with "The
-   lesson of this chapter". The summary lists what to remember. None repeats another.
+6. **Say each point once per chapter.** The chapter opens with one "why" box of at most 90
+   words: why the chapter matters, told through one scene from the work, without "The lesson of
+   this chapter". The summary lists what to remember in at most five bullets, and what the
+   chapter leaves out goes in its last bullet. None repeats another.
 7. **Dated facts go in a table**: a standard's edition, a guidance's revision, a recognition or
    harmonisation date. The prose keeps one sentence that points to it.
 8. **Point back, do not teach again.** A topic an earlier chapter teaches gets one sentence and a
    reference ("Chapter F5 shows how to start and stop a thread"), not a second explanation.
-9. **"What this leaves out" is two or three sentences.** Name what is left out and where to
-   read about it.
+9. **What the chapter leaves out is one or two sentences** in the summary's last bullet: name
+   it and where to read about it. No separate section.
 10. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
     release history may be used as an example.
 

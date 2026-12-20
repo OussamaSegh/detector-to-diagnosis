@@ -1,19 +1,14 @@
 # CMake and dependency management: the build as an interface {#ch32}
 
 ::: box-why
-A build that works is not a build others can use. MiniDAQ's CMake project builds everything, but
-only from this repository, on a machine set up like the CI runners. The day another group wants the
-projector in its own tool, or the Python module without a MiniDAQ build, the build becomes an
-interface. An interface needs a contract, tests and versions. This chapter gives the build those,
-measures where its time goes, and keeps new code in one style.
+A physicist points their own C++ program at MiniDAQ's build tree:
+`-I/home/them/minidaq/recon/include` and `-L/home/them/minidaq/build/release/recon`. A colleague's
+machine cannot build it, so they copy the projector's sources, and when MiniDAQ fixes a bug in the
+projector, the copy keeps it for a year. MiniDAQ had never said how its library is meant to be used
+from outside. Once others use it, the build is an interface and needs a contract, tests and
+versions. This chapter gives it those, measures where build time goes, and keeps new code in one
+style.
 :::
-
-**A day in the life.** A physicist wants the projector in their own C++ program. They point it at
-MiniDAQ's build tree: `-I/home/them/minidaq/recon/include` and
-`-L/home/them/minidaq/build/release/recon`. A colleague's machine cannot build it, so they copy the
-projector's sources instead. Then MiniDAQ fixes a bug in the projector, and the copy keeps it for a
-year. Nobody did anything unusual: MiniDAQ had never said how its library is meant to be used from
-outside.
 
 **Before you start.** Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and
 static analysis), Chapter 14 (the SOUP list), Chapter 20 (the tool list, reproducible builds and the
@@ -195,12 +190,12 @@ is what `find_package` looks for:
 ```{.cmake include="recon/cmake/reconConfig.cmake.in"}
 ```
 
-`find_dependency` (here `find_dependency(Threads)`) finds the package's public dependencies before `reconTargets.cmake`
-names `Threads::Threads`. `configure_package_config_file` makes the file relocatable. The version
-file decides which requests the package satisfies. MiniDAQ chose `SameMinorVersion` before 1.0 and
-kept it: 3.0.0 satisfies `find_package(recon 3.0)` and refuses 2.3 and 3.1. `SameMajorVersion` is
-what semantic versioning promises, the rule once the interface is a promise; `AnyNewerVersion`
-promises more than most libraries keep.
+`find_dependency` (here `find_dependency(Threads)`) finds the package's public dependencies before
+`reconTargets.cmake` names `Threads::Threads`. `configure_package_config_file` makes the file
+relocatable. The version file decides which requests the package satisfies. MiniDAQ chose
+`SameMinorVersion` before 1.0 and kept it: 3.0.0 satisfies `find_package(recon 3.0)` and refuses 2.3
+and 3.1. `SameMajorVersion` is what semantic versioning promises, the rule once the interface is a
+promise; `AnyNewerVersion` promises more than most libraries keep.
 
 **Components.** Every `install()` names the component `recon_dev`, so
 `cmake --install build --component recon_dev` installs this package alone.
@@ -269,7 +264,8 @@ Figure [](#fig-ch32-deps) sorts them by who owns their updates.
 ## A wheel from the same project
 
 Chapter 29's module `recon_cpp` is imported from the build directory. A physicist who wants
-`import recon_cpp` in their own environment needs a wheel: a zip of the module and its metadata, which `pip` installs.
+`import recon_cpp` in their own environment needs a wheel: a zip of the module and its metadata,
+which `pip` installs.
 
 The usual wheel build is setuptools with a `build_ext` step, a second build system for the same
 module: a flag added in CMake goes missing from the wheel, and nothing notices until a number
@@ -320,19 +316,19 @@ jobs; the reference platform uses GCC 15.2, so measure again before you rely on 
 | After touching `src/core/crc32.cpp` | 2.9 s | 129 |
 | After touching `apps/minidaq_send.cpp` | 1.6 s | 2 |
 
-`expected.hpp` is included directly by 39 files and, through other headers, by most of the code, so touching it costs 84.5 s of a
-156.6 s clean build. Touching `crc32.cpp` compiles one file but relinks 128 executables, because the
-core is a static library.
+`expected.hpp` is included directly by 39 files and, through other headers, by most of the code, so
+touching it costs 84.5 s of a 156.6 s clean build. Touching `crc32.cpp` compiles one file but
+relinks 128 executables, because the core is a static library.
 
 Ninja knows what to rebuild because the compiler tells it: with `-MD -MF` it writes every header it
-opened into a dependency file. The dependency graph is exact, so every `#include` in a header is paid by every
-file that includes it, at every change to anything it includes.
+opened into a dependency file. The dependency graph is exact, so every `#include` in a header is
+paid by every file that includes it, at every change to anything it includes.
 
 The cure is physical design (Lakos's book in Further reading). A header includes what its
-declarations need. A type used only by reference or pointer gets a forward declaration (`struct Config;`) and
-defined where used. A large, often-changing header is split from the stable declarations most files
-need. In Exercise 32.3, after the change, touching `config.hpp` compiles three files instead of
-eleven; the test counts them with `ninja -n`.
+declarations need. A type used only by reference or pointer gets a forward declaration
+(`struct Config;`) and defined where used. A large, often-changing header is split from the stable
+declarations most files need. In Exercise 32.3, after the change, touching `config.hpp` compiles
+three files instead of eleven; the test counts them with `ninja -n`.
 
 ccache, precompiled headers, unity builds and the mold linker trade other costs for speed. Each
 changes how the product is built, which means a tool review and a reproducibility check
@@ -406,17 +402,10 @@ a fresh build directory, which CI has and a developer's machine does not.
 
 **A test that depended on the load (MDQ-PR-048).** Exercise 21.3's concurrent snapshot test failed
 249 times in 300 under six busy processes on four CPUs: its 20,000 snapshots finished before the
-writer had recorded anything. It is MDQ-PR-028's defect, found at release 0.4.0, in the exercise's copy of the test, which
-the search for other instances missed. The writer now counts down a `std::latch` after its first
-event, and the test passed 300 times under the same load. CAPA-0001 counts it at the 0.7.0
-effectiveness check.
-
-## What this leaves out
-
-C++20 modules (MiniDAQ sets `CMAKE_CXX_SCAN_FOR_MODULES OFF` for clang-tidy's sake),
-shared-library versioning (`SOVERSION`, symbol visibility; Chapter F3 covers the basics) and an actual cross build are left out. A
-package manager, a compiler cache and `include-what-you-use` are reasonable next steps with the
-costs named above.
+writer had recorded anything. It is MDQ-PR-028's defect, found at release 0.4.0, in the exercise's
+copy of the test, which the search for other instances missed. The writer now counts down a
+`std::latch` after its first event, and the test passed 300 times under the same load. CAPA-0001
+counts it at the 0.7.0 effectiveness check.
 
 ::: box-regulated
 - **The build is part of the software's configuration.** IEC 62304 expects the tools and the
@@ -456,7 +445,8 @@ costs named above.
 
 **Exercise 32.1 (M): Make a library installable.** *Goal:* turn the library `pulse` into a CMake
 package that another project finds with `find_package(pulse 1.2 REQUIRED)` and links as
-`pulse::pulse`, from any directory it is installed to. *Time:* 60 minutes. Files: `exercises/ch32/e1_install/`.
+`pulse::pulse`, from any directory it is installed to. *Time:* 60 minutes. Files:
+`exercises/ch32/e1_install/`.
 
 **Exercise 32.2 (E): One command per configuration.** *Goal:* write the presets of a small project
 so that `cmake --workflow --preset dev` and `cmake --workflow --preset asan` each configure, build
@@ -464,10 +454,12 @@ and test it. *Time:* 30 minutes. Files:
 `exercises/ch32/e2_presets/`.
 
 **Exercise 32.3 (M): A header that costs a rebuild.** *Goal:* make a change to `config.hpp`
-recompile only the three sources that use the configuration. *Time:* 30 minutes. Files: `exercises/ch32/e3_rebuild/`.
+recompile only the three sources that use the configuration. *Time:* 30 minutes. Files:
+`exercises/ch32/e3_rebuild/`.
 
 **Exercise 32.4 (M): A dependency pinned by its bytes.** *Goal:* fetch a library pinned by the
-SHA-256 of its archive, with its headers outside the project's warnings. *Time:* 60 minutes. Files: `exercises/ch32/e4_pin/`.
+SHA-256 of its archive, with its headers outside the project's warnings. *Time:* 60 minutes. Files:
+`exercises/ch32/e4_pin/`.
 
 ## MiniDAQ milestone: the build as an interface {.unnumbered}
 
@@ -506,7 +498,10 @@ SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
   else's project against an empty prefix.
 - Pin dependencies by bytes and check them against the SOUP list; find platform libraries.
 - Includes in headers are paid by every includer: `expected.hpp` costs 84.5 s of a 156.6 s build.
-- Check formatting on changed lines only, and test a build change in a fresh build directory.
+- Check formatting on changed lines only, and test a build change in a fresh build directory. Left
+  out: C++20 modules (MiniDAQ sets `CMAKE_CXX_SCAN_FOR_MODULES OFF` for clang-tidy's sake),
+  shared-library versioning (`SOVERSION`, symbol visibility; Chapter F3) and a cross build; a
+  package manager, a compiler cache and `include-what-you-use` are reasonable next steps.
 
 ## Further reading {.unnumbered}
 

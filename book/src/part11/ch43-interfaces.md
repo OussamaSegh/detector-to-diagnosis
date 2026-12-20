@@ -1,25 +1,17 @@
 # Interfaces an agent builds on {#ch43}
 
 ::: box-why
-A function's body can be rewritten tomorrow. A message's shape, the order clients may rely on, and
-the order threads take locks cannot: every client and later change builds on them. An agent coding
-against an undecided interface decides it in passing, to suit its task, and the next agent builds on
-that. This chapter adds pushed events to MiniDAQ's control API: what a person decides in an ADR
-first, how a new major version keeps old clients safe, and how compatibility is checked.
+A message's shape, the order clients rely on and the lock order outlive any function body. Asked for
+pushed events, an agent wrote good code that published under whatever lock was held, let a slow
+client stall the publisher, and raced the `running` event against the response to `start`; none of
+it showed in the diff. After an ADR, the second change was shorter. This chapter adds pushed events
+to MiniDAQ's control API: what a person decides first, how old clients stay safe, and how
+compatibility is checked.
 :::
-
-**A day in the life.** A dozen scripts poll the server's status every 100 ms all day. An engineer
-asks an agent to add pushed events, and its first change is good code. It publishes under whatever
-lock is held; a slow client makes the publisher wait; the response to `start` arrives sometimes
-before the `running` event, sometimes after; the snapshot is taken before the subscription is
-registered. None of it shows in the diff. The engineer writes an ADR and asks again; the second
-change is shorter.
 
 **Before you start.** Chapters 3 (concurrency), 6 (architecture, ADRs and the control API), 21
 (review), 41 and 42, and F5 (locks) and F6 (the observer pattern). Reading: about 3 hours.
 Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises 43.2 and 43.4.
-42. Reading: about 3 hours. Exercises: 6 hours. Milestone: 4 hours. If time is short, do Exercises
-43.2 and 43.4.
 
 ## What is expensive to undo
 
@@ -116,7 +108,7 @@ states six guarantees, numbered so a test and a reviewer can cite each:
 6. **One subscription per connection.** A second `subscribe` replaces the first; a disconnect ends
    it.
 
-Guarantee 2 shows why the decision comes before the code. The day in the life's first change took
+Guarantee 2 shows why the decision comes before the code. The opening's first change took
 the snapshot, then registered: two lines in the wrong order, each correct alone. An event between
 them was lost, and the client waited for a change that had already happened. The subscription code
 takes both under the service's lock:
@@ -251,12 +243,6 @@ The record does not make an agent's change correct; it makes it checkable.
 - **Tests with locks that do nothing,** which cannot see a lock order.
 :::
 
-## What this leaves out
-
-This chapter leaves out schema languages (JSON Schema, Protocol Buffers), message brokers, event
-sourcing, versioning across many services (Kleppmann's book covers these) and model-checking a lock
-order.
-
 ::: box-regulated
 - **Interfaces.** Control API 4.0 is an interface change with an approved change request before the
   code (CR-0044) and an ADR (0047); its document `docs/formats/control-api.md` is under document
@@ -332,7 +318,9 @@ passes. Tag `ch43`.
   client loses events, is told, and never slows the acquisition.
 - Lock order: service, state machine, bus, subscription. Ports ring a bell instead of calling in.
 - A new major version refuses old clients with a code and the migration note; versions are matched
-  whole. A program checks compatibility and the lock order under recording locks.
+  whole. A program checks compatibility and the lock order under recording locks. Schema languages,
+  message brokers, event sourcing, versioning across many services (Kleppmann's book) and
+  model-checking a lock order are left out.
 
 ## Further reading {.unnumbered}
 

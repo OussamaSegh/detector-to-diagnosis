@@ -1,18 +1,13 @@
 # Building your own agent tooling {#ch44}
 
 ::: box-why
-A team that works with agents every day soon wants more than Chapter 37's assistant: a reviewer that
-checks traceability the same way every time, a release procedure followed without improvising,
-guardrails that hold whatever the agent decides, and records it can query without a shell. Each is a
-small program or text file that can do harm in proportion to what it may do, so this chapter treats
-every piece as software the team writes, tests, versions and reviews.
+A team that works with agents soon wants a reviewer that checks traceability the same way, hard
+guardrails, and records it can query without a shell. Asked which runs a latency defect could have
+touched, an agent wrote a script and answered "22" in two minutes; it matched release folders by
+substring, and two weeks later the same question got a different table. Tooling can do harm in
+proportion to what it may do; this chapter treats it as software the team writes, tests, versions
+and reviews.
 :::
-
-**A day in the life.** A complaint investigation asks which recorded runs a latency defect could
-have touched. An agent with a shell writes a script and answers in two minutes: 22 runs. The script
-matched release folders by substring, so one run was counted twice and four runs of no release went
-to the newest one; on the way, the agent left the main working tree on an old tag. Two weeks later
-the same question gets a different script and table.
 
 **Before you start.** Chapters 6, 16, 18, 20, 36 and 37; Python as in Part VII. Reading: about 2
 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 44.1 and 44.4.
@@ -232,12 +227,6 @@ An agent earns its cost where the work is reading and judging text.
 - **An agent file outside the register.**
 :::
 
-## What this leaves out
-
-This chapter leaves out agents that run unattended in CI (not allowed, ADR 0040), network tool
-servers with their authentication, and other agents' formats, which differ in fields and agree in
-principles.
-
 ::: box-regulated
 - **Tools.** The tool server, `tools/new_record.py` and the commands' check are proposed for the
   tool list as TL-65 to TL-67, with their tests as the reasons for confidence.
@@ -310,7 +299,8 @@ eval's scores and a person's reading of every report are recorded; the gate pass
   matching permissions; a command wraps a tested tool and leaves the judgment to a person.
 - A tool server gives data, not a shell: read-only by construction, ids as keys, two kinds of error.
   Evals are scored by a program and read by a person.
-- If every step is deterministic and checkable, write a script.
+- If every step is deterministic and checkable, write a script. Agents running unattended in CI (not
+  allowed, ADR 0040), network tool servers and other agents' formats are left out.
 
 ## Further reading {.unnumbered}
 
