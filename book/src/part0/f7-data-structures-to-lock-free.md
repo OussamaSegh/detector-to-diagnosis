@@ -112,18 +112,20 @@ avoids it (Chapter 2). An **arena** (*bump allocator*, *monotonic buffer*) hands
 buffer by moving a pointer, and frees everything at once: right for objects that die together. A
 **pool** keeps fixed-size blocks on a *free list* threaded through the blocks themselves.
 **`std::pmr`** lets standard containers use either through a `std::pmr::memory_resource`; Chapter 2
-lists them. The arena of Exercise F7.2:
+lists them. The arena of Exercise F7.2, class `Arena` in `exercises/f7/e2_arena/solution/arena.hpp`,
+keeps a span and a count of used bytes; `reset()` sets the count to zero. Its allocation:
 
-```{.cpp include="exercises/f7/e2_arena/solution/arena.hpp" snippet="arena"}
+```{.cpp include="exercises/f7/e2_arena/solution/arena.hpp" from="[[nodiscard]] void* allocate(" to="=}"}
 ```
 
 Two details carry the correctness. The address is rounded up to the requested alignment: a
 misaligned `std::int64_t` is undefined behavior, merely slow on x86, so the bug survives a quick
 test. And the fit check subtracts instead of adding, so a huge `n` cannot wrap around and pass. A
 test that replaces the global `operator new` with a counter proves the batch loop allocates
-nothing:
+nothing. The loop, `PairFinder::process()` in the same file, whose arena buffer is allocated once
+in the constructor:
 
-```{.cpp include="exercises/f7/e2_arena/solution/arena.hpp" snippet="batch"}
+```{.cpp include="exercises/f7/e2_arena/solution/arena.hpp" from="std::uint64_t process(std::span<const Single> batch" to="=}"}
 ```
 
 MiniDAQ does the same at scale: a `Channel` owns a fixed pool of batches, and two rings carry them
@@ -175,9 +177,11 @@ which now belongs to B: the stack hands it out twice. The CAS compares values, n
 
 The fix makes the history part of the value. A *tag* beside the index, in the same 64-bit atomic
 word, grows with every successful CAS. After B's three operations the head is (2, t + 3), not
-(2, t), so A's CAS fails and retries:
+(2, t), so A's CAS fails and retries. The `pop` of
+`exercises/f7/e3_treiber_aba/solution/index_stack.hpp`; its `push` increments the tag the same
+way:
 
-```{.cpp include="exercises/f7/e3_treiber_aba/solution/index_stack.hpp" snippet="tagged"}
+```{.cpp include="exercises/f7/e3_treiber_aba/solution/index_stack.hpp" from="std::optional<std::uint32_t> pop() {" to="=}"}
 ```
 
 With pointers the trick needs a double-width CAS (`cmpxchg16b` on x86-64) or spare pointer bits,
@@ -198,9 +202,11 @@ holds it, which is why the papers look simple. In C++ the program must know when
 - **Reference counting** on every node: simple, and slow under contention, because every read
   writes a shared counter.
 
-The hazard pointer protocol of Exercise F7.4:
+The hazard pointer protocol of Exercise F7.4 is the class `Hazards` in
+`exercises/f7/e4_audit_reclamation/solution/ms_queue.hpp`: each operation takes a `Guard` with two
+slots, and `held()` scans every slot before a retired node is freed. The protected read:
 
-```{.cpp include="exercises/f7/e4_audit_reclamation/solution/ms_queue.hpp" snippet="hazard"}
+```{.cpp include="exercises/f7/e4_audit_reclamation/solution/ms_queue.hpp" from="Node* protect(std::size_t i, const std::atomic<Node*>& src) {" to="=}"}
 ```
 
 C++26 adds `std::hazard_pointer` and `std::rcu_domain` (proposals P2530 and P2545). Neither ships

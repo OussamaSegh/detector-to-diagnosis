@@ -26,9 +26,10 @@ and random access very badly.
 
 MiniDAQ's `bm_latency` benchmark measures load latency with a *pointer chase*: each node holds the
 address of the next in a random cyclic order, so every load waits for the previous one and the
-prefetchers cannot help.
+prefetchers cannot help. In `benchmarks/bm_latency.cpp`, `make_cycle()` links one 64-byte node per
+cache line in a shuffled order, and the timed loop is:
 
-```{.cpp include="benchmarks/bm_latency.cpp" snippet="chase"}
+```{.cpp include="benchmarks/bm_latency.cpp" from="for (auto _ : state) {" to="=}"}
 ```
 
 On the book's machine (a 4 vCPU cloud VM on an Intel Xeon at 2.30 GHz, GCC 13.3, `-O2`, mean of
@@ -117,9 +118,10 @@ digraph G {
 ### Measured: summing energies over 100 million singles
 
 The benchmark `bm_layout` sums every single's energy twice: from a `std::vector<Single>` (16
-bytes per event) and from a separate `std::vector<float>` (4 bytes per event):
+bytes per event) and from a separate `std::vector<float>` (4 bytes per event). The AoS version, in
+`benchmarks/bm_layout.cpp`; `BM_SumEnergy_SoA` runs the same loop over the floats:
 
-```{.cpp include="benchmarks/bm_layout.cpp" snippet="sum"}
+```{.cpp include="benchmarks/bm_layout.cpp" from="void BM_SumEnergy_AoS" to="=}"}
 ```
 
 Results on the book's machine (GCC 13.3, `-O2`, mean of three repetitions):
@@ -207,7 +209,10 @@ Figure [](#fig-ch02-alloc) sketches the three patterns.
 ```{.figure #fig-ch02-alloc src="book/figures/tikz/ch02/alloc.tex" caption="Three ways to keep the heap out of the hot path: a buffer reused batch after batch, a pool whose buffers cycle from receiver to writer and back, and an arena that allocates by moving a pointer and frees everything at once." alt="Three small diagrams. Pre-allocate and reuse: one long buffer, partly filled by this batch; clear keeps the capacity and reserve is called once at start-up. Object pool: six slots, some in use, with an arrow from one slot to the next and another returning a slot to the free list. Arena: a buffer filled from the left with a bump pointer at the end of the used part; allocating moves the pointer and freeing resets everything at the end of the batch." width="100%"}
 ```
 
-```{.cpp include="benchmarks/bm_alloc.cpp" snippet="pmr"}
+The arena variant in `benchmarks/bm_alloc.cpp` allocates one buffer before the loop and builds a
+fresh resource on it for every batch:
+
+```{.cpp include="benchmarks/bm_alloc.cpp" from="std::pmr::monotonic_buffer_resource mr{" to="}  // mr and window die here"}
 ```
 
 ### Measured, and what the measurement says
@@ -307,8 +312,10 @@ punning through a `union` are undefined behavior in C++.
 The decoder rebuilds absolute time by counting wraps: a value much smaller than the last one means
 a wrap. Hardware streams are only *approximately* ordered, so MiniDAQ's threshold is half the wrap
 period: a backwards jump of more than 0.69 s is a wrap, a smaller one a slightly late word.
+The class `TimeUnwrapper`, in `minidaq/include/minidaq/format/packed_single.hpp`, keeps the wrap
+count and the last code seen:
 
-```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="unwrap"}
+```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" from="[[nodiscard]] constexpr Picoseconds unwrap(" to="=}"}
 ```
 
 The unit tests drive this through twenty wraps, and through a word stamped just before a wrap that
@@ -322,9 +329,10 @@ the reconstruction.
 ### The zero-allocation decoder
 
 The decoder writes into storage the caller provides, and counts words it cannot use instead of
-throwing:
+throwing. From `minidaq/src/format/packed_single.cpp`, where `not_a_single()` counts markers and
+invalid crystals off the loop:
 
-```{.cpp include="minidaq/src/format/packed_single.cpp" snippet="decode"}
+```{.cpp include="minidaq/src/format/packed_single.cpp" from="std::size_t StreamDecoder::decode(" to="=}"}
 ```
 
 The branch for rare crystal IDs is where Chapter 24 adds time markers. On the book's machine the

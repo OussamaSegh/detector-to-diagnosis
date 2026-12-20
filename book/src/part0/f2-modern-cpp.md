@@ -158,9 +158,11 @@ auto top = std::ranges::max_element(batch, {}, &Single::energy_kev);  // highest
 ```
 
 A **view** is a range that computes its elements lazily from another range, without copying it.
-Views compose with `|` into a pipeline that reads in the order the data flows:
+Views compose with `|` into a pipeline that reads in the order the data flows. From
+`exercises/f2/e1_ranges_spectrum/solution/spectrum.hpp`, which also defines the filters
+`in_window()` and `energies_in_window()`:
 
-```{.cpp include="exercises/f2/e1_ranges_spectrum/solution/spectrum.hpp" snippet="spectrum"}
+```{.cpp include="exercises/f2/e1_ranges_spectrum/solution/spectrum.hpp" from="inline std::vector<std::size_t> spectrum(" to="=}"}
 ```
 
 Nothing is computed when the pipeline is built: each element flows through `transform`, `filter`

@@ -52,9 +52,10 @@ MiniDAQ's hot-path stages avoid condition variables: a notify costs a system cal
 waits, fine at 10,000 batches per second, not at 10 million items. They use the `Backoff` policy:
 spin (with x86's `PAUSE` instruction, which frees resources for the other hyper-thread), then yield,
 then sleep for short intervals. On an isolated core under Chapter 4's real-time profile, spin only;
-on a shared CI runner, sleeping keeps idle stages from starving busy ones.
+on a shared CI runner, sleeping keeps idle stages from starving busy ones. The class `Backoff`, in
+`minidaq/include/minidaq/pipeline/backoff.hpp`, counts its pauses; `reset()` starts over:
 
-```{.cpp include="minidaq/include/minidaq/pipeline/backoff.hpp" from="class Backoff {" to="=};"}
+```{.cpp include="minidaq/include/minidaq/pipeline/backoff.hpp" from="void pause() noexcept {" to="=}"}
 ```
 
 ### Thread pools: right for reconstruction, wrong for acquisition
@@ -134,9 +135,10 @@ What does `seq_cst` forbid that acquire/release allows? The classic case is
 [store buffering]{.idx key="store buffering"}: two threads each store to one variable, then load the
 other. Under `seq_cst` at least one sees the other's store; under acquire/release both can read the
 old value, because a store waits in the store buffer while a later load of another variable
-completes.
+completes. The heart of `store_buffering()` in `minidaq/tests/unit/test_memory_model.cpp`, with
+the two orders as template parameters:
 
-```{.cpp include="minidaq/tests/unit/test_memory_model.cpp" snippet="sb"}
+```{.cpp include="minidaq/tests/unit/test_memory_model.cpp" from="std::jthread b([&] {" to="=}"}
 ```
 
 On the book's machine (4 vCPU Intel Xeon VM at 2.30 GHz, GCC 13.3, -O2), five runs of one million
@@ -228,9 +230,10 @@ reading this slot"; without it, the producer could overwrite a slot still being 
 
 The benchmark `bm_spsc` moves 4 Mi (4,194,304) 64-bit values per iteration between a producer and a
 consumer pinned to CPUs 0 and 1. `NaiveRing` and `AcqRelRing` are the ring without cached indices,
-with `seq_cst` and with acquire/release:
+with `seq_cst` and with acquire/release. Both instantiate `UncachedRing` in
+`benchmarks/bm_spsc.cpp`, whose push loads the consumer's `head` on every call:
 
-```{.cpp include="benchmarks/bm_spsc.cpp" snippet="naive"}
+```{.cpp include="benchmarks/bm_spsc.cpp" from="const std::size_t t = tail_.load(std::memory_order_relaxed);" to="tail_.store(t + 1, Store);"}
 ```
 
 Measured on the book's machine (4 vCPU Intel Xeon VM at 2.30 GHz, GCC 13.3, -O2,
@@ -340,9 +343,11 @@ digraph pipeline {
 MiniDAQ's `Channel<T>` connects one producer stage to one consumer stage. It owns a fixed pool of
 `Batch<T>` objects (a pre-sized vector, a size and a sequence number), and two SPSC rings carry
 *pointers* to them: full ones forward, empty ones back. Nothing is allocated after construction, and
-"the pipeline is full" shows in one place: the producer finds no empty batch.
+"the pipeline is full" shows in one place: the producer finds no empty batch. The producer side,
+`acquire()`, `publish()`, `release_unused()` and `close()`, is in
+`minidaq/include/minidaq/pipeline/channel.hpp`; the consumer side is:
 
-```{.cpp include="minidaq/include/minidaq/pipeline/channel.hpp" from="// Producer side." to="queued_approx"}
+```{.cpp include="minidaq/include/minidaq/pipeline/channel.hpp" from="// Consumer side." to="closed_.load("}
 ```
 
 The `closed()` comment states an essential rule: a consumer that sees `receive()` return nothing and
@@ -360,10 +365,13 @@ singles/s, a batch of 4,096 singles holds about 0.4 ms of data, and 64 batches p
 When the source finds no empty batch, it can apply **back-pressure**: wait, and let the delay
 propagate to the network stack, the switch buffers and the boards' FIFOs, lossless on a
 flow-controlled link until the hardware buffers overflow. Or it can **drop**: still read the data,
-so the boards never stall, but throw the batch away and count every word.
+so the boards never stall, but throw the batch away and count every word. The drop branch of
+`AcquisitionPipeline::run_source()` (`minidaq/src/pipeline/acquisition_pipeline.cpp`):
 
-```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="source"}
+```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="b = words_.acquire();" to="=}"}
 ```
+
+Under back-pressure the source instead counts an output stall and pauses until a batch comes back.
 
 Which policy is right depends on the front-end. assumption: confirm with team whether the boards
 have flow control, how deep their buffers are, and whether losing a burst or stalling the detector
@@ -393,9 +401,10 @@ The test `Pipeline.MatchesSingleThreadedReference` checks the books at every bou
 `in == out + dropped`. Decode `in == out + dropped + filtered`. Sort `in == out`. Pair
 `in == 2 * out + filtered`, since two singles make one coincidence. A first draft of Exercise 3.3
 stated `in == out + dropped` for every stage, and the reference solution failed at once: an equation
-finds a wrong specification as fast as a wrong implementation.
+finds a wrong specification as fast as a wrong implementation. The decode stage, in the same file,
+keeps its books like this:
 
-```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="decode"}
+```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="out->size = decoder.decode(" to="markers_.fetch_add("}
 ```
 
 ### Determinism: sort by a total order
@@ -506,9 +515,10 @@ A good concurrent stress test has five properties, each visible in `minidaq/test
 3. **A reference.** `Pipeline.MatchesSingleThreadedReference` computes the expected coincidences
    with a plain loop over the same words and compares element by element.
 4. **Repetition of the dangerous moment.** The close/drain race happens once per run, so the
-   test runs it 200 times:
+   test `ChannelStress.CloseAfterLastPublishIsNeverMissed` in `minidaq/tests/unit/test_channel.cpp`
+   runs it 200 times. Its consumer:
 
-   ```{.cpp include="minidaq/tests/unit/test_channel.cpp" from="TEST(ChannelStress, CloseAfterLastPublishIsNeverMissed)" to="=}"}
+   ```{.cpp include="minidaq/tests/unit/test_channel.cpp" from="std::uint64_t got = 0;" to="ASSERT_EQ(got, batches)"}
    ```
 
 5. **A deadline.** The first tests of Exercise 3.1 spun forever against the unfinished starter; they
@@ -521,9 +531,11 @@ A [`std::latch`]{.idx key="latch"} (Chapter F5) starts all stages at once in a b
 test. A [`std::barrier`]{.idx key="barrier"} runs a completion function once per phase, after every
 participant arrives, as iterative calibrations need ("every worker computes", then "one step
 merges"). It orders every worker's writes before the completion function, which can read and reset
-per-worker partial results without atomics:
+per-worker partial results without atomics. In Exercise 3.4's solution
+(`exercises/ch03/e4_latch_barrier/solution/sync.hpp`), each worker adds to its own slot and calls
+`sync.arrive_and_wait()` once per phase:
 
-```{.cpp include="exercises/ch03/e4_latch_barrier/solution/sync.hpp" snippet="barrier"}
+```{.cpp include="exercises/ch03/e4_latch_barrier/solution/sync.hpp" from="std::vector<std::int64_t> partial(workers, 0);" to="std::barrier sync{"}
 ```
 
 ::: box-mistakes

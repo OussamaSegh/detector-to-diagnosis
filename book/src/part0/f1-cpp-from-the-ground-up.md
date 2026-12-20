@@ -335,9 +335,11 @@ Three details matter:
 
 C libraries hand out resources as handles that you release by hand: `std::fopen` returns a
 `FILE*` that you must `std::fclose`. Wrapping such a handle is the first RAII class most C++
-engineers write, and it is Exercise F1.1:
+engineers write, and it is Exercise F1.1. The class `File`, in
+`exercises/f1/e1_raii_file/solution/file.hpp`, also has `open()`, a destructor that calls
+`close()`, and `close()` itself; its copy and move members are:
 
-```{.cpp include="exercises/f1/e1_raii_file/solution/file.hpp" snippet="file"}
+```{.cpp include="exercises/f1/e1_raii_file/solution/file.hpp" from="File(const File&) = delete;" to="=}"}
 ```
 
 The destructor closes. The copies are **deleted**: two `File`s holding one `FILE*` would close it
@@ -389,9 +391,11 @@ members:
   operation suppresses the compiler's moves, so without them every "move" silently copies.
 
 Exercise F1.2 writes all five for a buffer that owns a `new[]` array, and tests them by counting
-allocations:
+allocations. Two of the five, from the class `Samples` in
+`exercises/f1/e2_rule_of_five/solution/samples.hpp`, which also holds the copy constructor, the
+move assignment and `swap()`:
 
-```{.cpp include="exercises/f1/e2_rule_of_five/solution/samples.hpp" snippet="five"}
+```{.cpp include="exercises/f1/e2_rule_of_five/solution/samples.hpp" from="// 2. Copy assignment" to="size_{std::exchange(other.size_, 0)} {}"}
 ```
 
 The copy assignment uses **copy and swap**: build a complete copy, then swap it in, so a throwing
@@ -518,9 +522,13 @@ std::erase_if(batch, [&](const Single& s) { return !in_window(s); });  // keep o
 
 `[lo, hi]` captures copies. `[&]` captures by reference, which dangles in a lambda that outlives
 the scope (a stored callback, a thread). An algorithm's name says what a loop only does. Exercise
-F1.3 answers seven questions about a batch this way:
+F1.3 answers seven questions about a batch this way, in
+`exercises/f1/e3_algorithms/solution/singles.hpp`. Two of them:
 
-```{.cpp include="exercises/f1/e3_algorithms/solution/singles.hpp" snippet="algorithms"}
+```{.cpp include="exercises/f1/e3_algorithms/solution/singles.hpp" from="inline std::size_t count_in_window" to="=}"}
+```
+
+```{.cpp include="exercises/f1/e3_algorithms/solution/singles.hpp" from="inline bool time_then_crystal" to="inline void sort_by_time"}
 ```
 
 Note the comparison `time_then_crystal`. Sorting by time alone leaves equal times in an

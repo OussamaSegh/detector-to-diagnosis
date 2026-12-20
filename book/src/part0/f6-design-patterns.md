@@ -110,9 +110,11 @@ service this way.
 
 A *factory* builds an object of a type the caller does not name, behind an interface. A
 *registry* maps names to factories, so the code that reads `source.type` never changes when a
-source is added:
+source is added. `SourceRegistry`, in `exercises/f6/e1_source_registry/solution/registry.hpp`,
+keeps a sorted `std::map` from type names to factories, and `add()` refuses a name already taken.
+Its `create()`:
 
-```{.cpp include="exercises/f6/e1_source_registry/solution/registry.hpp" snippet="registry"}
+```{.cpp include="exercises/f6/e1_source_registry/solution/registry.hpp" from="[[nodiscard]] Created create(const SourceConfig& cfg) const {" to="=}"}
 ```
 
 Two decisions matter more than the pattern. An unknown name is an error that lists the known
@@ -254,13 +256,19 @@ index arithmetic instead, because per-event code must not chase pointers.
 ### Strategy, three ways, measured
 
 A *strategy* is an exchangeable rule: the coincidence window decides whether two singles pair,
-and the pairing loop does not care how. It has three forms:
+and the pairing loop does not care how. It has three forms, all in
+`exercises/f6/e2_strategy_three_ways/solution/pairing.hpp`. First, an interface, which
+`FixedWindow` implements and `count_pairs()` calls through a reference:
 
-```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="virtual"}
+```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" from="class WindowPolicy {" to="=};"}
 ```
 
-```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="template"}
+Second, a template parameter, here a function object `FixedWindowFn`:
+
+```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" from="template <class Window>" to="=}"}
 ```
+
+Third, a `std::function`:
 
 ```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="function"}
 ```
@@ -377,7 +385,10 @@ compiler checks that every alternative is handled:
 ```{.cpp include="exercises/f6/e3_visitor_requests/solution/requests.hpp" snippet="overloaded"}
 ```
 
-```{.cpp include="exercises/f6/e3_visitor_requests/solution/requests.hpp" snippet="handle"}
+`handle()`, in `exercises/f6/e3_visitor_requests/solution/requests.hpp`, passes `std::visit` an
+`Overloaded` of four lambdas, one per request type. The one for `SetThreshold`:
+
+```{.cpp include="exercises/f6/e3_visitor_requests/solution/requests.hpp" from="[&](const SetThreshold& t) -> std::string {" to="},"}
 ```
 
 Add a fifth request type to the variant and every `visit` that does not handle it stops

@@ -245,9 +245,11 @@ event's path (Chapter 3).
 
 A consumer that finds a queue empty must wait for a push. Polling wastes a core; sleeping adds
 latency. A `std::condition_variable` lets it sleep until another thread *notifies* it; `wait`
-releases the `unique_lock` while sleeping and retakes it before returning:
+releases the `unique_lock` while sleeping and retakes it before returning. The `pop()` of
+`exercises/f5/e2_blocking_queue/solution/bounded_queue.hpp`; its `push()` waits on `not_full_` the
+same way, and `close()` sets `closed_` and wakes every waiting thread:
 
-```{.cpp include="exercises/f5/e2_blocking_queue/solution/bounded_queue.hpp" snippet="queue"}
+```{.cpp include="exercises/f5/e2_blocking_queue/solution/bounded_queue.hpp" from="// Waits while the queue is empty." to="=}"}
 ```
 
 Always wait with a *predicate*: `wait(lock, pred)` means `while (!pred()) wait(lock);`. Wake-ups
@@ -412,9 +414,11 @@ and a discarded future waits in its destructor. Pass `std::launch::async`, or us
 ### A thread pool
 
 A pool starts a fixed number of threads once and feeds them tasks through a queue: a lock and a
-notification per task, instead of tens of microseconds to start a thread.
+notification per task, instead of tens of microseconds to start a thread. In
+`exercises/f5/e3_thread_pool/solution/thread_pool.hpp`, `submit(f)` wraps `f` in a
+`std::packaged_task` and returns its future:
 
-```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" snippet="submit"}
+```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" from="auto task = std::make_shared" to="return result;"}
 ```
 
 ```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" snippet="work"}

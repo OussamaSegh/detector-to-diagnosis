@@ -211,10 +211,14 @@ Python programs make decisions.
 ### A script that is safe
 
 By default the shell carries on after a failed command, treats an unset variable as empty, and
-judges a pipeline by its last command. Every script in this book starts by changing that:
+judges a pipeline by its last command. Every script in this book starts by changing that, as
+`exercises/f3/e1_most_drops/solution/most_drops.sh` does before it checks its argument:
 
-```{.bash include="exercises/f3/e1_most_drops/solution/most_drops.sh" snippet="script"}
+```{.bash include="exercises/f3/e1_most_drops/solution/most_drops.sh" from="set -euo pipefail" to="=fi"}
 ```
+
+The rest of the script reads every run summary, keeps the largest `dropped:` count and prints it
+with the file's name.
 
 `set -e` stops at the first failed command, `set -u` makes an unset variable an error, and
 `set -o pipefail` fails a pipeline when any command in it fails. `set -e` has exemptions: a

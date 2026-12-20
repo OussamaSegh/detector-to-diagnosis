@@ -31,13 +31,19 @@ millions of events. A supervisor that runs an untrusted decoder would start a pr
 
 Unix makes a new process in two steps. `fork()` copies the calling process, returning 0 in the
 child and the child's pid in the parent. `execv(path, argv)` then replaces the child's program,
-and returns only if it failed. The parent calls `waitpid` to learn how the child ended. The
-listing searches `PATH` in the parent, because the child must not (see below).
+and returns only if it failed. The parent calls `waitpid` to learn how the child ended.
+`run_child()`, in `exercises/f4/e1_supervisor/solution/supervisor.hpp`, searches `PATH` in the
+parent, because the child must not (see below), builds the argument array, then forks. The child:
 
-```{.cpp include="exercises/f4/e1_supervisor/solution/supervisor.hpp" snippet="run"}
+```{.cpp include="exercises/f4/e1_supervisor/solution/supervisor.hpp" from="if (pid == 0) {  // the child" to="=}"}
 ```
 
-Three things in that listing are rules, not style:
+The parent reads the report pipe (empty if `exec` succeeded), then waits:
+
+```{.cpp include="exercises/f4/e1_supervisor/solution/supervisor.hpp" from="int status = 0;" to="WEXITSTATUS(status)"}
+```
+
+Three things in those listings are rules, not style:
 
 - **The child does almost nothing between `fork` and `exec`.** Its memory copy includes any lock
   another parent thread held at that moment, never to be released, and allocating may need it. So
@@ -64,12 +70,7 @@ write end is closed. A supervisor reads what its child prints this way:
 int fds[2];                                    // fds[0]: read end, fds[1]: write end
 if (::pipe2(fds, O_CLOEXEC) != 0) return std::unexpected{errno};
 const pid_t pid = ::fork();
-if (pid < 0) {                                 // no child: close both ends, report why
-  const int e = errno;
-  ::close(fds[0]);
-  ::close(fds[1]);
-  return std::unexpected{e};
-}
+if (pid < 0) { /* ... */ }                     // no child: close both ends, report why
 if (pid == 0) {                                // the child
   ::dup2(fds[1], STDOUT_FILENO);               // its standard output is now the pipe
   ::execv(path, argv);                         // O_CLOEXEC closes fds[0] and fds[1] here
@@ -305,9 +306,10 @@ stays pending until taken with `sigwait`. A new thread inherits its creator's ma
 MiniDAQ's server does with `pthread_sigmask` and `sigwait`.
 
 On Linux, `signalfd` turns pending signals into a descriptor that `poll` or `epoll` can watch. A
-worker checks it between two blocks:
+worker checks it between two blocks. From `process_until_signal()` in
+`exercises/f4/e3_sigterm/solution/worker.hpp`, which then writes its summary:
 
-```{.cpp include="exercises/f4/e3_sigterm/solution/worker.hpp" snippet="worker"}
+```{.cpp include="exercises/f4/e3_sigterm/solution/worker.hpp" from="sigset_t stop_signals;" to="::close(sfd);"}
 ```
 
 ### `SIGPIPE`
@@ -337,9 +339,11 @@ descriptor once) and returns only the ready ones, so idle connections cost nothi
 
 Two descriptors make everything an event. A `timerfd` becomes readable when a timer expires, and
 reading it returns the expirations since the last read. An `eventfd` is a counter that becomes
-readable when written, which is how another thread wakes a loop blocked in `epoll_wait`:
+readable when written, which is how another thread wakes a loop blocked in `epoll_wait`.
+`EventLoop::run()`, in `exercises/f4/e2_epoll_loop/solution/event_loop.hpp`, calls `epoll_wait`,
+waits again after `EINTR`, then handles each ready descriptor:
 
-```{.cpp include="exercises/f4/e2_epoll_loop/solution/event_loop.hpp" snippet="run"}
+```{.cpp include="exercises/f4/e2_epoll_loop/solution/event_loop.hpp" from="for (int i = 0; i < n && !stop_.load" to="=}"}
 ```
 
 ### A loop with `poll`, line by line

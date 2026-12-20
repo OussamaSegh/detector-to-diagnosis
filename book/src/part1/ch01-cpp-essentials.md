@@ -140,9 +140,14 @@ things. Strong types make adding nanoseconds to clock ticks, a classic DAQ bug, 
 
 MiniDAQ's time and energy types instantiate one small template. The tag type is never instantiated;
 it only makes `Quantity<PicosecondsTag, int64_t>` and `Quantity<KeVTag, float>` different types.
-Figure [](#fig-ch01-units) lists which expressions compile.
+Figure [](#fig-ch01-units) lists which expressions compile. The whole template, with every
+operator, is in `minidaq/include/minidaq/core/quantity.hpp`; here are its head and its last
+operators:
 
-```{.cpp include="minidaq/include/minidaq/core/quantity.hpp"}
+```{.cpp include="minidaq/include/minidaq/core/quantity.hpp" from="template <typename Tag, typename Rep>" to="[[nodiscard]] constexpr Rep count()"}
+```
+
+```{.cpp include="minidaq/include/minidaq/core/quantity.hpp" from="// Ratio of two quantities" to="operator==(Quantity, Quantity)"}
 ```
 
 Each design decision closes a class of bugs:
@@ -158,9 +163,10 @@ Each design decision closes a class of bugs:
 ```{.figure #fig-ch01-units src="book/figures/tikz/ch01/units.tex" caption="What the strong types allow. Arithmetic within a unit and scaling by a number compile; mixing units, implicit construction from a raw number and implicit conversion back do not." alt="A table of six expressions with a check or a cross. Compile: t1 plus 4_ns, a time; t2 minus t1 divided by tick, a plain number; e times 0.5, scaling. Do not compile: t1 plus e, because there is no operator for picoseconds plus keV; Picoseconds t equals 4000, because the constructor is explicit; and assigning t1 to a std::int64_t, because there is no conversion back and count() is the greppable way out." width="90%"}
 ```
 
-The units header defines the concrete types and user-defined literals:
+The units header, `minidaq/include/minidaq/core/units.hpp`, defines the concrete types, then the
+user-defined literals `_ps`, `_ns`, `_us`, `_ms` and `_keV`:
 
-```{.cpp include="minidaq/include/minidaq/core/units.hpp"}
+```{.cpp include="minidaq/include/minidaq/core/units.hpp" from="struct PicosecondsTag {};" to="using KeV ="}
 ```
 
 *Why integer picoseconds and not `double` seconds?* A `double` has a 53-bit mantissa: past $2^{53}$
@@ -173,13 +179,16 @@ FWHM); a `float` resolves about 0.00003 keV at that scale, and keeps a `Single` 
 per 64-byte cache line (Chapter 2).
 
 Ids are not quantities, so they get a poorer type: equality, ordering and hashing, nothing else.
+The `std::hash` specialization follows in `minidaq/include/minidaq/core/ids.hpp`.
 
-```{.cpp include="minidaq/include/minidaq/core/ids.hpp"}
+```{.cpp include="minidaq/include/minidaq/core/ids.hpp" from="template <typename Tag, typename Rep = std::uint32_t>" to="using BoardId ="}
 ```
 
-Finally, the two record types that flow through the whole pipeline:
+Finally, the record that flows through the whole pipeline. Its header,
+`minidaq/include/minidaq/core/single.hpp`, also defines `Coincidence`, a pair of singles with a
+`CoincidenceKind`:
 
-```{.cpp include="minidaq/include/minidaq/core/single.hpp"}
+```{.cpp include="minidaq/include/minidaq/core/single.hpp" from="struct Single {" to="std::is_standard_layout_v<Single>"}
 ```
 
 Later code relies on 16-byte, trivially copyable singles that can be `memcpy`ed into buffers and
@@ -272,9 +281,9 @@ MiniDAQ spells it `minidaq::Expected<T, E>`, an alias, because a compiler can su
 its standard library lacks part of it: Clang 18 with libstdc++ 13 had no `std::expected` (Chapter
 F2), so until 3.0 MiniDAQ shipped its own behind that name. On Ubuntu 26.04 both compilers provide
 it, so MiniDAQ 3.0 deleted the shim (ADR 0046) and no call site changed. The header now refuses to
-compile where the library lacks the type:
+compile where the library lacks the type (`minidaq/include/minidaq/core/expected.hpp`):
 
-```{.cpp include="minidaq/include/minidaq/core/expected.hpp" lines="1-23"}
+```{.cpp include="minidaq/include/minidaq/core/expected.hpp" from="#if !defined(__cpp_lib_expected)" to="}  // namespace minidaq"}
 ```
 
 The pipeline's parser for the 16-byte debug record never throws, never allocates and never reads
@@ -380,9 +389,11 @@ initialization without making the variable `const`.
 
 MiniDAQ's reference geometry is a ring of 24 detector blocks, three blocks deep axially, each
 with 16 by 16 crystals: 18,432 crystals. A crystal id packs the ring index and the position around
-the ring:
+the ring, `id = ring * crystals_per_ring + transaxial`. The constants open `ScannerGeometry` in
+`minidaq/include/minidaq/core/geometry.hpp`; its `ring_of`, `transaxial_of` and `block_of` take an
+id apart:
 
-```{.cpp include="minidaq/include/minidaq/core/geometry.hpp" lines="1-56"}
+```{.cpp include="minidaq/include/minidaq/core/geometry.hpp" from="struct ScannerGeometry {" to="num_blocks ="}
 ```
 
 Sine and cosine are not `constexpr` before C++26 (GCC accepts them as an extension, Clang does not),
@@ -457,17 +468,18 @@ Two points trip up teams. **Make sanitizer findings fatal**: UBSan prints and co
 so CI shows a green build with a UB report in the log; MiniDAQ compiles with
 `-fno-sanitize-recover=all` and tests with `halt_on_error=1`. **Instrument everything in the
 process**: a pre-built GoogleTest gives TSan false reports, so MiniDAQ applies sanitizer flags
-globally:
+globally (`cmake/Sanitizers.cmake`, which also holds the fuzzing flags):
 
-```{.cmake include="cmake/Sanitizers.cmake"}
+```{.cmake include="cmake/Sanitizers.cmake" from="if(MINIDAQ_SANITIZERS)" to="=endif()"}
 ```
 
 ### Warnings as a team contract
 
 The warning flags live on an interface target that every MiniDAQ target links, never on third-party
-code from FetchContent:
+code from FetchContent. `cmake/Warnings.cmake` defines that target, adds `-Werror` when
+`MINIDAQ_WARNINGS_AS_ERRORS` is on and has an MSVC branch; the GCC and Clang flags are:
 
-```{.cmake include="cmake/Warnings.cmake"}
+```{.cmake include="cmake/Warnings.cmake" from="target_compile_options(minidaq_warnings_no_error INTERFACE" to="-Wnon-virtual-dtor"}
 ```
 
 `-Wconversion` and `-Wsign-conversion` flag every implicit narrowing, where unit and range bugs
@@ -597,10 +609,15 @@ tag `ch01`.
 :::
 
 **Step 1: the top-level CMake project.** Read the version from a `VERSION` file, so the book, the
-code and the release notes agree, and expose options for tests, exercises and sanitizers:
+code and the release notes agree, and expose options for tests, exercises and sanitizers. The
+top-level `CMakeLists.txt` starts:
 
-```{.cmake include="CMakeLists.txt"}
+```{.cmake include="CMakeLists.txt" from="cmake_minimum_required" to="LANGUAGES CXX)"}
 ```
+
+It then sets C++23 without extensions, declares the options (`MINIDAQ_BUILD_TESTS`,
+`MINIDAQ_BUILD_EXERCISES`, `MINIDAQ_SANITIZERS` and others), includes the `cmake/` modules and adds
+the subdirectories.
 
 **Step 2: presets.** `CMakePresets.json` defines `debug` (GCC), `release`, `clang-release`,
 `asan-ubsan`, `tsan` and `coverage`, each building under `build/`, so developers and CI share flags.
@@ -610,8 +627,11 @@ Dependencies are cached once in `.deps/`.
 so every build of a MiniDAQ version uses identical framework sources (SOUP configuration management,
 Chapter 14):
 
-```{.cmake include="cmake/Dependencies.cmake"}
+```{.cmake include="cmake/Dependencies.cmake" from="FetchContent_Declare(googletest" to="SYSTEM)"}
 ```
+
+The whole file, `cmake/Dependencies.cmake`, pins Google Benchmark and pybind11 the same way,
+pins nlohmann/json by a SHA-256 hash, and finds OpenSSL from the platform.
 
 **Step 4: the core library and its tests.** Add this chapter's headers under
 `minidaq/include/minidaq/core/` and `minidaq/include/minidaq/format/`, the parser, and unit tests
