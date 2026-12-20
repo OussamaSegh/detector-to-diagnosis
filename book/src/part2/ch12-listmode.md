@@ -97,8 +97,11 @@ several readout PCs, each record names the node of each single, grows to 20 byte
 MDQ-L2 (Chapter 41); MiniDAQ 2.x's reader refuses those files, as it must. The order of the header
 checks follows from that promise:
 
-```{.cpp include="minidaq/src/format/list_mode.cpp" snippet="parse_header"}
+```{.cpp include="minidaq/src/format/list_mode.cpp" from="// The version comes first" to="FormatError::bad_header_crc"}
 ```
+
+The size and magic checks before it and the checks of the remaining fields after it are in
+`parse_file_header`, in `minidaq/src/format/list_mode.cpp`.
 
 The version comes before the sizes, because a later major version may move them; the CRC before the
 remaining fields, so a damaged header is reported as damaged; and no step reads past the end of the
@@ -218,8 +221,11 @@ Two details matter. The sign of τ depends on which end is a, fixed by the sinog
 when `lor_bin` folds a line it swaps the ends, and `a_is_lower` tells the histogrammer. And a
 delayed pair's time difference includes the delay, which must be removed:
 
-```{.cpp include="minidaq/src/processing/sinogram.cpp" snippet="locate"}
+```{.cpp include="minidaq/src/processing/sinogram.cpp" from="// Is the earlier single (first) at endpoint a?" to="p.tau_ps = first_is_a ? -dt : dt;"}
 ```
+
+The whole of `Histogrammer::locate`, with the TOF bin and the reasons a coincidence is not binned,
+is in `minidaq/src/processing/sinogram.cpp`.
 
 The bins are centered on τ = 0: bin = ⌊(2τ + n·w) / 2w⌋ for n bins of width w.
 `TimeOfFlightBinsLocateTheAnnihilationAlongTheLor` places annihilations at random points on random
@@ -406,8 +412,11 @@ in-memory disk that records every call and fails on demand:
 ```{.cpp include="minidaq/include/minidaq/control/file_ops.hpp" snippet="fileops"}
 ```
 
-```{.cpp include="minidaq/src/control/listmode_sink.cpp" snippet="finish_file"}
+```{.cpp include="minidaq/src/control/listmode_sink.cpp" lines="387-403"}
 ```
+
+These are the last steps of `ListModeSink::finish_file`, after the closing block and its fsync;
+the whole function is in `minidaq/src/control/listmode_sink.cpp`.
 
 `rename_no_replace` uses `renameat2` with `RENAME_NOREPLACE`, or `link` then `unlink`, so a complete
 file is never overwritten. `MakesEachFileDurableBeforeItsFinalName` checks the order of the calls
@@ -423,8 +432,11 @@ So that no fsync stalls the pipeline, `ListModeSink`'s writer thread (Chapter 3)
 block buffers from a fixed pool, and the sink's own I/O thread writes them, calls fsync as the
 policy says, and returns the buffers:
 
-```{.cpp include="minidaq/src/control/listmode_sink.cpp" snippet="submit"}
+```{.cpp include="minidaq/src/control/listmode_sink.cpp" from="it.end_of_run = end_of_run;" to="free_.pop_front();"}
 ```
+
+The start of `submit`, which closes the block and rotates the file when it is full, is in
+`minidaq/src/control/listmode_sink.cpp`.
 
 Three properties follow:
 

@@ -105,8 +105,10 @@ time stamp. The correct rule compares the step with half the range:
 
 MiniDAQ's `TimeUnwrapper` from Chapter 2:
 
-```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="unwrap"}
+```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" from="constexpr Picoseconds unwrap(" to="=}"}
 ```
+
+The whole class is in `minidaq/include/minidaq/format/packed_single.hpp`.
 
 The rule holds while the stream is ordered to within half a wrap period (0.69 s for MDQ-P1) and less
 than that is lost at once. Figure [](#fig-ch09-halfrange) draws it; sequence numbers use the same
@@ -275,8 +277,11 @@ signed:
 Since C++20 that conversion is defined as modular. Exercise 9.2 builds a monitor on the idea for a
 16-bit counter:
 
-```{.cpp include="exercises/ch09/e2_link_monitor/solution/link_monitor.cpp" snippet="monitor"}
+```{.cpp include="exercises/ch09/e2_link_monitor/solution/link_monitor.cpp" from="// Signed distance modulo 2^16" to="counts_.lost += static_cast<std::uint64_t>(ahead - 1);"}
 ```
+
+The late, duplicate and reordered cases follow in
+`exercises/ch09/e2_link_monitor/solution/link_monitor.cpp`.
 
 ::: box-mistakes
 - **Unsigned gap arithmetic.** `uint16_t(seq - expected)` for a packet one behind is 65,535, and a
@@ -344,8 +349,12 @@ delivers what follows; a packet arriving later is *stale*, counted and dropped l
 ```{.figure #fig-ch09-tracker src="book/figures/tikz/ch09/tracker.tex" caption="The sequence tracker. Early packets wait in the window until the gap before them fills; a gap that waits too long is counted as lost, and a packet that arrives after that is stale." alt="Packets 48, 46 and 45 arrive on the left and go into a window of slots. In the window, a dashed slot marks the gap where packet 44 is missing, and packets 47 and 49 are held. Packets 40 to 43 have been delivered in order below. A text box explains that the gap is given up when the window is full or after 1 ms and counted as lost, that a packet arriving afterwards is stale and dropped, and that many stale packets in a row mean the board restarted." width="100%"}
 ```
 
-```{.cpp include="minidaq/include/minidaq/format/readout_packet.hpp" snippet="offer"}
+```{.cpp include="minidaq/include/minidaq/format/readout_packet.hpp" lines="198-217"}
 ```
+
+This part of `SequenceTracker::offer` handles stale packets and large jumps; the rest of the
+function, which delivers, holds or drops the packet, is in
+`minidaq/include/minidaq/format/readout_packet.hpp`.
 
 Three details took more thought than the code suggests:
 
@@ -396,8 +405,11 @@ has several (Chapter 41):
 `minidaq_send` plays a readout board: it packs Chapter 8's simulated singles and damages the stream
 reproducibly for a seed, paced in detector time or as fast as possible:
 
-```{.cpp include="minidaq/include/minidaq/sim/readout_link.hpp" snippet="faults"}
+```{.cpp include="minidaq/include/minidaq/sim/readout_link.hpp" from="struct LinkFaultConfig {" to="=};"}
 ```
+
+The `LinkFaults` class that applies them, and the counts it keeps, are in
+`minidaq/include/minidaq/sim/readout_link.hpp`.
 
 The injector reports what it did, so tests demand exact agreement: in
 `AccountsForEveryPacketThroughAFaultyLink`, 2,000 packets cross a link with 1% loss, 2% reordering
