@@ -1,20 +1,12 @@
 # C++ and Python: the projector behind a binding {#ch29}
 
 ::: box-why
-Physicists write their algorithms in Python, and should; C++ earns its place in the few loops that
-take the time. Moving one across the language boundary is little code and a large responsibility:
-a wrongly laid-out array becomes a pointer that reads the wrong numbers, exceptions must become
-errors, and two implementations drift. This chapter moves Chapter 28's projector into C++ behind
-pybind11 and runs one set of tests on both sides: a first C++ version no faster than NumPy, an array
-read transposed, and a test that passed with a data race.
+An image shows the hot rod below the center; the phantom has it to the right. The phantom script
+used `.T`, which in NumPy changes how an array is read, not where its numbers sit, and the C code
+called through `ctypes` read memory as rows. The image was mirrored on the diagonal. This chapter
+moves Chapter 28's projector into C++ behind pybind11, tested on both sides: a first C++ version no
+faster than NumPy, an array read transposed, and a test that passed with a data race.
 :::
-
-**A day in the life.** A research group projects a CT-derived phantom with the clinical projector,
-C code called through `ctypes`. The reconstruction shows the hot rod below the center; the phantom
-has it to the right. The cause is `.T` in the phantom script: in NumPy it changes how an array is
-read, not where its numbers sit, and the C code read memory as rows. Nothing failed; the image was
-plausible and mirrored on the diagonal. Now the binding converts any layout or refuses it, and a
-test compares a transposed array with a contiguous one.
 
 **Before you start.** Chapter 3 (threads and data races), Chapter 7 (static analysis and
 sanitizers), Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
@@ -338,14 +330,17 @@ that Python calls through pybind11, and make the boundary safe for any array a c
 
 **Exercise 29.2 (M): Work shared between threads.** *Goal:* share a loop between threads so that
 every index is processed exactly once, and add many contributions into one output from several
-threads without a data race and with a reproducible result. *Time:* 60 minutes. Files: `exercises/ch29/e2_threads/`.
+threads without a data race and with a reproducible result. *Time:* 60 minutes. Files:
+`exercises/ch29/e2_threads/`.
 
 **Exercise 29.3 (E): Is the second implementation the same?** *Goal:* write the check that a second
-implementation of a projector does what the reference does. *Time:* 45 minutes. Files: `exercises/ch29/e3_equivalence/`.
+implementation of a projector does what the reference does. *Time:* 45 minutes. Files:
+`exercises/ch29/e3_equivalence/`.
 
 **Exercise 29.4 (M): Write into the caller's array, without a copy and without the GIL.** *Goal:*
 add into an array the Python caller owns, in place, while other Python threads run, and refuse every
-output the C++ could only write by converting it. *Time:* 45 minutes. Files: `exercises/ch29/e4_in_place/`.
+output the C++ could only write by converting it. *Time:* 45 minutes. Files:
+`exercises/ch29/e4_in_place/`.
 
 ## MiniDAQ milestone: the projector in C++ {.unnumbered}
 

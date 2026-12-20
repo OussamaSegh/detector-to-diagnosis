@@ -1,19 +1,12 @@
 # The first 90 days: taking over a data acquisition codebase {#ch34}
 
 ::: box-why
-Most engineers inherit a data acquisition system: some years old, written by people who have
-partly left, running in hospitals under a quality system. The first months decide whether the
-newcomer becomes the person who understands it or the one who breaks it with a small change. This
-chapter turns the book's questions for your team into a method: what to do first, what to read,
-where the risk is, how to change code you do not yet understand, and when you own it.
+In week two a new engineer changes a dead block's count rate of 0, returned when the live time is
+zero, into the error code the display shows as "---". A month later the nightly QC script fails
+every scanner with a disconnected test block: it read 0 as "no counts" and now reads -1 as corrupt.
+Nobody had written down that three other programs relied on it. This chapter is a method for an
+inherited system: what to do first, where the risk is, and when you own it.
 :::
-
-**A day in the life.** In week two a new engineer gets a "small" ticket: the service display shows
-a count rate of 0 for a dead detector block. The function returns 0 when the live time is zero; they change it to return the error code the
-display shows as "---", add a test, and the review approves. A month later the nightly QC script
-fails every scanner with a disconnected test block: it had read 0 as "no counts" and now reads -1
-as corrupt. The change was correct by any reading of the code. Nobody had written down that three
-other programs relied on the old behavior. The engineer lacked a map, not skill.
 
 **Before you start.** None. This chapter can be read in your first week, before the rest of the
 book. It leans on a few sections, which you can open when a step calls for them: Chapter 14,
@@ -246,8 +239,8 @@ tell a newcomer in ten minutes. Propose the paragraphs the architecture lacks an
 missing.
 
 **Take a problem report end to end**, through reproduction, root cause, fix, verification and, if
-systemic, a corrective action (Chapter 16's CAPA process). The "escape" field, why no test caught the defect, is where the
-process improves.
+systemic, a corrective action (Chapter 16's CAPA process). The "escape" field, why no test caught
+the defect, is where the process improves.
 
 **Run a release, or part of one.** A release exercises every record the project keeps, and shows
 which are kept with care and which by habit.
@@ -276,8 +269,8 @@ Throughout, keep asking. The book's questions for your team, grouped by area:
 Recording which have no answer is as useful as the answers.
 
 **Write the handover you would have wanted.** At day 90, write the document that would have made
-your first month a week. MiniDAQ's `HANDOFF.md`, kept current with every chapter, is one example; its
-most useful sections are the rules that bit and the exact commands.
+your first month a week. MiniDAQ's `HANDOFF.md`, kept current with every chapter, is one example;
+its most useful sections are the rules that bit and the exact commands.
 
 ## Working with the hardware and the physicists
 
@@ -292,12 +285,6 @@ teaches the system.
 With the physicists, learn what the numbers mean. An energy window or a dead-time model was chosen
 for a reason that lives in a notebook or a design review. When a value looks arbitrary, ask before
 changing it, and record the answer next to the value. Chapter 50 covers how to talk to each group.
-
-## What this leaves out
-
-This chapter is about the codebase, not the job: the working relationships are in Chapters 50 and
-51, and M. Watkins' book covers the first 90 days in any role. On a larger codebase the method
-scales and the numbers do not.
 
 ::: box-regulated
 - **Competence and training.** ISO 13485 expects the competence of personnel who affect product
@@ -339,7 +326,8 @@ pairs of files changed in the same commits, with the number of shared commits an
 less often changed file's commits. *Time:* 60 minutes. Files: `exercises/ch34/e1_change_coupling/`.
 
 **Exercise 34.2 (M): Who owns this file?** *Goal:* give every file its software item by the longest
-matching prefix, and report what the item map gets wrong. *Time:* 2 hours. Files: `exercises/ch34/e2_item_map/`.
+matching prefix, and report what the item map gets wrong. *Time:* 2 hours. Files:
+`exercises/ch34/e2_item_map/`.
 
 **Exercise 34.3 (M): Pin down what legacy code does.** *Goal:* write characterization tests of a
 legacy count-rate function strong enough that each of seven changes, mistakes and well-meant fixes
@@ -379,7 +367,8 @@ the chapter fails. Tag `ch34`.
 - Read the documents in the order of the questions, classes and open problem reports early.
 - Hotspots and change coupling from the history show where to read first.
 - Characterization tests pin what legacy code does, so a change of behavior becomes a decision.
-- Own one item, one problem report and one release, then write the handover you wanted.
+- Own one item, one problem report and one release, then write the handover you wanted. The working
+  relationships are in Chapters 50 and 51; M. Watkins' book covers the first 90 days in any role.
 
 ## Further reading {.unnumbered}
 
