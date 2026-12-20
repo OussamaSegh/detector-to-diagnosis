@@ -217,21 +217,23 @@ a CTest test.
 
 ### A guard hook
 
-```{.python include="tools/agent_templates/hooks/protect_paths.py" lines="20-58"}
+```{.python include="tools/agent_templates/hooks/protect_paths.py" from="def decide(event, root):" to="return True,"}
 ```
 
 Its check: each protected path refused with its rule; a path outside the repository refused;
 look-alikes allowed; empty, malformed, incomplete and unworkable input (a `tool_input` that is not
 an object, a path with a NUL byte) refused with status 2.
+The whole file is `tools/agent_templates/hooks/protect_paths.py`.
 
 ### A tool server
 
-```{.python include="tools/agent_templates/server/records_server.py" lines="31-104"}
+```{.python include="tools/agent_templates/server/records_server.py" from="def handle(records, msg):" to="return error(rid, -32601"}
 ```
 
 Its check: discovery and the legacy handshake, listing, a call, an unknown id as a tool error that
 reveals nothing outside the index, an unsupported version (-32022), an unknown method and tool, a
 parse error, no reply to a notification, and no write.
+The whole file is `tools/agent_templates/server/records_server.py`.
 
 ## Checklist for a new agent file
 

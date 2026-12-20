@@ -123,8 +123,10 @@ other to agree.
   supersedes the old one, never edits it, so the team can say what was in force when. Exercise 51.2
   checks meeting notes for these three failures.
 
-```{.python include="exercises/ch51/e2_decision_log/solution/decisions.py" snippet="check"}
+```{.python include="exercises/ch51/e2_decision_log/solution/decisions.py" from="if m := DECISION.fullmatch(line):" to="has no due date"}
 ```
+
+The whole file is `exercises/ch51/e2_decision_log/solution/decisions.py`.
 
 - **The daily stand-up is for blockers,** not a status round: what is blocked, what is at risk, who
   needs whom today.

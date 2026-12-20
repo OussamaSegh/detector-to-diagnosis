@@ -145,7 +145,7 @@ cannot satisfy is a result with `isError`, for the agent to read. The revision o
 read tools: `list_runs`, `get_run`, `run_integrity`, `list_problem_reports`, `get_problem_report`
 and `runs_affected_by`.
 
-```{.python include="tools/run_records_server.py" snippet="dispatch"}
+```{.python include="tools/run_records_server.py" from='if method == "server/discover":' to="return error(rid, NO_METHOD"}
 ```
 
 **Read-only by construction.** It has nothing to write with (no file opened for writing, no process,
@@ -163,7 +163,7 @@ tree unchanged.
 its loss counters by `run_integrity.cpp`'s rule, written again in Python, so a record whose verdict
 disagrees with its counters shows. All 28 run records agree (`measurements/ch44/run-records.txt`).
 
-```{.python include="tools/run_records_server.py" snippet="integrity"}
+```{.python include="tools/run_records_server.py" from="def add(pointer, value):" to='add("/late_singles"'}
 ```
 
 **The question, answered.** `runs_affected_by MDQ-PR-064` returns the 18 runs of the eight releases

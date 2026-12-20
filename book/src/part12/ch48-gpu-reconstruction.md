@@ -70,15 +70,18 @@ The forward projection of one line is Chapter 29's walk:
 On the CPU, `recon::GpuProjector` runs these functions in a loop split into fixed chunks over
 threads; on the GPU, a kernel calls them, one thread per line or pixel:
 
-```{.cpp include="recon/src/gpu_projector.cpp" snippet="cpu-path"}
+```{.cpp include="recon/src/gpu_projector.cpp" from="void cpu_forward(" to="=}"}
 ```
 
-```{.cpp include="recon/cuda/gpu_projector.cu" snippet="kernels"}
+The whole file is `recon/src/gpu_projector.cpp`.
+
+```{.cpp include="recon/cuda/gpu_projector.cu" from="__global__ void forward_kernel(" to="=}"}
 ```
 
 The two paths share every line of arithmetic, but `nvcc` fuses multiply-adds where the x86-64 host
 compiler does not, so they agree to rounding, not to the bit. `JosephProjector` (Chapter 29) is the
 independent reference.
+The whole file is `recon/cuda/gpu_projector.cu`.
 
 ## The adjoint as a gather
 
@@ -98,13 +101,14 @@ with uneven bins:
 Along a family *f* is monotonic, so a binary search finds the short run of lines within one pixel.
 The window is widened by a margin, and `crossing()` decides each line in it:
 
-```{.cpp include="recon/include/recon/kernels.hpp" snippet="back"}
+```{.cpp include="recon/include/recon/kernels.hpp" from="const Real center = (x * g.cos_phi[l0])" to="sum += sino["}
 ```
 
 Why the exact adjoint? OSEM's fixed point is the maximum-likelihood image only because the
 backprojection is the transpose of the projection it divides by. With another backprojector *B*,
 the iterations may not converge, and where they settle they solve *B*(*m* / *Ax*) = *B***1**, a
 different equation. The difference shows first at edges and in small hot regions.
+The whole file is `recon/include/recon/kernels.hpp`.
 
 The check is the *dot-product test*: ⟨*Ax*, *y*⟩ = ⟨*x*, *A*^T^*y*⟩ for any *x* and *y*. For
 Exercise 48.2's geometry, the gather's two sides agreed to 1.4 × 10^−9^ relative in single
@@ -117,8 +121,10 @@ backprojection test and the OSEM test.
 The GPU projector implements `JosephProjector`'s interface, `forward` and `back`, so the tool's
 Python OSEM and its tests do not change:
 
-```{.cpp include="recon/include/recon/gpu_projector.hpp" snippet="api"}
+```{.cpp include="recon/include/recon/gpu_projector.hpp" from="class GpuProjector {" to="Precision precision = Precision::single);"}
 ```
+
+The whole file is `recon/include/recon/gpu_projector.hpp`.
 
 It holds three decisions:
 
@@ -171,11 +177,12 @@ Records: MDQ-PR-131, MDQ-PR-132, CR-0053, CR-0054.
 
 The third requirement is tested to the bit:
 
-```{.cpp include="recon/tests/test_gpu_projector.cpp" snippet="same-bits"}
+```{.cpp include="recon/tests/test_gpu_projector.cpp" from="p.forward(x, g.all(), f1, 1);" to="ASSERT_EQ(b, b1)"}
 ```
 
 Tests that need a device are in `recon/tests/test_gpu_device.cpp`, labeled `gpu`, and report
 themselves skipped without one. No GPU was available for this book's measurements.
+The whole file is `recon/tests/test_gpu_projector.cpp`.
 
 ::: box-regulated
 A GPU path added to a validated tool changes its arithmetic and is verified as such: "the same
@@ -235,8 +242,10 @@ version:
   and convert once at the end. It was also more accurate: in single precision 852 pixels were off by
   more than 10^−5^, in fixed point none.
 
-  ```{.cpp include="exercises/ch48/e4_audit_listmode/solution/backproject.cpp" snippet="fix"}
+  ```{.cpp include="exercises/ch48/e4_audit_listmode/solution/backproject.cpp" from="const Walk w = walk(" to="std::llround("}
   ```
+
+  The whole file is `exercises/ch48/e4_audit_listmode/solution/backproject.cpp`.
 
 - **A bound check on the linear index.** A step at column −1 lands on the last pixel of the row
   before, where no memory checker sees it. The worst pixel was off by 1.8%, and the agent's test of

@@ -230,11 +230,12 @@ one input, so keep it factual, dated and free of speculation about harm.
 Exercise 50.3 checks a status update's form: the four states, the ask, absolute dates, defined
 abbreviations.
 
-```{.python include="exercises/ch50/e3_status_update/solution/status.py" snippet="check"}
+```{.python include="exercises/ch50/e3_status_update/solution/status.py" from="first_n, first = numbered[0]" to="problems.extend(_ask(numbered, today))"}
 ```
 
 A form check cannot tell whether the update is true or complete; it removes the mistakes that make
 an update useless.
+The whole file is `exercises/ch50/e3_status_update/solution/status.py`.
 
 ::: box-mistakes
 - **Hedges that hide the state.** "Mostly done", "should be fine", "some issues". Use a state and
@@ -281,8 +282,10 @@ Exercise 50.4 audits an agent's function that writes a release candidate's statu
 meeting. Its own test passes. The corrected version has three outcomes, not two: a check that did
 not run is not a pass.
 
-```{.python include="exercises/ch50/e4_audit_release_summary/solution/summary.py" snippet="summary"}
+```{.python include="exercises/ch50/e4_audit_release_summary/solution/summary.py" from="failed = [name for name" to="checks did not run:"}
 ```
+
+The whole file is `exercises/ch50/e4_audit_release_summary/solution/summary.py`.
 
 ::: box-regulated
 - **Records are written for a reader who was not there.** ISO 13485 clause 4.2.5 asks that

@@ -126,19 +126,22 @@ Records: SRS-MRG-004 (the late single), SRS-MRG-005 (the order of ties).
 
 The code follows the sentence. A node's push corrects its clock and counts what it delivers:
 
-```{.cpp include="minidaq/src/processing/node_merge.cpp" snippet="push"}
+```{.cpp include="minidaq/src/processing/node_merge.cpp" from="for (const Single& s : in) {" to="merger_.push(node, corrected_);"}
 ```
+
+The whole file is `minidaq/src/processing/node_merge.cpp`.
 
 The merger underneath releases only what is strictly earlier than the limit, here every node's
 watermark:
 
-```{.cpp include="minidaq/src/processing/stream_merger.cpp" snippet="release"}
+```{.cpp include="minidaq/src/processing/stream_merger.cpp" from="while (!heap_.empty()) {" to="++stats_.singles_out;"}
 ```
 
 The test the agent lacked takes four lines: two nodes, a single at 100 ps from each, the first
 node's marker at 100 ps, and nothing released until the second node says something later. Exercise
 41.2 builds the merge with that test among its acceptance tests; Exercise 41.4 audits the agent's
 version.
+The whole file is `minidaq/src/processing/stream_merger.cpp`.
 
 ## What makes a requirement hard to misread
 
@@ -185,8 +188,10 @@ or any assignment), gives each node a random clock offset within the bound, and 
 into random chunks with random markers. Then it merges them and compares the coincidences with the
 undivided run's:
 
-```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" snippet="oracle"}
+```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" from="for (int c = 0; c < 60; ++c) {" to="EXPECT_EQ(coincidences(out), want);"}
 ```
+
+The whole file is `minidaq/tests/unit/test_readout_nodes.cpp`.
 
 Four decisions make a wrong merge fail it:
 

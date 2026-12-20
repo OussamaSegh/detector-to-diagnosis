@@ -25,13 +25,14 @@ with the same weights everywhere, a learned filter like Chapter 30's. A layer fr
 → 8 → 8 → 1) with ReLU between: 737 parameters, small enough to test completely. With each pixel's
 zero-padded neighborhood laid out as a row, the convolution is a matrix product:
 
-```{.python include="exercises/ch49/e1_backprop/solution/nn.py" snippet="conv"}
+```{.python include="exercises/ch49/e1_backprop/solution/nn.py" from="def conv2d(x, w, b):" to="return y.transpose(0, 3, 1, 2)"}
 ```
 
 One linear layer trained on noisy and clean pairs becomes the Wiener filter, which treats an edge
 and a noise fluctuation of the same size alike. With activations, a network can average widely in a
 uniform region and along an edge but not across it, rules it learns from the training data and that
 may not suit an image unlike them.
+The whole file is `exercises/ch49/e1_backprop/solution/nn.py`.
 
 ## Learning as optimization
 
@@ -44,11 +45,12 @@ Gradients differ by orders of magnitude between layers, so one learning rate doe
 *Adam* scales each parameter's step by a running mean of its gradient over the square root of a
 running mean of its square, corrected for their start at zero:
 
-```{.python include="exercises/ch49/e2_denoiser/solution/denoiser.py" snippet="adam"}
+```{.python include="exercises/ch49/e2_denoiser/solution/denoiser.py" from="for p, g, mp, vp in zip(" to="p[k] = p[k] - lr"}
 ```
 
 On Exercise 49.2's data, 15 epochs of Adam lowered the validation error to 0.27 of the noisy input's;
 plain gradient descent, in the same time, to 0.81 (`measurements/part12/ch49/results.txt`).
+The whole file is `exercises/ch49/e2_denoiser/solution/denoiser.py`.
 
 ## Backpropagation
 
