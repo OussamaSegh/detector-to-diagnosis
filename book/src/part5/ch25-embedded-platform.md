@@ -179,7 +179,7 @@ minute. The server ran under a stand-in for systemd with `WatchdogSec=10s`:
 | systemd's deadline: the last ping plus `WatchdogSec` | 10.01 |
 
 A healthy server pinged every 5.00 s for 32 s. The bound is the interval plus the longest silence
-limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start 
+limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start
 (assumption: confirm with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
 
 ```{.figure #fig-ch25-watchdog src="book/figures/tikz/ch25/watchdog.tex" caption="The measured run with the hung_bus fault. The slow control never beats; the first check after its 3 s limit withholds the ping, and systemd acts 10 s after the last ping it received." alt="Time line from 0 to 16 seconds. The slow-control row is hung from the start. A dashed line at 3 s marks it unhealthy. The watchdog thread pings at 0.01 s, and at 5.01 s it sends an unhealthy status and no ping. A line at 10.01 s marks systemd acting. Arrows show WatchdogSec as 10 s and the worst case for any hang as 15 s." width="95%"}
@@ -196,7 +196,7 @@ Figure [](#fig-ch25-service) shows the whole life cycle.
 ```
 
 A hung kernel needs the PC's hardware watchdog (`RuntimeWatchdogSec=` in `system.conf`), which
-resets the machine; whether a reset suits a scan is a platform decision 
+resets the machine; whether a reset suits a scan is a platform decision
 (assumption: confirm with team).
 
 ## Least privilege for a service

@@ -418,7 +418,7 @@ speed cost?
 
 ::: box-regulated
 - **A tool whose output is evidence.** The package is tool TL-33, validated like Chapter 20's test
-  tools, with tests that show it can fail; it is not part of the device 
+  tools, with tests that show it can fail; it is not part of the device
 (assumption: confirm with   team how your organization classifies analysis tools).
 - **Requirements a test can check.** SRS-ANA-001 to SRS-ANA-006 state the reader's refusals, the
   fit's error bounds, the time difference, the rate tests, the report's checks and exit statuses,

@@ -195,7 +195,7 @@ Exercise 27.1 builds the general form for a source not every crystal sees alike.
 
 The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
 averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
-about 290 s at 10 MBq simulated. A real normalization scan takes hours 
+about 290 s at 10 MBq simulated. A real normalization scan takes hours
 (assumption: confirm with team how long yours is and how often it is repeated).
 
 ### A normalization belongs to its settings
