@@ -31,8 +31,7 @@ hours. Reading MiniDAQ: 1 hour.
 ### The intuition
 
 Python runs your source file. C++ translates each file into machine code, then joins the pieces
-into one executable. Many error messages and design rules come from that two-step model. Know
-which step produced a message, and you know where to look.
+into one executable. Know which step produced a message, and you know where to look.
 
 ### Translation units, the preprocessor and the compiler
 
@@ -102,9 +101,8 @@ main.cpp:(.text+0xe): undefined reference to `calibrate(int)'
 collect2: error: ld returned 1 exit status
 ```
 
-An **undefined reference** is a linker error: the code compiled, but no definition was found. The
-usual causes: a source file or library missing from the link, a declaration whose types differ
-from the definition's (so the mangled names differ), or a function never written.
+An **undefined reference** is a linker error: the code compiled, but no definition was found.
+Look at the link line, and at whether the declaration's types match the definition's.
 
 The opposite error comes from the **one definition rule** (ODR): a function or global variable
 is defined exactly once in the whole program. Put a definition in a header, and every translation
@@ -118,12 +116,10 @@ $ g++ main.o energy.o
 energy.cpp:(.text+0x0): multiple definition of `gain()'; main.o:main.cpp:(.text+0x0): first defined here
 ```
 
-The fix is `inline double gain()`, which tells the linker the identical copies are one
-definition. `constexpr` functions and functions defined inside a class body are implicitly
-inline. Templates are exempt by a rule of their own, which is why header-only libraries work. A
-subtler violation is not diagnosed at all: two *different* definitions of the same inline
-function or class in two translation units. The linker keeps one copy and uses it everywhere.
-Chapter 32 meets it again with two versions of one library.
+The fix is `inline double gain()`: the identical copies are then one definition. Functions that
+are `constexpr` or defined inside a class body are inline already, and templates are exempt.
+Two *different* definitions of one inline function are not diagnosed at all: the linker keeps
+one and uses it everywhere (Chapter 32).
 
 ```{.dot caption="From source to executable. The preprocessor pastes headers into each .cpp file, the compiler turns each translation unit into an object file with defined (T) and undefined (U) symbols, and the linker resolves every undefined symbol to exactly one definition." width="85%"}
 digraph build {
@@ -158,17 +154,13 @@ target_link_libraries(calib PRIVATE energy)
 ```
 
 `cmake -S . -B build -G Ninja` configures and `cmake --build build` builds. A **target** is a
-library or an executable. `target_link_libraries` says that `calib` uses `energy`, and CMake puts
-the library on the link line. Chapter F3 shows what the linker does with libraries, and Chapter 32
+library or an executable; `target_link_libraries` puts `energy` on `calib`'s link line. Chapter 32
 covers CMake in depth. MiniDAQ's `CMakePresets.json` names the configurations (`debug`,
 `release`, `asan-ubsan`, `tsan` and others) so that nobody types the flags.
 
 ::: box-mistakes
 - Reading the first error of a long compiler message last. Fix the first error first; many of the
   rest follow from it.
-- Treating "undefined reference" as a compile error and staring at the call. Look at the link
-  line and at the definition's exact types.
-- Defining a non-inline function or a global variable in a header.
 - `using namespace std;` in a header: it changes the meaning of every file that includes it.
 :::
 
@@ -246,10 +238,9 @@ MiniDAQ builds with `-Wconversion -Wsign-conversion` and treats warnings as erro
 compiler points at every such mix. The fix is an explicit `static_cast` that says what you meant,
 or a better type.
 
-Floating point is a different trap: `0.1 + 0.2 == 0.3` is `false`, because neither side is exact
-in binary. Compare floating-point results with a tolerance. Never accumulate millions of `float`
-energies into a `float` sum: each addition rounds, and the sum drifts. Accumulate into `double`,
-as every example in this chapter does.
+Floating point is a different trap: `0.1 + 0.2 == 0.3` is `false`, so compare with a tolerance.
+Accumulate millions of `float` energies into a `double`: a `float` sum rounds at each addition
+and drifts.
 
 ### Copies, references and `const`
 
@@ -286,12 +277,10 @@ p->crystal = 12;       // s.crystal is now 12
 Single* q = nullptr;   // points at nothing; *q would be undefined behavior
 ```
 
-A pointer says nothing about **ownership**: `Single* f()` might return a pointer into an array you
-must not free, or a new object you must. Neither the compiler nor the reviewer can tell. So modern
-C++ uses raw pointers (and
-references) only to *observe* objects owned elsewhere. It owns through types that say so: a value
-member, a container, `std::unique_ptr<T>` (one owner) or `std::shared_ptr<T>` (shared ownership,
-rarely the right answer). Chapter 1 has the full table.
+A pointer says nothing about **ownership**: `Single* f()` might return a pointer you must not
+free, or one you must. So modern C++ uses raw pointers and references only to *observe*. It owns
+through types that say so: a value member, a container, `std::unique_ptr<T>` (one owner) or
+`std::shared_ptr<T>` (shared, rarely right). Chapter 1 has the full table.
 
 The worst pointer bug is a **dangling** pointer or reference, which outlives the object it refers
 to:
@@ -304,21 +293,18 @@ const Single& s = first(load_batch());  // the vector returned by load_batch() i
 ```
 
 Nothing fails at compile time, and the program may print the right value for a while. This is
-**undefined behavior**: the language promises nothing, and the optimizer may assume it never
-occurs. Chapter 1 tours its kinds and the sanitizers that find them. Build your exercises with the
-`asan-ubsan` preset, and most become a clear error report.
+**undefined behavior**: the language promises nothing (Chapter 1 tours its kinds). Build your
+exercises with the `asan-ubsan` preset, and most become a clear error report.
 
 ## Classes, RAII and the rule of zero
 
 ### The intuition
 
-A class bundles data with the functions that keep it valid. The most important are the ones you
-do not call: the **constructor**, run when an object is created, and the **destructor**,
-run when it is destroyed. C++ destroys objects at a definite point, on every path out of a scope,
-so the destructor is the one place where cleanup cannot be forgotten. Tie a resource (a file, a
-socket, a lock, heap memory) to an object's lifetime, and it is released exactly once, whatever
-happens. That is **RAII**, "resource acquisition is initialization", the one idea that makes C++
-safe.
+A class bundles data with the functions that keep it valid. The most important run without a
+call: the **constructor** when an object is created, the **destructor** when it is destroyed, on
+every path out of its scope. Tie a resource (a file, a socket, a lock, heap memory) to an object's
+lifetime, and it is released exactly once, whatever happens. That is **RAII**, "resource
+acquisition is initialization", the one idea that makes C++ safe.
 
 ### Constructors and destructors
 
@@ -360,13 +346,11 @@ engineers write, and it is Exercise F1.1:
 ```{.cpp include="exercises/f1/e1_raii_file/solution/file.hpp" snippet="file"}
 ```
 
-The destructor closes. The copy operations are **deleted**, because two `File` objects holding
-the same `FILE*` would close it twice. The **move** operations transfer the handle and leave the
-source empty, so a `File` can be returned from a function or stored in a vector. The only way to
-get a `File` is `File::open`, which returns an open file or nothing, so no `File` is ever
-half-built. One failure the destructor cannot report: `fclose` writes what is still buffered, and
-that write can fail on a full disk. So `close()` returns whether it worked, and a caller that
-must know its data reached the file calls it and checks.
+The destructor closes. The copies are **deleted**: two `File`s holding one `FILE*` would close it
+twice. The **moves** transfer the handle and leave the source empty, so a `File` can be returned
+or stored in a vector. `File::open` returns an open file or nothing, so no `File` is half-built.
+The destructor cannot report that `fclose` failed to flush on a full disk, so `close()` returns
+whether it worked, for a caller that must know.
 
 ### Copy and move, shown with a counting type
 
@@ -416,13 +400,10 @@ allocations:
 ```{.cpp include="exercises/f1/e2_rule_of_five/solution/samples.hpp" snippet="five"}
 ```
 
-The copy assignment uses **copy and swap**: build a complete copy first, then swap it in. If the
-copy throws, the object is unchanged. The moves are `noexcept`, which matters more than it looks.
-`std::vector` moves its elements when it grows only if their move constructor cannot throw.
-Otherwise it copies them all, to keep its guarantee that a failed growth leaves it unchanged.
-
-Write the five once to see what they do, then let the library write them: a class with a
-`std::vector<double>` member needs none of this code.
+The copy assignment uses **copy and swap**: build a complete copy, then swap it in, so a throwing
+copy leaves the object unchanged. The moves are `noexcept` because `std::vector` moves its
+elements when it grows only if their move cannot throw; otherwise it copies them all. Write the
+five once, then let the library write them: a `std::vector<double>` member needs none of this.
 
 ### Inheritance and virtual functions
 
@@ -455,26 +436,19 @@ std::unique_ptr<Source> src = std::make_unique<ReplaySource>(recorded_words);
 std::size_t n = src->read(buffer);              // calls ReplaySource::read
 ```
 
-`= 0` makes `Source` abstract: it can only be derived from. `override` asks the compiler to check
-that the function really overrides a virtual one; without it, a typo in a parameter type silently
-declares a new function. `final` says that nothing derives from `ReplaySource`. The **virtual
-destructor** matters most. Without it, deleting a `ReplaySource` through a `Source*` runs only the
-base destructor, and the vector leaks. (`-Wnon-virtual-dtor`, which MiniDAQ turns on, warns.)
+`= 0` makes `Source` abstract. `override` makes the compiler check that the function overrides a
+virtual one, so a typo cannot silently declare a new function. `final` says nothing derives from
+`ReplaySource`. The **virtual destructor** matters most: without it, deleting a `ReplaySource`
+through a `Source*` runs only the base destructor, and the vector leaks (`-Wnon-virtual-dtor`
+warns).
 
-A virtual call costs an indirect jump, a few nanoseconds, and prevents inlining: nothing per
-batch, too much per event in a loop of millions. Chapter F6 measures it against templates and
-`std::function`. Handle a derived object through a reference or a pointer:
-copying a `ReplaySource` into a `Source` variable, were it allowed, would **slice** off everything
-the derived class added. Abstract bases and deleted copies prevent it.
+A virtual call costs a few nanoseconds and prevents inlining: nothing per batch, too much per
+event (Chapter F6 measures it). Handle a derived object through a reference or pointer; copying it
+into a `Source` would **slice** off what the derived class added.
 
 ::: box-mistakes
-- Writing a destructor "for safety" in a class whose members already clean up. It suppresses the
-  implicit moves, and the class silently becomes copy-only.
-- A raw owning pointer member with the compiler's copy: a double free on the first copy.
 - Calling a virtual function from a constructor or destructor: the derived part does not exist
   yet, or no longer does.
-- Forgetting that members are initialized in declaration order, not in the order of the
-  initializer list.
 :::
 
 ## Templates and the standard library
@@ -515,10 +489,9 @@ class History {  // the last N values
 History<float, 64> recent_rates;
 ```
 
-A template's definition must be visible where it is used, so templates live in headers. Their
-error messages are long because the compiler reports the failure inside the instantiation. Read
-the first "required from here" line to find your call. C++20's **concepts** turn those messages
-into one line that names the unmet requirement (Chapters 1 and F2).
+A template's definition must be visible where it is used, so templates live in headers. In a long
+template error, the first "required from here" line names your call. C++20's **concepts** shorten
+such errors to one line (Chapters 1 and F2).
 
 ### The containers you will use
 
@@ -531,18 +504,16 @@ into one line that names the unmet requirement (Chapters 1 and F2).
 | `std::map<K, V>` | A sorted tree | Lookup in key order, ranges of keys |
 | `std::deque<T>` | Blocks of arrays, cheap at both ends | Rarely; a queue without a size limit |
 
-Start with `std::vector`. Its elements are contiguous, so the caches and prefetcher work for you,
-and it beats the "clever" containers at most practical sizes (Chapter F7 measures it). Reserve
-its capacity when you know the size. Growing it moves the elements, which **invalidates** every
-pointer, reference and iterator into it.
+Start with `std::vector`: contiguous elements keep the caches busy, and it beats the "clever"
+containers at most sizes (Chapter F7 measures it). Reserve its capacity when you know the size.
+Growing it moves the elements, which **invalidates** every pointer, reference and iterator into it.
 
 ### Iterators, algorithms and lambdas
 
-An **iterator** is a generalized pointer into a container: `begin()` points at the first element,
-`end()` one past the last. `<algorithm>` and `<numeric>` hold over a hundred algorithms written
-against iterators, and C++20 added versions that take the whole container (`std::ranges::`). A
-**lambda** is an unnamed function object written in place. Its **capture list** says which local
-variables it may use:
+An **iterator** is a generalized pointer: `begin()` points at the first element, `end()` one past
+the last. `<algorithm>` and `<numeric>` hold over a hundred algorithms on iterators, and
+`std::ranges::` versions take the whole container. A **lambda** is an unnamed function object
+written in place; its **capture list** names the local variables it may use:
 
 ```cpp
 float lo = 435.0F, hi = 585.0F;
@@ -551,18 +522,16 @@ auto n = std::ranges::count_if(batch, in_window);     // how many in the window
 std::erase_if(batch, [&](const Single& s) { return !in_window(s); });  // keep only those
 ```
 
-`[lo, hi]` captures copies. `[&]` captures everything by reference: convenient inside a function,
-dangerous in a lambda that outlives the scope (a stored callback, a thread). A hand-written loop
-is easy to get subtly wrong, while an algorithm's name says what it does. Exercise F1.3 answers
-seven questions about a batch of singles this way:
+`[lo, hi]` captures copies. `[&]` captures by reference, which dangles in a lambda that outlives
+the scope (a stored callback, a thread). An algorithm's name says what a loop only does. Exercise
+F1.3 answers seven questions about a batch this way:
 
 ```{.cpp include="exercises/f1/e3_algorithms/solution/singles.hpp" snippet="algorithms"}
 ```
 
-Note the comparison `time_then_crystal`. Sorting by time alone leaves singles with equal times in
-an unspecified order. The same input and library give the same order every time, but another
-arrival order or another standard library can change the output. A total order makes the result
-reproducible, which makes a regression test possible (Chapter 3).
+Note the comparison `time_then_crystal`. Sorting by time alone leaves equal times in an
+unspecified order, which another standard library may change. A total order makes the result
+reproducible, so a regression test is possible (Chapter 3).
 
 ## Errors
 
@@ -579,10 +548,9 @@ Mix them up, and code either crashes on ordinary inputs or ignores real failures
 
 ### Exceptions
 
-`throw` leaves the current function, and each caller in turn, until a `catch` handles it. On the
-way, the stack is **unwound**: every automatic object in every scope left is destroyed. That is
-why RAII and exceptions belong together. Code that holds its resources in objects is correct when
-an exception passes through it, without a single `try`:
+`throw` leaves each function in turn until a `catch` handles it. On the way, the stack is
+**unwound**: every automatic object in every scope left is destroyed. So code that holds its
+resources in objects is correct when an exception passes through, without a single `try`:
 
 ```cpp
 void write_run(const std::string& path, std::span<const Single> singles) {
@@ -595,9 +563,9 @@ void write_run(const std::string& path, std::span<const Single> singles) {
 }  // on every other path, f's destructor closes the file
 ```
 
-A function that cannot throw says so with `noexcept`, as destructors and moves should; the library
-relies on it. An exception escaping a `noexcept` function terminates the program. Exceptions cost
-nothing until thrown, then microseconds, so Chapter 1 keeps them off the per-event path.
+Destructors and moves are `noexcept`; an exception escaping one terminates the program.
+Exceptions cost nothing until thrown, then microseconds, so Chapter 1 keeps them off the
+per-event path.
 
 ### Exception safety
 
@@ -609,10 +577,9 @@ useful promises:
 - **Basic**: if it throws, nothing leaked and every object is still valid, though values may
   have changed.
 
-Every function must give at least the basic guarantee. The opening scene's leak breaks it, by this
-rule: *if a constructor throws, that object's destructor
-does not run, but the members and base classes already fully constructed are destroyed.* A
-`std::unique_ptr` or value member cleans up after itself; a raw pointer member does not.
+Every function must give at least the basic guarantee. The opening scene's leak breaks it: *if a
+constructor throws, its destructor does not run, but the members already constructed are
+destroyed.* A value or `std::unique_ptr` member cleans up; a raw pointer member does not.
 
 ```{.cpp include="exercises/f1/e4_audit_leak/starter/run_log.hpp" snippet="leak"}
 ```
@@ -622,9 +589,8 @@ make both members values: a class with no destructor at all.
 
 ### Error codes and `std::optional`
 
-For outcomes the caller must handle, a return value is often clearer than an exception: it is in
-the signature, and it costs nothing. `std::optional<T>` holds a `T`
-or nothing:
+For outcomes the caller must handle, a return value is clearer than an exception: it is in the
+signature and costs nothing. `std::optional<T>` holds a `T` or nothing:
 
 ```cpp
 std::optional<Single> highest_energy(std::span<const Single> s);
@@ -634,11 +600,9 @@ if (auto top = highest_energy(batch)) {
 }
 ```
 
-`std::optional` says *that* there is no value but not *why*. When the reason matters, as for a
-decoder that can fail in five ways, C++23's `std::expected<T, E>` holds either the value or an
-error of type `E`. Chapter F2 introduces it, and Chapter 1 builds MiniDAQ's error handling on it.
-Older interfaces return an error code or `bool` and write the result through a reference
-parameter. Mark such functions `[[nodiscard]]`, so that ignoring the result is a warning.
+`std::optional` says *that* there is no value but not *why*. When the reason matters, C++23's
+`std::expected<T, E>` holds the value or an error of type `E` (Chapters F2 and 1). Older
+interfaces return an error code; mark them `[[nodiscard]]` so that ignoring it is a warning.
 
 ### Where each belongs
 
@@ -649,14 +613,12 @@ parameter. Mark such functions `[[nodiscard]]`, so that ignoring the result is a
 | A failure nobody nearby can handle | An exception | A configuration file that cannot be read at start-up |
 | A bug: something that must never happen | An assertion, then a fix | An index past the end of an array |
 
-An assertion is for the programmer's mistakes, never for bad input. Input from a file, a network
-or a user is always checked and reported: it will be wrong one day, and the program must still
-behave.
+An assertion is for the programmer's mistakes, never for bad input: release builds remove it.
+Input from a file, a network or a user is always checked and reported.
 
 ::: box-mistakes
 - `catch (...) {}`: an error swallowed is an error hidden from the person who must fix it.
 - Throwing from a destructor. During unwinding it terminates the program.
-- Validating input with `assert`. Release builds remove assertions.
 - Returning a sentinel value (`-1`, `0.0`) that is also a valid result.
 :::
 
@@ -681,9 +643,8 @@ double summarize(Single* singles, int n, int* in_window) {
 }
 ```
 
-Count the problems: a read one past the array, a leak on every call, a pointer and a count that
-can disagree, an output parameter that may be null, a sentinel the caller must know about, and
-window limits buried in the code. Each is a line a reviewer must check.
+Count the problems: a read past the end, a leak on every call, a pointer and a count that can
+disagree, an output parameter that may be null, a sentinel, and window limits buried in the code.
 
 ```cpp
 // Version 2: the same, written with this chapter's tools.
@@ -703,31 +664,28 @@ std::optional<Summary> summarize(std::span<const Single> singles, Window w) {
 }
 ```
 
-`std::span` carries the pointer and the length together. The range-based `for` cannot run past
-the end. There is no allocation, so nothing leaks. The window is a named parameter. The result
-says "no data" in its type. Chapter F2 explains `std::views::filter`, and
-how C++20 and C++23 make the rest shorter still.
+`std::span` carries the pointer and the length together, and the range-based `for` cannot run
+past the end. Nothing is allocated, so nothing leaks. The window is a parameter, and the result
+says "no data" in its type. Chapter F2 explains `std::views::filter`.
 
 ## Exercises {.unnumbered}
 
 **Exercise F1.1 (E): A RAII file handle.** *Goal:* turn a `FILE*` wrapper that relies on callers to
 call `close()` into an owner: the destructor closes, copies are deleted, moves transfer and move
-assignment closes the old file. *Time:* 45 minutes. The starter, the acceptance tests and the hints
-are in `exercises/f1/e1_raii_file/`.
+assignment closes the old file. *Time:* 45 minutes. Files: `exercises/f1/e1_raii_file/`.
 
 **Exercise F1.2 (M): A rule-of-five buffer with a counting test.** *Goal:* write the four missing
 special members of a buffer that owns a `new[]` array: deep copies, stealing moves, copy and swap,
-`noexcept` moves. *Time:* 60 minutes. The starter, the acceptance tests and the hints are in
+`noexcept` moves. *Time:* 60 minutes. Files:
 `exercises/f1/e2_rule_of_five/`.
 
 **Exercise F1.3 (E): Algorithms instead of loops on singles.** *Goal:* answer seven questions about
-a batch of singles, each with the standard algorithm that names it. *Time:* 45 minutes. The starter,
-the acceptance tests and the hints are in `exercises/f1/e3_algorithms/`.
+a batch of singles, each with the standard algorithm that names it. *Time:* 45 minutes. Files: `exercises/f1/e3_algorithms/`.
 
 **Exercise F1.4 (A): A class that leaks on an exception.** *Goal:* audit a recorded change in which
 a coding assistant added a run log with two raw owning pointers and said there was no leak. Write
 your findings, each with an input that shows it, in `REVIEW.md`, then fix the class. *Time:* 45
-minutes. The starter, the acceptance tests and the hints are in `exercises/f1/e4_audit_leak/`.
+minutes. Files: `exercises/f1/e4_audit_leak/`.
 
 ## Reading MiniDAQ {.unnumbered}
 
@@ -753,13 +711,10 @@ ends.
 
 ## Summary {.unnumbered}
 
-- A C++ program is built in two steps: each `.cpp` file is preprocessed and compiled into an
-  object file, and the linker joins them. "Undefined reference" and "multiple definition" are
-  linker errors about the one definition rule.
-- An object is a value with a definite place and lifetime: automatic objects die at the end of
-  their scope, in reverse order. Copies are real copies.
-- References and raw pointers observe; values, containers and `std::unique_ptr` own. A reference
-  that outlives its object dangles, which is undefined behavior.
+- Each `.cpp` file is compiled into an object file, and the linker joins them. "Undefined
+  reference" and "multiple definition" are linker errors about the one definition rule.
+- An object has a definite place and lifetime, and copies are real copies. References and raw
+  pointers observe; values, containers and `std::unique_ptr` own.
 - RAII ties each resource to an object's lifetime, so the destructor releases it on every path.
   Follow the rule of zero; write the five only for a class that manages a resource by hand.
 - Templates generate type-specific code; the standard containers and algorithms are templates.

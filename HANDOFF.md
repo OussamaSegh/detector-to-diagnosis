@@ -49,6 +49,13 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-20 (PR #53, round 2 of the shortening, user request "Continue making it better",
+squash-merged locally): a second style pass on every chapter in seven parallel threads (prose 12
+to 33% shorter per chapter, summaries of at most five bullets, mistakes boxes with new items only,
+repeats point back), and every exercise entry ends with a "Files:" line. Book words 374,434 to
+309,877; KDP paperback 686 + 451 to 636 + 412 pages (1,048); solutions 402. Gotcha: two edits of
+neighbouring chapters can both drop an indexed phrase; run index_terms.py after each merge.
+
 Added 2026-12-19 (PR #52, "Make the book shorter and easier to read", user request
 2026-12-18, squash-merged locally): one "Before you start" paragraph per chapter, Check yourself
 questions in the solutions manual, short exercise entries, at most four further-reading items,

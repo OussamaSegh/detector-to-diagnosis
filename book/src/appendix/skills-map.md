@@ -1,42 +1,41 @@
 # The skills map and a self-assessment {#app-skills}
 
-Agents now write much of a system like MiniDAQ's code. What stays with the engineer is what an
+Agents now write much of the code of a system like MiniDAQ. What stays with the engineer is what an
 agent cannot give itself, and this book trains nine skills for it. This appendix maps each skill to
-the chapters that teach it, the exercises that practice it and the repository's records that show
-it done. It ends with a self-assessment.
+the chapters, exercises and repository records that train and show it, and ends with a
+self-assessment.
 
-The skills are not a second syllabus. They grow out of the chapters' subjects: nobody can review a
-lock-free queue, a coincidence window or a real-time thread without understanding it. The map shows
-where the book trains each skill on purpose.
+The skills are not a second syllabus: nobody can review a lock-free queue, a coincidence window or a
+real-time thread without understanding it. The map shows where the book trains each skill on
+purpose.
 
 ## The nine skills {.unnumbered}
 
 1. **Specify.** Write requirements and acceptance tests precise enough that a wrong change
    fails them.
-2. **Review and verify.** Judge code you did not write, with tests as the review, mutation,
-   differential tests and measurement.
+2. **Review and verify.** Judge code you did not write, with tests, mutation, differential tests and
+   measurement.
 3. **Judge architecture and interfaces.** Make the decisions that are expensive to undo, and
    write them down before anyone builds on them.
 4. **Reason about risk and safety.** Know what a failure does to a patient's scan, and whether
    a control reduces the risk it cites.
 5. **Bring tools under the quality system.** Traceability, tool validation, controlled
    context files and records, as IEC 62304 and ISO 13485 ask.
-6. **Debug and measure.** Find what went wrong first, including in parts nobody on the team
-   wrote by hand, and give numbers with their uncertainty.
-7. **Run agent workflows.** Specifications, context, permissions, guardrails and gates, and
-   the team's own agent tooling, composed, tested and kept under control.
+6. **Debug and measure.** Find what went wrong first, also in parts nobody wrote by hand, and give
+   numbers with their uncertainty.
+7. **Run agent workflows.** Specifications, context, permissions, guardrails, gates and the team's
+   own agent tooling, composed, tested and controlled.
 8. **Know the domain physics.** Know it well enough to see a plausible result that is wrong.
-9. **Communicate and work in a team.** Write and speak so that physicists, clinicians, quality
-   and regulatory specialists and leads can act on it; estimate, review, decide and disagree in a
-   way that leaves a record and keeps the team.
+9. **Communicate and work in a team.** Write and speak so that physicists, clinicians, quality and
+   regulatory specialists and leads can act; estimate, review, decide and disagree on the record.
 
 ## Where each skill is trained {.unnumbered}
 
-Exercises marked A are audits. You receive an agent's change to the chapter's code, with its
+Exercises marked A are audits: you receive an agent's change to the chapter's code, with its
 specification and session, and write the tests that reject it and accept the corrected change. The
-sessions were written for the book and frozen in the repository; none is a particular agent's log.
-The audits of Parts I to X hold defects MiniDAQ really had, from its problem reports; those of Parts
-0, XI and XII hold the defects their chapters teach.
+sessions were written for the book and frozen in the repository. The audits of Parts I to X hold
+defects MiniDAQ really had, from its problem reports; those of Parts 0, XI and XII hold the defects
+their chapters teach.
 
 | Skill | Chapters that teach it | Exercises that practice it | Records that show it |
 |---|---|---|---|
@@ -88,16 +87,14 @@ names the problem reports behind the defects; the exercise does not, to keep the
 | 49.4 | XII | An agent's choice of denoiser | 8, 4 |
 | 50.4 | XIII | An agent's status of a release candidate | 9, 2 |
 
-Each audit needs only its frozen session, not an agent. If you use one, give it the same
-specification and judge its change with your tests: the same acceptance applies to every change,
-whoever wrote it.
+Each audit needs only its frozen session. If you use an agent, give it the same specification and
+judge its change with your tests: the same acceptance applies to every change, whoever wrote it.
 
 ## A self-assessment {.unnumbered}
 
-A skill shows in what you leave behind. For each skill, here is what a reviewer of your work
-should see in your changes and records without asking you. Score each statement 0 (not yet), 1
-(sometimes) or 2 (every time) on your last ten changes, and return to the chapters of the lowest
-scores.
+A skill shows in what you leave behind: what a reviewer of your changes and records should see
+without asking you. Score each statement 0 (not yet), 1 (sometimes) or 2 (every time) on your last
+ten changes, and return to the chapters of the lowest scores.
 
 **1. Specify.**
 
@@ -109,9 +106,8 @@ scores.
 **2. Review and verify.**
 
 - Your review comments are tests, or name the test that would show the problem.
-- You checked at least one claim of the author, human or agent, against the code or a
-  measurement, and said what you found.
-- Your tests of a reader try every type in every field, and the edges of every numeric type.
+- You checked at least one claim of the author, human or agent, against the code or a measurement.
+- Your tests of a reader try every type in every field and the edges of every numeric type.
 
 **3. Architecture and interfaces.**
 
@@ -155,9 +151,8 @@ scores.
 
 - Your status updates start with their state, your numbers carry their uncertainty, and your
   dates are absolute.
-- Your blocking review findings give their reason, and your answers to review are fixes or
-  reasons, never defenses.
+- Your blocking review findings give their reason, and you answer review with fixes or reasons.
 - Your estimates are ranges from the team's history, and you said "at risk" the day you knew.
 
-The lowest line matters more than the total. A team that reviews agent changes needs each
-engineer at 2 on the second and fourth skills first.
+The lowest line matters more than the total: a team that reviews agent changes needs each engineer
+at 2 on the second and fourth skills first.
