@@ -79,8 +79,8 @@ The correction has three parts, and each generalizes:
 1. **The test checks its precondition.** Before it sends, the test reads the receive buffer the
    server was granted and fails at once if it is below 4 MiB, naming the setting:
 
-   ``
-   `text AssertionError: the UDP receive buffer is 212992 B, the readout tests need at least 4194304 B:
+   ```text
+   AssertionError: the UDP receive buffer is 212992 B, the readout tests need at least 4194304 B:
    set net.core.rmem_max as on the acquisition PC (system test plan, section 3)
    ```
 
@@ -90,8 +90,8 @@ The correction has three parts, and each generalizes:
 3. **CI matches the environment and keeps the evidence.** The test jobs set the value before they
    build:
 
-   ``
-   `yaml - name: Tune the network stack as the acquisition PC is installed (ADR 0009)
+   ```yaml
+   - name: Tune the network stack as the acquisition PC is installed (ADR 0009)
      run: sudo sysctl -w net.core.rmem_max=4194304
    ```
 

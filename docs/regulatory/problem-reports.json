@@ -3263,6 +3263,34 @@
         "category": "design",
         "escape": "The reviews read the chapters' pages; the index's heads were seen only by reading its pages' first lines."
       }
+    },
+    {
+      "id": "MDQ-PR-138",
+      "title": "Two code blocks of Chapter 20 print as inline text with stray backticks",
+      "found": "2026-12-20, trimming the code listings of Chapters 13 to 25: pandoc renders the two blocks of Chapter 20's day-in-the-life correction (the AssertionError message and the CI step that sets net.core.rmem_max) as paragraphs, not code",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "In Chapter 20's numbered list, the opening fences of two indented code blocks were split by a rewrap in PR #54 into a line with two backticks and a line that begins with one backtick and the language name, so the error message and the YAML step print as inline code with backticks around the language word. The blocks are in book/src/part4/ch20-ci-regulated.md, items 1 and 3 of the correction.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The text of the book. No product code, requirement or record is wrong; the two examples are still legible, only not set as code."
+      },
+      "decision": "Restore the two fences as they were before PR #54. Decided 2026-12-20 in the listing trim of round 4.",
+      "resolution": {
+        "change": "book/src/part4/ch20-ci-regulated.md: the two fences of the correction's items 1 and 3.",
+        "verification": "pandoc with the include-code filter renders both as code blocks of two lines; no other line of book/src is a fence of two backticks."
+      },
+      "root_cause": {
+        "whys": [
+          "A paragraph rewrap of round 3 treated the indented fence lines of a list item as prose and joined them with the next line.",
+          "The rewrap recognizes fences only at the start of a line, not inside a list item."
+        ],
+        "cause": "A text tool's notion of a code fence was narrower than Markdown's.",
+        "category": "tool",
+        "escape": "The book checks (references, index, figures, divs) do not compare the code blocks of a chapter before and after an edit."
+      }
     }
   ]
 }
