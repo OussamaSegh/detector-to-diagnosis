@@ -81,9 +81,9 @@ independent checks (Chapter 10).
 
 Equality with the reference does not locate a difference, and a damaged link has no reference. So
 the chain test's second part is accounting: equations between the counters the stages already report
-(SRS-SYS-007).
+(SRS-SYS-007). Three of them, from `accounting` in `tools/e2e.py`, which holds all eleven:
 
-```{.python include="tools/e2e.py" snippet="accounting"}
+```{.python include="tools/e2e.py" from="out.append(check(\"decoder: every word delivered" to="\"prompts + geometry rejected = pair windows\"))"}
 ```
 
 A **hand-over** equation says two stages agree, such as the sorter's singles in against the
@@ -131,9 +131,9 @@ sorter, every one accounted for, and both runs reported themselves incomplete.
 - the end-to-end phantom, an 80 mm radius active cylinder at 5 MBq inside 90 mm of water, whose list
   mode is binned into sinograms, corrected and reconstructed.
 
-Each has the same structure:
+Each has the same structure; the middle of `acquire` in `tools/e2e.py` is:
 
-```{.python include="tools/e2e.py" snippet="acquire"}
+```{.python include="tools/e2e.py" from="run(apps / \"minidaq_sim\", *common" to="times[\"acquisition\"] = time.monotonic() - t"}
 ```
 
 The reference runs first. The server is started as the system tests start it and receives the
@@ -144,12 +144,13 @@ delivered - invalid words", not a bare "pass".
 ### The image at the end of the chain
 
 The phantom's sinograms go through Part VI's corrections and OSEM with 4 iterations of 8 subsets on
-2 mm pixels. Figure [](#fig-ch33-image) shows the image the checks are run on.
+2 mm pixels. Figure [](#fig-ch33-image) shows the image the checks are run on, and
+`reconstruct` in `tools/e2e.py` measures it:
 
 ```{.figure #fig-ch33-image src="book/figures/plots/ch33/image.py" caption="The image at the end of the chain, from the run's own image.npy: the phantom reconstructed with the C++ projector, and its profiles through the center. The edge is where it should be and the inside is flat within the noise." alt="Left, a reconstructed disc of about 80 mm radius, grainy, with a dotted circle at 80 mm. Right, horizontal and vertical profiles through the center over 8 mm bands, scaled to the mean inside 60 mm: both rise at minus 80 mm, stay around 1 with noise up to about 2, and fall at plus 80 mm." width="100%" inputs="measurements/ch33/e2e/image.npy"}
 ```
 
-```{.python include="tools/e2e.py" snippet="image"}
+```{.python include="tools/e2e.py" from="plateau = img[radius < 0.6 * ACTIVE_RADIUS_MM]" to="ratio = float("}
 ```
 
 An image check should neither compare pixels with a stored image nor measure the noise, which
@@ -242,15 +243,15 @@ against 3, 2 against 1, 0 against 2).
 
 `tools/acceptance.py` (TL-41) evaluates the specification from one output directory of the release
 checks; each rule reads one kind of evidence and returns whether the target is met and what was
-found:
+found. The nine rules are in `RULES` in that file; the one for ACC-04 is:
 
-```{.python include="tools/acceptance.py" snippet="rules"}
+```{.python include="tools/acceptance.py" from="def soak_latency(text, c):" to="highest {highest:g} ms\")"}
 ```
 
 The rules are small on purpose, reading the same evidence files the same way at every release. The
-verdict around them matters more:
+verdict around them matters more; the part of `evaluate` that reads the evidence is:
 
-```{.python include="tools/acceptance.py" snippet="verdict"}
+```{.python include="tools/acceptance.py" from="path = out / c[\"evidence\"]" to="return \"MISSING\", f\"cannot read"}
 ```
 
 There are four verdicts, and only one counts:

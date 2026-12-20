@@ -111,18 +111,19 @@ item:
 ```
 
 The rule is `tools/check_items.py`'s since Chapter 14, "the longest prefix wins"; a survey with its
-own mapping would disagree with the classification. The second input is the history per file:
+own mapping would disagree with the classification. The second input is the history per file
+(`renamed`, above `churn` in `tools/survey.py`, reads both forms of a rename):
 
-```{.python include="tools/survey.py" snippet="churn"}
+```{.python include="tools/survey.py" from="def churn(numstat):" to="for p in commits}"}
 ```
 
 `git log --numstat` gives the lines added and deleted per file, newest first. Binary files show `-`,
 and a rename shows as `src/{old => new}/a.cpp`; the file should count under its current name,
 including its commits under old names. The first version missed the second half (MDQ-PR-083, found
 by Exercise 34.4). Reading newest first, a map from old names to the current one is enough. The
-survey then joins the two sources:
+survey then joins the two sources; the loop over the files is the heart of `survey`:
 
-```{.python include="tools/survey.py" snippet="survey"}
+```{.python include="tools/survey.py" from="for f in files:" to="\"score\": commits * size})"}
 ```
 
 For every item it reports the class, hazards, code lines, changes, requirements and problem reports.

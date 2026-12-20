@@ -94,9 +94,10 @@ record size.
 `ListModeFile` maps the file with `mmap`: the operating system makes its bytes addressable without
 reading them, and pages them in as they are touched. Opening reads the file header (32 bytes of
 fixed fields, the JSON metadata padded to a multiple of 8 bytes, and a CRC), then walks the block
-headers:
+headers. The checks of one block, from `_walk_blocks` in
+`analysis/src/minidaq_analysis/listmode.py`:
 
-```{.python include="analysis/src/minidaq_analysis/listmode.py" snippet="walk"}
+```{.python include="analysis/src/minidaq_analysis/listmode.py" from="h = np.frombuffer(self._map, dtype=BLOCK_HEADER" to="records CRC\")"}
 ```
 
 The walk checks everything the format states, from each block's magic and CRCs to a closing block
@@ -160,9 +161,10 @@ the energy resolution means one thing for 13.9% Â± 0.04% and another for 13.9% Â
 ### A model of expected counts per bin
 
 A bin's model gives the expected number of events between its edges, not the density at its center
-times its width; for a Gaussian the error function gives the integral exactly:
+times its width; for a Gaussian the error function gives the integral exactly (the models built on
+it follow in `analysis/src/minidaq_analysis/fitting.py`):
 
-```{.python include="analysis/src/minidaq_analysis/fitting.py" snippet="models"}
+```{.python include="analysis/src/minidaq_analysis/fitting.py" from="def gaussian_counts(" to="dtype=np.float64)"}
 ```
 
 It matters when bins are not small against the peak: a 300 ps peak in 20 ps bins is fine either way,
@@ -211,9 +213,10 @@ The deviance is minus twice the log likelihood plus a constant (the Cash statist
 contribute exactly `2 mu`. When most bins expect several counts, the minimum deviance is roughly
 chi-square with bins minus parameters degrees of freedom, so `D / ndf` near one says the model fits.
 
-The package minimizes it by Fisher scoring, Newton's method with the expected curvature:
+The package minimizes it by Fisher scoring, Newton's method with the expected curvature. One step
+of `_fisher_scoring` in `fitting.py`, before the step halving that follows it:
 
-```{.python include="analysis/src/minidaq_analysis/fitting.py" snippet="scoring"}
+```{.python include="analysis/src/minidaq_analysis/fitting.py" from="score = jac.T @ (n / mu - 1.0)" to="return p"}
 ```
 
 With `J` the derivative of the expected counts with respect to the parameters, the score
@@ -246,9 +249,9 @@ passed by accident. The fit now raises when a parameter's error exceeds everythi
 ### Errors from the Fisher information
 
 For enough counts, the covariance of a maximum likelihood estimate is the inverse of the Fisher
-information at the minimum:
+information at the minimum. The end of `fit` in `fitting.py`, after the Poisson fit:
 
-```{.python include="analysis/src/minidaq_analysis/fitting.py" snippet="fit"}
+```{.python include="analysis/src/minidaq_analysis/fitting.py" from="# The inverse of the Fisher information, J^T" to="than its bounds\")"}
 ```
 
 Each standard error is the square root of a diagonal element of the inverse, not of one over `I`'s
@@ -326,9 +329,10 @@ code. These limits come from the simulator; a real scanner's come from its speci
 baseline (Chapter 30, assumption: confirm with team).
 
 `quality_control` fills the histograms, fits, and turns every result into a check with its value,
-error, limit and verdict:
+error, limit and verdict. The photopeak's three checks are below; the timing, rate and record
+checks follow the same pattern in `analysis/src/minidaq_analysis/report.py`:
 
-```{.python include="analysis/src/minidaq_analysis/report.py" snippet="qc"}
+```{.python include="analysis/src/minidaq_analysis/report.py" from="e = fitting.fit_photopeak(h.energy_histogram()" to="_reduced(e) <= max_reduced))"}
 ```
 
 Two checks are not about the detector: the prompts in the files must equal the run record's count,
@@ -373,9 +377,10 @@ away. Figure [](#fig-ch31-qc) shows the two resolutions seed by seed.
 ## Provenance
 
 When a check fails or an auditor asks how a QC number was obtained, the first questions are which
-data and which code. `provenance.json` answers both:
+data and which code. `provenance.json` answers both; `manifest_id` and `verify_manifest` follow
+`make_manifest` in `analysis/src/minidaq_analysis/provenance.py`:
 
-```{.python include="analysis/src/minidaq_analysis/provenance.py" snippet="manifest"}
+```{.python include="analysis/src/minidaq_analysis/provenance.py" from="def make_manifest(" to="\"files\": files}"}
 ```
 
 The manifest lists every input by relative path, size and SHA-256; `verify_manifest` later names
