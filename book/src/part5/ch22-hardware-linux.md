@@ -1,21 +1,12 @@
 # Talking to hardware from Linux {#ch22}
 
 ::: box-why
-A PET DAQ also sets every SiPM's bias voltage, every channel's threshold and the delays that align
-the boards, and reads temperatures, currents and error flags many times a second, all through
-registers. A wrong register access writes a bias into a threshold or leaves an overheating detector
-biased. And the bias is a calibration: a SiPM's gain moves by more than one percent per degree.
-MiniDAQ gets typed registers, a slow control and a fail-safe state, tested against a simulated
-board.
+The 8:00 quality control spectrum of a phantom has its photopeak at 511 keV; the 13:30 one, with a
+lower count rate, at 485 keV: the cooling failed and the detector blocks warmed from 25 to
+29 °C. At 34 mV per degree the SiPMs' breakdown rose by 136 mV and the overvoltage fell from 2.70 V to 2.56 V: 5% less gain. The DAQ sets every bias voltage through registers, so
+MiniDAQ gets typed registers, a slow control whose bias follows the temperature, and a fail-safe
+state.
 :::
-
-**A day in the life.** The physicist who runs the daily quality control shows you two spectra of the
-same phantom, from 8:00 and 13:30. The afternoon photopeak sits at 485 keV instead of 511, the count
-rate in the energy window is lower, and nothing in the logs says why. The room's air conditioning
-failed at 11:00, and the detector blocks went from 25 to 29 °C. At 34 mV per degree, the breakdown
-voltage of every SiPM rose by 136 mV; with the bias fixed, the overvoltage fell from 2.70 V to 2.56
-V: 5% less gain, a photopeak 5% lower. By evening you have two requirements: the bias follows the
-temperature, and no run starts or continues while a board is outside its limits.
 
 **Before you start.** Chapter 3 (threads, atomics and the memory model), Chapter 6 (ports and
 adapters), Chapter 8 (SiPMs, energy resolution and the energy window), Chapter 9 (the readout link),
@@ -28,42 +19,39 @@ later.
 ### The intuition
 
 A user-space program's addresses are virtual, and a device's registers are mapped nowhere until
-somebody asks. There are two ways to ask (Chapter F4 has the system calls):
+somebody asks, in one of two ways (Chapter F4 has the system calls):
 
-- A kernel driver owns the device, and the program talks to it through a device file: `read`,
-  `write` and `ioctl` on `/dev/something`. Safer and slower.
-- The kernel maps the device's registers into the program's address space, and the program
-  accesses them directly. Fast, and every mistake is yours.
+- A kernel driver owns the device, and the program uses `read`, `write` and `ioctl` on a device
+  file, `/dev/something`. Safer and slower.
+- The kernel maps the device's registers into the program's address space. Fast, and every mistake
+  is yours.
 
-A DAQ often uses both for the same board: the data path through a driver that does DMA, the slow
-control through mapped registers or a serial bus.
+A DAQ often uses both for one board: the data path through a DMA driver, the slow control through
+mapped registers or a serial bus.
 
 ### The device model in five paths
 
 Linux describes every device it knows in sysfs, a file system the kernel generates:
 
-- `/sys/bus/pci/devices/` lists PCI devices by bus address (`0000:03:00.0`), each with its IDs, its
-  bound driver, and one file per memory region (`resource0`, `resource1`, ...) that a program can
-  `mmap`.
+- `/sys/bus/pci/devices/` lists PCI devices by bus address (`0000:03:00.0`), with their IDs, bound
+  driver, and one `mmap`-able file per memory region (`resource0`, `resource1`, ...).
 - `/dev/` holds the device files drivers create: `/dev/i2c-1` for an I2C bus, `/dev/spidev0.0` for
   a SPI device, `/dev/ttyUSB0` for a serial port, `/dev/gpiochip0` for a GPIO controller,
   `/dev/uio0` for a device given to user space.
-- `/sys/class/hwmon/` collects the temperature, voltage and fan sensors that kernel drivers
-  already read for you.
+- `/sys/class/hwmon/` collects the sensors kernel drivers already read for you.
 
 Which to use:
 
 - **A kernel driver exists and does what you need** (a hwmon sensor, a network card, a USB-serial
   adapter): use it, with its locking, error handling and maintenance by others.
-- **Registers only, no DMA, no interrupts that must be fast**: map them from user space. On a PCI
-  device, use the `resourceN` file in sysfs, or the UIO framework (`uio_pci_generic` for PCI, or a
-  platform device on an embedded board), which also delivers interrupts: a `read` of the 4-byte
-  counter from `/dev/uioN` blocks until the next interrupt.
-- **DMA from user space**: VFIO, which puts the device behind the IOMMU so a wrong address in a
-  descriptor cannot overwrite the kernel's memory. A device that does DMA through UIO can write
-  anywhere in memory.
+- **Registers only, no DMA, no fast interrupts**: map them from user space through the `resourceN`
+  file in sysfs, or the UIO framework (`uio_pci_generic` for PCI, or a platform device on an
+  embedded board), where a `read` of the 4-byte counter from `/dev/uioN` blocks until the next
+  interrupt.
+- **DMA from user space**: VFIO, which puts the device behind the IOMMU so a wrong descriptor
+  address cannot overwrite the kernel's memory, as a device doing DMA through UIO can.
 - **Fast and safe at once, and shared with other software**: a kernel driver, written with the
-  firmware team, reviewed, and maintained as part of the product.
+  firmware team and maintained as part of the product.
 
 Figure [](#fig-ch22-paths) summarizes the four choices.
 
@@ -71,70 +59,64 @@ Figure [](#fig-ch22-paths) summarizes the four choices.
 ```
 
 ::: box-regulated
-A kernel driver runs with every privilege of the kernel; a bug in it can corrupt any process,
-including the one that writes the patient's data. It is a software item of the highest class in
-the system, and Chapter 14's segregation argument no longer holds for it. A user-space driver over
-UIO or VFIO keeps a defect inside one process. Keep kernel code as small as the hardware allows, and prefer frameworks the
-kernel already maintains (assumption: confirm with team whether the product ships its own kernel
-modules and how they are verified).
+A kernel driver runs with every privilege of the kernel, so a bug in it can corrupt any process,
+including the one that writes the patient's data: Chapter 14's segregation argument no longer holds
+for it. A user-space driver over UIO or VFIO keeps a defect inside one process. Keep kernel code
+small, and prefer frameworks the kernel already maintains (assumption: confirm with team whether the
+product ships its own kernel modules and how they are verified).
 :::
 
 ### `mmap` and what it gives you
 
 `mmap(nullptr, size, PROT_READ | PROT_WRITE, MAP_SHARED, fd, offset)` on a device file returns a
 pointer through which loads and stores reach the device. The size is rounded to whole pages, the
-offset must be a multiple of the page size, and for UIO the offset selects the region (region N at
-N times the page size). A PCI `resourceN` file is mapped uncached; a `resourceN_wc` file is
-write-combining, which registers never are.
+offset is a multiple of the page size, and for UIO it selects the region (region N at N times the
+page size). A PCI `resourceN` file is mapped uncached; `resourceN_wc` is write-combining, which
+registers never are.
 
-MiniDAQ's `MmioBus` opens the file with `O_SYNC`, which `/dev/mem` needs for an uncached mapping
-(the `resourceN` files and UIO regions are uncached anyway), and checks size and offset before it
-maps:
+MiniDAQ's `MmioBus` opens the file with `O_SYNC`, which `/dev/mem` needs for an uncached mapping,
+and checks size and offset before it maps:
 
 ```{.cpp include="minidaq/include/minidaq/hw/mmio_bus.hpp" snippet="mmio"}
 ```
 
-None of this needs root if the device file's permissions allow it, and that is the point: a udev
-rule gives the acquisition service's user access to exactly one device (Chapter 25).
+None of this needs root: a udev rule gives the acquisition service's user access to exactly one
+device (Chapter 25).
 
 ## Memory-mapped I/O
 
 ### Why every access is `volatile`
 
-The compiler assumes memory is memory: a stored value stays until the program stores another, and
-nobody else looks. So it may remove a load whose value is known, merge two stores to one address,
-and read a polled status register once. For device registers every one of those assumptions is
-false. Reading `status` twice asks the device twice; writing `1` to a reset bit and then `0` is two
-commands. Some reads have side effects (a FIFO register advances), and some writes clear flags.
+The compiler assumes memory is memory: a stored value stays until the program stores another. So it
+may remove a load whose value is known, merge two stores to one address, and read a polled status
+register once. For device registers all of that is false: reading `status` twice asks twice, writing
+`1` then `0` to a reset bit is two commands, some reads advance a FIFO and some writes clear flags.
 A plain pointer works in a debug build and fails at `-O2`.
 
-`volatile` means "this access is observable behavior". The compiler emits every volatile access,
-in program order relative to other volatile accesses, with the size the type says. That is exactly
-what device registers need, and all that `volatile` does:
+`volatile` means "this access is observable behavior": the compiler emits every volatile access, in
+order relative to other volatile accesses, with the size the type says. That is exactly what device
+registers need, and all that `volatile` does:
 
 ```{.cpp include="minidaq/src/hw/mmio_bus.cpp" snippet="mmio-access"}
 ```
 
-The value is read into a local `const std::uint32_t` before it goes into the `Expected`: one
-volatile load, then an ordinary value. (The `Expected` constructor takes a reference, which cannot
-bind to a volatile object.)
+The value is read into a local `const std::uint32_t` before it goes into the `Expected`, whose
+constructor takes a reference that cannot bind to a volatile object.
 
 ### Why not atomics
 
-Chapter 3 said that `volatile` is not for threads. The converse holds too: atomics are not for
-devices. The C++ memory model lets a compiler merge two adjacent relaxed atomic stores to one
-object, or remove an atomic load, because no thread could tell. A device can tell. Compilers rarely
-do this today, but the standard permits it. Use `volatile` for device memory and atomics for memory
-shared between threads; for a register that two threads access, `volatile` for the access and a
+Chapter 3 said that `volatile` is not for threads; atomics are not for devices either. The C++
+memory model lets a compiler merge two adjacent relaxed atomic stores or remove an atomic load,
+because no thread could tell, but a device can. Use `volatile` for device memory and atomics for
+memory shared between threads; for a register two threads access, `volatile` for the access and a
 mutex for the threads.
 
 ### Barriers
 
-The processor may still reorder volatile accesses on their way to the device. On x86-64, accesses
-to uncached memory happen in program order, so a compiler barrier is enough. On AArch64 a store to
-a device may be reordered with a store to normal memory. The classic case is a DMA descriptor
-written to RAM, then a doorbell register that tells the device to read it: on AArch64 that takes a
-`dmb` (data memory barrier) between the stores. The kernel's `writel` includes such a barrier and
+The processor may still reorder volatile accesses. On x86-64, accesses to uncached memory happen in
+program order, so a compiler barrier is enough. On AArch64 a store to a device may be reordered with
+a store to normal memory: a DMA descriptor written to RAM, then a doorbell register, needs a `dmb`
+(data memory barrier) between them. The kernel's `writel` includes such a barrier and
 `writel_relaxed` does not; in user space you write it yourself:
 
 ```cpp
@@ -149,43 +131,38 @@ void write_barrier() noexcept {
 }
 ```
 
-The `#error` is deliberate. A barrier that silently does nothing on a new architecture passes every
+The `#error` is deliberate: a barrier that silently does nothing on a new architecture passes every
 test on the old one.
 
 ### Posted writes
 
-A PCIe write is posted: the processor hands it to the bus and continues. A read from the same
-device cannot overtake earlier writes to it, so a read afterwards confirms that a write arrived.
-Two consequences matter in a DAQ:
+A PCIe write is posted: the processor hands it to the bus and continues. A later read from the same
+device cannot overtake it, so it confirms that the write arrived. Two consequences matter:
 
-- Timing a write ("the bias was enabled at time t") measures when the processor issued it, not
-  when the board executed it.
-- A write to a device that has gone (unplugged, powered off, or dropped off the link) does not
-  fail; it disappears. The next read returns all ones, `0xFFFFFFFF`, as a PCIe read of a missing
-  device does.
+- Timing a write measures when the processor issued it, not when the board executed it.
+- A write to a device that has gone (unplugged, powered off, dropped off the link) does not fail; it
+  disappears, and the next read returns all ones, `0xFFFFFFFF`.
 
 So MiniDAQ reads the board's identity register at the start of every cycle and treats all ones as
-"the device may have gone", not as data.
+"the device may have gone".
 
 ::: box-mistakes
-- Using `memcpy` to copy a block of registers. It guarantees neither the size, the number nor the
-  order of the accesses the device sees.
-- Reading a 32-bit register as two 16-bit halves, or a 64-bit counter as two 32-bit words without
-  a latch: the value can change between the halves.
-- A read-modify-write of a register whose bits clear when written as 1. Writing the value back
-  clears every flag that was set, including the ones you have not handled.
+- Using `memcpy` on a block of registers, which guarantees neither the size, the number nor the
+  order of the accesses.
+- Reading a 32-bit register as two 16-bit halves, or a 64-bit counter as two words without a latch:
+  the value can change in between.
+- A read-modify-write of a write-1-to-clear register, which clears every flag that was set, handled
+  or not.
 :::
 
 ## Register maps from one specification
 
 ### The intuition
 
-A board's register map is an interface between two teams, and it changes: the firmware team adds a
-register, moves a field, makes a bit write-1-to-clear. A software copy written by hand from a PDF
-drifts. The cure is one source from which both sides are generated. Industry has standard formats,
-SystemRDL 2.0 (Accellera) and IP-XACT (IEEE 1685), with compilers that generate firmware, C headers
-and documents; if your firmware team has one, generate from that. For a few dozen registers a
-simpler format and a small generator do the same job, as in MiniDAQ.
+A board's register map is an interface between two teams, and it changes: a register added, a field
+moved, a bit made write-1-to-clear. A hand-written copy drifts, so generate both sides from one
+source: SystemRDL 2.0 (Accellera) or IP-XACT (IEEE 1685) if your firmware team uses one, or for a
+few dozen registers a simpler format and a small generator, as in MiniDAQ.
 
 ### The specification
 
@@ -211,15 +188,14 @@ Four kinds of access cover nearly every register:
 - `ro`: read only (identity, status, measured values);
 - `rw`: settings that read back what was written;
 - `wo`: commands whose reads mean nothing;
-- `rw1c`: flags the hardware sets and software clears by writing 1. Writing 0 leaves a flag alone,
-  so software clears exactly the flags it has handled.
+- `rw1c`: flags the hardware sets and software clears by writing 1, so software clears exactly the
+  flags it has handled.
 
-The generator, `tools/regmap_gen.py`, checks the specification before it writes anything:
-addresses aligned and distinct, fields inside 32 bits and not overlapping, no reset bit outside the
-fields. It writes a C++ header and a Markdown table (`docs/hw/feb-register-map.md`), and the test
-`docs.regmap` fails while either differs from what the specification generates. Its output is
-compiled into the product, so it is a class T3 tool (Chapter 20). Figure [](#fig-ch22-regmap) is a
-third output of the same source.
+The generator, `tools/regmap_gen.py`, checks the specification first: addresses aligned and
+distinct, fields inside 32 bits and not overlapping, no reset bit outside the fields. It writes a
+C++ header and a Markdown table (`docs/hw/feb-register-map.md`), and `docs.regmap` fails while
+either differs from what the specification generates. Its output is compiled into the product, so it
+is a class T3 tool (Chapter 20). Figure [](#fig-ch22-regmap) is a third output of the same source.
 
 ```{.figure #fig-ch22-regmap src="book/figures/plots/ch22/regmap.py" caption="The front-end board's register map, drawn from the same specification as the header and the table: one row per register, bit 31 on the left, colored by access kind." alt="Twelve 32-bit register rows from 0x000 board_id to 0x040 threshold. Each row shows its fields as colored blocks, for example board_id with magic, board_type and slot, control with single bits for soft reset, trigger enable and bias enable, and error_flags with four single-bit rw1c flags. The access kind (ro, rw, rw1c) is written at the right." width="100%" inputs="hw/feb.toml"}
 ```
@@ -247,29 +223,28 @@ The accesses are templates constrained by the register's access:
 ```{.cpp include="minidaq/include/minidaq/hw/register.hpp" snippet="access"}
 ```
 
-`write<feb::Status>(bus, 0)` does not compile, because `Status` is read only.
-`write_field<feb::ErrorFlags::Overcurrent>(bus, 0)` does not compile, because a read-modify-write
-of a write-1-to-clear register would clear every flag; `clear<feb::ErrorFlags>(bus, mask)` clears
-flags. The test file proves these claims with `static_assert`s on concepts that ask whether a call
-would compile. Every access goes through `RegisterBus`, the port of this chapter:
+`write<feb::Status>(bus, 0)` does not compile, because `Status` is read only; nor does
+`write_field<feb::ErrorFlags::Overcurrent>(bus, 0)`, because a read-modify-write of a
+write-1-to-clear register would clear every flag; `clear<feb::ErrorFlags>(bus, mask)` clears flags.
+The test file proves these claims with `static_assert`s on concepts that ask whether a call would
+compile. Every access goes through `RegisterBus`, the port of this chapter:
 
 ```{.cpp include="minidaq/include/minidaq/hw/register.hpp" snippet="bus"}
 ```
 
-Both operations can fail and say so. Nothing throws: a register access often runs ten times a
-second for days, and its failures are expected events, not exceptions.
+Both operations can fail and say so, without throwing: an access that runs ten times a second for
+days has expected failures, not exceptions.
 
 ### Testing a register layer
 
 Three kinds of test cover the layer:
 
-- The generated map is checked against its specification (addresses, accesses and reset values,
-  by iterating the generated table).
+- The generated map is checked against its specification.
 - The field arithmetic is checked bit by bit, including a signed field: the temperature register
   holds a 16-bit two's complement number in 1/128 °C, and `0xF380` must decode to −25.0 °C.
-- `MmioBus` is tested on real mapped memory. A `memfd` (an anonymous file in memory) stands in for
-  a device's region, so the test checks that each access is one load or store at the right offset,
-  and that an access outside the region or not aligned is refused.
+- `MmioBus` is tested on real mapped memory: a `memfd` (an anonymous file in memory) stands in for
+  the region, so the test checks that each access is one load or store at the right offset, and that
+  an access outside the region or not aligned is refused.
 
 ## Slow-control buses and sensors
 
@@ -277,61 +252,55 @@ Three kinds of test cover the layer:
 
 A detector board also carries slow-control parts: temperature sensors, the bias supply (a DC-DC
 converter with a DAC for its setpoint and an ADC that measures output and current), voltage
-monitors, perhaps a fan controller and an EEPROM with the serial number and calibration. They talk
-over slow, cheap, simple buses:
+monitors, perhaps a fan controller and an EEPROM with the serial number and calibration, on slow,
+simple buses:
 
-- **I2C**: two wires, addressed devices, typically 100 or 400 kbit/s. Sensors, DACs, EEPROMs. A
-  device that is absent or busy does not acknowledge its address, and the access fails
-  immediately. Linux exposes a bus as `/dev/i2c-N`.
-- **SPI**: four wires, a chip-select per device, several Mbit/s, no acknowledgment at all: a
-  missing device returns whatever the data line floats to. ADCs, DACs, flash memories.
-  `/dev/spidevB.C`.
+- **I2C**: two wires, addressed devices, typically 100 or 400 kbit/s. An absent or busy device does
+  not acknowledge its address, and the access fails at once. `/dev/i2c-N`.
+- **SPI**: four wires, a chip-select per device, several Mbit/s, no acknowledgment: a missing device
+  returns whatever the data line floats to. `/dev/spidevB.C`.
 - **UART**: a serial line to a microcontroller or a power supply with its own command language.
   `/dev/ttyS0`, `/dev/ttyUSB0`.
-- **GPIO**: single pins: a power-good signal, an enable line, a reset. Linux's interface is the
-  character device `/dev/gpiochipN` with the libgpiod library; the older sysfs interface
-  (`/sys/class/gpio`) is deprecated.
+- **GPIO**: single pins (power-good, enable, reset), through `/dev/gpiochipN` and libgpiod; the
+  sysfs interface (`/sys/class/gpio`) is deprecated.
 
-On many boards the FPGA or a microcontroller owns these buses and presents the results as
-registers, as MiniDAQ's simulated board does.
+On many boards an FPGA or a microcontroller owns these buses and presents the results as registers,
+as MiniDAQ's simulated board does.
 
 ### Reading a sensor from its datasheet
 
-Take the Texas Instruments TMP117, a digital I2C temperature sensor that detector boards use for its
-accuracy. Its datasheet says: the temperature result is register `0x00`, 16 bits, two's complement,
-7.8125 m°C per bit (1/128 °C); the configuration is register `0x01`; the device ID register `0x0F`
-reads `0x0117` in its low 12 bits. And, in a sentence easy to miss: after a reset, the temperature
-register reads −256 °C (`0x8000`) until the first conversion completes. A slow control that
-compensates for it sets a bias 9.6 V too low (281 degrees at 34 mV per degree); if it clamps, the
-lowest bias it allows. Exercise 22.3 decodes this sensor.
+Take the Texas Instruments TMP117, an accurate digital I2C temperature sensor. Its datasheet says:
+the result is register `0x00`, 16 bits, two's complement, 7.8125 m°C per bit (1/128 °C);
+configuration is register `0x01`; the device ID register `0x0F` reads `0x0117` in its low 12 bits.
+And, easy to miss: after a reset, the temperature reads −256 °C (`0x8000`) until the first
+conversion completes. A slow control that compensates for it sets a bias 9.6 V too low (281 degrees
+at 34 mV per degree), or, if it clamps, the lowest bias it allows. Exercise 22.3 decodes this
+sensor.
 
-For every sensor: check its identity before you trust it, know what it reads before it has measured
-anything, and know the range it can physically report. MiniDAQ does not believe a temperature below
-5 °C: such a reading is a broken sensor, a missing one, or a register never written.
+For every sensor, check its identity, know what it reads before it has measured, and know its
+physical range. MiniDAQ does not believe a temperature below 5 °C: that is a broken or missing
+sensor, or a register never written.
 
 ## Keeping the gain constant
 
 ### The physics in one line
 
 A SiPM's gain is proportional to the overvoltage, the bias minus the breakdown voltage (Chapter 8),
-and the breakdown voltage rises with temperature. For the SiPM this book models, the Hamamatsu S14160-3050HS, the datasheet gives a
-breakdown voltage of 38 V at 25 °C, a temperature coefficient of 34 mV/°C, a recommended operating
-voltage 2.7 V above breakdown, and a gain of 2.5 × 10^6^ there. (Other SiPMs differ: onsemi's
-J-Series, for example, breaks down near 24.5 V with 21.5 mV/°C. The law is the same; the numbers
-are the board's.) At a fixed bias, one degree warmer takes 34 mV off a 2.7 V overvoltage: 1.3% of
-gain per degree. The fix is to let the bias follow the temperature:
+which rises with temperature. For the book's Hamamatsu S14160-3050HS the datasheet gives a breakdown
+of 38 V at 25 °C, 34 mV/°C, a recommended overvoltage of 2.7 V and a gain of 2.5 × 10^6^ there
+(onsemi's J-Series: near 24.5 V and 21.5 mV/°C). At a fixed bias, one degree warmer takes 34 mV off
+2.7 V: 1.3% of gain per degree. So the bias follows the temperature:
 
   V~bias~(T) = V~bd~(25 °C) + k · (T − 25 °C) + V~ov~
 
-with k = 34 mV/°C and V~ov~ = 2.7 V. At 25 °C that is 40.7 V; at 30 °C, 40.87 V. Figure
-[](#fig-ch22-gain) shows the difference.
+with k = 34 mV/°C and V~ov~ = 2.7 V. At 25 °C that is 40.7 V; at 30 °C, 40.87 V.
+Figure [](#fig-ch22-gain) shows the difference.
 
 ```{.figure #fig-ch22-gain src="book/figures/plots/ch22/gain.py" caption="Gain against temperature, from the datasheet model. At a fixed bias the gain falls 1.3% per degree; with the bias following the temperature it stays at its nominal value, within the 5 mV dead band." alt="Line chart of gain in percent of nominal against SiPM temperature from 20 to 41 degrees. A dashed line for a fixed bias of 40.7 V falls from about 106 to 80 percent. A solid line for the compensated bias stays at 100 percent. Shaded bands mark the warning range from 35 degrees and the alarm from 40." width="70%"}
 ```
 
-A sensor on the board lags the SiPMs and misses the gradient across them. The compensation removes
-most of the drift; the energy calibration and the daily quality control remove the rest (H-10
-below).
+A board sensor lags the SiPMs and misses the gradient across them; the energy calibration and the
+daily quality control remove what compensation leaves (H-10 below).
 
 ### MiniDAQ's slow control
 
@@ -341,41 +310,36 @@ below).
    bias current;
 2. checks each against its limits;
 3. computes the bias for the temperature and clamps it to fixed limits (36 to 43 V);
-4. writes a new setpoint only if it moved by at least 5 mV, about 0.15 °C, so that a noisy sensor
-   does not make the supply chatter.
+4. writes a new setpoint only if it moved by at least 5 mV, about 0.15 °C, so a noisy sensor does
+   not make the supply chatter.
 
 The settings are a plain struct:
 
 ```{.cpp include="minidaq/include/minidaq/hw/slow_control.hpp" snippet="settings"}
 ```
 
-The cycle for one board is the heart of the chapter, and short enough to read whole:
+The cycle for one board is short enough to read whole:
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="step-board"}
 ```
 
-Read it for its order:
-
-- **Everything is read before anything is decided.** One failed read fails the board's whole
-  cycle: deciding from half a cycle's readings acts on a temperature from one moment and a current
-  from another.
+- **Everything is read before anything is decided.** One failed read fails the board's whole cycle,
+  rather than acting on readings from two moments.
 - **A failed write fails the cycle too.** Three failed cycles in a row latch a fault, so a board
-  that answers every read and refuses every write cannot sit unbiased forever.
+  that refuses every write cannot sit unbiased forever.
 - **The identity is checked before any other register is believed**, and the temperature before
   it is used.
-- **The board's own findings come first** (its overtemperature trip, overcurrent flag, supply
-  fault), before the software's.
-- **The supply is enabled last.** On a board just powered up or recovered, the ramp rate and the
-  setpoint are written before the supply is enabled, so it never drives a stale setpoint.
+- **The board's own findings come first** (overtemperature trip, overcurrent flag, supply fault).
+- **The supply is enabled last**, after the ramp rate and setpoint, so it never drives a stale
+  setpoint.
 
 ### Warnings, alarms and hysteresis
 
-At 35 °C the board is in warning: the status says so, and the acquisition goes on. The warning
-clears only below 34 °C, so a temperature hovering at 35.0 does not flood the operator. At 40 °C
-the board is in alarm, which is a fault: the bias goes off and stays off. These numbers are this
-book's (assumption: confirm with team); the shape is common to every slow control.
-Figure [](#fig-ch22-states) draws the three levels and the latch of the next section.
-
+At 35 °C the board is in warning and the acquisition goes on; the warning clears only below 34 °C,
+so a temperature hovering at 35.0 does not flood the operator. At 40 °C the board is in alarm, a
+fault: the bias goes off and stays off. The numbers are this book's (assumption: confirm with team);
+the shape is common to every slow control. Figure [](#fig-ch22-states) draws the three levels and
+the latch.
 
 ```{.figure #fig-ch22-states src="book/figures/tikz/ch22/states.tex" caption="A board's temperature states: a warning with one degree of hysteresis, and an alarm that latches a fault until an operator resets it." alt="Three states: ok, warning and fault latched. Ok goes to warning at 35 degrees and back below 34. Warning goes to fault at 40 degrees. Fault returns to ok only through the operator's reset, which powers the board up again. A note lists other causes of a fault: board trip, overcurrent, supply fault, three failed cycles and a sensor reading below 5 degrees." width="75%"}
 ```
@@ -383,25 +347,23 @@ Figure [](#fig-ch22-states) draws the three levels and the latch of the next sec
 ### Latching, and who clears a fault
 
 A fault latches: the board stays in `fault`, bias off, until an operator acknowledges it, even if
-the cause goes away. A self-clearing fault would make a board that overheats every few minutes
-cycle its bias during a scan, and the run's data a mixture nobody chose. In MiniDAQ the
-acknowledgment is the `reset` command after a fault: it clears the board's sticky error flags and
-powers the board up again. If the cause is still there, the fault latches again.
+the cause goes away; a self-clearing fault would cycle an overheating board's bias during a scan. In
+MiniDAQ the acknowledgment is the `reset` command, which clears the board's sticky error flags and
+powers it up again, to latch again if the cause remains.
 
-A test found a subtlety. `reset` acknowledges, and the service goes back to `idle` at once; the
-slow control processes the acknowledgment up to 100 ms later. In between, the service's monitor
-saw the old fault and moved the service straight back to `fault`. The fix is a sequence number:
-each cycle publishes the acknowledgment count it has processed, and a fault from a cycle that has
-not seen the latest acknowledgment is not reported.
+A test found a subtlety: after `reset` the service returns to `idle` at once, the slow control
+processes the acknowledgment up to 100 ms later, and meanwhile the monitor saw the old fault and
+moved back to `fault`. The fix is a sequence number: each cycle publishes the acknowledgment count
+it has processed, and a fault from a cycle that has not seen the latest acknowledgment is not
+reported.
 
 ### Faults and the fail-safe state
 
-`latch` is the only way into the fault state. It records why, records a `hw_fault` event with the
-board and cause in Chapter 21's flight recorder, and switches the board's bias off. A SiPM's
-fail-safe state is unbiased: it produces no data, which the run's integrity verdict reports, and
-cannot be damaged by its own current. The switch-off is best effort: a board that does not answer
-cannot be told anything. So the simulated board, like a real one, switches its bias off by itself
-above 60 °C. Software is one layer of protection, not the only one.
+`latch` is the only way into the fault state: it records why, records a `hw_fault` event in Chapter
+21's flight recorder, and switches the bias off. A SiPM's fail-safe state is unbiased: no data,
+which the integrity verdict reports, and no damage from its own current. A board that does not
+answer cannot be told anything, so the simulated board, like a real one, switches its bias off by
+itself above 60 °C: software is one layer of protection.
 
 The causes, each with its test:
 
@@ -415,13 +377,13 @@ The causes, each with its test:
 | Supply | The board says its supply cannot hold the setpoint | The overvoltage is wrong |
 | Not reached | The bias has not reached the setpoint within the ramp time plus 2 s | A supply or a readback that is broken |
 
-The last row is easiest to forget. A supply that ramps at 1 V/s needs 40.7 s from zero. A fixed
-5 s timeout would fault every board at every power-up, and no check at all would wait forever for a
-stuck supply. The deadline is computed from the distance and the rate, plus a grace period.
+The last row is easiest to forget. A supply ramping at 1 V/s needs 40.7 s from zero, so a fixed 5 s
+timeout would fault every board at power-up, and no check would wait forever for a stuck supply. The
+deadline is the distance over the rate, plus a grace period.
 
 ::: box-mistakes
-- A timeout without an action. "The supply did not answer" must lead somewhere: a fault, a bias
-  off, a status an operator sees.
+- A timeout without an action. "The supply did not answer" must lead to a fault, a bias off, a
+  status an operator sees.
 - Computing the bias from the last good temperature of an hour ago, or a zero from a register that
   failed to read.
 :::
@@ -430,26 +392,24 @@ stuck supply. The deadline is computed from the distance and the rate, plus a gr
 
 ### A port that lives longer than a run
 
-Chapter 6 gave the acquisition service ports for its detector and sink, created for every run. The
-hardware is different: the bias must be controlled from server start to stop, run or no run.
-`HardwarePort` is given to the service once, with five operations: whether every board is ready,
-the latched fault if any, acknowledge, the boards' state, and a description. The service uses it in
-three places:
+Chapter 6's detector and sink ports are created for every run, but the bias must be controlled from
+server start to stop. `HardwarePort` is given to the service once, with five operations: whether
+every board is ready, the latched fault, acknowledge, the boards' state, and a description. The
+service uses it in three places:
 
 - `start` refuses with `device_error`, and the reason, while a board is not ready.
 - The monitor thread checks for a hardware fault in every state but `fault`. During a run, the run
-  stops with the fault source `hw`. Outside a run the service goes to `fault` at once, so an
+  stops with the fault source `hw`; outside a run the service goes to `fault` at once, so an
   operator sees a board that failed overnight before the first patient.
 - `reset` after a fault acknowledges it.
 
-The status gains a `hardware` field with every board's state, temperature, setpoints, measured
-bias, current and fault, so every run record holds its detectors' state (control API 2.2).
+The status gains a `hardware` field with every board's state, temperature, setpoints, measured bias,
+current and fault, so every run record holds its detectors' state (control API 2.2).
 
 The adapter, `SlowControlHardware`, builds the buses from a hardware description (a JSON file given
-with `--hardware`, parsed as strictly as Chapter 6's acquisition configuration), starts the slow
-control, and switches every bias off when the server shuts down. For simulated boards, the
-description can make a board's temperature follow a file, so a system test or a demonstration warms
-a detector by writing a number:
+with `--hardware`, parsed as strictly as Chapter 6's configuration), starts the slow control, and
+switches every bias off at shutdown. A simulated board's temperature can follow a file, so a test
+warms a detector by writing a number:
 
 ```json
 {"schema_version": "1.0", "backend": "simulated", "period_ms": 20,
@@ -461,15 +421,15 @@ a detector by writing a number:
 
 `FakeBoard` is a board as a program: its eleven registers (those of map 1.0; Chapters 24 and 38 add
 four) with their access rules, a supply that moves towards its setpoint at the programmed rate, the
-board's own overtemperature trip, and three failure modes besides normal operation (unresponsive,
-vanished, weak supply). Its time is a function its owner gives:
+overtemperature trip, and three failure modes (unresponsive, vanished, weak supply). Its time is a
+function its owner gives:
 
 ```{.cpp include="minidaq/src/hw/fake_board.cpp" snippet="fake-physics"}
 ```
 
-In a unit test, time is a variable the test advances (Chapter 18's seams). A ramp from 0 to 40.7 V
-at 1 V/s takes 41 seconds of simulated time and no real time. The tests read like the
-requirements. The slow control:
+In a unit test, time is a variable the test advances (Chapter 18's seams): a ramp from 0 to 40.7 V
+at 1 V/s takes 41 seconds of simulated time and no real time. The tests read like the requirements.
+The slow control:
 
 - keeps the overvoltage constant as the temperature moves;
 - never sets a bias outside its limits;
@@ -479,26 +439,22 @@ requirements. The slow control:
 - latches a fault for each way a board fails;
 - clears an acknowledged fault only when its cause has gone.
 
-One test runs the real thread with the steady clock, to check that it starts and stops; every other
-test calls `step()` with a time it chooses.
+One test runs the real thread with the steady clock; every other test calls `step()` with a time it
+chooses.
 
-The service is tested with the real adapter and simulated boards, a temperature file and a 10 ms
-period. A system test does the same with the shipped programs: two simulated boards, a run, a file
+The service is tested with the real adapter, simulated boards, a temperature file and a 10 ms
+period, and a system test does the same with the shipped programs: two boards, a run, a file
 rewritten to 41.5 °C. The run stops with
-`hw: board 0 (slot 0): temperature 41.50 C is at or above the alarm limit 40.0 C`. Board 0 is in
-fault and board 1 still ready, and the flight recorder holds the `hw_fault` event. A reset while
-the board is still hot does not hold. After it has cooled, a reset, a new configuration and a run
-succeed.
+`hw: board 0 (slot 0): temperature 41.50 C is at or above the alarm limit 40.0 C`, board 1 stays ready, the flight recorder holds the `hw_fault` event, and a
+reset holds only after the board cools.
 
 ::: box-regulated
 The slow control implements risk controls of a new hazard, H-10: detector gain drifts with
-temperature. Its sequence is this chapter's opening scene; its harm is a quantitative value or an
-artifact that contributes to a wrong diagnosis. The controls are the compensation (RC-26), the
-faults that switch the bias off (RC-27), and a service that takes no data while a board is not
-ready or has a fault and records each board's state with every run (RC-28). Each control traces to
-requirements (SRS-HW-001 to SRS-HW-007) and each requirement to tests, with the tools of Part III.
-The change went through change request CR-0008 with its impact analysis, and the design decision is
-ADR 0017. The software now controls a high-voltage supply. Whether its limits and switch-off also
+temperature, the sequence of this chapter's opening, with a quantitative value or an artifact that
+contributes to a wrong diagnosis as its harm. The controls are the compensation (RC-26), the faults
+that switch the bias off (RC-27), and a service that takes no data while a board is not ready and
+records each board's state with every run (RC-28), traced to SRS-HW-001 to SRS-HW-007. The change
+went through CR-0008 with its impact analysis (ADR 0017). Whether the high-voltage limits also
 belong in the scanner's hardware safety concept under IEC 60601-1 is a system decision, recorded as
 an assumption.
 :::
@@ -507,23 +463,22 @@ an assumption.
 
 Hardware fails in a few ways, each with its symptom and answer:
 
-- **It does not answer.** I2C: no acknowledgment, at once. A microcontroller behind a UART: no
-  reply, after your timeout. PCIe: all ones. Count failures over cycles and give up after a
-  number that tolerates a glitch (MiniDAQ: 3 cycles, 300 ms) but not a dead board.
-- **It answers wrongly.** An SPI device that is missing returns all zeros or all ones, never an
-  error; a sensor returns its reset value; a register reads a value outside its field's range.
-  Check identities and plausibility, not only error codes.
-- **It answers late.** A slow bus, a busy microcontroller, a supply that ramps. Distinguish "late"
-  from "never" with a deadline computed from what the hardware should take.
-- **It answers, and does not do what it said.** A supply that reports its setpoint and does not
-  reach it. Measure the effect (the bias monitor), not the command.
+- **It does not answer.** I2C: no acknowledgment, at once; a microcontroller behind a UART: no reply
+  by your timeout; PCIe: all ones. Count failures over cycles and give up after a number that
+  tolerates a glitch (MiniDAQ: 3 cycles, 300 ms) but not a dead board.
+- **It answers wrongly.** A missing SPI device returns all zeros or all ones; a sensor returns its
+  reset value; a register reads outside its field's range. Check identities and plausibility, not
+  only error codes.
+- **It answers late.** Distinguish "late" from "never" with a deadline computed from what the
+  hardware should take.
+- **It answers, and does not do what it said.** Measure the effect (the bias monitor), not the
+  command.
 
-Retry only a transient failure of an idempotent operation. Writing a setpoint again is idempotent;
-clearing a flag is not, if it was set again in between. Bound every retry, in count and in time,
-and never retry inside a loop that also serves other boards: one dead board would hold them all.
-Decide the fail-safe state before writing the code: off for a bias supply, on for a cooling fan,
-"stop and report" for a data link. That is a decision for the hazard analysis, not for a `catch`
-block.
+Retry only a transient failure of an idempotent operation: writing a setpoint again is idempotent,
+clearing a flag that was set again in between is not. Bound every retry, in count and in time, and
+never retry inside a loop that serves other boards. Decide the fail-safe state before writing the
+code: off for a bias supply, on for a cooling fan, "stop and report" for a data link. That is a
+decision for the hazard analysis, not for a `catch` block.
 
 ::: box-askteam
 1. Who owns the register map of each board, in which format, and how does a change reach the
@@ -603,7 +558,6 @@ the chapter fails. Tag `ch22`.
   degree. A reading that cannot be physical is a fault.
 - Warnings have hysteresis; faults latch, switch the bias off and wait for an operator, and the
   service takes no data meanwhile.
-
 
 ## Further reading {.unnumbered}
 
