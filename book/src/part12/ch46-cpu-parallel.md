@@ -123,19 +123,22 @@ result depends on the order.
 CR-0040 adds the build option `MINIDAQ_BUILD_OPENMP`, off by default, which runs the projector's own
 chunks on an OpenMP team instead of `std::jthread`s:
 
-```{.cpp include="recon/src/joseph.cpp" snippet="chunks"}
+```{.cpp include="recon/src/joseph.cpp" from="if (threads <= 1) {" to="#endif"}
 ```
+
+The whole file is `recon/src/joseph.cpp`.
 
 Thread t takes chunks t, t + team, t + 2 team and so on: with a full team, the chunk the
 `std::jthread` version gives thread t, so the same partial images are added in the same order, with
 the same bits. With 24 views and a thread count that divides 24, the test builds the expected image
 from single-thread backprojections added in order:
 
-```{.cpp include="recon/tests/test_joseph.cpp" snippet="chunks-test"}
+```{.cpp include="recon/tests/test_joseph.cpp" from="for (const unsigned threads : {1U" to="EXPECT_EQ(got, expected)"}
 ```
 
 The test runs in the default build and in an OpenMP build that `cuda.yml` makes on every push. Both
 builds give identical backprojection hashes on 1 to 4 threads, at the same speed within the noise.
+The whole file is `recon/tests/test_joseph.cpp`.
 
 ```{.cmake include="recon/CMakeLists.txt" snippet="openmp"}
 ```

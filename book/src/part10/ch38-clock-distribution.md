@@ -149,13 +149,14 @@ Three details turn the idea into a measurement:
 The monitor sits in the pipeline's pair stage. Per coincidence it does two block numbers, a pair
 lookup and three additions:
 
-```{.cpp include="minidaq/src/processing/timing_monitor.cpp" snippet="record"}
+```{.cpp include="minidaq/src/processing/timing_monitor.cpp" from="const std::uint32_t a = ScannerGeometry::block_of" to="s.sq[k] += d * d;"}
 ```
 
 The sums are whole picoseconds in 64-bit integers, and the pair's index comes from a 72 by 72
 table. The first version accumulated doubles; CI's performance gate (Chapter 5's benchmark) found
 the pipeline 7.4% slower, against a limit of 5%. Integers and the table brought the cost to about
 3%, 9.7 ns per coincidence. Code that runs on every coincidence is hot-path code.
+The whole file is `minidaq/src/processing/timing_monitor.cpp`.
 
 The defaults are in the configuration's `timing_monitor` object (schema 2.1, optional):
 
@@ -183,13 +184,14 @@ when block clocks explain the shifts, and larger otherwise. Radio astronomers us
 closure phase. The solver returns the offsets, their standard deviations, the groups and
 chi-square:
 
-```{.cpp include="minidaq/include/minidaq/processing/timing_monitor.hpp" snippet="solve"}
+```{.cpp include="minidaq/include/minidaq/processing/timing_monitor.hpp" from="struct BlockOffsets {" to="std::span<const PairShift> pairs);"}
 ```
 
 It adds J / n over each group (J a block of ones) to the 72 by 72 normal matrix and inverts it by
 Gauss-Jordan elimination, in 0.3 ms per interval; the covariance is the inverse less J / n.
 Chapter 26's 18,432 crystals needed conjugate gradients; 72 blocks can afford the covariance, which
 turns an offset into a decision.
+The whole file is `minidaq/include/minidaq/processing/timing_monitor.hpp`.
 
 ### Levels: a limit and a significance
 
@@ -197,7 +199,7 @@ With intervals of 0.5 s, each block's standard deviation was about 25 ps, so hea
 tens of picoseconds. A limit alone would fire on noise; a significance alone would fire on a
 harmless 20 ps at high counts. The monitor asks for both:
 
-```{.cpp include="minidaq/src/processing/timing_monitor.cpp" snippet="close"}
+```{.cpp include="minidaq/src/processing/timing_monitor.cpp" from="const double mag = std::abs(blk.offset_ps);" to=": TimingLevel::normal;"}
 ```
 
 A block is at alarm above 250 ps and 5 standard deviations, at warning above 100 ps with the same
@@ -247,8 +249,10 @@ trues in an interval are left out.
 The system tests check both directions through the whole server: a 600 ps step in block 29 names
 that block alone and makes the run incomplete, and a healthy run raises no alarm:
 
-```{.python include="minidaq/tests/system/test_readout_system.py" snippet="clock-step"}
+```{.python include="minidaq/tests/system/test_readout_system.py" from="def test_a_block_whose_clock_steps" to='self.assertIn("/timing/alarm_intervals"'}
 ```
+
+The whole file is `minidaq/tests/system/test_readout_system.py`.
 
 ## What it costs and what it cannot see
 

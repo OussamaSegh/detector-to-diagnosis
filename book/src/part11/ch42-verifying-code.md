@@ -45,13 +45,14 @@ The requirement (SRS-MRG-008) says each of these:
 
 The code follows it line for line:
 
-```{.cpp include="minidaq/src/processing/node_merge.cpp" snippet="check"}
+```{.cpp include="minidaq/src/processing/node_merge.cpp" from="bool another_delivers = false;" to="lost.push_back(n);"}
 ```
 
 One detail is half of this chapter's audit: when every node is silent, each node's silence clock
 restarts (`last_arrival_[n] = now`). Otherwise, after a five-second pause, the first node to resume
 would declare every other node lost at once. The requirement does not say this, so a test must: an
 idle run that resumes, with no loss (Exercise 42.1).
+The whole file is `minidaq/src/processing/node_merge.cpp`.
 
 ## What a run keeps
 
@@ -69,12 +70,13 @@ The oracle test checks that claim (SRS-MRG-009): for any division of the blocks,
 loss time, the merged coincidences up to the complete-until time equal the undivided run's, and
 after it none uses a lost node's single later than its last delivered time:
 
-```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" snippet="loss-oracle"}
+```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" from="const Picoseconds t_last = src.merge().node(lost).last;" to='<< "a single of the lost node'}
 ```
 
 The obvious formula, `t_last − window_ps`, holds for prompt coincidences only: a delayed partner can
 be up to `window_ps + delay_ps` after the opener. Exercise 42.2 derives the bound again; Exercise
 42.4's audit contains the obvious version.
+The whole file is `minidaq/tests/unit/test_readout_nodes.cpp`.
 
 ## Stop, keep and fault
 
@@ -95,8 +97,10 @@ The decision was option 4: **reuse the path that is already verified**. The stop
 and writes a run record on every clean run of every test; a new path for this one fault would be the
 product's least tested code. The service's monitor sees the loss and calls the stop path:
 
-```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="node-loss"}
+```{.cpp include="minidaq/src/control/acquisition_service.cpp" from="// As stop() does:" to="=}"}
 ```
+
+The whole file is `minidaq/src/control/acquisition_service.cpp`.
 
 The data is durable before the fault, and the next run waits for an operator's acknowledgement. The
 loss is reported everywhere a run is judged:
@@ -118,11 +122,12 @@ One test walks the whole path, from a stopped node to the fault after the closed
 simulated nodes. A second runs on loopback, with two real UDP receivers, a clock the test controls
 and a node whose sender stops:
 
-```{.cpp include="minidaq/tests/unit/test_udp_detector.cpp" snippet="udp-node-loss-test"}
+```{.cpp include="minidaq/tests/unit/test_udp_detector.cpp" from="// Node 1 stops. Node 0 goes on" to="EXPECT_EQ(rung, 1)"}
 ```
 
 The loss clock is the test's, so the timeout is exact (199 ms: not lost; 201 ms: lost) and the test
 never waits a real 200 ms; it does not measure the real clock, the next section's subject.
+The whole file is `minidaq/tests/unit/test_udp_detector.cpp`.
 
 ## Review as evidence
 

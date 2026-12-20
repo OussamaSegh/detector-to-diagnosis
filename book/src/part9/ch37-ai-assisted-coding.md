@@ -186,7 +186,7 @@ team).
 `tools/ai_provenance.py` (TL-47) reads those trailers with Git's own rule (Chapter 36) and reports
 which items assisted commits changed, and which changed product code without a test:
 
-```{.python include="tools/ai_provenance.py" snippet="assisted"}
+```{.python include="tools/ai_provenance.py" from="def assistant_of(message, policy):" to='return "tests" in parts[:-1]'}
 ```
 
 On MiniDAQ's history it reports 52 assisted commits that changed product code, 9 of them without a

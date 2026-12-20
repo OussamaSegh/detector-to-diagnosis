@@ -57,12 +57,13 @@ publishes each change on a bus whose lock is a leaf, each subscription with a bo
 that detects a fault only rings a bell that wakes the service's monitor, which already owns the
 fault path. The publication:
 
-```{.cpp include="minidaq/src/control/events.cpp" snippet="publish"}
+```{.cpp include="minidaq/src/control/events.cpp" from="const std::lock_guard q{s->mu_};" to="s->wake_();"}
 ```
 
 Under its lock, the bus calls nothing but the subscription's own queue lock, next in the order. A
 full queue is emptied and counted, not waited on, and the subscriptions' wakes run after the bus's
 lock is released.
+The whole file is `minidaq/src/control/events.cpp`.
 
 A client subscribes with a list of kinds, receives a snapshot and a sequence number, then one line
 per change:
@@ -113,8 +114,10 @@ the snapshot, then registered: two lines in the wrong order, each correct alone.
 them was lost, and the client waited for a change that had already happened. The subscription code
 takes both under the service's lock:
 
-```{.cpp include="minidaq/src/control/control_protocol.cpp" snippet="subscribe"}
+```{.cpp include="minidaq/src/control/control_protocol.cpp" from="session.subscription.reset();" to="std::move(s.snapshot)}};"}
 ```
+
+The whole file is `minidaq/src/control/control_protocol.cpp`.
 
 Guarantee 3 lives in the server's event loop, which writes a client's pending events before every
 response:
@@ -126,11 +129,12 @@ Each guarantee has a test. The response-after-events test has one of two subscri
 `configure`, checks that the event reached both before the response, and that a run ending by itself
 delivers `integrity` before `configured`:
 
-```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" snippet="response-after-events-test"}
+```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" from="// a's command: a reads" to='<< "one sequence for the whole server";'}
 ```
 
 Exercise 43.1 turns the guarantees into a checker of a client's received lines, which reports each
 broken guarantee at its line.
+The whole file is `minidaq/tests/unit/test_control_protocol.cpp`.
 
 ## The lock order of the fault path
 
@@ -149,13 +153,14 @@ The ports are outside the order on purpose. A port detects a fault on its own th
 its own lock, and must not take the service's mutex (the rejected option 1). It rings a **fault
 bell**:
 
-```{.cpp include="minidaq/include/minidaq/control/ports.hpp" snippet="fault-bell"}
+```{.cpp include="minidaq/include/minidaq/control/ports.hpp" from="class FaultBell {" to="=};"}
 ```
 
 The bell's listener sets a flag under the monitor's wait mutex and notifies the monitor's condition
 variable. The monitor never holds that mutex while calling a port, so a port may ring under its own
 lock, and the fault path runs on the monitor's thread, in the declared order, without the poll's
 delay.
+The whole file is `minidaq/include/minidaq/control/ports.hpp`.
 
 The test of MDQ-PR-006's closure sets the monitor's period to 10 seconds, so only the bell can stop
 the run in time. It rings a thousand times and requires the 99th percentile of the reaction under 5
