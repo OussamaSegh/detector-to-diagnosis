@@ -55,9 +55,11 @@ explain the failure.
 
 Many behaviors are one rule applied to many inputs: every malformed header field must be rejected
 with its own error. A loop inside one test hides which input failed; GoogleTest's
-value-parameterized tests give each row of a table its own test and name:
+value-parameterized tests give each row of a table its own test and name. The fifteen rows, each a
+`HeaderCase` (a name, the byte to overwrite, its value, the expected error), are listed in
+`INSTANTIATE_TEST_SUITE_P` in `minidaq/tests/unit/test_readout_packet.cpp`; the test runs one row:
 
-```{.cpp include="minidaq/tests/unit/test_readout_packet.cpp" snippet="table"}
+```{.cpp include="minidaq/tests/unit/test_readout_packet.cpp" from="TEST_P(MalformedHeader, IsRejected) {" to="=}"}
 ```
 
 A failure is reported as `ReadoutPacketHeaders/MalformedHeader.IsRejected/flags_0x80`. The table
@@ -167,9 +169,10 @@ review. Generators draw numbers from a `Source`, which records every choice:
 The recorded choice is the offset from the lower bound, so a smaller choice means a value closer to
 it, and shrinking needs no knowledge of the generator: the harness deletes blocks of choices, lowers
 each by bisection, replays, and keeps every edit after which the property still fails. This is
-Hypothesis's approach; RapidCheck shrinks values with a shrinker per type.
+Hypothesis's approach; RapidCheck shrinks values with a shrinker per type. The function `check` in
+the same file runs the cases, then shrinks the failing one; the deletion of blocks reads:
 
-```{.cpp include="minidaq/tests/support/property.hpp" snippet="check"}
+```{.cpp include="minidaq/tests/support/property.hpp" from="for (std::size_t block : {8U, 4U, 2U, 1U}) {" to="=}"}
 ```
 
 Three rules make the property tests evidence rather than a lottery:
@@ -272,29 +275,18 @@ item       class lines              branches           MC/DC conditions   functi
 -----------------------------------------------------------------------------------
 core       B      94.7%   252/266    71.2%    57/80    100.0%     5/5      98.7%    74/75
 format     B      96.8%   584/603    87.3%   234/268    60.5%    23/38     94.4%    68/72
-pipeline   B      98.3%   580/590    91.3%   157/172   100.0%    22/22     97.2%    70/72
-metrics    B      98.9%   179/181    90.7%    49/54     50.0%     2/4     100.0%    18/18
-rt         B      86.7%   176/203    74.6%    94/126    46.7%    14/30     93.8%    15/16
-processing B      88.7%   283/319    78.1%   114/146    26.3%     5/19    100.0%    32/32
 sorter     B     100.0%   220/220    91.9%   147/160    94.9%    37/39    100.0%    20/20
-merger     B     100.0%   124/124    92.9%    52/56     68.8%    11/16    100.0%    13/13
-sim        B      94.8%   605/638    87.0%   247/284    67.9%    36/53     92.6%    63/68
-config     B      99.4%   313/315    74.5%   152/204    91.7%    11/12    100.0%    22/22
-service    B      95.7%   471/492    86.2%   200/232    56.1%    23/41    100.0%    49/49
-protocol   B      94.2%   437/464    83.6%   204/244    58.2%    32/55     96.3%    26/27
 access     B      81.1%   330/407    67.8%   145/214    17.9%     7/39     97.2%    35/36
-readout    B      93.3%   196/210    71.7%    43/60      0.0%     0/5      92.3%    24/26
-output     B      83.5%   380/455    67.5%   139/206    40.6%    13/32    100.0%    37/37
-audit      B      87.9%    29/33     50.0%     7/14     25.0%     1/4     100.0%     8/8
 server     B     not run by any test
 ctl        B       2.5%     6/237     0.0%     0/126     0.0%     0/14      9.1%     1/11
 tools      -      52.6%   421/801    39.5%   177/448    10.7%     8/75     71.0%    22/31
+...
 -----------------------------------------------------------------------------------
 all               85.2%  5586/6558   71.7%  2218/3094   49.7%   250/503    94.3%   597/633
 ```
 
 Test code, exercises, fuzz targets and benchmarks are excluded. Figure [](#fig-ch18-coverage) draws
-the same table; the spread between one item's three marks says more than any of them.
+every item of the table; the spread between one item's three marks says more than any of them.
 
 ```{.figure #fig-ch18-coverage src="book/figures/plots/ch18/coverage.py" caption="Coverage per software item from the same run. MC/DC is lower than branch coverage, which is lower than line coverage, almost everywhere; the client is covered by the system tests of Chapter 19, not by unit tests." alt="Dot plot with one row per software item and three markers per row for line, branch and MC/DC condition coverage. Lines are between 80 and 100 percent for all items except the client, near zero; branches mostly 65 to 93 percent; MC/DC spreads from 0 to 100 percent." width="80%" inputs="measurements/ch18/coverage"}
 ```

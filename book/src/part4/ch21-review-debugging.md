@@ -177,9 +177,9 @@ A core says which files the process had mapped, not which build of them. Opened 
 (a site's 2.3.1 core on a laptop with 2.3.2), gdb shows plausible stacks that are wrong. Chapter 20
 gave every shipped program a build ID, kept in its separate debug file too. The core holds the first
 page of every mapped ELF file, where the note is, so `tools/core_build_id.py` reads the build ID
-from the core itself:
+from the core itself. The end of its `build_id` function:
 
-```{.python include="tools/core_build_id.py" snippet="build_id"}
+```{.python include="tools/core_build_id.py" from="# The load bias:" to="return fname, desc.hex()"}
 ```
 
 It finds the program's mapping in the core's `NT_FILE` note, reads the ELF and program headers from
@@ -299,9 +299,10 @@ Hans Boehm's "Can Seqlocks Get Along with Programming Language Memory Models?" (
 this, not the textbook version with plain fields, is correct in C++.
 
 A snapshot merges the rings from their newest events backwards: each ring is in time order, so the
-newest event overall is the newest head of some ring:
+newest event overall is the newest head of some ring. `FlightRecorder::snapshot_into`, in
+`minidaq/src/core/flight_recorder.cpp`, does the merge; it reads each slot under the seqlock's rule:
 
-```{.cpp include="minidaq/src/core/flight_recorder.cpp" snippet="snapshot"}
+```{.cpp include="minidaq/src/core/flight_recorder.cpp" from="bool FlightRecorder::read_slot" to="=}"}
 ```
 
 It allocates nothing, so a signal handler can call it, and costs at most `out.size()` × 32 slot
@@ -403,9 +404,10 @@ The build ID is read with `dl_iterate_phdr` at start-up, not in the handler.
 
 The report is text, small enough for a site's night shift to send by e-mail. The server installs it
 first thing in `main`, writing to standard error (which the journal keeps) or to the file of
-`--crash-report`:
+`--crash-report`. `write_crash_report`, in `minidaq/src/rt/crash_report.cpp`, writes it line by line
+through `write(2)`; its signal line tells a sent signal from a fault:
 
-```{.cpp include="minidaq/src/rt/crash_report.cpp" snippet="report"}
+```{.cpp include="minidaq/src/rt/crash_report.cpp" from="out.str(\"signal: \")" to="=}"}
 ```
 
 ```{.cpp include="minidaq/apps/minidaq_server.cpp" snippet="crash_report"}
@@ -524,9 +526,9 @@ has A without B, now item 4.5 of the review checklist. Figure [](#fig-ch21-whys)
 
 Since this chapter, every closed problem report from MDQ-PR-019 on has a root cause with at least
 two whys, a cause, a category and an escape, and `tools/anomalies.py` fails the documentation tests
-when one is missing:
+when one is missing. From its `root_cause_problems`:
 
-```{.python include="tools/anomalies.py" snippet="root_cause"}
+```{.python include="tools/anomalies.py" from="whys = rc.get(\"whys\")" to="root_cause.category is one of"}
 ```
 
 Reports closed before MDQ-PR-019 are left as they were: a rule applies from a date and never

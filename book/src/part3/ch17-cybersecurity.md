@@ -308,9 +308,10 @@ the session cache off and requires a fixed package.
 Most TLS mistakes are in the client: one that does not verify the server gets encryption to whoever
 answers. MiniDAQ's client loads its trusted CA certificates, sets the expected host name or IP
 address, sends the name in the handshake (SNI) only for a host name, and then connects;
-`SSL_VERIFY_PEER` fails the handshake if the chain or name does not match:
+`SSL_VERIFY_PEER` fails the handshake if the chain or name does not match. `TlsStream::connect`, in
+`minidaq/src/control/tls.cpp`, sets the expected name before `SSL_connect`:
 
-```{.cpp include="minidaq/src/control/tls.cpp" snippet="connect"}
+```{.cpp include="minidaq/src/control/tls.cpp" from="// The certificate must name what we connected to" to="=}"}
 ```
 
 For SRS-SEC-007, the token goes in the first request after the handshake, so a server that fails
@@ -404,9 +405,10 @@ Turning authentication off needs `--no-auth`, refused anywhere but loopback; any
 
 Beyond a test per requirement, the risk file asks whether each control is effective (Chapter 15).
 For RC-21 and RC-22, a test reproduces H-08: an intruder tries everything short of an operator token
-during a scan, and the scan goes on:
+during a scan, and the scan goes on. `ControlServer.AnIntruderCannotStopARunningScan`, in
+`minidaq/tests/unit/test_security.cpp`, starts a scan from an operator's console, then attacks it:
 
-```{.cpp include="minidaq/tests/unit/test_security.cpp" snippet="effectiveness"}
+```{.cpp include="minidaq/tests/unit/test_security.cpp" from="const json attacks[] = {" to="EXPECT_EQ(svc.state(), AcqState::running)"}
 ```
 
 The attacks are the tree's branches as requests: no token, an old API version, an empty token, an
@@ -440,9 +442,10 @@ reader the same way (MDQ-PR-001), and two problems with one cause call for a CAP
 CAPA-0003 found that nothing tested the types of a request's fields. SRS-CTL-034 now requires an
 answer to every JSON object whatever its fields' types; its test sends each field with every JSON
 type, for every command and kind of client: 2,904 requests, so none stops at `unsupported_api` first
-unless `api` is the field under test:
+unless `api` is the field under test. `ControlProtocol.EveryFieldOfEveryTypeIsAnswered`, in
+`minidaq/tests/unit/test_control_protocol.cpp`, nests four loops; the innermost sends one request:
 
-```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" snippet="type_confusion"}
+```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" from="json req{{\"api\", api_version}, {\"id\", 1}, {\"cmd\", cmd}};" to="++requests;"}
 ```
 
 Rule 3.5 of the coding standard now says how to read untrusted JSON. When a fuzzer finds a bug,

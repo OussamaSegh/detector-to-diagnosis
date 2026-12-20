@@ -105,15 +105,17 @@ most common cause of loss on a DAQ PC.
 
 The counters are in files any user can read, cumulative since boot, so a run is judged by the
 difference of two readings. `netstat -su` and `nstat` print them. `/proc/net/snmp` has a pair of
-lines per protocol, names then values; find columns by name, because kernels add them:
+lines per protocol, names then values; find columns by name, because kernels add them.
+`parse_snmp_udp`, in `minidaq/src/net/host_counters.cpp`, matches each value's column name:
 
-```{.cpp include="minidaq/src/net/host_counters.cpp" snippet="snmp"}
+```{.cpp include="minidaq/src/net/host_counters.cpp" from="for (const auto& [name, field] : {std::pair" to="=}"}
 ```
 
 MiniDAQ's module `minidaq/net/host_counters` (core layer, no socket header) parses the four
-sources of the table into these structures:
+sources of the table into four structures, `UdpCounters`, `SoftnetCounters`, `InterfaceCounters`
+and `SocketState` (`minidaq/include/minidaq/net/host_counters.hpp`). The first:
 
-```{.cpp include="minidaq/include/minidaq/net/host_counters.hpp" snippet="counters"}
+```{.cpp include="minidaq/include/minidaq/net/host_counters.hpp" from="struct UdpCounters {" to="=};"}
 ```
 
 Two rules shape it:
@@ -128,7 +130,7 @@ Two rules shape it:
 MiniDAQ has two exact sources for its own socket. The first is `/proc/net/udp`, one line per UDP
 socket, ending with its drop count, found by the inode that `fstat` gives:
 
-```{.cpp include="minidaq/src/net/host_counters.cpp" snippet="proc-net-udp"}
+```{.cpp include="minidaq/src/net/host_counters.cpp" from="std::optional<SocketState> parse_proc_net_udp(" to="=}"}
 ```
 
 The second travels with the data. With `SO_RXQ_OVFL` (socket(7), since Linux 2.6.33), the kernel
@@ -153,9 +155,10 @@ That is the hole Chapter 9 found: the last datagrams of a burst leave no sequenc
 ```
 
 and the integrity verdict of Chapter 15 now counts `socket_drops` as a loss, next to
-`packets_lost` (SRS-RDO-013, SRS-RDO-015, risk control RC-29 of H-01):
+`packets_lost` (SRS-RDO-013, SRS-RDO-015, risk control RC-29 of H-01). The first block of
+`assess_integrity` in `minidaq/src/control/run_integrity.cpp`:
 
-```{.cpp include="minidaq/src/control/run_integrity.cpp" snippet="assess"}
+```{.cpp include="minidaq/src/control/run_integrity.cpp" from="json losses = json::array();" to="=}"}
 ```
 
 The deciding measurement repeats Chapter 9's burst: 12,291 datagrams of 182 words (one second at

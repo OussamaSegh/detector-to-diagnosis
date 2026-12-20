@@ -79,7 +79,9 @@ to start and stop. MiniDAQ's harness, `minidaq/tests/system/systest.py`, solves 
 - **Missing programs fail.** CTest sets `MINIDAQ_APPS` to the build's directory. An early version
   skipped a test whose program was missing, and most runners report a skip as success.
 
-```{.python include="minidaq/tests/system/systest.py" snippet="harness"}
+The polling wait, from `minidaq/tests/system/systest.py`:
+
+```{.python include="minidaq/tests/system/systest.py" from="def eventually(condition, seconds, what):" to="time.sleep(0.05)"}
 ```
 
 The harness also has a `Server` context manager, a `Ctl` wrapper that parses `minidaq_ctl`'s JSON, a
@@ -202,9 +204,10 @@ Exercise 19.4 is this defect in small.
 The run with seed 2 must not differ from the golden run by more than chance (SRS-SYS-005). A
 statistical test needs three decisions: what to compare (MiniDAQ compares the prompt rate, the
 delayed rate, the energy spectrum and the spectrum of time differences), with which test, and at
-which significance level.
+which significance level. The test is in `minidaq/tests/system/test_acquisition_system.py`; its
+`compare` method returns the p-value of each of the four comparisons:
 
-```{.python include="minidaq/tests/system/test_acquisition_system.py" snippet="statistical"}
+```{.python include="minidaq/tests/system/test_acquisition_system.py" from="def test_another_seed_agrees_with_the_golden_run" to="self.assertGreater(p, SIGNIFICANCE"}
 ```
 
 **Two rates.** Two Poisson counts `n1` in time `t1` and `n2` in time `t2` have the same rate if,
@@ -281,9 +284,10 @@ sent 1228 datagrams, 1.81 MB in 0.500 s: 2456 packets/s, 28.9 Mbit/s, 0 send err
 
 The server's link counters must account for every packet. A delayed packet that arrives in time is
 put back in order and counted as reordered; one that arrives after its gap was given up (Chapter 9)
-was already counted as lost, and is dropped as stale, like a duplicate. So the identities are:
+was already counted as lost, and is dropped as stale, like a duplicate. So the identities, in
+`check_accounting` of `minidaq/tests/system/test_readout_system.py`, are:
 
-```{.python include="minidaq/tests/system/test_readout_system.py" snippet="damaged"}
+```{.python include="minidaq/tests/system/test_readout_system.py" from="# A delayed packet is either put back" to="link[\"packets_delivered\"] + link[\"packets_stale\"]"}
 ```
 
 The test asserts that the stream contained all three kinds of damage, since a run with no duplicate

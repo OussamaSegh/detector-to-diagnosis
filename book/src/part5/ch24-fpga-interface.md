@@ -59,11 +59,14 @@ Steps 2 to 4 take minutes to hours, and a one-line change can fail timing. So:
 
 ### Reading a small module
 
-The listing below is the output FIFO of MiniDAQ's front-end board (`hw/rtl/feb_out_fifo.sv`).
-MiniDAQ does not build it; the test `hw.rtl` simulates it against its testbench with Icarus Verilog
-where installed (tool TL-26).
+The listing below is the body of the output FIFO of MiniDAQ's front-end board
+(`hw/rtl/feb_out_fifo.sv`). Above it the file declares the ports (the clock, the reset,
+`trigger_enable`, the input, the link, and `fifo_empty`, `level` and `overflow` for the registers)
+and the state: the memory `mem`, the pointers `wr_ptr` and `rd_ptr`, and `count`. MiniDAQ does not
+build it; the test `hw.rtl` simulates it against its testbench with Icarus Verilog where installed
+(tool TL-26).
 
-```{.verilog include="hw/rtl/feb_out_fifo.sv" snippet="module"}
+```{.verilog include="hw/rtl/feb_out_fifo.sv" from="wire full = count == Depth;" to="endmodule"}
 ```
 
 Read it with four rules in mind:
@@ -294,9 +297,9 @@ The monitor, every 20 ms, watches for the drain:
 
 The subtle part is "drained". A cycle reads every register, then writes, so the cycle that switches
 the triggers off read `fifo_empty` *before* the write; it marks the FIFO unknown, and only a later
-cycle can say the board is drained:
+cycle can say the board is drained. From the cycle of `minidaq/src/hw/slow_control.cpp`:
 
-```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="triggers"}
+```{.cpp include="minidaq/src/hw/slow_control.cpp" from="if (triggers != s.triggers) {" to="=}"}
 ```
 
 `SlowControl.SwitchesTheTriggersWhenAskedAndSaysWhenItHasDone` checks that `drained()` stays false
@@ -357,9 +360,10 @@ and the saturated energy code is never a single (MDQ-P1 revision 1.1):
 
 An older decoder drops it as an invalid crystal. The new one reads its time through the same
 unwrapper, keeps the latest (SRS-FMT-014), and counts markers apart from invalid words, which the
-verdict counts as a loss:
+verdict counts as a loss. `StreamDecoder::decode`, in `minidaq/src/format/packed_single.cpp`, hands
+every word that is not a single to `not_a_single`, which tells a marker from an invalid crystal:
 
-```{.cpp include="minidaq/src/format/packed_single.cpp" snippet="decode"}
+```{.cpp include="minidaq/src/format/packed_single.cpp" from="std::size_t StreamDecoder::decode(" to="=}"}
 ```
 
 The first version tested for a marker before the crystal ID, and the release checks of 1.3.0
@@ -391,9 +395,10 @@ to confirm that the marker is inserted after any reordering of the board's words
 
 The slow control switches markers on with the triggers and reads `datagrams_sent`, reset at
 trigger-on, every cycle (SRS-HW-016); the verdict compares the boards' sum with what the link
-delivered or found missing (SRS-HW-017, RC-30):
+delivered or found missing (SRS-HW-017, RC-30). After `assess_integrity`
+(`minidaq/src/control/run_integrity.cpp`) has summed every board's `datagrams_sent` into `sent`:
 
-```{.cpp include="minidaq/src/control/run_integrity.cpp" snippet="datagrams-sent"}
+```{.cpp include="minidaq/src/control/run_integrity.cpp" from="const json& delivered = (*det)[\"packets_delivered\"];" to="=}"}
 ```
 
 Two choices are deliberate:

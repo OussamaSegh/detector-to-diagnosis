@@ -54,9 +54,10 @@ as much as the versions: the updater refuses a bundle verified for another platf
 
 `tools/platform_check.py` collects the facts of a running system (`/etc/os-release`, `uname`,
 `/proc/cmdline`, `dpkg-query`, `sysctl`, the installed files) and compares them with the
-definition:
+definition. The core of its `check` function, which goes on with the users, the installed files and
+the platform identifier:
 
-```{.python include="tools/platform_check.py" snippet="check"}
+```{.python include="tools/platform_check.py" from="def expect(what, found, wanted):" to="expect(f\"sysctl {key}\""}
 ```
 
 The installation qualification (IQ) records the facts and an empty list of findings
@@ -92,9 +93,9 @@ as which user, with which privileges, and what to do when it fails. Three proper
 - **The watchdog.** With `WatchdogSec=`, the program must send `WATCHDOG=1` once per interval, or
   systemd kills it (`SIGABRT` by default) and the restart policy applies.
 
-MiniDAQ's unit uses all three:
+MiniDAQ's unit, `packaging/systemd/minidaq.service`, uses all three; its `[Service]` section begins:
 
-```{.ini include="packaging/systemd/minidaq.service" from="[Service]" to="ExecStartPost="}
+```{.ini include="packaging/systemd/minidaq.service" from="[Service]" to="TimeoutStopSec="}
 ```
 
 With `LoadCredential=`, the TLS key and token hashes of Chapter 17 stay root-only; systemd copies
@@ -206,9 +207,10 @@ resets the machine; whether a reset suits a scan is a platform decision
 Chapter 4's real-time profile needs `SCHED_FIFO` and locked memory. Root gives them and every
 other power: one parser bug and an attacker owns the PC (threat T-07). The server runs as user
 `minidaq` with no capabilities; `LimitRTPRIO=80` and `LimitMEMLOCK=infinity` give what the profiles
-need. The rest of the unit removes what the server does not use:
+need. The rest of the unit removes what the server does not use; after the user, the limits and the
+directories, it reads:
 
-```{.ini include="packaging/systemd/minidaq.service" from="User=minidaq" to="SystemCallErrorNumber="}
+```{.ini include="packaging/systemd/minidaq.service" from="ProtectSystem=strict" to="SystemCallErrorNumber="}
 ```
 
 Read it in groups:
@@ -270,9 +272,10 @@ and SHA-256, and the signature `update.json.sig`:
 ```
 
 The archive is reproducible (Chapter 20): members sorted, owner 0, modes 0755 or 0644, times from
-`SOURCE_DATE_EPOCH` (gzip header too), and a `MANIFEST.sha256` inside.
+`SOURCE_DATE_EPOCH` (gzip header too), and a `MANIFEST.sha256` inside. The members, from the
+`archive` function of `tools/make_update.py`:
 
-```{.python include="tools/make_update.py" snippet="archive"}
+```{.python include="tools/make_update.py" from="for rel in sorted(contents):" to="tar.addfile(info, io.BytesIO(contents[rel]))"}
 ```
 
 The manifest is signed with Ed25519 (RFC 8032): 64-byte signatures, no hash or padding to choose,
@@ -282,9 +285,10 @@ in OpenSSL 3:
 ```
 
 The updater verifies the signature before parsing a byte of the manifest, with each Ed25519 public
-key in `/etc/minidaq/update-keys/`:
+key in `/etc/minidaq/update-keys/`. `signing::verify`, in `minidaq/src/control/signing.cpp`, tries
+the `.pem` files in order:
 
-```{.cpp include="minidaq/src/control/signing.cpp" snippet="verify"}
+```{.cpp include="minidaq/src/control/signing.cpp" from="for (const auto& path : keys) {" to="=}"}
 ```
 
 Then product, platform, version (Semantic Versioning, Exercise 25.2), size and digest are checked;
@@ -312,14 +316,17 @@ The directory's `fsync` makes the switch survive a power cut.
 
 ### Install, confirm, roll back
 
-An installation extracts into the idle slot, checks every file, records a trial and switches:
+An installation verifies the bundle, extracts into the idle slot, checks every file, records a trial
+and switches. `SlotStore::install`, with the other commands, is in `minidaq/src/update/slots.cpp`;
+its last two steps:
 
-```{.cpp include="minidaq/src/update/slots.cpp" snippet="install"}
+```{.cpp include="minidaq/src/update/slots.cpp" from="SlotState next = state_.value_or" to="step(\"switched\");"}
 ```
 
-`confirm` makes the trial the good version; `rollback` switches back and forgets the trial:
+`confirm` makes the trial the good version in one write of the state file; `rollback` switches back
+and forgets the trial:
 
-```{.cpp include="minidaq/src/update/slots.cpp" snippet="confirm"}
+```{.cpp include="minidaq/src/update/slots.cpp" from="SlotStore::rollback() {" to="=}"}
 ```
 
 The unit does the rest. `ExecStartPost=+/usr/lib/minidaq/minidaq_update confirm` runs after
@@ -346,9 +353,10 @@ next start must know what was interrupted:
   next start discards. The other order could leave the failed version running, unmarked.
 - **Confirm: one atomic write** of the state file, written to a temporary name, synced and renamed.
 
-`open()`, which every command runs first, does that repair:
+`open()`, which every command runs first, does that repair. After it has locked the store, read
+the state file and restored a missing link, it discards a trial that is not current:
 
-```{.cpp include="minidaq/src/update/slots.cpp" snippet="open"}
+```{.cpp include="minidaq/src/update/slots.cpp" from="if (s.state_->trial && s.current_ !=" to="=}"}
 ```
 
 `Update.APowerCutAfterAnyStepLeavesAVersionThatRuns` throws after each step of an install and a
@@ -363,9 +371,10 @@ collects them.
 
 An archive is instructions for `tar`: `..`, absolute paths, links, device files, setuid bits. The
 updater refuses any member outside the slot, then runs `tar` through `posix_spawn` with an absolute
-path, a clean environment and options that drop owners and permissions:
+path, a clean environment and options that drop owners and permissions. The environment and the
+spawn, from `run_tar`:
 
-```{.cpp include="minidaq/src/update/slots.cpp" snippet="spawn"}
+```{.cpp include="minidaq/src/update/slots.cpp" from="std::array<char, 9> lc_all" to="posix_spawn_file_actions_destroy"}
 ```
 
 With only `LC_ALL=C`, no `PATH` or `LD_PRELOAD` reaches `tar`. Afterwards the slot is compared
@@ -445,10 +454,15 @@ The key file is readable only by the server's account. A service has nobody to t
 so the server refuses an encrypted key instead of waiting at an unseen prompt (MDQ-PR-073).
 
 The check follows the update's order: signature first, then every file's digest
-(`minidaq_listmode verify-run --keys DIR RECORD`, and the analysis package before it reports):
+(`minidaq_listmode verify-run --keys DIR RECORD`, and the analysis package before it reports).
+`verify_signed_run`, in `minidaq/src/control/listmode_sink.cpp`, checks the signature on the
+record's bytes before it parses them:
 
-```{.cpp include="minidaq/src/control/listmode_sink.cpp" snippet="verify_run"}
+```{.cpp include="minidaq/src/control/listmode_sink.cpp" from="auto key = signing::verify(text, sig" to="=}"}
 ```
+
+Only then does it read the list of files, check each entry's type, and hash each file to compare
+its size and SHA-256 with the signed ones.
 
 The tests are mostly about what must fail: a changed byte, a record changed by one space, a removed
 file or signature, an unknown key (`Signing.ASignedRunVerifiesUntilAFileOrItsRecordChanges`). A

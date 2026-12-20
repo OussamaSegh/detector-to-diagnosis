@@ -213,14 +213,16 @@ struct Control : Register<0x008, Access::rw, 0x00000000> {
 ```
 
 `Register` and `Field` carry the address, access, position and width as compile-time constants,
-and compute masks from them:
+and compute masks from them; `get`, `get_signed`, `set` and `fits` follow in
+`minidaq/include/minidaq/hw/register.hpp`:
 
-```{.cpp include="minidaq/include/minidaq/hw/register.hpp" snippet="types"}
+```{.cpp include="minidaq/include/minidaq/hw/register.hpp" from="template <std::uint32_t Address, Access A" to="std::uint32_t mask = max << Lsb;"}
 ```
 
-The accesses are templates constrained by the register's access:
+The accesses (`read`, `read_field`, `write`, `write_field`, `clear`) are templates constrained by
+the register's access. The read-modify-write is the one only an `rw` register allows:
 
-```{.cpp include="minidaq/include/minidaq/hw/register.hpp" snippet="access"}
+```{.cpp include="minidaq/include/minidaq/hw/register.hpp" from="// Read, change one field" to="=}"}
 ```
 
 `write<feb::Status>(bus, 0)` does not compile, because `Status` is read only; nor does
@@ -313,14 +315,22 @@ daily quality control remove what compensation leaves (H-10 below).
 4. writes a new setpoint only if it moved by at least 5 mV, about 0.15 °C, so a noisy sensor does
    not make the supply chatter.
 
-The settings are a plain struct:
+The settings are a plain struct, `SlowControlSettings` in
+`minidaq/include/minidaq/hw/slow_control.hpp`; its first fields are the limits:
 
-```{.cpp include="minidaq/include/minidaq/hw/slow_control.hpp" snippet="settings"}
+```{.cpp include="minidaq/include/minidaq/hw/slow_control.hpp" from="struct SlowControlSettings {" to="int max_failed_cycles"}
 ```
 
-The cycle for one board is short enough to read whole:
+The cycle for one board is `SlowControl::step_board`; the whole function, about 240 lines, is in
+`minidaq/src/hw/slow_control.cpp`. It begins by reading every register:
 
-```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="step-board"}
+```{.cpp include="minidaq/src/hw/slow_control.cpp" from="// Read everything first." to="=}"}
+```
+
+It ends by writing the bias, and enables the supply only on the board's first cycle, after the ramp
+rate and the setpoint:
+
+```{.cpp include="minidaq/src/hw/slow_control.cpp" from="if (!b.configured) {" to="=}"}
 ```
 
 - **Everything is read before anything is decided.** One failed read fails the board's whole cycle,
@@ -422,9 +432,10 @@ warms a detector by writing a number:
 `FakeBoard` is a board as a program: its eleven registers (those of map 1.0; Chapters 24 and 38 add
 four) with their access rules, a supply that moves towards its setpoint at the programmed rate, the
 overtemperature trip, and three failure modes (unresponsive, vanished, weak supply). Its time is a
-function its owner gives:
+function its owner gives, and `FakeBoard::update_locked` in `minidaq/src/hw/fake_board.cpp` moves
+the board to that time. The supply's part of it:
 
-```{.cpp include="minidaq/src/hw/fake_board.cpp" snippet="fake-physics"}
+```{.cpp include="minidaq/src/hw/fake_board.cpp" from="// The supply moves at the programmed rate" to="=}"}
 ```
 
 In a unit test, time is a variable the test advances (Chapter 18's seams): a ramp from 0 to 40.7 V
