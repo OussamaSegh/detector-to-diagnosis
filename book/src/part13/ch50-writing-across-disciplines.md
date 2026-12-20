@@ -1,19 +1,12 @@
 # Writing and speaking across disciplines {#ch50}
 
 ::: box-why
-A scanner is built by people who do not share a vocabulary. A physicist hears "dead time" as a
-model; a clinical specialist hears why a busy morning's images look different; a quality engineer
-hears a possible risk assessment. The software engineer sits where their decisions meet, mostly in
-writing. This chapter is about writing and speaking so each reader can act, and about where a
-careless word does real harm.
+A scanner is built by people who do not share a vocabulary. Asked whether dead-time losses above 400
+kcps matter, an engineer wrote: "DT model saturates >400k, recon unaffected, fix in next RC." The
+clinical specialist read "unaffected" and told the site not to worry; uptake values on the busiest
+scans could be a few percent low. Every word was true to the engineer and said nothing about the
+images. This chapter is about writing and speaking so each reader can act.
 :::
-
-**A day in the life.** Above about 400 kcps, the dead-time model underestimates losses by a few
-percent. A clinical applications specialist, preparing a visit to a busy site, asks whether this
-matters. The engineer answers in chat: "DT model saturates >400k, recon unaffected, fix in next
-RC." The specialist reads "unaffected" and tells the site not to worry. A week later the physicist
-asks why nobody told the site that uptake values on the busiest scans may be a few percent low.
-Every word was true to the engineer, and said nothing about the images.
 
 **Before you start.** Chapters 13 (vigilance), 15 (risk), 16 (problem reports and change control),
 21 (review and root cause analysis) and 34 (the first 90 days). Reading: about 2.5 hours.
@@ -315,12 +308,6 @@ not run is not a pass.
 5. Which reports or dashboards are written by tools, and who checks what they leave out?
 :::
 
-## What this leaves out
-
-This chapter leaves out writing in a second language, presenting to large audiences, writing for
-publication, labeling (controlled documents under IEC 62366-1) and a team's tone. J. M. Williams and
-J. Bizup's book on style is the best single guide to sentences.
-
 ## Exercises {.unnumbered}
 
 **Exercise 50.1 (E): A number with its uncertainty.** *Goal:* round an uncertainty by the Particle
@@ -374,7 +361,9 @@ of the chapter fails its tests. Tag `ch50`.
 - Design notes, change requests, problem reports and incident reports each have a shape; an
   incident report separates a UTC timeline's facts from interpretation and the unknown.
 - Say "I don't know" with a date and write spoken decisions down. Review a tool's status for what
-  its reader will believe: a check that did not run is not a pass.
+  its reader will believe: a check that did not run is not a pass. A second language, large
+  audiences, publication, labeling (IEC 62366-1) and a team's tone are left out; Williams and
+  Bizup's book is the best guide to sentences.
 
 ## Further reading {.unnumbered}
 

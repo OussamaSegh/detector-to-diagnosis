@@ -1,18 +1,13 @@
 # Maintenance and post-market {#ch40}
 
 ::: box-why
-The day a release ships, the software stops being one thing: main goes on, and every release a
-site runs has its own defects and SOUP. A defect found on main becomes a question about all of them:
-which releases have it, which sites must be told, and what a fix may change for a site that wants
-nothing else. This chapter writes MiniDAQ's maintenance plan and makes its records answer those
+The day a release ships, main goes on, and every release a site runs has its own defects and SOUP. A
+service engineer calls: after IT hardened a hospital's PC, MiniDAQ 1.3.0 no longer starts. Is it
+known? Does 1.3 get a fix? Are the other sites on 1.3 at risk? MDQ-PR-073 was fixed on main two
+weeks ago, but does not say which releases have it, and the answer takes an afternoon of git
+history. This chapter writes MiniDAQ's maintenance plan and makes its records answer those
 questions.
 :::
-
-**A day in the life.** A service engineer calls: after IT hardened a hospital's acquisition PC,
-MiniDAQ 1.3.0 no longer starts, waiting at a terminal nobody sees. Is this known? Does 1.3 get a
-fix, or must the site move to 2.0? Are the other three sites on 1.3 at risk? The developer finds
-MDQ-PR-073, fixed on main two weeks ago. It does not say which releases have it, and nobody has
-decided whether 1.3 still gets fixes. The answer takes an afternoon of git history and a meeting.
 
 **Before you start.** Chapter 13 (the regulatory landscape and post-market surveillance), Chapter 14
 (IEC 62304, the problem reports and the SOUP list), Chapter 16 (ISO 13485, CAPA and internal
@@ -21,12 +16,11 @@ audits), Chapter 21 (root cause analysis) and Chapter 36 (git and the team workf
 
 ## A release is a promise
 
-After a release, a defect belongs to every installed copy that contains it, and a site changes
-its version when its procedures allow, perhaps once a year. So every question has a version: "is it
-fixed?" means "in the release this site runs, or one it can move to?" A fix costs the site
-validation, migration and retraining, so a fix inside a release full of features is one sites will
-not install. And the SOUP underneath keeps moving: a release secure on its ship day is not secure
-two years later unless its SOUP still receives fixes.
+After a release, a defect belongs to every installed copy that contains it, and a site changes its
+version when its procedures allow, perhaps once a year. So "is it fixed?" means "in the release this
+site runs, or one it can move to?" A fix costs the site validation, migration and retraining, so a
+fix inside a release full of features is one sites will not install. And a release secure on its
+ship day is not secure two years later unless its SOUP still receives fixes.
 
 The standards organize this into two loops:
 
@@ -48,12 +42,11 @@ The standards organize this into two loops:
 | US 21 CFR 806 | Reports of corrections and removals |
 | US Quality Management System Regulation, since February 2026 | Incorporates ISO 13485 |
 
-The quality system, not the software team, decides whether a problem is reportable or needs a
-field action. The software team gives it what it needs, quickly: what the problem does, whether it
-can lead to harm, which releases have it, and what a fix involves. Each answer is a record that
-exists before the call or is reconstructed under pressure. MiniDAQ's development plan said four
-lines about maintenance; thirteen releases later, CR-0033 and ADR 0039 add a plan with checked
-records behind it.
+The quality system decides whether a problem is reportable or needs a field action. The software
+team gives it, quickly, what the problem does, whether it can lead to harm, which releases have it,
+and what a fix involves: records that exist before the call or are reconstructed under pressure.
+MiniDAQ's development plan said four lines about maintenance; thirteen releases later, CR-0033 and
+ADR 0039 add a plan with checked records behind it.
 
 ## The maintenance plan
 
@@ -180,10 +173,10 @@ its supplier will still fix it next year. For a product used for ten years, the 
 
 Every shipped server linked OpenSSL 3.0.13 from Ubuntu 24.04. The OpenSSL project supported 3.0
 until 2026-09-07, and the SOUP reviews of 1.2, 1.3 and 2.0 kept reading its advisories two months
-after it stopped making fixes. No check failed, because nothing asked. MiniDAQ was not shipping
-unsupported software: Canonical backports fixes to Ubuntu 24.04's `openssl` until 2029, longer with
-Expanded Security Maintenance. But the distribution as supplier was a decision recorded nowhere.
-(MiniDAQ 3.0 then moved to Ubuntu 26.04 and OpenSSL 3.5, supported until 2030: CR-0043.)
+after it stopped making fixes; nothing asked. Canonical backports fixes to Ubuntu 24.04's `openssl`
+until 2029, longer with Expanded Security Maintenance, but the distribution as supplier was a
+decision recorded nowhere. (MiniDAQ 3.0 then moved to Ubuntu 26.04 and OpenSSL 3.5, supported until
+2030: CR-0043.)
 
 The SOUP list now records for each shipped item `Support ends`, a date or "no announced end" with
 the date checked, and an `End-of-support plan` when support ends within the support period.
@@ -299,12 +292,6 @@ team). A log nobody designed for a question will not answer it.
   release was; keep its toolchain and container image for the support period.
 :::
 
-## What this leaves out
-
-The quality system's side is left out: complaint procedures, periodic safety update reports,
-vigilance, field actions and recalls, and so are installed-base management and methods beyond the
-u-chart. ISO/TR 24971, the MDR, the FDA's guidance and Montgomery's book cover each.
-
 ::: box-regulated
 - **Maintenance.** IEC 62304 clause 6.1: the maintenance plan; 6.2.1: feedback documented and
   evaluated, with its relevance to safety; 6.2.2 to 6.2.5: the problem reports, the analysis of a
@@ -399,7 +386,9 @@ starter of the chapter fails. Tag `ch40`.
 - What a change does decides patch, minor or major; maintenance branches receive fixes from main.
 - Each shipped SOUP item records when its support ends, and who fixes it after.
 - A u-chart of reports per commit makes sure the trend question is asked; surveillance needs a
-  channel.
+  channel. The quality system's side (complaints, periodic safety update reports, vigilance, field
+  actions, recalls) is left out; ISO/TR 24971, the MDR, the FDA's guidance and Montgomery's book
+  cover it.
 
 ## Further reading {.unnumbered}
 
