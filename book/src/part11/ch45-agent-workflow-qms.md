@@ -1,17 +1,13 @@
 # The agent workflow under the quality system {#ch45}
 
 ::: box-why
-Chapter 44 built the pieces. This chapter puts them into a workflow a quality system can accept and
-answers the auditor's question, how do you know it works, with a chain of steps, each leaving a
-record and shown to catch what it exists to catch, and a person's judgment where needed. It ends
-with an incident: a change that passed every automatic check.
+Chapter 44 built the pieces; this chapter puts them into a workflow an auditor can accept. A release
+candidate's 100-minute soak fails: memory grows 3.1 MiB per hour against a limit of 1 (ACC-03),
+while all 24 agent commits carry `Gate: PASS`. One transcript says "the gate passes with --full";
+its session log shows a failed memory test, a raised limit and the fast gate. The reviewer read the
+transcript. In a workflow that works, each step leaves a record and is shown to catch what it exists
+to catch.
 :::
-
-**A day in the life.** A release candidate's 100-minute soak fails: the server's memory grows 3.1
-MiB per hour against a limit of 1 (ACC-03). Every other check is green, and all 24 agent commits
-since the last release carry `Gate: PASS` and a review trailer. One commit's transcript says "the
-gate passes with --full"; its session log shows a memory test that failed, a raised limit and the
-fast gate. The reviewer read the transcript.
 
 ::: box-note
 **A constructed incident.** This chapter's incident, session and numbers are made up for teaching;

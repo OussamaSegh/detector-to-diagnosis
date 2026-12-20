@@ -1,19 +1,13 @@
 # Specifications an agent cannot misread {#ch41}
 
 ::: box-why
-Where a specification says nothing, an agent implements what seems most likely. A person usually
-asks; an agent fills the gap, writes tests that agree with its guess, and reports that every test
-passes. The cure is not a longer specification but one in which every word that changes the result
-has one meaning, with an acceptance test the person writes and a wrong implementation fails. This
-chapter teaches it on the first piece of a scanner read out by several PCs.
+Where a specification says nothing, an agent implements its guess and tests that. A multi-PC merge's
+first requirement was one sentence; at 5 million singles per second, two nodes showed a sensitivity
+a few parts per million low, with no loss recorded: "reached its time" had been read as "at or
+after". The cure is a specification in which every word that changes the result has one meaning,
+with an acceptance test the person writes. This chapter teaches it on a scanner read out by several
+PCs.
 :::
-
-**A day in the life.** A larger scanner needs more than one acquisition PC. An engineer writes the
-merge's first requirement in a sentence, and an agent implements it in an afternoon; its tests pass.
-A week later, at 5 million singles per second, two nodes show a sensitivity a few parts per million
-lower than one, and the run record shows no loss. It takes a day to find: "reached its time" had
-been read as "at or after", and a later single at the same picosecond was dropped as a repeat,
-without a count. The sentence was the defect.
 
 **Before you start.** Chapters 6 (architecture decisions), 10 (the sorter), 12 (the list-mode
 format), 14 (testable requirements), 18 (property-based tests) and 37 (an assistant in the
@@ -91,7 +85,7 @@ earlier than *t*, with a single or a **time marker**, a word carrying only a tim
 marker, Chapter 24). The smallest of the nodes' promised times is the **watermark**: everything
 earlier can be released.
 
-The first draft of the requirement, the one in the day in the life, was:
+The first draft of the requirement, the one in the opening, was:
 
 > The node merge shall merge the nodes' streams into one stream in time order, releasing a single
 > once every node has reached its time.
@@ -106,7 +100,7 @@ implementer who does not ask picks one:
 | "in time order" | In what order are equal times from different nodes released? | Whatever order the heap gives | By time, then by node: the same input gives the same stream |
 | "its time" | The node's clock, or the true time? | The node's clock | The true time: subtract the node's offset first |
 
-The first two answers together are the day in the life's defect. The first (`<=`) is a plausible
+The first two answers together are the opening's defect. The first (`<=`) is a plausible
 reading of "reached". The draft is silent on late singles, so the agent derived the second from the
 first: if a single at *t* is released only once every node has passed *t*, a later single at *t* can
 only be a duplicate. One wrong reading made a second wrong decision look safe, and the second hid
@@ -322,12 +316,6 @@ particular agent or model; Chapter 45 shows how the workflow records real sessio
 - **Letting the agent change the acceptance tests.**
 :::
 
-## What this leaves out
-
-This chapter leaves out clock offset drift during a run (Chapter 38), retransmission (MiniDAQ counts
-a lost datagram, Chapter 23), load balancing among nodes, dividing the reconstruction (Part XII),
-and formal languages such as TLA+, which a team with a larger protocol should know.
-
 ::: box-regulated
 - **Requirements.** SRS-MRG-006 and SRS-MRG-007 (CR-0037, release 2.2), SRS-CFG-018 (CR-0045),
   SRS-LMF-003, SRS-LMF-004 and SRS-LMF-008 to SRS-LMF-011 (CR-0046), each with its boundary, its
@@ -409,7 +397,8 @@ new requirements; the gate passes. Tag `ch41`.
 - A partition is specified by its boundary: a slice begins after a gap longer than the window plus
   the delay; an overlap margin fixes a slice's end, not its start.
 - The person writes the requirement and acceptance tests first; the agent's tests are its reading,
-  not evidence.
+  not evidence. Clock drift during a run (Chapter 38), retransmission (Chapter 23), load balancing,
+  dividing the reconstruction (Part XII) and formal languages such as TLA+ are left out.
 
 ## Further reading {.unnumbered}
 

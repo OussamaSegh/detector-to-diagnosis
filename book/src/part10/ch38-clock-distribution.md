@@ -2,19 +2,12 @@
 
 ::: box-why
 A coincidence compares time stamps from two boards, and time of flight reads meaning into a few
-hundred picoseconds. Boards agree on time only because a clock is distributed to them and a common
-pulse starts their counters. When that breaks during a run, every check of the data path still
-passes. This chapter follows the clock to the time stamp and makes MiniDAQ watch its own time base
+hundred picoseconds. After a mains dip, one of the scanner's 72 boards lost PLL lock for a few
+microseconds and relocked 400 ps away: coincidences were unchanged, but time of flight moved that
+block's annihilations by 6 cm. The software read registers every 100 ms; the lock status was not one
+of them. This chapter follows the clock to the time stamp and makes MiniDAQ watch its own time base
 during every run.
 :::
-
-**A day in the life.** A short dip of the mains voltage resets nothing anyone notices. On one of
-the scanner's 72 detector boards, the phase-locked loop of the sampling clock loses lock for a few
-microseconds and locks again, 400 ps away. The coincidences are unchanged, since 400 ps is far
-inside a 4 ns window, but time of flight moves every annihilation on that block's lines by 6 cm. The
-next morning's phantom passes, because the overnight power cycle relocked the loop. Weeks later a
-service engineer finds "PLL unlock" in the board's log. The software read the registers every
-100 ms; the lock status was not one of them.
 
 **Before you start.** Chapter 8 (coincidences and time of flight), Chapter 10 (the sorter and its
 delayed window), Chapter 22 and Chapter 24 (the boards, their registers and the interface control
@@ -42,11 +35,11 @@ coincidence time resolution (Chapter 8). **Wander** is slow variation, mostly fr
 places in a distribution. Jitter blurs; an offset that changes during a run moves.
 
 A moved time base harms time of flight most: at 15 mm per 100 ps (Chapter 8), a block's clock off by
-400 ps moves every event on its lines by 60 mm. MiniDAQ's 4 ns window holds trues within about 1.3 ns,
-so a few hundred picoseconds lose few coincidences. Every later calibration made from such a run
-inherits the error. A clock that steps backward far enough is caught, because the sorter counts
-singles out of order and the run ends in a fault (RC-06 and RC-07 of hazard H-02). A step forward, a
-drift or a small step backward is caught by nothing.
+400 ps moves every event on its lines by 60 mm, while MiniDAQ's 4 ns window, which holds trues
+within about 1.3 ns, loses few coincidences. Every later calibration made from such a run inherits
+the error. A clock that steps backward far enough is caught: the sorter counts singles out of order
+and the run faults (RC-06 and RC-07 of hazard H-02). A step forward, a drift or a small step
+backward is caught by nothing.
 
 ## The clock tree
 
@@ -234,17 +227,16 @@ single's time stamp as a real board would.
 | drift of 0.1 ppb (100 ps/s) from the start | alarm | 327 ± 26 | 3.5 | 100 | 1.08 |
 
 The offsets are within one standard deviation of the steps (Figure [](#fig-ch38-steps)). A step of
-300 ps or more at 2.0 s is at alarm at 2.5 s, the end of the next interval. The drift's reference
-already holds 50 ps of it, and it reaches the alarm limit at 3.5 s. No other block reaches a
-warning, and chi-square per degree of freedom stays near 1. All runs use one seed, so the other
-blocks' noise is the same in every row.
+300 ps or more at 2.0 s is at alarm at 2.5 s, the end of the next interval; the drift, whose
+reference already holds 50 ps of it, reaches the alarm limit at 3.5 s. No other block reaches a
+warning, and chi-square per degree of freedom stays near 1 (all runs use one seed).
 
 ```{.figure #fig-ch38-steps src="book/figures/plots/ch38/steps.py" caption="What the monitor estimated for a step of block 29's clock, with five standard deviations, against the limits; the gray band is the largest offset any block reached in ten healthy runs." alt="Scatter plot of the offset estimated against the step injected, 50 to 600 ps, close to the diagonal. Points at 50 and 100 ps are normal, 150 and 200 ps warning, 300 and 600 ps alarm, each with an error bar of five standard deviations, about 130 ps. Dotted lines mark the warning limit at 100 ps and the alarm limit at 250 ps. A gray band from minus 115 to 115 ps is labeled healthy runs: every block within 115 ps." width="85%" inputs="measurements/ch38/time_base.txt"}
 ```
 
 Ten healthy runs of 4 s, each with its own seed, gave 4,320 block intervals (60 intervals of 72
 blocks) and no alarm. The largest offset, 115 ps, was above the warning limit but below 5 standard
-deviations. Chi-square per degree of freedom was between 0.99 and 1.28. Ten runs bound the false
+deviations; chi-square per degree of freedom was between 0.99 and 1.28. Ten runs bound the false
 alarm rate only loosely, below about 1 in 1,400 block intervals with 95% confidence; the margin of
 25 ps noise against a 250 ps limit says more.
 
@@ -286,12 +278,6 @@ healthy runs are the evidence.
 - **Exact equality on the monitor's output in a test.** Check estimates against their standard
   deviations and ranges.
 :::
-
-## What this leaves out
-
-PLL design, PTP profiles, the temperature drift of delays and correcting a drift during a run are
-left out. D. Mills's book and the White Rabbit papers cover the network side; F. Gardner's book the
-loops.
 
 ::: box-regulated
 - **Risk control.** ISO 14971 clause 7.1: RC-53 (the monitor) and RC-54 (the clock status) are
@@ -381,7 +367,8 @@ performance gate passes; every starter of the chapter fails. Tag `ch38`.
 - The trues' mean time difference per pair, fitted to one offset per block with chi-square,
   names a 300 ps step one interval later (RC-53).
 - Alarm needs both 250 ps and 5 standard deviations; ten healthy runs gave none in 4,320 block
-  intervals.
+  intervals. PLL design, PTP profiles, the temperature drift of delays and drift correction during a
+  run are left out; see D. Mills's book, the White Rabbit papers and F. Gardner's book.
 
 ## Further reading {.unnumbered}
 

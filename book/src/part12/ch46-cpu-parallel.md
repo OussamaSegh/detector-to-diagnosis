@@ -1,16 +1,12 @@
 # Parallel computing on the CPU {#ch46}
 
 ::: box-why
-A reconstruction repeats arithmetic on large arrays, and Chapter 29 gave the projector threads. This
-chapter asks how much faster it can get before any GPU, what limits it, and what parallel code
-changes in the result. The last question matters most: a tool whose image changes with the number of
-cores cannot be verified once and trusted after.
+A colleague's twenty-line change made a reconstruction three times faster and the tests passed; a
+month later two reconstructions of one phantom on two machines differed by up to 4%. Every thread
+added into one image, and the test used a 5% tolerance "for rounding" on a single core. This chapter
+asks how much faster it gets before any GPU, what limits it, and what parallel code changes in the
+result, since an image that changes with the number of cores cannot be verified once.
 :::
-
-**A day in the life.** A colleague's twenty-line change makes the reconstruction three times faster,
-and the tests pass. A month later, two reconstructions of one phantom on two machines differ by up
-to 4%, and the uniformity test blames the detector. Every thread added into one image; the test used
-a 5% tolerance "for rounding" on the build server's single core.
 
 **Before you start.** Chapters 3, 5, 28 and 29; threads and ThreadSanitizer from zero are in Chapter
 F5. Reading: about 1.5 hours. Exercises: 7 hours. Milestone: 2 hours. If time is short, do Exercise
@@ -226,11 +222,6 @@ which thread writes each element and fail when two do, even when no addition was
 4. Which tolerances come from an analysis, and which from the first value that passed?
 :::
 
-## What this leaves out
-
-This chapter leaves out hand vectorization, the C++17 parallel algorithms (libstdc++ needs TBB for
-them, and `std::reduce` leaves its order unspecified) and MPI. The further reading covers each.
-
 ## Exercises {.unnumbered}
 
 **Exercise 46.1 (M): The projector with OpenMP, and its scaling curve.** *Goal:* run a Joseph
@@ -288,7 +279,9 @@ pass; every starter of the chapter fails. Tag `ch46`.
   counts. A reproducible reduction fixes the order per thread or per block, with compensated
   summation for accuracy.
 - A race in a backprojection lost additions in every run at MiniDAQ's size; a one-thread test or a
-  1% tolerance does not see it. False sharing made four counters eight times slower.
+  1% tolerance does not see it. False sharing made four counters eight times slower. Hand
+  vectorization, the C++17 parallel algorithms (`std::reduce` leaves its order unspecified) and MPI
+  are left out; the further reading covers each.
 
 ## Further reading {.unnumbered}
 

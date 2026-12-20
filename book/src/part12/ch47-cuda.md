@@ -1,16 +1,12 @@
 # CUDA from zero {#ch47}
 
 ::: box-why
-A GPU runs tens of thousands of threads at once; a reconstruction has millions of independent sums.
-The price is a second processor with its own memory, compiler and failure modes, which test machines
-usually lack. This chapter teaches the model from zero, and the habit that fits GPU code into a
-regulated project: test every kernel on the CPU first, with the GPU tools' checks.
+A GPU runs tens of thousands of threads at once, as a second processor with its own memory, compiler
+and failure modes. A colleague's tree reduction kernel passed twenty times on their GPU; its last 32
+steps had no barriers, "because a warp runs in lockstep". On a newer GPU, a few sinograms came out
+wrong, never in the same rows twice. This chapter teaches the model from zero, and the habit that
+fits GPU code into a regulated project: test every kernel on the CPU first.
 :::
-
-**A day in the life.** A colleague's tree reduction kernel passed its test twenty times on their
-workstation's GPU; its last 32 steps had no barriers, "because a warp runs in lockstep". On a newer
-cloud GPU, a few sinograms come out wrong by a fraction of a percent, never in the same rows twice.
-The older card hid the race, and the test compared one total.
 
 **Before you start.** Chapters 3, 32 and 46. No GPU is needed. Reading: about 1.5 hours. Exercises:
 5 hours. Milestone: 1 hour. If time is short, do Exercises 47.1 and 47.4.
@@ -259,12 +255,6 @@ from races on every device. Exercise 47.4 applies these questions to an agent's 
 4. Is there warp-synchronous code in what we have, written before 2017?
 :::
 
-## What this leaves out
-
-This chapter leaves out AMD's HIP, SYCL, OpenCL and OpenMP offloading, Thrust and CUB, unified
-memory, CUDA graphs, tensor cores and several GPUs. The further reading covers them; the model
-taught here underlies all of them.
-
 ## Exercises {.unnumbered}
 
 Every exercise runs on the emulator, `exercises/ch47/simt/simt.hpp`, without a GPU. A reader with
@@ -323,7 +313,9 @@ option; the exercise solutions pass and every starter fails. Tag `ch47`.
 - Streams overlap copies with kernels up to the busiest engine; GPU results differ from the CPU's in
   the last bits (contraction, fast math, order), within a tolerance a requirement gives.
 - Kernels are tested without a GPU, on a CPU path and an emulator that checks races, bounds and
-  barriers; CI compiles the CUDA code without a device.
+  barriers; CI compiles the CUDA code without a device. HIP, SYCL, OpenCL, OpenMP offloading,
+  Thrust, CUB, unified memory, CUDA graphs, tensor cores and several GPUs are left out; the model
+  taught here underlies them all.
 
 ## Further reading {.unnumbered}
 
