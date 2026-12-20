@@ -1,18 +1,12 @@
 # Git and the workflow of a regulated team {#ch36}
 
 ::: box-why
-A regulated team's history is a record. Change requests name commits, release records name the
-commit they were built from, and an auditor may ask for any of them years later. All of it points
-into Git, and Git does not care what a commit means. This chapter checks MiniDAQ's history against a
-policy, and finds that a line written in 191 commits as the record of review was never read by Git
-at all.
+An auditor picks the coincidence window of release 2.3. Its change request names two commits: one
+was rebased away, the other a web squash merge, "Sorter fixes (#212)", under the personal address of
+an engineer who left. The team cannot show it was reviewed. A regulated team's history is a record,
+and Git does not care what a commit means. This chapter checks MiniDAQ's history against a policy,
+and finds that a line written in 191 commits as the record of review was never read by Git at all.
 :::
-
-**A day in the life.** An auditor picks the coincidence window of release 2.3. Its change request
-names two commits. The first is gone: its branch was rebased before the merge. The second is a web
-squash merge, "Sorter fixes (#212)", under the personal address of an engineer who left two years
-ago, and the review discussion was on a service the company has since left. The team can show the
-code is right by testing it, but not, from its own records, that it was reviewed.
 
 **Before you start.** Chapter 16 (change control), Chapter 20 (CI and the release procedure),
 Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through its history).
@@ -106,9 +100,10 @@ nothing else.
 3. Bring the fix over with `git cherry-pick -x`. The `-x` adds `(cherry picked from commit ...)` to
    the message, the trace from copy to original.
 
-The release branch gets its own CI, release checks and record. A fix that cannot go on main first
-is a separate change with its own review. **Git flow**, with develop, feature, release and hotfix branches, suits scheduled releases.
-Whichever you use, write it in the development plan and check the history against it.
+The release branch gets its own CI, release checks and record. A fix that cannot go on main first is
+a separate change with its own review. **Git flow**, with develop, feature, release and hotfix
+branches, suits scheduled releases. Whichever you use, write it in the development plan and check
+the history against it.
 
 MiniDAQ has one main branch and no maintained release. Each Part's review (Chapter 37) was merged
 with `git merge --no-ff`, so a merge commit marks where it entered. The measurement counts 260
@@ -159,8 +154,8 @@ is writing code.
 
 ## Messages that people and tools can read
 
-A commit message has two readers: a person in `git log`, who wants what changed and why, and a tool, which wants
-the change request and the reviewer. One form serves both (an invented example):
+A commit message has two readers: a person in `git log`, who wants what changed and why, and a tool,
+which wants the change request and the reviewer. One form serves both (an invented example):
 
 ```
 Sorter: drop a pair whose second single is late (MDQ-PR-nnn)
@@ -267,8 +262,9 @@ something under change control names the change request or problem report it imp
 
 The rule's first version put files under control. Over the 194 commits since the first change
 request, it fired on eleven, and not one changed a requirement, a hazard or a class: they updated
-evidence (a service unit's measured exposure from 1.8 to 1.7), reworded the risk management plan, or bumped a version line. A rule
-that fires on these gets satisfied with request numbers that mean nothing.
+evidence (a service unit's measured exposure from 1.8 to 1.7), reworded the risk management plan, or
+bumped a version line. A rule that fires on these gets satisfied with request numbers that mean
+nothing.
 
 So the unit of control is what Chapter 16's procedure controls: a requirement's text, item or
 methods, the hazards and risk controls, the items and their classes. For the SRS, the check parses
@@ -288,8 +284,8 @@ do something else. That is what the review is for.
 ## Identity, signatures and who may push
 
 The rule **identity** found three web merges authored under the account's personal address, which no
-hook could see. The owner left them in the history; MiniDAQ's pull requests are merged locally since,
-and the policy now fails such a merge in CI.
+hook could see. The owner left them in the history; MiniDAQ's pull requests are merged locally
+since, and the policy now fails such a merge in CI.
 
 The author field is text that any script or assistant can set. To make authorship more than a
 claim, sign the commit: Git signs with GPG, X.509 or, since version 2.34, SSH keys
@@ -367,12 +363,6 @@ Figure [](#fig-ch36-releases) draws the releases from the CHANGELOG itself.
   fix in the noise; make two commits.
 :::
 
-## What this leaves out
-
-Git LFS, submodules, monorepositories, Gerrit and Sigstore are left out, and so is the FDA's
-21 CFR Part 11 on electronic records (assumption: confirm with team which records your quality
-system treats as electronic records). *Pro Git* covers the Git side.
-
 ::: box-regulated
 - **Configuration management.** IEC 62304 clause 8: the repository identifies every configuration
   item and its version, the history records every change, and each release names a commit. The
@@ -409,13 +399,15 @@ system treats as electronic records). *Pro Git* covers the Git side.
 ## Exercises {.unnumbered}
 
 **Exercise 36.1 (E): The trailers git sees.** *Goal:* find the trailers of a commit message as Git
-does, and the values of one key without regard to case. *Time:* 1 hour. Files: `exercises/ch36/e1_trailers/`.
+does, and the values of one key without regard to case. *Time:* 1 hour. Files:
+`exercises/ch36/e1_trailers/`.
 
 **Exercise 36.2 (M): The name of an object.** *Goal:* compute the names of a blob, a tree and a
 commit, and of a directory on disk. *Time:* 2 hours. Files: `exercises/ch36/e2_object_names/`.
 
 **Exercise 36.3 (H): A merge that knows when to stop.** *Goal:* merge two versions of a file with
-their common base, with conflicts written as Git writes them. *Time:* 3 hours. Files: `exercises/ch36/e3_merge3/`.
+their common base, with conflicts written as Git writes them. *Time:* 3 hours. Files:
+`exercises/ch36/e3_merge3/`.
 
 **Exercise 36.4 (M): A bisection that knows what an untestable commit leaves open.** *Goal:* bisect
 a first-parent history with a test that can answer "skip", and name the first bad commit only when
@@ -425,7 +417,8 @@ the tests pin it down. *Time:* 1 hour. Files:
 **Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that stops
 another agent from rewriting published history, refusing a `git push` that forces, deletes or
 reaches a branch the session does not own; its eight tests pass, and it says the guard covers every
-form. Check that against git's own syntax. *Time:* 45 minutes. Files: `exercises/ch36/audit-push-guard/`.
+form. Check that against git's own syntax. *Time:* 45 minutes. Files:
+`exercises/ch36/audit-push-guard/`.
 
 ## MiniDAQ milestone: a history that can be checked {.unnumbered}
 
@@ -456,8 +449,10 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
 - Trailers are the last paragraph by Git's rule; ask Git what it parses.
 - The commit policy starts at a named commit, runs in a hook and in CI, and controls what the
   procedure controls, not files.
-- An author is a claim; signatures and protected branches make it more, and the review's outcome
-  is recorded in the repository.
+- An author is a claim; signatures and protected branches make it more, and the review's outcome is
+  recorded in the repository. Git LFS, submodules, monorepositories, Gerrit, Sigstore and 21 CFR
+  Part 11 on electronic records are left out (assumption: confirm with team which records your
+  quality system treats as electronic records); *Pro Git* covers the Git side.
 
 ## Further reading {.unnumbered}
 

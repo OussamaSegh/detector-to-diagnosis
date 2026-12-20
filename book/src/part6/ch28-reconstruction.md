@@ -1,20 +1,13 @@
 # Image reconstruction: from sinogram to image with OSEM {#ch28}
 
 ::: box-why
-The image is the activity that best explains a sinogram's counts, and almost every PET scanner
-finds it iteratively: guess, compute the counts the guess would give, compare, correct, repeat. You
-will not write the product's reconstruction, but you will review, feed, test and release it. This
-chapter builds a small one in 2D Python on MiniDAQ's data, with Chapter 27's corrections in its
-model: an image 3.6% too small from a wrong radius, a backprojector that was not its projector's
-transpose, and noise that grows every iteration after contrast stops improving.
+Compared with a CT of the same phantom, hot rods near the edge sit about 3 mm too close to the
+center: lines were drawn between crystal front faces, but photons are absorbed millimeters inside.
+You will not write the product's reconstruction, but you will review, feed, test and release it.
+This chapter builds a small iterative one in 2D Python with Chapter 27's corrections: an image 3.6%
+too small from a wrong radius, a backprojector that was not its projector's transpose, and noise
+that grows after contrast stops improving.
 :::
-
-**A day in the life.** A physicist compares the new reconstruction with a CT of the same phantom.
-Hot rods near the edge sit about 3 mm too close to the center; the images are sharp, so nobody had
-noticed. The reconstruction draws lines between the crystals' front faces, but photons are absorbed
-millimeters inside. An off-center point source gives the effective radius in an afternoon. The fix
-is a parameter recorded with the calibration, and a test that fails if a point source lands in the
-wrong place.
 
 **Before you start.** Chapter 8 (PET physics: lines of response, attenuation), Chapter 12 (the
 sinogram and its binning), Chapter 27 (the corrections and `tools/recon`), and a matrix and its
@@ -81,9 +74,9 @@ R is not the front face's 150 mm: a 511 keV photon interacts millimeters inside 
 (`measurements/ch28/reconstruct.txt`, section 1).
 
 At the front faces the point is 3.6% too close to the axis; at 156 mm, which the chapter uses,
-within 0.3%. A real scanner's effective radius is measured the same way (assumption: confirm with
-team how your scanner's geometry is calibrated, and whether the reconstruction models the depth of
-interaction).
+within 0.3%. A real scanner's effective radius is measured the same way
+(assumption: confirm with team how your scanner's geometry is calibrated, and whether the
+reconstruction models the depth of interaction).
 
 ## A projector and its adjoint
 
@@ -162,12 +155,12 @@ Figure [](#fig-ch28-loop) shows where each correction enters.
 
 ### What pre-correction costs
 
-Exercise 28.2 also runs plain MLEM on pre-corrected data, `(y - b) / m`, and finds two failures.
-At low counts (at most 1.3 trues and 2 randoms per bin) `y - b` is often negative, and clipping to 0
-made the sum 1.70 times the unclipped one. Over 20 realizations the excess went outside the object,
-at 2.3 times the model-based background, and the object came out 7% low; the model-based mean was
-within 0.7%. And a gap bin can only be set to 0, which MLEM reads as a measurement: with every sixth
-radial bin unmeasured the disc came out in stripes, standard deviation 1.08 against 0.023.
+Exercise 28.2 also runs plain MLEM on pre-corrected data, `(y - b) / m`, and finds two failures. At
+low counts (at most 1.3 trues and 2 randoms per bin) `y - b` is often negative, and clipping to 0
+made the sum 1.70 times the unclipped one: over 20 realizations the excess went outside the object,
+at 2.3 times the model-based background, and the object came out 7% low, where the model-based mean
+was within 0.7%. And a gap bin can only be set to 0, which MLEM reads as a measurement: with every
+sixth radial bin unmeasured the disc came out in stripes, standard deviation 1.08 against 0.023.
 
 ## OSEM
 
@@ -228,8 +221,8 @@ subsets of 6 views the rows part. At 64 subsets of 3 views, one pass is 984 belo
 points more noise.
 
 At equal noise (the 19.5% of 4 iterations of 8 subsets), every k up to 32 gives a CRC of 1.22 to
-1.24 for the 12 mm rod and 0.87 to 0.90 for the 5 mm rod. Subsets buy time: 32 updates took 32
-passes as MLEM, 4 with 8 subsets, 2 with 16. They cost granularity: with 64 the first stop is at 39%
+1.24 for the 12 mm rod and 0.87 to 0.90 for the 5 mm rod. Subsets buy time (32 updates took 32
+passes as MLEM, 4 with 8 subsets, 2 with 16) and cost granularity: with 64 the first stop is at 39%
 noise. MiniDAQ's 8 subsets can stop at 4 iterations; Exercise 28.4 chooses from a noise target.
 
 ## A phantom, iteration by iteration
@@ -322,11 +315,11 @@ A Gaussian post-filter trades noise for resolution:
 
 : A Gaussian post-filter (section 5 of the measurement).
 
-A 4 mm filter halves the noise at iteration 4 for 0.12 of the smallest rod's CRC. Iteration 32
-with the same filter keeps 0.86 at 23.4% noise. The right combination depends on the lesions and the
-noise a reader accepts: iterations, subsets and filter are protocol settings validated with Chapter
-30's measurements (assumption: confirm with team who owns the reconstruction protocols and how a
-change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
+A 4 mm filter halves the noise at iteration 4 for 0.12 of the smallest rod's CRC; iteration 32 with
+the same filter keeps 0.86 at 23.4% noise. The right combination depends on the lesions and the
+noise a reader accepts, so iterations, subsets and filter are protocol settings validated with
+Chapter 30's measurements (assumption: confirm with team who owns the reconstruction protocols and
+how a change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
 
 ```{.figure #fig-ch28-crc src="book/figures/plots/ch28/crc.py" caption="OSEM on the phantom, iteration by iteration. Left, the likelihood and the noise both keep rising. Right, each rod's contrast against the noise: the contrast stops growing long before the noise does, and a post-filter (hollow markers) moves an image to the left at some cost in contrast." alt="Left: log-likelihood over iteration 1 rising steeply to about 4,000 by iteration 4 and slowly to 5,400 at 32, and background noise rising almost linearly from 7% to 81%. Right: contrast recovery against background noise for the 12, 8 and 5 mm rods; the large rods plateau near 1.23 from about 15% noise, the small rod peaks near 0.96 and falls slightly; hollow markers for filtered images sit at 7 to 23% noise with lower contrast." width="100%" inputs="measurements/ch28/reconstruct.txt"}
 ```
@@ -385,7 +378,8 @@ data first costs. *Time:* 60 minutes. Files:
 `exercises/ch28/e2_model/`.
 
 **Exercise 28.3 (E): Ordered subsets.** *Goal:* speed up MLEM with subsets, chosen and weighted so
-that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Time:* 45 minutes. Files: `exercises/ch28/e3_subsets/`.
+that 4 iterations of 5 subsets reach what 20 iterations of MLEM reach. *Time:* 45 minutes. Files:
+`exercises/ch28/e3_subsets/`.
 
 **Exercise 28.4 (M): When to stop OSEM, from a noise target.** *Goal:* choose the number of
 iterations the way the chapter does, from the noise of a uniform region after each iteration, and
