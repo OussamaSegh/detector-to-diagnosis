@@ -49,6 +49,16 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-22 (PR #56, a full review after the shortening, squash-merged locally): every PDF
+built since PR #52 numbered Chapters 1 to 51 as F8 to F58, because the raw LaTeX block at the end
+of F7 that resets the chapter counter was cut with its last further-reading entry (MDQ-PR-140,
+restored); about 90 statements that contradicted their own listings, tables or measurement files
+were corrected (MDQ-PR-141); `LatencyHistogram` now derives `half_` from the clamped precision
+(MDQ-PR-139). Open: CI's python job fails on a Pillow advisory with no fixed version
+(GHSA-rr9w-vmjp-9cg9); `tools/lock_audit.py` has no triage list, so it stays red until Pillow
+publishes a fix or the tool gains one. Gotcha: after any edit of Part 0's last chapter, read the
+contents of a built PDF.
+
 Added 2026-12-20 (PR #55, round 4 of the shortening, user "990 is perfect", squash-merged
 locally): long included listings of Chapters 4 to 12 and 26 to 51 show the part the prose
 explains (from/to ranges) and name the whole file; KDP paperback 617 + 406 to 598 + 360 pages
