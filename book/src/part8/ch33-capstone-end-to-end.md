@@ -118,7 +118,7 @@ fault injection. The reference comparison is then skipped: losing one single of 
 multiple, which `kill_all` discards, leaves a pair.
 
 A damaged run must still balance, every packet delivered or counted lost, and be marked incomplete
-with the loss named (hazard H-01, Chapter 19). In the measured damaged run (0.2% of packets lost,
+with the loss named (the control of hazard H-01, Chapter 15). In the measured damaged run (0.2% of packets lost,
 0.2% reordered, 0.2% duplicated), 909,591 of the QC acquisition's 912,139 singles reached the
 sorter, every one accounted for, and both runs reported themselves incomplete.
 
@@ -312,15 +312,15 @@ The release of 1.0.0 found a second hole (MDQ-PR-063): CR-0020 named SRS-PERF-02
 so when CR-0025 later changed its text, the check passed while CR-0025 was only proposed. A baseline
 now lists the requests already accepted when it was taken.
 
-A person retakes the baseline at a release, after reviewing every difference (
-`tools/req_baseline.py --write NAME`); a tool that retook it on failure would freeze nothing.
+A person retakes the baseline at a release, after reviewing every difference
+(`tools/req_baseline.py --write NAME`); a tool that retook it on failure would freeze nothing.
 
 ## The release record gains a report
 
 `release_checks.sh` now writes every result into `release-checks.txt` as it runs, one section per
 part (`## part 3`), ending with "all release checks passed (part 3)" or the failures; until 0.7.0
 that file was collated by hand. ACC-08's rule reads each part's last section, so a rerun that passes
-counts. Part 4's last line says to run `tools/acceptance.py OUT` and keep its report as item 7 of
+counts. The last part's last line says to run `tools/acceptance.py OUT` and keep its report as item 7 of
 the release record (SDP version 12, section 8).
 
 ::: box-regulated

@@ -313,7 +313,7 @@ period: a backwards jump of more than 0.69 s is a wrap, a smaller one a slightly
 
 The unit tests drive this through twenty wraps, and through a word stamped just before a wrap that
 arrives just after it. A lost burst longer than half a period would silently shift time by 1.374
-s; Chapter 9 adds time markers against that. Figure [](#fig-ch02-rollover) shows the counter and
+s; Chapter 24 adds time markers against that. Figure [](#fig-ch02-rollover) shows the counter and
 the reconstruction.
 
 ```{.figure #fig-ch02-rollover src="book/figures/tikz/ch02/rollover.tex" caption="A 38-bit time counter wraps every 1.374 s. Counting wraps gives absolute time back; a backwards jump of less than half a period is a late word, not a wrap." alt="A sawtooth: the 38-bit counter rises to 2 to the 38 and drops to zero at wrap 1, wrap 2 and wrap 3, every 1.374 seconds. A straight rising line through the teeth is the absolute time, wraps times 2 to the 38 plus the counter. A dot just before wrap 2 marks a word stamped before the wrap that arrives after it; a note says a backwards jump of less than 0.69 seconds is late, not a wrap." width="100%"}

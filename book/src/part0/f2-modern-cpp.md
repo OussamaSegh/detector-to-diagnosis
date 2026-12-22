@@ -90,7 +90,7 @@ holds 10 and 0, while `v(10, 0)` holds ten zeros.
 `static_assert` checks a condition at compile time. An `enum class` neither converts to `int` by
 accident nor leaks its names into the surrounding scope. Chapter 1 uses all three.
 
-### C++17: structured bindings, `std::optional`, `std::variant`, `std::string_view`
+### C++17: structured bindings, `optional`, `variant`, `string_view`
 
 C++17 added the vocabulary types that let an interface say what it means:
 

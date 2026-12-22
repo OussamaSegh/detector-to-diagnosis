@@ -53,8 +53,8 @@ value, because on a laptop or in CI it is expected:
 ```{.cpp include="minidaq/src/rt/realtime.cpp" snippet="sched"}
 ```
 
-The call needs `CAP_SYS_NICE` or a sufficient `RLIMIT_RTPRIO`; a product grants the capability
-instead of running as root (Chapter 7).
+The call needs `CAP_SYS_NICE` or a sufficient `RLIMIT_RTPRIO`; a product raises the service
+account's limits instead of running it as root (Chapter 25).
 
 ### What a real-time priority does, measured
 
@@ -516,7 +516,7 @@ throttle (about 50 ms) and, in one run of three, a 0.2 to 0.3 s stall, which is 
 repeated. On the acquisition PC, isolate CPUs for the busy stages (Section 4.2) and keep real-time
 threads well below 95% busy.
 
-**The first version of this table was wrong.** With read-time origins it reported a median of 20 ms
+**The first measurement behind this table was wrong.** With read-time origins it reported a median of 20 ms
 and a maximum of 124 ms for the loaded default profile; the truth was seconds, with no backlog
 printed. `minidaq_latency` now reports drops and backlog, and a latency number without them is not a
 result. Figure [](#fig-ch04-endtoend) shows the table as curves.

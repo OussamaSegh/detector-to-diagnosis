@@ -1,4 +1,4 @@
-% Chapter 26: the graph of pairs. A centerd cylinder pairs each crystal with a fan across the ring;
+% Chapter 26: the graph of pairs. A centered cylinder pairs each crystal with a fan across the ring;
 % a point source pairs it only with the crystals opposite, and the graph falls into small groups.
 \begin{tikzpicture}[x=1cm,y=1cm]
   \def\R{1.6}
@@ -15,5 +15,5 @@
       \draw[\c,line width=0.6pt] ({5.2+\R*cos(15*\i)},{\R*sin(15*\i)}) -- ({5.2+\R*cos(15*\j)},{\R*sin(15*\j)});}}
   \foreach \cx in {0,5.2} {\foreach \k in {0,...,23} {\fill[d2dink] ({\cx+\R*cos(15*\k)},{\R*sin(15*\k)}) circle (0.05);}}
   \node[note,text=d2dink,align=center,anchor=north] at (0,-1.85) {each crystal pairs with a fan:\\least partners 178; delays right\\to 21 ps rms in 54 iterations};
-  \node[note,text=d2dink,align=center,anchor=north] at (5.2,-1.85) {only the crystals opposite:\\at most 13 partners; 740 iterations,\\a better residual, delays 130 ps wrong};
+  \node[note,text=d2dink,align=center,anchor=north] at (5.2,-1.85) {only the crystals opposite:\\a median of 13 partners; 740 iterations,\\a better residual, delays 130 ps wrong};
 \end{tikzpicture}

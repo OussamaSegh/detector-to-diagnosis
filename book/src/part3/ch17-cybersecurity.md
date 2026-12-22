@@ -387,7 +387,7 @@ Turning authentication off needs `--no-auth`, refused anywhere but loopback; any
 - **Least privilege.** The server runs as an ordinary user; Chapter 4's real-time settings need
   capabilities, not root (Chapter 25).
 - **Signed updates.** Whoever can replace `minidaq_server` controls the scanner (T-07), so software
-  arrives as signed packages (Chapters 25 and 32).
+  arrives as a signed bundle (Chapter 25).
 
 ::: box-mistakes
 - **A client that does not verify.** `SSL_VERIFY_NONE` "for now", or a verification callback that
@@ -565,7 +565,7 @@ ISO/IEC 30111 internal handling, and section 524B makes it law for cyber devices
 `SECURITY.md` says where to report, and section 8 of the threat model gives the steps (assumption:
 confirm with team your company's process).
 
-An incoming vulnerability is a problem report like any other (Chapters 15 and 16), with a clock: the
+An incoming vulnerability is a problem report like any other (Chapters 14 and 16), with a clock: the
 disclosure date is fixed, and those who need the fix are in hospitals.
 
 ::: box-mistakes

@@ -239,8 +239,8 @@ version:
 
 - **Not reproducible.** Floating-point atomics made all 10 runs differ. The remedy is fixed point:
   scale each weight by 2^32^, add as 64-bit integer atomics, whose result does not depend on order,
-  and convert once at the end. It was also more accurate: in single precision 852 pixels were off by
-  more than 10^−5^, in fixed point none.
+  and convert once at the end. It was also more accurate: the agent's version, with both defects, had 852 pixels off by
+  more than 10^−5^ (115 of them in the first or last column); the corrected one, none.
 
   ```{.cpp include="exercises/ch48/e4_audit_listmode/solution/backproject.cpp" from="const Walk w = walk(" to="std::llround("}
   ```
@@ -345,7 +345,7 @@ CR-0040; every starter fails. Tag `ch48`.
   list-mode scatter reproducible and more accurate.
 - A GPU in a product is an architecture decision: need, validation, SOUP, supply and failure. Three
   dimensions, Siddon's and distance-driven projectors, texture memory, several GPUs and cuBLAS are
-  left out; see the further reading.
+  left out; the further reading covers Siddon's and distance-driven projectors.
 
 ## Further reading {.unnumbered}
 

@@ -444,8 +444,8 @@ Another process sent the signal, so this is no fault in MiniDAQ, in a developmen
 with a known build ID. Then the story:
 
 1. Each `minidaq_ctl` call is a new connection that authenticates first (`command 7`, outcome 1).
-2. The first configures: the state goes from idle (0) to configured (1), and `configure` (
-   `command 1`) is recorded after the change it made.
+2. The first configures: the state goes from idle (0) to configured (1), and `configure`
+   (`command 1`) is recorded after the change it made.
 3. The second starts: run 1 begins, the state goes to running (2), and `start` (`command 2`)
    succeeds.
 4. The third is `minidaq_ctl wait`, which polls `status` (`command 5`) every 100 ms.

@@ -48,7 +48,7 @@ third of the FWHM. And a peak centered between samples has its highest sample 5.
 maximum, widening the FWHM by about 4%; the parabola's vertex is within 1.2%. Exercise 30.1 writes
 both. Figure [](#fig-ch30-width) shows them on a sampled peak.
 
-```{.figure #fig-ch30-width src="book/figures/plots/ch30/width.py" caption="Measuring a width the way NEMA NU 2 does, with the chapter's own functions, on a Gaussian of 3.5 samples FWHM centerd between two samples. The parabola recovers the maximum the samples miss; the interpolated crossings give a FWHM of 3.60 samples for a true 3.5." alt="Samples of a Gaussian profile as stems, the true profile dotted, and a parabola through the three highest samples whose vertex at 0.988 is above the highest sample at 0.945. Horizontal lines mark the FWHM at half the maximum, 3.60 samples, and the FWTM at a tenth, 6.60 samples." width="75%" inputs="tools/recon/quality.py"}
+```{.figure #fig-ch30-width src="book/figures/plots/ch30/width.py" caption="Measuring a width the way NEMA NU 2 does, with the chapter's own functions, on a Gaussian of 3.5 samples FWHM centered between two samples. The parabola recovers the maximum the samples miss; the interpolated crossings give a FWHM of 3.60 samples for a true 3.5." alt="Samples of a Gaussian profile as stems, the true profile dotted, and a parabola through the three highest samples whose vertex at 0.988 is above the highest sample at 0.945. Horizontal lines mark the FWHM at half the maximum, 3.60 samples, and the FWTM at a tenth, 6.60 samples." width="75%" inputs="tools/recon/quality.py"}
 ```
 
 `width` refuses a profile that does not fall below the level on both sides, rather than return its
@@ -350,7 +350,7 @@ repeatability, and acceptance limits, all by methods that tests fix. **Start:** 
 :::
 
 1. Write change request CR-0016 and ADR 0025; add SRS-IQ-001 to SRS-IQ-004 (SRS version 19) with
-   SRS-IQ-004's evidence in section 3, RC-44 under H-13, and extend TL-31; update the architecture
+   SRS-IQ-004's evidence in section 4, RC-44 under H-13, and extend TL-31; update the architecture
    description (version 16).
 2. Add `tools/recon/quality.py` and `tools/recon/fbp.py`, and the tests `ImageQuality` in
    `tools/test_recon.py`, which `tools/test_recon_cpp.py` also runs on the C++ projector.
@@ -368,7 +368,7 @@ realization; every starter of the chapter fails. Tag `ch30`.
 - Read a width from a parabolic peak and linear interpolation, with pixels of at most a third of
   it; measure the scanner's resolution by FBP.
 - Background variability is the spread of placed regions' means, per size.
-- One image is one sample, and the region changes the number by up to 0.4.
+- One image is one sample, and the region changes the number by up to 0.6.
 - A weekly check compares with a fixed baseline and looks for runs. MiniDAQ's measurements are 2D
   and simulated; NEMA NU 2 also covers axial resolution, sensitivity, count rate performance and
   scatter fraction (Chapter 11), correction accuracy and timing resolution, and a clinical

@@ -202,8 +202,8 @@ source 2, bytes 8 to 11 sequence number 0xFFFFFFF0, sixteen packets before the w
 say two words follow, so the datagram must be exactly 16 + 2 × 8 = 32 bytes (33 bytes is
 `bad_length`); bytes 14 and 15 are the reserved zeros. The first word, read little-endian from byte
 23 down to byte 16, is 0x0701FE00000003E8: crystal 896, energy code 2,040 (1,020 keV, almost
-saturated), time code 0x3E8 = 1,000, 5,000 ps after the last wrap. The first attempt to type these
-bytes by hand was wrong, which is the point: one packet decoded by hand shows whether you and the
+saturated), time code 0x3E8 = 1,000, 5,000 ps after the last wrap. These bytes come from
+`encode_packet`; a first attempt to type them by hand was wrong, which is the point: one packet decoded by hand shows whether you and the
 firmware engineer read the table alike. Figures [](#fig-ch09-packet) and [](#fig-ch09-word) show the
 bytes as fields.
 

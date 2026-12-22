@@ -366,3 +366,8 @@ watermark.
 - Maged M. Michael, "Hazard Pointers: Safe Memory Reclamation for Lock-Free Objects", IEEE
   Transactions on Parallel and Distributed Systems 15(6), 2004.
 
+```{=latex}
+\setcounter{chapter}{0}
+\renewcommand{\thechapter}{\arabic{chapter}}
+\renewcommand{\theHchapter}{\arabic{chapter}}
+```

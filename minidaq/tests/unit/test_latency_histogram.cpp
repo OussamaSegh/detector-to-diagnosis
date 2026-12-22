@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstdint>
 #include <random>
+#include <utility>
 #include <vector>
 
 #include "minidaq/metrics/histogram_interval.hpp"
@@ -25,6 +26,22 @@ TEST(LatencyHistogram, BucketBoundariesAreContiguous) {
     ASSERT_EQ(h.lowest_in(i), h.highest_in(i - 1) + 1) << "gap or overlap at bucket " << i;
     ASSERT_EQ(h.index_of(h.lowest_in(i)), i);
     ASSERT_EQ(h.index_of(h.highest_in(i)), i);
+  }
+}
+
+TEST(LatencyHistogram, PrecisionOutsideItsRangeIsClampedEverywhere) {
+  // REQ: SRS-PERF-010
+  // MDQ-PR-139: the constructor clamped the precision for sub_bits_ but computed half_ from the
+  // unclamped argument, so 0 gave inconsistent buckets and 64 or more an undefined shift.
+  for (const auto [asked, clamped] :
+       {std::pair{0U, 1U}, std::pair{21U, 20U}, std::pair{64U, 20U}}) {
+    const LatencyHistogram h{std::int64_t{1} << 21, asked};
+    const LatencyHistogram ref{std::int64_t{1} << 21, clamped};
+    ASSERT_EQ(h.bucket_count(), ref.bucket_count()) << asked;
+    for (std::size_t i = 1; i < h.bucket_count(); i += 97) {
+      ASSERT_EQ(h.lowest_in(i), ref.lowest_in(i)) << asked << " bucket " << i;
+      ASSERT_EQ(h.lowest_in(i), h.highest_in(i - 1) + 1) << asked << " bucket " << i;
+    }
   }
 }
 
@@ -53,7 +70,8 @@ TEST(LatencyHistogram, PercentilesMatchExactWithinPrecision) {
   }
   std::sort(v.begin(), v.end());
   for (double p : {50.0, 90.0, 99.0, 99.9, 99.99}) {
-    const auto rank = static_cast<std::size_t>(std::ceil(p / 100.0 * static_cast<double>(v.size()) - 1e-9));
+    const auto rank =
+        static_cast<std::size_t>(std::ceil(p / 100.0 * static_cast<double>(v.size()) - 1e-9));
     const double exact = static_cast<double>(v[rank - 1]);
     const double got = static_cast<double>(h.value_at_percentile(p));
     EXPECT_GE(got, exact) << "p" << p << " must not under-report";

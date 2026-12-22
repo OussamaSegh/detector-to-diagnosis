@@ -179,7 +179,7 @@ two swapped cables or a changed geometry do not (Figure [](#fig-ch38-closure)).
 ```{.figure #fig-ch38-closure src="book/figures/tikz/ch38/closure.tex" caption="The signature of a block clock. When block B's clock moves by x, its pairs move by +x and -x and the shifts around any loop sum to zero; when one pair alone is wrong, they do not, and no set of block offsets explains them." alt="Two triangles of blocks A, B and C. Left, B is highlighted; the pair A-B is labeled plus x, B-C minus x, A-C zero; the note says around the loop x minus x plus zero equals zero, one offset per block explains it. Right, only the pair A-B is highlighted, labeled plus y, the others zero; the note says around the loop y is not zero, no offsets explain it, chi2 grows." width="75%"}
 ```
 
-Chi-square per degree of freedom (pairs used less observed blocks less one per group) is about 1
+Chi-square per degree of freedom (pairs used, less observed blocks, plus one per group) is about 1
 when block clocks explain the shifts, and larger otherwise. Radio astronomers use the same idea,
 closure phase. The solver returns the offsets, their standard deviations, the groups and
 chi-square:
@@ -372,7 +372,7 @@ performance gate passes; every starter of the chapter fails. Tag `ch38`.
   names a 300 ps step one interval later (RC-53).
 - Alarm needs both 250 ps and 5 standard deviations; ten healthy runs gave none in 4,320 block
   intervals. PLL design, PTP profiles, the temperature drift of delays and drift correction during a
-  run are left out; see D. Mills's book, the White Rabbit papers and F. Gardner's book.
+  run are left out; see D. Mills's book and the White Rabbit papers.
 
 ## Further reading {.unnumbered}
 

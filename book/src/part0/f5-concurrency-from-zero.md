@@ -194,7 +194,7 @@ readers, worth it only when reads are long and frequent.
 
 Hold a lock briefly: copy what you need, unlock, then do the slow work. Never call code you do not
 control while holding a lock (a callback, a logger, a virtual function); Chapter 6 tells how that
-deadlocked MiniDAQ's state machine. A *monitor* is a class whose state is reached only through
+nearly deadlocked MiniDAQ's state machine. A *monitor* is a class whose state is reached only through
 member functions that each take its one private mutex, so callers cannot forget the lock.
 
 ### A monitor, written out

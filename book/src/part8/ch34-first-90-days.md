@@ -295,7 +295,7 @@ changing it, and record the answer next to the value. Chapter 50 covers how to t
   taken through the process.
 - **Maintenance.** IEC 62304's maintenance process expects modifications to be analyzed for their
   effect on the existing software, the risk controls and the documents before they are made (IEC
-  62304 clauses 6 and 9). The survey, the coupling and the characterization tests are ways to do
+  62304 clauses 6 and 7.4). The survey, the coupling and the characterization tests are ways to do
   that analysis honestly when you do not yet know the code.
 - **Behavior is a contract.** A change of observable behavior, even a fix, goes through change
   control with an impact analysis on everything that reads the output; a characterization test

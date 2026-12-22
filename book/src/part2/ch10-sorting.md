@@ -2,7 +2,7 @@
 
 ::: box-why
 The coincidence sorter is the heart of the DAQ: every number physicists and clinicians look at comes
-from the pairs it keeps. On the same phantom, a collaborator's script finds 6% more trues and 30%
+from the pairs it keeps. On the same phantom, a collaborator's script finds 6% more trues and 34%
 more randoms than the DAQ at 40 MBq, with the same 4 ns window: it keeps every good pair of a window
 with three singles, the DAQ keeps none. The two count-rate curves differ by policy, not by bug. This
 chapter builds a streaming sorter, a merger for many boards, and their validation.
@@ -701,8 +701,8 @@ Tag `ch10`.
   policy: record it with the data.
 - Geometry gates come from tables, squared, without divisions; randoms from the singles are
   R = 2τS~1~S~2~.
-- A late board loses its own crystals' coincidences: an image artifact visible only in
-  per-board counters.
+- A late board loses its own crystals' coincidences: an image artifact that per-board
+  counters show and a global count hides.
 - Validate exactly against ground truth and fuzz the properties. The sorter reaches 31 M singles per
   second inside the energy window; parallelize at gaps wider than τ.
 

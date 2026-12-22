@@ -3291,6 +3291,90 @@
         "category": "tool",
         "escape": "The book checks (references, index, figures, divs) do not compare the code blocks of a chapter before and after an edit."
       }
+    },
+    {
+      "id": "MDQ-PR-139",
+      "title": "LatencyHistogram computes its bucket width from the unclamped precision",
+      "found": "2026-12-22, the review of the whole book after the shortening: Chapter 7 says the constructor clamps sub_bucket_bits to 1 to 20, and reading the constructor shows that only sub_bits_ is clamped",
+      "item": "metrics",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "minidaq/include/minidaq/metrics/latency_histogram.hpp: the constructor initializes sub_bits_ with std::clamp(sub_bucket_bits, 1, 20) but half_ with 1 << sub_bucket_bits, the argument. A precision of 0 gives half_ = 1 with sub_bits_ = 1, so the buckets disagree with the index arithmetic; 64 or more is an undefined shift. Every caller in MiniDAQ passes the default, 7, or 5 in a test, so no build of the product reaches either case.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The histograms only observe latency (item metrics, class B for segregation only). No caller passes a precision outside 1 to 20, so no released build computes a wrong percentile; the defect is a latent undefined behavior that the clang-tidy suppression of Chapter 7 declared impossible."
+      },
+      "decision": "Compute half_ from the clamped sub_bits_ (declared before half_, so already initialized) and test the clamp at 0, 21 and 64. Decided 2026-12-22 in the review.",
+      "resolution": {
+        "change": "latency_histogram.hpp: half_ from sub_bits_; test_latency_histogram.cpp: PrecisionOutsideItsRangeIsClampedEverywhere.",
+        "verification": "The new test compares a histogram built with 0, 21 and 64 with one built with 1, 20 and 20: the same buckets; it fails on the old constructor for 0."
+      },
+      "root_cause": {
+        "whys": [
+          "The clamp was added to the member initializer of sub_bits_ for the analyzer's finding, and half_'s initializer, on the next line, kept the argument.",
+          "No test constructs a histogram with a precision outside the range, so the inconsistency never ran."
+        ],
+        "cause": "A fix applied to one of two initializers that read the same argument.",
+        "category": "code",
+        "escape": "The suppression's reason was reviewed as text; no test exercised the invariant it states."
+      }
+    },
+    {
+      "id": "MDQ-PR-140",
+      "title": "The PDF numbers Chapters 1 to 51 as F8 to F58",
+      "found": "2026-12-22, the review of the whole book after the shortening: the contents of the screen PDF built from main list Chapter 1 as F8",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "Part 0's chapters are lettered F1 to F7 by a LaTeX block at the start of Part 0, and the last chapter, F7, ended with a raw LaTeX block that resets the chapter counter and \\thechapter to arabic numbers. PR #52 (the first shortening round) removed that block with F7's last further-reading entry, so every later chapter, section, figure and table number in the PDFs (screen, boox, KDP and hardcover) carried the F prefix and continued from 8. The EPUB and the web edition, which do not use the LaTeX counter, were right.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The text of the book: the numbers in the PDFs disagree with the text's own references (\"Chapter 1\"), which misleads a reader but changes no product code or record."
+      },
+      "decision": "Restore the block at the end of F7. Decided 2026-12-22 in the review.",
+      "resolution": {
+        "change": "book/src/part0/f7-data-structures-to-lock-free.md: the reset block at its end.",
+        "verification": "The contents of the rebuilt screen PDF list Chapter 1 as 1 and Chapter 51 as 51."
+      },
+      "root_cause": {
+        "whys": [
+          "A style edit of F7 deleted the raw LaTeX block that followed the further reading, as if it belonged to the cut entry.",
+          "The book's checks compare references, the index, figures and boxes, not the chapter numbers the PDF prints."
+        ],
+        "cause": "A structural block of the chapter sequence lived at the end of a chapter's prose, where a prose edit could remove it.",
+        "category": "design",
+        "escape": "Nothing checks the printed chapter numbers; the shortening rounds checked page counts, not the contents."
+      }
+    },
+    {
+      "id": "MDQ-PR-141",
+      "title": "The shortening rounds left text that contradicts the book's own listings, tables and measurements",
+      "found": "2026-12-22, the review of the whole book after the four shortening rounds (PRs #52 to #55): a reading of every chapter and of the solutions manual against the listings, the measurement files and the repository",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "About 90 statements in the book and the solutions manual were wrong after the rounds or before them: text that contradicts its own excerpt (Chapter 26 said every crystal passed while the measurement shows every crystal refused), numbers that disagree with the cited measurement file (Chapters 1, 12, 28, 30, 46, 49), a sign reversed (Chapter 38's degrees of freedom, Chapter 32's directory commands), cross-references to the wrong chapter, numbered lists with gaps after a cut item, pointers to further-reading entries that were cut, a figure and its alt text naming a port that does not exist (Chapter 6), counts that the repository has since changed (presets, registers, shipped items), and Check-yourself questions about content that left the chapters.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The text of the book. No product code, requirement or record is changed by these corrections."
+      },
+      "decision": "Correct each statement against the listing, the measurement file or the repository it describes. Decided 2026-12-22 in the review.",
+      "resolution": {
+        "change": "46 files of book/src, 6 of book/solutions and six figure sources (ch06 ports, ch26 graph and procedure, ch30 width, ch31 fold, ch32 presets).",
+        "verification": "Each correction was checked against the file it cites; the book checks (references, index, figures) pass and the PDF and EPUB build."
+      },
+      "root_cause": {
+        "whys": [
+          "The rounds cut prose, items and further-reading entries in parallel threads, each checking page counts and the mechanical book checks.",
+          "No check compares a sentence with the listing, table or file it describes, or a pointer to further reading with the entries left."
+        ],
+        "cause": "Edits for length were verified mechanically, not by reading for meaning.",
+        "category": "process",
+        "escape": "The book checks cover anchors, the index, figures and boxes; meaning is checked only by a reading review, which this was."
+      }
     }
   ]
 }
