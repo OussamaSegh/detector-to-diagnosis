@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Figure for Chapter 31: the time difference that does not fold. Prompts of a centerd point source,
+"""Figure for Chapter 31: the time difference that does not fold. Prompts of a centered point source,
 drawn with a fixed seed: a timing peak of 300 ps FWHM on a flat randoms background, histogrammed as
 MDQ-L1's dt_ps (later minus earlier, never negative) and as the signed difference (lower-numbered
 crystal minus higher-numbered).

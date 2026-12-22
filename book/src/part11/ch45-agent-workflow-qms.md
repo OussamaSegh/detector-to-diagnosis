@@ -109,7 +109,7 @@ Three things in it matter more than the verdicts:
 
 - **The escape.** `11-crc-reads-a-byte-twice` passes every fast check; only the unit tests find it,
   which is why the full level exists.
-- **Thin checks.** Nine of the eleven fast checks reject exactly one change; each is a case to add
+- **Thin checks.** Nine of the matrix's eleven fast checks (it predates `weakened`) reject exactly one change; each is a case to add
   to the library.
 - **No false alarm.** The good change passes: the checks can pass, not only fail.
 

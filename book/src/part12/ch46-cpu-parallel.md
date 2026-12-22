@@ -91,8 +91,8 @@ locality; work stealing (oneTBB) balances only when it must.
 ## OpenMP
 
 OpenMP writes threads as pragmas that a compiler without OpenMP ignores, so the code stays serial
-C++. GCC enables it with `-fopenmp`; GCC 15 implements version 4.5 of the specification, Clang 21
-version 5.1. A work-sharing loop:
+C++. GCC enables it with `-fopenmp`; GCC 15 reports `_OPENMP` as 201511, version 4.5 (with parts
+of later versions), Clang 21 as 202011, version 5.1. A work-sharing loop:
 
 ```cpp
 #pragma omp parallel for schedule(dynamic, 16) num_threads(t)
@@ -160,6 +160,7 @@ in contiguous shares:
 |---:|---:|---:|
 | 1 | 4,998,868.0 | 7.6e-05 |
 | 2 | 4,999,337.0 | 1.8e-05 |
+| 3 | 4,999,266.0 | 3.7e-06 |
 | 4 | 4,999,187.0 | 1.2e-05 |
 | 8 | 4,999,257.5 | 2.0e-06 |
 
@@ -284,7 +285,7 @@ pass; every starter of the chapter fails. Tag `ch46`.
 - A race in a backprojection lost additions in every run at MiniDAQ's size; a one-thread test or a
   1% tolerance does not see it. False sharing made four counters eight times slower. Hand
   vectorization, the C++17 parallel algorithms (`std::reduce` leaves its order unspecified) and MPI
-  are left out; the further reading covers each.
+  are left out.
 
 ## Further reading {.unnumbered}
 

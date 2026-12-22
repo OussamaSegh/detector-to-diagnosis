@@ -61,8 +61,8 @@ agent decides.
 
 **Test.** Every refused form, by the command's words, not its substrings; the allowed look-alikes;
 unreadable input refused (Exercise 44.1). Exit status 2 or a JSON `"permissionDecision": "deny"` on
-standard output blocks a call, and any other status lets it run, so the hook fails closed (Chapter
-44).
+standard output blocks a call, and any other status lets it run, so the hook must fail closed: it catches its own failures and
+refuses (Chapter 44).
 
 **Control.** Listed in the settings and the policy; a change to it is a change to a check the
 gate runs, reported for a person.

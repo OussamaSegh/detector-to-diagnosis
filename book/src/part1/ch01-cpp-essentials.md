@@ -57,8 +57,8 @@ class RunSummary {
 
 The **Rule of 5** (Chapter F1) applies only to a class that manages a raw resource directly: a file
 descriptor, an `mmap`ed region, a DMA buffer from a driver. Write one tiny move-only wrapper per raw
-resource and build everything else from those with the Rule of 0, as MiniDAQ's `FileDescriptor` and
-`MappedRegion` do (Chapters 12 and 22).
+resource and build everything else from those with the Rule of 0, as MiniDAQ's `MmioBus` does for a
+mapped register window and its file descriptor (Chapter 22).
 
 ### Move semantics in one page
 
@@ -235,10 +235,10 @@ Chapter F1 introduced four ways to report errors; in a DAQ each has its place:
 ### Why exceptions stay off the hot path
 
 A `try` block costs nothing until something throws; the throw allocates, walks unwind tables and
-runs destructors in every frame. On the reference machine, a throw and catch through 2, 11 and 51
+runs destructors in every frame. On the reference machine, a throw and catch through 1, 10 and 50
 frames took 2, 8 and 34 µs; returning the same error as a `std::expected` took 2, 13 and 142 ns
 (`measurements/ch01/costs.txt`). At 30 million singles per second you have about 33 ns per single,
-so one packet in a thousand throwing through 11 frames costs 8 ns per single, a quarter of the
+so one packet in a thousand throwing through 10 frames costs 8 ns per single, a quarter of the
 budget, in bursts. Many real-time codebases build hot modules with `-fno-exceptions`.
 
 MiniDAQ takes the middle ground of most medical-device teams. **Exceptions are allowed in start-up
@@ -537,7 +537,7 @@ equivalent you will find in C++20 or C++17 code:
 | `std::expected<T, E>` | an error code plus an out-parameter, or a hand-made result type | through `minidaq::Expected`, an alias of it (above) |
 | `std::print`, `std::println` | `printf` and its `%zu`/`%llu` choices, or `std::cout <<` chains | the command-line programs in `minidaq/apps/`, with the format string checked against the arguments at compile time (coding standard, rule 1.5) |
 | explicit object parameters (`this Self& self`) | a `const` and a non-`const` overload with the same body | `Batch<T>::view()`, one function that gives a `std::span<const T>` on a `const` batch |
-| `std::ranges::to<C>()` | a loop that pushes each transformed element into a new container | the clock offsets in `layout()` (`control/adapters.cpp`) |
+| `std::ranges::to<C>()` | a loop that pushes each transformed element into a new container | not used in MiniDAQ, whose few such loops stay loops; Exercise F2.1 uses it |
 | `std::to_underlying(e)` | `static_cast<std::underlying_type_t<E>>(e)` | enumerations stored as integers in the flight recorder and traces |
 | `if consteval` | `if (std::is_constant_evaluated())`, which is easy to get wrong inside `if constexpr` | not needed: no function asks whether it runs at compile time |
 | `std::unreachable()` | `__builtin_unreachable()` | not used on values from outside the program (below) |

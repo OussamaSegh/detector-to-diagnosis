@@ -90,8 +90,8 @@ interpolating between the two nearest pixels. The core of `_weights` in `tools/r
 ```{.python include="tools/recon/project.py" from="if along_x:   # one step per column" to="w = np.where((o >= 0)"}
 ```
 
-The weights are computed once per view: 89 MB, built in 0.3 s. A forward projection then takes
-54 ms and a backprojection 44 ms. Fine in 2D, far too slow in 3D; Chapter 29 moves the projector to
+The weights are computed once per view: 89 MB, built in 0.5 s. A forward projection then takes
+57 ms and a backprojection 49 ms (`measurements/ch29/projector.txt`). Fine in 2D, far too slow in 3D; Chapter 29 moves the projector to
 C++. Figure [](#fig-ch28-joseph) shows the steps.
 
 ```{.figure #fig-ch28-joseph src="book/figures/tikz/ch28/joseph.tex" caption="Joseph's method on a small grid. The line takes one step per column; at each step it reads the image between the two nearest pixel centers of that column and weights it by the step's length." alt="A grid of 7 by 5 pixels with their centers as dots. A rising line crosses it; in each column a dot marks where the line passes, joined by a dotted segment to the two nearest pixel centers above and below. Notes say each step takes the interpolated image times the step length, and that back() uses the same weights in reverse." width="75%"}

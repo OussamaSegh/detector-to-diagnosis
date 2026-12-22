@@ -75,7 +75,7 @@ Why virtual functions, after Chapter 5 removed an indirect call from the sort? T
 once per *read* of up to a batch, not per single. Inside the per-event loops, templates stay the
 tool (Chapter 1). Figure [](#fig-ch06-ports) shows the whole arrangement.
 
-```{.figure #fig-ch06-ports src="book/figures/tikz/ch06/ports.tex" caption="Ports and adapters. The acquisition service owns three ports; replay, UDP, simulator and test fake all implement the same detector port, and every dependency points inward." alt="Hexagon labelled acquisition service with DetectorPort, ControlPort and SinkPort on its edge. Four adapters on the left (replay file, UDP receiver, simulator, test fake) point to DetectorPort; a TCP server points to ControlPort and a list-mode writer to SinkPort." width="95%"}
+```{.figure #fig-ch06-ports src="book/figures/tikz/ch06/ports.tex" caption="Ports and adapters. The acquisition service owns three ports; replay, UDP, simulator and test fake all implement the same detector port, and every dependency points inward." alt="Hexagon labelled acquisition service with DetectorPort, HardwarePort and CoincidenceSinkPort on its edge. Four adapters on the left (replay file, UDP receiver, simulator, test fake) point to DetectorPort; the front-end boards' slow control points to HardwarePort and a list-mode writer to CoincidenceSinkPort." width="95%"}
 ```
 
 ### Worked example: testing the sorter without hardware

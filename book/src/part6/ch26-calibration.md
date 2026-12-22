@@ -199,7 +199,7 @@ ring, without scatter material: `minidaq_sim --source cylinder --phantom 0` at 2
 29 million singles, at least 809 in each photopeak. A real scanner uses a few MBq for minutes. Why
 a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the order of the steps.
 
-```{.figure #fig-ch26-procedure src="book/figures/tikz/ch26/procedure.tex" caption="The calibration procedure. The energy comes first, because the pairs for the delays are chosen in the calibrated window; the acceptance criteria decide whether a table is written at all." alt="Flow: acquisition of a centerd cylinder at 20 MBq for 3 s, photopeak per crystal, energy curve, isolated pairs in the calibrated window, delays by least squares with outliers trimmed, acceptance criteria per crystal. If all pass, a table with id, version and CRC is written; if one fails, no table, and a report names each crystal. A note lists the criteria: counts, fit, curve error, gain limits, pairs and at least 40 partners." width="65%"}
+```{.figure #fig-ch26-procedure src="book/figures/tikz/ch26/procedure.tex" caption="The calibration procedure. The energy comes first, because the pairs for the delays are chosen in the calibrated window; the acceptance criteria decide whether a table is written at all." alt="Flow: acquisition of a centered cylinder at 20 MBq for 3 s, photopeak per crystal, energy curve, isolated pairs in the calibrated window, delays by least squares with outliers trimmed, acceptance criteria per crystal. If all pass, a table with id, version and CRC is written; if one fails, no table, and a report names each crystal. A note lists the criteria: counts, fit, curve error, gain limits, pairs and at least 40 partners." width="65%"}
 ```
 
 ### Photopeaks
@@ -211,7 +211,7 @@ Each crystal's spectrum has 4 codes per bin; its photopeak is a Gaussian on a ba
 ```{.python include="tools/calib/energy.py" from="# The background bands: 3 to 3.5" to="w = y * y"}
 ```
 
-Three choices in it were each wrong once:
+Three choices in `fit_photopeaks` were each wrong once:
 
 - **The background bands.** Bands at 2 to 2.5 sigma still hold the peak's tails (13% of its height
   at 2 sigma) and made sigma 11.5% too small. At 3 to 3.5 sigma the Gaussian is down to 1%.
@@ -309,23 +309,22 @@ gave:
 
 ### The calibration that passed and was wrong
 
-The measurement repeated the opening, without the partners criterion: a point source at
-the center, 3 s.
+The measurement repeated the opening: a point source at the center, 3 s.
 
 ```{.text include="measurements/ch26/calibration.txt" from="## 2." to="## 3."}
 ```
 
-Every crystal passed. The residual was 129 ps, smaller than the cylinder's 326 ps, yet the delays
+Without the partners criterion every crystal would have passed. The residual was 129 ps, smaller than the cylinder's 326 ps, yet the delays
 were 130 ps rms wrong. A central point pairs each crystal only with the few opposite it, so the
 graph falls into groups joined by a few pairs, and between groups a constant per group explains the
 data equally well. The solver needed 740 iterations instead of 54, the sign of a nearly disconnected
 graph. Figure [](#fig-ch26-graph) draws the two graphs.
 
-```{.figure #fig-ch26-graph src="book/figures/tikz/ch26/graph.tex" caption="The graph of pairs for three crystals of a 24-crystal ring. A centerd cylinder gives each crystal a fan of partners across the ring, which ties every delay to every other; a point source at the center gives each crystal only the crystals opposite, and the graph falls into groups." alt="Two rings of 24 crystals. Left, uniform cylinder: three crystals each joined by lines to nine crystals across the ring, forming a dense web. Right, point source: the same three crystals each joined only to the three crystals directly opposite. Notes give the measured numbers: least partners 178 and delays right to 21 ps for the cylinder; at most 13 partners, 740 iterations and delays 130 ps wrong for the point source." width="70%"}
+```{.figure #fig-ch26-graph src="book/figures/tikz/ch26/graph.tex" caption="The graph of pairs for three crystals of a 24-crystal ring. A centered cylinder gives each crystal a fan of partners across the ring, which ties every delay to every other; a point source at the center gives each crystal only the crystals opposite, and the graph falls into groups." alt="Two rings of 24 crystals. Left, uniform cylinder: three crystals each joined by lines to nine crystals across the ring, forming a dense web. Right, point source: the same three crystals each joined only to the three crystals directly opposite. Notes give the measured numbers: least partners 178 and delays right to 21 ps for the cylinder; a median of 13 partners, 740 iterations and delays 130 ps wrong for the point source." width="70%"}
 ```
 
 The criterion counts each crystal's distinct partners: at least 40. The cylinder gave at least
-178, the point source at most 13. A fit's quality says how well the model explains the data, not
+178, the point source a median of 13 (least 7). A fit's quality says how well the model explains the data, not
 whether the data could determine it. Exercise 26.3 writes the connectivity check.
 
 ### What the criteria cannot see

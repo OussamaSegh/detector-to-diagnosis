@@ -255,7 +255,7 @@ whole image, never a line.
 : The conversion of a 128 x 128 image to C-ordered float64, against one forward projection
 (`measurements/ch29/crossing.txt`, section 2).
 
-A conversion costs a few microseconds at 128 x 128 (timed alone with `np.ascontiguousarray`); for a
+A conversion costs a few microseconds at 128 x 128 (`np.ascontiguousarray` timed alone); for a
 large volume passed many times, convert once before the loop. A new 128 x 128 array takes 0.3 µs,
 and backprojecting into a new or an `out` array took 28.8 and 28.4 ms, within the spread
 (section 3). So `out` is not for speed here but for a caller who decides where the result goes: a

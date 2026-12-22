@@ -187,9 +187,10 @@ the date checked, and an `End-of-support plan` when support ends within the supp
 
 OpenSSL's plan, decided with CR-0033, read Ubuntu's security notices first, and moved to OpenSSL
 3.5, a long-term support release (supported until 2030-04-08), with the next Ubuntu LTS,
-checking every call against it. CR-0043 did so for MiniDAQ's 72 functions. nlohmann/json has no announced end: its project maintains the
-latest release only, adopted by change request, as CR-0002 did for 3.12.0 (assumption: confirm with
-team which support contract the product's platform includes; that decides the OpenSSL date).
+checking every call against it. CR-0043 did so for MiniDAQ's 72 functions. nlohmann/json has no
+announced end: its project maintains the latest release only, so a fix arrives as a new release
+that MiniDAQ adopts by change request, as CR-0002 did for 3.12.0. (Assumption: confirm with team
+which support contract the product's platform includes; that decides the OpenSSL date.)
 
 Three patterns cover most SOUP over a long life, and each has a cost. Upgrading within supported
 versions never stops. Relying on a long-term maintainer moves the question to a contract someone
@@ -387,8 +388,8 @@ starter of the chapter fails. Tag `ch40`.
 - Each shipped SOUP item records when its support ends, and who fixes it after.
 - A u-chart of reports per commit makes sure the trend question is asked; surveillance needs a
   channel. The quality system's side (complaints, periodic safety update reports, vigilance, field
-  actions, recalls) is left out; ISO/TR 24971, the MDR, the FDA's guidance and Montgomery's book
-  cover it.
+  actions, recalls) is left out; ISO/TR 24971 and the MDR, in the further
+  reading, cover it.
 
 ## Further reading {.unnumbered}
 

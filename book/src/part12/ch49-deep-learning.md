@@ -49,7 +49,7 @@ running mean of its square, corrected for their start at zero:
 ```
 
 On Exercise 49.2's data, 15 epochs of Adam lowered the validation error to 0.27 of the noisy input's;
-plain gradient descent, in the same time, to 0.81 (`measurements/part12/ch49/results.txt`).
+plain gradient descent, in the same time, to 0.81 (`measurements/part12/ch49/results.txt` and the solution's `NOTES.md`).
 The whole file is `exercises/ch49/e2_denoiser/solution/denoiser.py`.
 
 ## Backpropagation
@@ -77,7 +77,7 @@ images are reconstructions with correlated noise, on which such a denoiser must 
 its output means anything.
 
 The network is *residual*: it predicts the noise and subtracts it, so it starts near the identity.
-On 256 training images, 15 epochs took 6.5 seconds. On 64 unseen phantoms, the error fell from
+On 256 training images, 15 epochs took 7.0 seconds. On 64 unseen phantoms, the error fell from
 0.0831 for the noisy images to 0.0226 (`results.txt`).
 
 Better than a filter? Only for a stated measure on stated data. The best Gaussian filter by error, σ
@@ -259,7 +259,7 @@ number the chapter quotes. Tag `ch49`.
 ## Summary {.unnumbered}
 
 - A network is layers of weighted sums and nonlinear activations; Adam trained the exercise's
-  network to 0.27 of the input's error in 6.5 s. Hand-written gradients are tested against finite
+  network to 0.27 of the input's error in 7.0 s. Hand-written gradients are tested against finite
   differences, and optionally against PyTorch.
 - A split by slice leaked: the nearest-neighbor model looked 45 times better than doing nothing, and
   was nearly four times worse on new subjects. Split by patient.
@@ -270,8 +270,7 @@ number the chapter quotes. Tag `ch49`.
 - A learned component brings its data, framework and evaluation into the design file; MiniDAQ keeps
   them outside its product, with PyTorch only an optional test oracle. Networks inside the
   reconstruction (unrolled iterations), learned attenuation and scatter, larger architectures
-  (U-Nets, transformers, diffusion models), uncertainty and the frameworks are left out; the further
-  reading begins each.
+  (U-Nets, transformers, diffusion models), uncertainty and the frameworks are left out.
 
 ## Further reading {.unnumbered}
 

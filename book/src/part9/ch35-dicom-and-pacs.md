@@ -236,7 +236,7 @@ new reconstruction is a new series and never replaces the old one.
 
 Figure [](#fig-ch35-hierarchy) shows the four levels and where each identifier comes from.
 
-```{.figure #fig-ch35-hierarchy src="book/figures/tikz/ch35/hierarchy.tex" caption="The identifiers of an object. Patient and study come from the order unchanged; the series and instance UIDs are derived from the study, the image and its metadata." alt="A tree: patient with ID, name and birth date; study with Study Instance UID and accession; series with Series Instance UID; and instances for slices 0, 1, 2 and so on to 47. Notes say the top two come from the order and are never invented or edited, the lower ones are derived as 2.25 and a digest, and that the same image sent again is the same series." width="75%"}
+```{.figure #fig-ch35-hierarchy src="book/figures/tikz/ch35/hierarchy.tex" caption="The identifiers of an object. Patient and study come from the order unchanged; the series and instance UIDs are derived from the study, the image and its metadata." alt="A tree: patient with ID, name and birth date; study with Study Instance UID and accession; series with Series Instance UID; and instances for slices 0, 1, 2 and so on to 46. Notes say the top two come from the order and are never invented or edited, the lower ones are derived as 2.25 and a digest, and that the same image sent again is the same series." width="75%"}
 ```
 
 ## Sending: associations and C-STORE
@@ -345,7 +345,7 @@ it. An independent reader is lenient by design, so independence finds disagreeme
 violation, and the strict reader stays (section 7). An IOD validator such as D. Clunie's dciodvfy
 checks more; a product would run one.
 
-The lock file's audit (Chapter 31's `tools/lock_audit.py`) refused the first pin, pydicom 3.0.1: a
+The lock file's audit (`tools/lock_audit.py`, TL-39) refused the first pin, pydicom 3.0.1: a
 path traversal through a crafted DICOMDIR (CVE-2026-32711). The tests read no DICOMDIRs; the lock
 file holds 3.0.2 anyway, because a test-only dependency still runs on developers' machines and in
 CI.

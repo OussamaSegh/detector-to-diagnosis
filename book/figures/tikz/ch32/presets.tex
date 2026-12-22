@@ -1,5 +1,6 @@
 % Chapter 32: the configure presets of CMakePresets.json. Three hidden presets carry the shared
-% settings and the compilers; nine visible ones inherit base and one compiler, and each has a
+% settings and the compilers; ten visible ones inherit base and one compiler (product through
+% hardened), and each has a
 % workflow of configure, build and test.
 \begin{tikzpicture}[x=1cm,y=1cm]
   \tikzset{h/.style={draw=#1,fill=#1!10!white,line width=0.9pt,densely dashed,rounded corners=2pt,minimum width=1.6cm,minimum height=0.6cm,font=\ttfamily\scriptsize},
@@ -11,9 +12,11 @@
   \foreach \n [count=\i from 0] in {debug,release,profile,hardened} {
     \node[p=d2dcat0] (g\i) at ({\i*1.0-0.5},{-0.2+mod(\i,2)*-0.65}) {\n};
     \draw[d2dcat0,line width=0.6pt] (gcc.south) -- (g\i.north);}
+  \node[p=d2dcat0] (g4) at (2.5,-1.55) {product};
+  \draw[d2dcat0,line width=0.6pt] (g3.south) -- (g4.north);
   \foreach \n [count=\i from 0] in {clang-release,asan-ubsan,tsan,fuzz,coverage} {
     \node[p=d2dcat2] (c\i) at ({\i*1.2+5.6},{-0.2+mod(\i,2)*-0.65}) {\n};
     \draw[d2dcat2,line width=0.6pt] (clang.south) -- (c\i.north);}
   \draw[d2dmuted,line width=0.8pt,densely dashed] (base) -- (gcc); \draw[d2dmuted,line width=0.8pt,densely dashed] (base) -- (clang);
-  \node[note,text=d2dink,anchor=north,align=center] at (4.5,-1.25) {every visible preset inherits base and one compiler, and has a workflow:\\cmake --workflow --preset NAME configures, builds and tests};
+  \node[note,text=d2dink,anchor=north,align=center] at (4.5,-2.0) {every visible preset inherits base and one compiler, and has a workflow:\\cmake --workflow --preset NAME configures, builds and tests};
 \end{tikzpicture}

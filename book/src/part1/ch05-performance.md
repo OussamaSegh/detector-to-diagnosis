@@ -43,7 +43,8 @@ Four details each prevent a mistake:
 - **`benchmark::ClobberMemory()`** is a compiler barrier that makes the writes to `out` happen.
 - **A different batch in every iteration**, from a pool of 64 batches of 4,096 singles (4 MiB): the
   most important line, as the next section shows.
-- **`SetItemsProcessed`** reports items per second, the unit of the pipeline's requirements.
+- **`SetItemsProcessed`**, on the line after the loop in `benchmarks/bm_energy_filter.cpp`,
+  reports items per second, the unit of the pipeline's requirements.
 
 Run benchmarks from a release build, pinned, with repetitions:
 

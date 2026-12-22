@@ -197,8 +197,8 @@ A point source at the center, in air, for three settings of `--ctr`:
 | 300 | 307 | 67,450 |
 | 500 | 497 | 67,292 |
 
-The widths, from 20 ps bins, are within a few percent of the set values. The depth of interaction
-adds about 65 ps in quadrature, 4 ps at 500 ps (Chapter 31). A real scanner's CTR is measured this
+The widths, from 20 ps bins, are within a few percent of the set values. In this measurement the depth of
+interaction adds about 65 ps in quadrature, 4 ps at 500 ps. A real scanner's CTR is measured this
 way (NEMA NU 2), and the timing calibration should report it (assumption: confirm with team where
 the product's CTR comes from and how it is kept current).
 

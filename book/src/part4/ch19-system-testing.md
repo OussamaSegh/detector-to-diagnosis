@@ -209,7 +209,7 @@ which significance level.
 
 **Two rates.** Two Poisson counts `n1` in time `t1` and `n2` in time `t2` have the same rate if,
 given their sum, `n1` is binomial with probability `t1 / (t1 + t2)`: the conditional test of two
-Poisson means (Further reading). MiniDAQ computes the exact two-sided binomial test up to 200,000
+Poisson means. MiniDAQ computes the exact two-sided binomial test up to 200,000
 counts and the normal approximation above. The exact test is conservative: it rejects at most as
 often as the significance level says.
 
@@ -348,8 +348,8 @@ drift, counters that go down, stalls, losses and faults.
 ### MiniDAQ's soak
 
 SRS-SYS-003 asks for 8 hours at 1,000,000 singles/s without a loss, a fault or memory growth above 1
-MiB per hour after the first 10 minutes. The release checks run 30 minutes on the book's 4-vCPU
-machine; the 8-hour run belongs to the system test on the acquisition PC, an assumption the SRS
+MiB per hour after the first 10 minutes. The release checks ran 30 minutes on the book's 4-vCPU
+machine (100 minutes since release 2.1.0, CR-0035); the 8-hour run belongs to the system test on the acquisition PC, an assumption the SRS
 states. This chapter's 30-minute run (`measurements/ch19/soak/`):
 
 | Quantity | Result |
@@ -404,8 +404,8 @@ documented procedures, pass criteria and records; anomalies go into problem reso
 development plan (version 6) adds the system tests to every change's `ctest`, and the system test
 report and the soak to each release.
 
-The **system test plan** (`docs/regulatory/verification/stp.md`, a controlled document under clause
-7.3.6) has nine short sections:
+The **system test plan** (`docs/regulatory/verification/stp.md`, a controlled document under ISO
+13485 clause 7.3.6) has nine short sections:
 
 1. what is under test (`minidaq_server` and `minidaq_ctl` from one commit and preset) and what is
    a test tool (`minidaq_send`, the harness, the statistics, the soak and report tools), and how

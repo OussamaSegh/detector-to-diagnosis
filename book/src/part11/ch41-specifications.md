@@ -137,11 +137,12 @@ watermark:
 ```{.cpp include="minidaq/src/processing/stream_merger.cpp" from="while (!heap_.empty()) {" to="++stats_.singles_out;"}
 ```
 
+The whole file is `minidaq/src/processing/stream_merger.cpp`.
+
 The test the agent lacked takes four lines: two nodes, a single at 100 ps from each, the first
 node's marker at 100 ps, and nothing released until the second node says something later. Exercise
 41.2 builds the merge with that test among its acceptance tests; Exercise 41.4 audits the agent's
 version.
-The whole file is `minidaq/src/processing/stream_merger.cpp`.
 
 ## What makes a requirement hard to misread
 
@@ -343,9 +344,9 @@ particular agent or model; Chapter 45 shows how the workflow records real sessio
 2. For each comparison in our requirements, does the text say whether the boundary is included?
 3. Which of our components drop inputs, which counter shows each drop, and do our tests generate
    equal values, silent inputs and late inputs?
-5. When an agent implements one of our requirements, who writes the acceptance tests, and may the
+4. When an agent implements one of our requirements, who writes the acceptance tests, and may the
    agent change them?
-6. Where we divide work among threads, processes or machines, where is the boundary rule written?
+5. Where we divide work among threads, processes or machines, where is the boundary rule written?
 :::
 
 ## Exercises {.unnumbered}

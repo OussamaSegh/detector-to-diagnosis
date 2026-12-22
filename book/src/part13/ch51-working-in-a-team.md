@@ -286,12 +286,12 @@ The first steps can be taken as an engineer, roughly in this order:
    stands in for each?
 2. What does "done" mean for a task here, and how are estimates made? Is there a history of
    estimates against actuals?
-4. Which meetings are design reviews in the sense of the procedure, and where are their records?
-5. Where are decisions recorded, how is a decision changed, and how is a disagreement on a review
+3. Which meetings are design reviews in the sense of the procedure, and where are their records?
+4. Where are decisions recorded, how is a decision changed, and how is a disagreement on a review
    finding settled?
-7. How do I raise a safety concern about a change, and who answers it?
-8. Which items does only one person know? What is the plan for them?
-9. What would I need to show to be considered for a technical lead's role here?
+5. How do I raise a safety concern about a change, and who answers it?
+6. Which items does only one person know? What is the plan for them?
+7. What would I need to show to be considered for a technical lead's role here?
 :::
 
 ## Exercises {.unnumbered}

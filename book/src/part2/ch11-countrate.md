@@ -3,8 +3,8 @@
 ::: box-why
 The DAQ must behave predictably from injection to decay, and say how it behaved, in numbers
 physicists and regulators read. For the first count-rate test plan, a fluorine-18 line source starts
-at 600 MBq: with a 1 µs block dead time, MiniDAQ's software saturates near 70 M singles per second,
-a Gigabit link near 115 MBq, past the NECR peak near 70 MBq. This chapter models dead time and
+at 600 MBq: with a 1 µs block dead time, the singles stay below MiniDAQ's software limit near 70 M per
+second, but a Gigabit link saturates near 115 MBq, past the NECR peak near 70 MBq. This chapter models dead time and
 pile-up, chooses the windows on a NEMA phantom, and finds what saturates first.
 :::
 
@@ -146,7 +146,7 @@ why NEMA tests the count-loss correction in its own right.
 On a real scanner the split of the prompts into *trues* T, *scatters* S and *randoms* R (Chapter 8)
 is estimated: randoms from a delayed window or the singles (Chapter 10), scatters from the counts
 outside the object or a model. MiniDAQ's harness knows the truth and classifies every prompt by its
-two singles (the `classify` snippet of Chapter 10). The *scatter fraction* SF = S / (T + S)
+two singles (as `classify` in `minidaq/apps/minidaq_sim.cpp` does for Chapter 10). The *scatter fraction* SF = S / (T + S)
 describes the object and the energy window, not the rate, so the standard measures it at low
 activity.
 

@@ -388,7 +388,7 @@ members:
 - **Rule of five.** Since C++11 it also wants the two moves. Declaring a destructor or a copy
   operation suppresses the compiler's moves, so without them every "move" silently copies.
 
-Exercise F1.2 writes all five for a buffer that owns a `new[]` array, and tests them by counting
+Exercise F1.2 writes the four missing ones for a buffer that owns a `new[]` array, and tests them by counting
 allocations:
 
 ```{.cpp include="exercises/f1/e2_rule_of_five/solution/samples.hpp" snippet="five"}
@@ -557,7 +557,8 @@ void write_run(const std::string& path, std::span<const Single> singles) {
 }  // on every other path, f's destructor closes the file
 ```
 
-Destructors and moves are `noexcept`; an exception escaping one terminates the program.
+Destructors are `noexcept` by default and moves should be declared so; an exception escaping a
+`noexcept` function terminates the program.
 Exceptions cost nothing until thrown, then microseconds, so Chapter 1 keeps them off the
 per-event path.
 

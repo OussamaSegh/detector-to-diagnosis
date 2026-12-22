@@ -308,8 +308,8 @@ after the write although the FIFO was empty. Figure [](#fig-ch24-edges) shows bo
 ### What the stop costs
 
 `measurements/ch24/run_sequence.py` runs the server with two simulated boards, five runs of about 1
-s per scenario, and times each stop from `stop` to `configured` in the audit trail. Board 1's link
-is always 50 times faster than its events; board 2 has the scenario's rates.
+s per scenario, and times each stop from `stop` to `configured` in the audit trail. Board 0's link
+is always 50 times faster than its events; board 1 has the scenario's rates.
 
 | Scenario | Stop to configured, ms (min / median / max) | Board 1's FIFO at stop, words | FIFO overflows | Drain timeouts | Complete runs |
 |------------------------------|---------------------:|--------------:|------------:|-----------:|-----------|

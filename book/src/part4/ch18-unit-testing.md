@@ -194,7 +194,7 @@ The hard part is the property. Four kinds cover most of MiniDAQ's code:
    streaming sorter with a forty-line reference written from the comments of
    `coincidence_sorter.hpp`.
 4. **Metamorphic relations**: two runs whose results must relate in a known way. Cutting the input
-   into batches must not change the coincidences (`BatchSizesDoNotMatter`), which is SRS-SRT-008
+   into batches must not change the coincidences (the test `BatchSizesDoNotMatter`), which is SRS-SRT-008
    stated as a property.
 
 The reference model must not share code with what it checks, or one bug is in both (MiniDAQ's shares
@@ -402,9 +402,9 @@ Ten survivors are equivalent, or as good as equivalent, and stay with a reason r
 report:
 
 - `sa > sb` written as `sa >= sb`: when the sectors are equal both branches give 0.
-- Six mutants of the condition that compacts the buffer (
-  `first_ > 4096 && first_ * 2 > buf_.size()`) and two of the index adjustment in `compact()`. They change when the buffer is
-  compacted, never which coincidences the sorter finds; only time and memory show them, which the
+- Six mutants of the condition that compacts the buffer
+  (`first_ > 4096 && first_ * 2 > buf_.size()`) and two of the index adjustment in `compact()`.
+  They change when the buffer is compacted, never which coincidences the sorter finds; only time and memory show them, which the
   benchmarks check.
 - `cross * cross > fov_r2_ * len2` written with `>=`: only a line exactly on the field-of-view
   boundary, in double arithmetic, tells them apart.

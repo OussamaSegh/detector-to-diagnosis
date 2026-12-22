@@ -130,7 +130,7 @@ them:
 - **The byte order of a tag.** The DICOM export wrote a sequence item's tag as one 32-bit integer.
   pydicom read it without a warning; the export's own strict reader refused it (Chapter 35).
 - **A dependency with an advisory.** The first pin of pydicom had a published vulnerability; the
-  lock file's audit refused it (Chapter 31). An assistant picks the version it knows, an old one.
+  lock file's audit refused it (Chapter 35). An assistant picks the version it knows, an old one.
 - **A record no tool could read.** The review line Git never parsed, in 191 commits (Chapter 36).
 
 After each Part from Part IV on, a session that had not written it reviewed it. The review of Part
@@ -327,7 +327,7 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
   with permissions, isolation and review. An agent's record, not its summary, is reviewed (Part XI).
   AI inside the device and software as a medical device (Chapter 49), the licensing of generated
   code (assumption: confirm with team), automatic review assistants and productivity are left out;
-  the further reading has two studies of the security of assistant-written code.
+  the further reading has a study of the security of assistant-written code.
 
 ## Further reading {.unnumbered}
 

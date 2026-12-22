@@ -51,8 +51,8 @@ target_compile_options(minidaq_warnings INTERFACE -Werror)
 
 An `INTERFACE` library has no sources; it carries usage requirements. Linked privately, its options
 reach one target's sources and nothing else. The older directory commands (`add_compile_options`,
-`include_directories`, `add_definitions`) apply to everything below, third-party code included,
-which is why GoogleTest never sees MiniDAQ's `-Wconversion` (Chapter 7).
+`include_directories`, `add_definitions`) apply to everything below, third-party code included.
+MiniDAQ avoids them (Chapter 7), which is why GoogleTest never sees its `-Wconversion`.
 
 Figure [](#fig-ch32-targets) draws the call as a graph, leaving out the signing library, which
 follows the core.
@@ -86,8 +86,8 @@ unevaluated, and a misspelled one is often an empty string. Use
 
 ## Presets, workflows and toolchains
 
-Chapter 1 introduced `CMakePresets.json`. MiniDAQ has nine configurations (debug, release, profile,
-clang-release, hardened, asan-ubsan, tsan, fuzz and coverage), and CI runs six on every push. To
+Chapter 1 introduced `CMakePresets.json`. MiniDAQ has ten configurations (debug, release, profile,
+clang-release, hardened, product, asan-ubsan, tsan, fuzz and coverage), and CI runs six on every push. To
 know whether a change would pass the `tsan` job, a developer had to know three commands and their
 order.
 
@@ -133,7 +133,7 @@ instrumentation.
 
 Figure [](#fig-ch32-presets) shows the whole set.
 
-```{.figure #fig-ch32-presets src="book/figures/tikz/ch32/presets.tex" caption="MiniDAQ's configure presets, from CMakePresets.json. Three hidden presets carry the shared settings and the two compilers; the nine visible ones each inherit base and one compiler and have a workflow of their own." alt="A tree. The hidden preset base, with Ninja and the shared deps directory, above the hidden presets gcc and clang. Under gcc: debug, release, profile and hardened. Under clang: clang-release, asan-ubsan, tsan, fuzz and coverage. A note says each visible preset has a workflow that configures, builds and tests." width="85%"}
+```{.figure #fig-ch32-presets src="book/figures/tikz/ch32/presets.tex" caption="MiniDAQ's configure presets, from CMakePresets.json. Three hidden presets carry the shared settings and the two compilers; the ten visible ones each inherit base and one compiler (product through hardened) and have a workflow of their own." alt="A tree. The hidden preset base, with Ninja and the shared deps directory, above the hidden presets gcc and clang. Under gcc: debug, release, profile and hardened, and under hardened, product. Under clang: clang-release, asan-ubsan, tsan, fuzz and coverage. A note says each visible preset has a workflow that configures, builds and tests." width="85%"}
 ```
 
 ## Installing a library as a package
@@ -386,7 +386,7 @@ or digit. The hook's own test builds its sample address at run time, or the hook
 Both tools are verified as Chapter 20 verifies tools whose output is evidence: scratch repositories,
 a planted fault that must fail, clean input and untouched old lines that must pass. The gate
 self-test gained the fault `format`. clang-format's output differs between major versions, so its
-version is in the tool list (TL-37, 18.1.3) and CI checks it.
+version is in the tool list (TL-37, 21.1.8) and CI checks it.
 
 ## When a change to the build breaks something else
 

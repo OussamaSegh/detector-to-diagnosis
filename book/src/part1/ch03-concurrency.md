@@ -63,7 +63,7 @@ A [thread pool]{.idx} (Chapter F5) suits reconstruction (image slices, normaliza
 Carlo batches) but not a DAQ pipeline: order matters (batch 1001 is paired after batch 1000), stage
 latency must be bounded, and each stage's state (the time unwrapper, the carried single, the open
 file) belongs to one thread. A stage too slow for one core is split by data (boards 0 to 11 on one
-thread, 12 to 23 on another) and merged downstream (Chapter 9).
+thread, 12 to 23 on another) and merged downstream (Chapter 10).
 
 ::: box-mistakes
 - **Stopping every stage at once.** Batches in flight are lost without a count. Stop the
@@ -272,7 +272,7 @@ Figure [](#fig-ch03-spsc) shows the table on a log scale, with the spread of eve
 
 ### Multiple producers: Vyukov's bounded queue
 
-In Chapter 9, one receiver thread per group of boards feeds a merger. For several producers MiniDAQ
+When several receiver threads must feed one merger (Chapter 10), MiniDAQ
 uses Dmitry Vyukov's [bounded MPMC queue]{.idx key="MPMC queue"} (multi-producer multi-consumer):
 each slot carries a sequence number that says whose turn it is. A producer claims a position with a
 CAS on `enqueue_pos_`, writes the value, then releases the slot by storing `pos + 1` into its
@@ -365,9 +365,9 @@ so the boards never stall, but throw the batch away and count every word.
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="source"}
 ```
 
-Which policy is right depends on the front-end. assumption: confirm with team whether the boards
+Which policy is right depends on the front-end (*assumption: confirm with team* whether the boards
 have flow control, how deep their buffers are, and whether losing a burst or stalling the detector
-is the lesser harm. Non-negotiable: a loss is counted where it happens and reported, because
+is the lesser harm). Non-negotiable: a loss is counted where it happens and reported, because
 dead-time and randoms corrections need to know how much data was lost (Chapter 11). Exercise 3.5
 implements three drop policies with exact accounting.
 

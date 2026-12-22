@@ -310,7 +310,7 @@ Each process runs as a user and a set of groups (`id` prints yours). `sudo comma
 command as root. A service gets its own user (MiniDAQ's `minidaq`, created by
 `packaging/sysusers/minidaq.conf`), so a flaw in it gives an attacker that user's rights and
 nothing more. A udev rule (`packaging/udev/90-minidaq-feb.rules`) gives the `minidaq` group the
-front-end boards' register windows, so the service needs no root (Chapter 17).
+front-end boards' register windows, so the service needs no root (Chapters 22 and 25).
 
 ## The toolchain
 
@@ -488,7 +488,7 @@ to an acquisition.
 When a program dies of a fatal signal, the kernel can write a **core dump**, an image of its memory,
 for a debugger. On Ubuntu `systemd-coredump` collects them: `coredumpctl list` shows the crashes and
 `coredumpctl gdb <pid>` opens one in `gdb`. Chapter 21 uses core dumps to find where the server
-hung.
+crashed.
 
 ### Working on a machine that is somewhere else
 

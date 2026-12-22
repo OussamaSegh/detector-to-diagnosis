@@ -25,7 +25,7 @@ layer rules `docs/architecture/layers.json`, the SOUP list and the 50 decision r
 ## What IEC 62304 asks of an architecture
 
 The standard has a separate architecture activity, between the requirements and the detailed design.
-In the book's words, as in Chapter 13 (the exact clauses per class are in the edition your
+In the book's words, as in Chapter 14 (the exact clauses per class are in the edition your
 organization works to; the 2015 amendment changed several), the manufacturer must:
 
 1. **Turn the requirements into an architecture** that describes the software's structure and
@@ -51,7 +51,7 @@ The map from these expectations to MiniDAQ's records:
 
 | Expectation | Where MiniDAQ meets it | What checks it |
 |---|---|---|
-| Structure and items | `architecture.md` sections 4 and 5; `software-items.json` (22 items, 21 shipped) | `tools/check_items.py`: every source file in exactly one item |
+| Structure and items | `architecture.md` sections 4 and 5; `software-items.json` (22 items, 20 shipped) | `tools/check_items.py`: every source file in exactly one item |
 | Interfaces between items | `architecture.md` section 5; the port headers in `minidaq/include/minidaq/control/ports.hpp` | Unit tests with fake ports; the layer check |
 | External interfaces | `architecture.md` section 2; the format specifications in `docs/formats/`, the register map, ICD-FEB, the DICOM conformance of Chapter 35 | Format tests against independent readers; `docs.regmap` |
 | SOUP requirements | `docs/regulatory/soup-list.md`, one table per SOUP item | `tools/check_soup.py` against the pins in `cmake/Dependencies.cmake` |
@@ -97,7 +97,7 @@ wrong. Three of MiniDAQ's boundaries show the rule:
 
 Figure [](#fig-app-items) draws every item with the hazards the item list gives it.
 
-```{.figure #fig-app-items src="book/figures/plots/appendix/items.py" caption="MiniDAQ's shipped software items, grouped by the process they run in, and the hazards each can contribute to, read from the item list. No item of the device contributes to HZ-5: the DICOM export that could is a tool in this book." alt="A grid with one column per shipped item and one row per hazard. Under minidaq_server, 19 items from core to server; under minidaq_update, update; under minidaq_ctl, ctl. Colored cells mark the hazards: coincidences lost or altered for core, format, pipeline, processing, sorter, merger, service, readout, output and hw; acquisition stops for pipeline, rt, service, protocol, hw, platform, server and update; wrong or unknown settings for sim, config, service and output; unauthorized control for protocol, access, update and ctl; no item for image filed wrongly. metrics and audit have no hazard." width="100%" inputs="docs/architecture/software-items.json"}
+```{.figure #fig-app-items src="book/figures/plots/appendix/items.py" caption="MiniDAQ's shipped software items, grouped by the process they run in, and the hazards each can contribute to, read from the item list. No item of the device contributes to HZ-5: the DICOM export that could is a tool in this book." alt="A grid with one column per shipped item and one row per hazard. Under minidaq_server, 18 items from core to server; under minidaq_update, update; under minidaq_ctl, ctl. Colored cells mark the hazards: coincidences lost or altered for core, format, pipeline, processing, sorter, merger, service, readout, output and hw; acquisition stops for pipeline, rt, service, protocol, hw, platform, server and update; wrong or unknown settings for config, service and output; unauthorized control for protocol, access, update and ctl; no item for image filed wrongly. metrics and audit have no hazard." width="100%" inputs="docs/architecture/software-items.json"}
 ```
 
 ### Processes are the only segregation MiniDAQ claims
@@ -132,7 +132,7 @@ figure shows the boundaries that do segregate:
 
 No MiniDAQ item is class C. A hazard only a class C item could carry would leave two choices:
 
-1. **Raise the process.** Every item in `minidaq_server` becomes class C: for about 10,700 lines
+1. **Raise the process.** Every item in `minidaq_server` becomes class C: for about 9,800 lines
    (Chapter 34's survey), a large, permanent cost paid by code unrelated to the hazard.
 2. **Segregate the item.** Move the class C responsibility into its own process, behind a validating
    interface. The boards' bias control is the natural candidate: its own thread, a port, and the

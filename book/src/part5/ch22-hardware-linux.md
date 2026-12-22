@@ -197,7 +197,7 @@ C++ header and a Markdown table (`docs/hw/feb-register-map.md`), and `docs.regma
 either differs from what the specification generates. Its output is compiled into the product, so it
 is a class T3 tool (Chapter 20). Figure [](#fig-ch22-regmap) is a third output of the same source.
 
-```{.figure #fig-ch22-regmap src="book/figures/plots/ch22/regmap.py" caption="The front-end board's register map, drawn from the same specification as the header and the table: one row per register, bit 31 on the left, colored by access kind." alt="Twelve 32-bit register rows from 0x000 board_id to 0x040 threshold. Each row shows its fields as colored blocks, for example board_id with magic, board_type and slot, control with single bits for soft reset, trigger enable and bias enable, and error_flags with four single-bit rw1c flags. The access kind (ro, rw, rw1c) is written at the right." width="100%" inputs="hw/feb.toml"}
+```{.figure #fig-ch22-regmap src="book/figures/plots/ch22/regmap.py" caption="The front-end board's register map, drawn from the same specification as the header and the table: one row per register, bit 31 on the left, colored by access kind." alt="Fifteen 32-bit register rows from 0x000 board_id to 0x040 threshold. Each row shows its fields as colored blocks, for example board_id with magic, board_type and slot, control with single bits for soft reset, marker enable, trigger enable and bias enable, and error_flags with four single-bit rw1c flags. The access kind (ro, rw, rw1c) is written at the right." width="100%" inputs="hw/feb.toml"}
 ```
 
 ### Types that know their access
@@ -273,7 +273,7 @@ Take the Texas Instruments TMP117, an accurate digital I2C temperature sensor. I
 the result is register `0x00`, 16 bits, two's complement, 7.8125 m°C per bit (1/128 °C);
 configuration is register `0x01`; the device ID register `0x0F` reads `0x0117` in its low 12 bits.
 And, easy to miss: after a reset, the temperature reads −256 °C (`0x8000`) until the first
-conversion completes. A slow control that compensates for it sets a bias 9.6 V too low (281 degrees
+conversion completes. A slow control that believes it sets a bias 9.6 V too low (281 degrees
 at 34 mV per degree), or, if it clamps, the lowest bias it allows. Exercise 22.3 decodes this
 sensor.
 

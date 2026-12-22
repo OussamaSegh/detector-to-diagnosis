@@ -94,7 +94,7 @@ as which user, with which privileges, and what to do when it fails. Three proper
 
 MiniDAQ's unit uses all three:
 
-```{.ini include="packaging/systemd/minidaq.service" from="[Service]" to="ExecStartPost="}
+```{.ini include="packaging/systemd/minidaq.service" from="# Three failed starts" to="ExecStartPost="}
 ```
 
 With `LoadCredential=`, the TLS key and token hashes of Chapter 17 stay root-only; systemd copies
@@ -213,8 +213,8 @@ need. The rest of the unit removes what the server does not use:
 
 Read it in groups:
 
-- The file system is read-only except the state and runtime directories (`ProtectSystem=strict`,
-  `StateDirectory=`, `RuntimeDirectory=`), and `/home` is invisible.
+- The file system is read-only (`ProtectSystem=strict`) except the state and runtime directories
+  (`StateDirectory=`, `RuntimeDirectory=`), and `/home` is invisible.
 - Devices are closed except the boards' UIO register windows.
 - The kernel's tunables, modules, logs, clock and control groups are out of reach.
 - Only IP, Unix sockets and netlink exist; `getifaddrs` uses netlink to find the readout interface

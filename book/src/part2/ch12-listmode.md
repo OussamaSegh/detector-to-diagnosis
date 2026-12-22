@@ -148,7 +148,7 @@ a quarter: 5.2 MB/s and 3.1 GB for the ten-minute scan, 54 MB/s at the sorter's 
 - **A format without a version, or settings outside the header.** The first change becomes a
   guessing game for every reader, and a separate settings file gets separated from the data.
 - **Writing a C++ struct with `write()`.** Its layout, padding and byte order belong to one compiler
-  on one machine (Chapter 9); write each field at a fixed offset (`minidaq/core/byte_io.hpp`).
+  on one machine (Chapter 9); write each field at a fixed offset (`minidaq/include/minidaq/core/byte_io.hpp`).
 - **One checksum for the whole file.** It says the file is damaged but not where.
 :::
 
@@ -263,7 +263,7 @@ nobody knew they would need:
   TOF binning.
 - **Calibrations that change.** A crystal map or timing calibration found wrong last month can be
   reapplied to list mode, not to a sinogram.
-- **Reconstruction from list mode** (Chapter 29).
+- **Reconstruction from list mode**, event by event with each event's time of flight (Chapter 39).
 
 A sinogram is a *product* made for one reconstruction; list mode is the *measurement*.
 
@@ -486,7 +486,7 @@ PC's disk, with a run longer than its page cache.
 
 `measurements/ch12/crash.py` kills the writer with SIGKILL after a random 0.2 to 2 s and reads every
 file with the independent Python reader. In 20 of 20 trials every completed file was intact, there
-was at most one `.part` file, and the files held exactly the first N coincidences. In 7 of the 20
+was at most one `.part` file, and the files held exactly the first N coincidences. In 6 of the 20
 the `.part` file ended in a truncated block: a torn tail is not a corner case.
 
 SIGKILL ends the process, not the machine. A power loss needs a power-cut rig or a block-layer fault
