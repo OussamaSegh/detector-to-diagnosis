@@ -33,7 +33,7 @@ TEST(LatencyHistogram, PrecisionOutsideItsRangeIsClampedEverywhere) {
   // REQ: SRS-PERF-010
   // MDQ-PR-139: the constructor clamped the precision for sub_bits_ but computed half_ from the
   // unclamped argument, so 0 gave inconsistent buckets and 64 or more an undefined shift.
-  for (const auto [asked, clamped] :
+  for (const auto& [asked, clamped] :
        {std::pair{0U, 1U}, std::pair{21U, 20U}, std::pair{64U, 20U}}) {
     const LatencyHistogram h{std::int64_t{1} << 21, asked};
     const LatencyHistogram ref{std::int64_t{1} << 21, clamped};
