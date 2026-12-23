@@ -29,7 +29,7 @@ LIMITS = {
 }
 # Rules 11 and 12: these never appear in the text.
 BANNED = [
-    (re.compile(r"^### The intuition\s*$", re.M), 'a "The intuition" heading'),
+    (re.compile(r"^### The intuition\b", re.M), 'a "The intuition" heading'),
     (re.compile(r"assumption:\s+confirm", re.I), 'the old marker "assumption: confirm"; write "ask your team"'),
 ]
 

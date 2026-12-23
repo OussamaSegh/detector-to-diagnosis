@@ -31,8 +31,8 @@ verification. Figure [](#fig-ch25-stack) draws the two halves.
 ### Two ways to a controlled platform
 
 - **A distribution with pinned versions.** Start from a long-term release (MiniDAQ uses Ubuntu 26.04
-  LTS), install exactly the verified versions, turn off automatic updates, and capture an image. You get its
-  security team and backported fixes, with its size and rhythm.
+  LTS), install exactly the verified versions, turn off automatic updates, and capture an image. You get the
+  distribution's security team and backported fixes, with its size and rhythm.
 - **An image built from source** with the Yocto Project or Buildroot: a small, fully known root file
   system with an SBOM from the build. You follow security fixes yourself, or buy that work.
 
