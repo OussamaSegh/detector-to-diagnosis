@@ -66,8 +66,8 @@ the scanner. Each view is filtered along s with the ramp |f|, then backprojected
 
 The ramp is sampled in space (Kak and Slaney's kernel); sampled in frequency it leaves an offset.
 `fbp` first interpolates each view onto the central bins' spacing, pi R / N = 1.28 mm (the arc
-correction), takes the view's mean angle, at most pi / 2N off, and backprojects with Chapter 28's
-or 29's projector. `test_fbp_gives_a_disc_its_value_and_a_point_its_place` gets a disc within 1%
+correction). It takes the view's mean angle, at most pi / 2N off, and backprojects with Chapter
+28's or 29's projector. `test_fbp_gives_a_disc_its_value_and_a_point_its_place` gets a disc within 1%
 (0.99996, 0.6% rms inside) and a blob at (40, -26) mm within 0.5 mm (SRS-IQ-002).
 
 ### MiniDAQ's resolution
@@ -86,13 +86,13 @@ At the pixel the rule allows:
 
 The tangential width grows from 1.65 to 2.31 mm; the radial from under 1.4 to 5 mm at 100 mm: the
 parallax error. In 15 mm deep crystals an oblique photon crosses into the next crystals before it
-interacts. The point at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm): its
+interacts. The point at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm). Its
 oblique photons interact inside the 156 mm radius that Chapter 28 measured 47 mm from the axis.
 Depth-of-interaction measurement would reduce both; MiniDAQ has none.
 
-The center's width adds in quadrature (Moses, 2011) half the crystal width, 2.45 mm / 2 = 1.23 mm,
-and non-collinearity, about 0.0022 times the diameter for 0.5 degrees FWHM, 0.69 mm at 312 mm:
-about 1.4 mm. A real scanner adds positron range and crystal-finding error.
+The center's width adds two terms in quadrature (Moses, 2011). Half the crystal width is 2.45 mm /
+2 = 1.23 mm. Non-collinearity is about 0.0022 times the diameter for 0.5 degrees FWHM, 0.69 mm at
+312 mm. Together they make about 1.4 mm. A real scanner adds positron range and crystal-finding error.
 Figure [](#fig-ch30-resolution) draws sections 1 and 2.
 
 ```{.figure #fig-ch30-resolution src="book/figures/plots/ch30/resolution.py" caption="Point sources in air. Left, FBP: the radial width grows with the distance from the axis (parallax), the tangential one barely, and 2 mm pixels hide both. Right, OSEM: the widths settle within an iteration or two and differ from FBP's (hollow markers)." alt="Left: FWHM in mm against the point's distance from the axis, 10, 50 and 100 mm. With 0.25 mm pixels the radial width rises from 0.76 to 4.8 mm and the tangential from 1.65 to 2.3 mm; with 2 mm pixels both start near 3.7 mm. Right: OSEM widths against iterations 1 to 32 for points at 10, 50 and 100 mm, nearly flat at about 1.5, 1.7 and 2.6, and 2.0 and 5.3 mm, with FBP's values as hollow markers." width="100%" inputs="measurements/ch30/quality.txt"}
@@ -113,8 +113,8 @@ The same point at 10 mm, at four pixel sizes:
 (`measurements/ch30/quality.txt`, section 1).
 
 At 2 mm the width is mostly the pixel's, and at 1 mm the third-of-FWHM rule fails too. The
-tangential width settles at 0.5 mm. The central radial width never settles, from 0.76 to 1.35 mm
-with the pixel and the point's place among the bins: the 1.28 mm bins are about as wide as the
+tangential width settles at 0.5 mm. The central radial width never settles: it goes from 0.76 to 1.35 mm
+with the pixel and the point's place among the bins. The 1.28 mm bins are about as wide as the
 response, and the unwindowed ramp on undersampled data rings. A real scanner's wider response is
 better sampled. For MiniDAQ, central radial resolution is a range with its conditions. At 50 mm
 and beyond the FWHMs change by at most 0.33 mm between 0.25 and 0.5 mm pixels.
@@ -167,8 +167,8 @@ by 0.92% (Exercise 30.2). So it is reported per size.
 ### Placing the background regions
 
 Spill-over near a rod raises a region's mean and the edge lowers it, so `place_background_rois`
-follows a rule: a 2 mm grid inside 70 mm of the axis, 12 mm regions at least 8 mm from every rod and
-22 mm apart, from the axis outward, ties by angle. The same arguments give the same twelve centers,
+follows a rule. It searches a 2 mm grid inside 70 mm of the axis, from the axis outward, with ties
+broken by angle. The 12 mm regions lie at least 8 mm from every rod and 22 mm apart. The same arguments give the same twelve centers,
 or are refused (SRS-IQ-003); smaller regions share them. Without a rod-free slice the 12 mm regions
 overlap by up to 2 mm. Figure [](#fig-ch30-rois) shows them.
 
@@ -254,13 +254,17 @@ the whole rod at its known position. Figure [](#fig-ch30-repeat) shows both vari
 
 ## From figures to a specification
 
-An image quality specification is a protocol and a set of limits:
+An image quality specification is a protocol and a set of limits. The box lists its parts in the
+order to write them.
 
-- the phantom and its preparation (activities, ratio, positions);
-- the acquisition (duration, energy and coincidence windows);
-- the reconstruction (algorithm, iterations, subsets, pixel, filter, corrections);
-- the analysis (regions, their sizes and placement, the width method, the pixel for resolution);
-- the figures of merit and their limits.
+::: {.box-steps #steps-ch30 title="On the job: write an image quality specification"}
+1. **State the phantom and its preparation:** activities, ratio and positions.
+2. **State the acquisition:** duration, energy and coincidence windows.
+3. **State the reconstruction:** algorithm, iterations, subsets, pixel, filter and corrections.
+4. **State the analysis:** regions, their sizes and placement, the width method, and the pixel for
+   resolution.
+5. **Set the figures of merit and their limits.**
+:::
 
 SRS-IQ-004 states MiniDAQ's: with the protocol, the 12 mm rod's CRC between 0.90 and 1.10, the 8 mm
 rod's at least 0.75, the 12 mm regions' variability at most 6%. The six realizations pass with
@@ -343,8 +347,8 @@ given. *Time:* 45 minutes. Files:
 ## MiniDAQ milestone: image quality {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ's reconstruction has a protocol with measured image quality: the resolution of
-point sources by FBP, the contrast and background variability of the hot rods, their
+**Goal.** MiniDAQ's reconstruction has a protocol with measured image quality. It covers the
+resolution of point sources by FBP, the contrast and background variability of the hot rods, their
 repeatability, and acceptance limits, all by methods that tests fix. **Start:** tag `ch29`.
 **End:** tag `ch30`.
 :::
@@ -370,8 +374,8 @@ realization; every starter of the chapter fails. Tag `ch30`.
 - Background variability is the spread of placed regions' means, per size.
 - One image is one sample, and the region changes the number by up to 0.6.
 - A weekly check compares with a fixed baseline and looks for runs. MiniDAQ's measurements are 2D
-  and simulated; NEMA NU 2 also covers axial resolution, sensitivity, count rate performance and
-  scatter fraction (Chapter 11), correction accuracy and timing resolution, and a clinical
+  and simulated. NEMA NU 2 also covers axial resolution, sensitivity, count rate performance and
+  scatter fraction (Chapter 11), correction accuracy and timing resolution. A clinical
   evaluation adds observer studies (ask your team which of these your scanner's
   design verification includes).
 

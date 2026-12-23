@@ -11,8 +11,8 @@ style.
 :::
 
 **Before you start.** Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and
-static analysis), Chapter 14 (the SOUP list), Chapter 20 (the tool list, reproducible builds and the
-gate self-test) and Chapter 29 (the projector and its Python module). What the compiler and the
+static analysis) and Chapter 14 (the SOUP list). Chapter 20 (the tool list, reproducible builds and
+the gate self-test) and Chapter 29 (the projector and its Python module). What the compiler and the
 linker do, static and shared libraries, symbols and the run path are in Chapter F3, which this
 chapter builds on. Reading: about 3 hours. Exercises: 3 hours. Milestone: 5 hours. If time is short,
 do Exercise 32.1.
@@ -146,7 +146,17 @@ same usage requirements as in MiniDAQ's build. The user writes three lines:
 ```
 
 and gets the include directory, C++23 and the thread library, wherever the package was installed.
-That took four pieces in `recon/CMakeLists.txt`.
+That took four pieces in `recon/CMakeLists.txt`, which the box lists and the paragraphs below
+explain.
+
+::: {.box-steps #steps-ch32 title="On the job: install a library as a CMake package"}
+1. **State usage requirements that are true in both places**, with `BUILD_INTERFACE` and
+   `INSTALL_INTERFACE`.
+2. **Install an export set, a configuration file and a version file** together.
+3. **Name a component** in every `install()`, so that
+   `cmake --install build --component recon_dev` installs the package alone.
+4. **Test that the package works** from someone else's project (the test `cmake.consumer`).
+:::
 
 **Usage requirements that are true in both places.** The include directory was an absolute path of
 the source tree. The target now states one path per context:
@@ -303,8 +313,9 @@ how the physics group installs tools on its analysis machines).
 
 A minute's rebuild after every header change is a minute not spent testing. Measure first.
 `measurements/ch32/build_times.py` times a clean build, a no-op build, and the rebuild after
-touching each of four files, on the book's machine with Ubuntu 24.04 (4 CPUs, GCC 13.3, Ninja, 4
-jobs; the reference platform uses GCC 15.2, so measure again before you rely on the numbers):
+touching each of four files. It ran on the book's machine with Ubuntu 24.04 (4 CPUs, GCC 13.3,
+Ninja, 4 jobs). The reference platform uses GCC 15.2, so measure again before you rely on the
+numbers:
 
 | Step | Time | Commands |
 |---|---|---|
@@ -464,16 +475,16 @@ SHA-256 of its archive, with its headers outside the project's warnings. *Time:*
 ## MiniDAQ milestone: the build as an interface {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ's projector library installs as a CMake package that a test uses from outside,
-every configuration is one workflow command, the projector's module builds as a wheel from the same
-project, the build's times are measured, and every changed C++ line is checked against
+**Goal.** MiniDAQ's projector library installs as a CMake package that a test uses from outside.
+Every configuration is one workflow command, and the projector's module builds as a wheel from the
+same project. The build's times are measured, and every changed C++ line is checked against
 `.clang-format` in CI and in a pre-commit hook. **Start:** tag `ch31`. **End:** tag `ch32`.
 :::
 
-1. Write change request CR-0018 and ADR 0027; add SRS-BLD-001 to SRS-BLD-005 (SRS version 21), TL-37
-   and TL-38 to the tool list, rule 1.4 to the coding standard (version 5) and the formatting check
-   to the development plan (version 11); update the architecture description (version 18) and review
-   the threat model (version 6).
+1. Write change request CR-0018 and ADR 0027. Add SRS-BLD-001 to SRS-BLD-005 (SRS version 21), and
+   TL-37 and TL-38 to the tool list. Add rule 1.4 to the coding standard (version 5) and the
+   formatting check to the development plan (version 11). Update the architecture description
+   (version 18) and review the threat model (version 6).
 2. Install `recon::projector` with an export set, `recon/cmake/reconConfig.cmake.in` and a version
    file in the component `recon_dev`; add `recon/tests/consumer`, `consumer_test.cmake` and the test
    `cmake.consumer`.
@@ -486,10 +497,10 @@ project, the build's times are measured, and every changed C++ line is checked a
 6. Add `measurements/ch32/build_times.py` and its results; add Exercises 32.1 to 32.4 with the
    helper `minidaq_cmake_exercise`.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; the CI jobs `format` and
-`python` pass; `cmake.consumer` and `recon.wheel` pass; the gate self-test catches `format` for its
-reason; the reproducibility check gives identical archives; the trace matrix shows SRS-BLD-001 to
-SRS-BLD-005 tested; every starter of the chapter fails. Tag `ch32`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets. The CI jobs `format` and
+`python` pass, and so do `cmake.consumer` and `recon.wheel`. The gate self-test catches `format` for
+its reason, and the reproducibility check gives identical archives. The trace matrix shows
+SRS-BLD-001 to SRS-BLD-005 tested, and every starter of the chapter fails. Tag `ch32`.
 
 ## Summary {.unnumbered}
 

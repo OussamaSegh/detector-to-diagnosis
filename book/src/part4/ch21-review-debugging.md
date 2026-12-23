@@ -8,8 +8,8 @@ reader sees what the tests do not test. IEC 62304 and ISO 13485 ask that problem
 their cause. MiniDAQ gets a review checklist, a flight recorder, a crash report and root causes.
 :::
 
-**Before you start.** Chapter 3 (atomics and memory order), Chapter 4 (the real-time process),
-Chapter 7 (sanitizers and hardening), Chapter 16 (problem reports and CAPA), Chapter 19 (system
+**Before you start.** Chapter 3 (atomics and memory order), Chapter 4 (the real-time process) and
+Chapter 7 (sanitizers and hardening). Chapter 16 (problem reports and CAPA), Chapter 19 (system
 tests) and Chapter 20 (the shipped build, its debug information and build ID). The processes,
 `/proc`, `strace` and core dumps of Chapter F3 and the signals of Chapter F4 are used without
 explanation here; read them first if they are new. Reading: about 3 hours. Exercises: 4 to 6 hours.
@@ -133,12 +133,12 @@ audit named.
 Two kinds of DAQ code deserve more than the general questions.
 
 **Code on the hot path.** For every function a pipeline stage calls per batch, ask what it can block
-on and for how long: a lock held by a thread that does I/O, an allocation that falls through to
-`mmap`, a log line that takes a lock in the C library. "I don't know" is a finding.
+on and for how long. It may be a lock held by a thread that does I/O, an allocation that falls
+through to `mmap`, or a log line that takes a lock in the C library. "I don't know" is a finding.
 
 **Code that a risk control relies on.** A change to the integrity verdict, the loss counters or the
-stop on a fault gets a second reviewer with the risk file open (Chapter 15), who asks what happens
-to the verdict if the new code throws, returns early or is never called.
+stop on a fault gets a second reviewer with the risk file open (Chapter 15). The reviewer asks what
+happens to the verdict if the new code throws, returns early or is never called.
 
 ::: box-mistakes
 - **Reviewing the diff, not the change.** The defect is often in a line that did not change, such as
@@ -151,9 +151,9 @@ to the verdict if the new code throws, returns early or is never called.
 
 ## Reading a crash
 
-A crash in the field is a fact about one build at one moment. Its evidence of record, the core dump
-(Chapter F3), is also the evidence most often missing, because nobody set the system up to keep it,
-and most often misread, because it was opened with another build.
+A crash in the field is a fact about one build at one moment. Its evidence of record is the core dump
+(Chapter F3). It is also the evidence most often missing, because nobody set the system up to keep
+it, and most often misread, because it was opened with another build.
 
 ### Keeping cores
 
@@ -163,7 +163,7 @@ collector, apport on Ubuntu desktops). On the reference machine it is the plain 
 acquisition PC's setting is part of its installation, like Chapter 20's receive buffer: check it
 now, not after the first crash. Under systemd, `LimitCORE=` in the unit file sets the limit.
 
-A core holds the process's memory, in a product possibly patient data; where cores are kept, who may
+A core holds the process's memory, in a product possibly patient data. Where cores are kept, who may
 read them and how they leave the site are questions for the quality system and the data protection
 officer (ask your team).
 
@@ -283,8 +283,8 @@ may read at any time, and a recording thread must never wait.
 ### MiniDAQ's recorder
 
 ADR 0016 records the decision. Each recording thread gets its own ring of 256 events, one of 32
-rings in static memory, claimed with a compare-and-exchange on first use and released when the
-thread exits (a `thread_local` lease whose destructor releases it). A thread that finds no free ring
+rings in static memory. A thread claims its ring with a compare-and-exchange on first use and
+releases it when it exits (a `thread_local` lease whose destructor releases it). A thread that finds no free ring
 counts its events as dropped. Only one thread writes a ring, so a record needs no lock and no
 read-modify-write:
 
@@ -292,7 +292,7 @@ read-modify-write:
 ```
 
 Each slot is a seqlock. Event `n` (from 0) writes `2n + 1` into the slot's sequence word, then the
-fields, then `2n + 2`; a reader copies the fields between two loads of the sequence word and keeps
+fields, then `2n + 2`. A reader copies the fields between two loads of the sequence word, and keeps
 the event only if both say `2n + 2`. The fields are relaxed atomics, since a concurrent plain read
 and write is a data race in C++ even when the value is discarded, and two fences carry the order.
 Hans Boehm's "Can Seqlocks Get Along with Programming Language Memory Models?" (2012) explains why
@@ -354,6 +354,8 @@ SRS-DIAG-003). Against a server that has just started:
 minidaq_ctl --port 44685 diagnostics 5
 ```
 
+The server answers with its build ID and its last events:
+
 ```json
 { "api": "4.0", "diagnostics": {
     "build_id": "21b019cf50d9c1f2fc5bdf9f79df36ed5314ed0a",
@@ -408,6 +410,8 @@ first thing in `main`, writing to standard error (which the journal keeps) or to
 ```{.cpp include="minidaq/src/rt/crash_report.cpp" snippet="report"}
 ```
 
+The server installs it as its first action:
+
 ```{.cpp include="minidaq/apps/minidaq_server.cpp" snippet="crash_report"}
 ```
 
@@ -457,7 +461,7 @@ With such a report, the site's 41-minute run would have come with its answers.
 
 ### The first report found a defect
 
-The first report from a build of main said `version: 0.3.0`, the release five chapters earlier:
+The first report from a build of main said `version: 0.3.0`, the release five chapters earlier.
 `VERSION` had never been moved to `0.4.0-dev`, so every build of Part IV reported the released
 version in `hello`, list-mode files and crash reports (MDQ-PR-024). The root cause is a process
 defect: moving to the next development version was a habit, not a release step.
@@ -520,7 +524,7 @@ has A without B, now item 4.5 of the review checklist. Figure [](#fig-ch21-whys)
 ```{.figure #fig-ch21-whys src="book/figures/tikz/ch21/whys.tex" caption="The root cause analysis of MDQ-PR-019. The chain ends where the organization can act: on the class of test that was missing, not on the one defect." alt="A row of four boxes: symptom, why 1, why 2 and why 3, from a counter too high under load to only half of the counter's definition implemented. Below, the escape (unit tests injected one fault at a time) and the action on the class: for every counter of the form A and B, a test with A without B." width="95%"}
 ```
 
-Since this chapter, every closed problem report from MDQ-PR-019 on has a root cause with at least
+Since this chapter, every closed problem report from MDQ-PR-019 on has a root cause. It has at least
 two whys, a cause, a category and an escape, and `tools/anomalies.py` fails the documentation tests
 when one is missing:
 
@@ -540,9 +544,9 @@ named and no check enforced" ends with a check. Blameless analysis is accuracy, 
 
 ### Bisecting
 
-When something worked in one version and fails in a later one, and a test shows it, `git bisect`
-finds the first failing commit by testing halfway between a good and a bad one: about log2 of the
-number of commits, seven tests for a hundred. `git bisect run CHECK` automates it. The check's exit
+Sometimes something worked in one version and fails in a later one, and a test shows it. Then
+`git bisect` finds the first failing commit by testing halfway between a good and a bad one. It
+needs about log2 of the number of commits: seven tests for a hundred. `git bisect run CHECK` automates it. The check's exit
 status is the verdict: 0 good, 1 to 127 bad, except 125, which means "this commit cannot be tested,
 skip it". Figure [](#fig-ch21-bisect) shows a search with two commits that do not build.
 
@@ -557,8 +561,8 @@ Exercise 21.5 builds a check that does this:
 ```{.python include="exercises/ch21/e5_bisect/solution/bisect_tool.py" snippet="check"}
 ```
 
-Its first version failed for a reason unrelated to bisect: every commit's `app.py` had the same size
-and was checked out within the same second, and Python's bytecode cache judges a `.pyc` by the
+Its first version failed for a reason unrelated to bisect. Every commit's `app.py` had the same size
+and was checked out within the same second. Python's bytecode cache judges a `.pyc` by the
 source's time and size, so each commit ran an earlier commit's bytecode. The check now runs Python
 with `-B`. A check that uses a build output must start clean: for MiniDAQ, a fresh build directory,
 only the test that shows the defect, and 125 for a build that fails.
@@ -566,7 +570,7 @@ only the test that shows the defect, and 125 for a build that fails.
 Its second version passed on the reference machine and failed on every GitHub runner: it read the
 messages `git bisect run` prints, and with git 2.55 found none. The third read `git bisect log` and
 failed the same way, its fix pushed without evidence. The fourth failed loudly, showing what git
-printed, and the next CI run showed the cause: git 2.55 writes `# first 'bad' commit:` in the log,
+printed, and the next CI run showed the cause. Git 2.55 writes `# first 'bad' commit:` in the log,
 with the term in quotes, because bisect lets you rename "good" and "bad". The tool now accepts both
 forms. Three lessons:
 
@@ -580,9 +584,9 @@ forms. Three lessons:
 
 Not every failure has a commit to find. Exercise 21.4 gives you status snapshots, about one a
 second, of a pipeline in which one stage slowed down. The stages after it starve at once, and those
-before it slow when its queue fills: the writer slows to 30% at 30 s, its rate falls at 31 s, the
-pair stage's at 37 s, the sort stage's at 42 s, the decoder's at 48 s and the source's at 53 s,
-which drops data from 52 s. At 55 s every stage looks slow; the order of the onsets, in the rates
+before it slow when its queue fills. The writer slows to 30% at 30 s, and its rate falls at 31 s.
+The pair stage's rate falls at 37 s, the sort stage's at 42 s and the decoder's at 48 s. The
+source's falls at 53 s, and it drops data from 52 s. At 55 s every stage looks slow; the order of the onsets, in the rates
 and the queue depths, is the evidence. Figure [](#fig-ch21-cascade) draws them.
 
 ```{.figure #fig-ch21-cascade src="book/figures/tikz/ch21/cascade.tex" caption="Diagnosing from data: Exercise 21.4's model. The writer slows at 30 s and each stage before it slows in turn; at 55 s every stage is slow, and the source, which did nothing wrong, is the one losing data." alt="Five horizontal bars for writer, pair, sort, decode and source from 28 to 57 seconds, green before and orange after their onset of slowing at 31, 37, 42, 48 and 53 seconds. A blue line at 30 s marks the writer slowing to 30 percent; a dashed line at 55 s marks when someone looks. A note says the source drops data from 52 s." width="95%"}
@@ -639,10 +643,10 @@ investigator to the wrong code. *Time:* 45 minutes. Files: `exercises/ch21/audit
 ## MiniDAQ milestone: a server that says what happened {.unnumbered}
 
 ::: box-milestone
-**Goal.** A running server shows its last events to an observer; a crashing server writes a
+**Goal.** A running server shows its last events to an observer. A crashing server writes a
 report that names the signal, the build and its last events, and still dies of the signal with a
-core dump; a core is opened only with its own build; reviews follow a controlled checklist; every
-problem report from MDQ-PR-019 on has a root cause.
+core dump. A core is opened only with its own build, and reviews follow a controlled checklist.
+Every problem report from MDQ-PR-019 on has a root cause.
 **Start:** tag `ch20`. **End:** tag `ch21`.
 :::
 
@@ -665,10 +669,10 @@ problem report from MDQ-PR-019 on has a root cause.
    reviews for 0.4.
 9. Add Exercises 21.1 to 21.5.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; every GitHub job is green on the tagged commit; `bm_flight_recorder` meets SRS-DIAG-005;
-the system test's crash leaves a report with the sender, the version and the run's events;
-MDQ-PR-024 is closed; every starter of the chapter fails. Tag `ch21`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. Every GitHub job is green on the tagged commit, and `bm_flight_recorder` meets
+SRS-DIAG-005. The system test's crash leaves a report with the sender, the version and the run's
+events. MDQ-PR-024 is closed, and every starter of the chapter fails. Tag `ch21`.
 
 ## Summary {.unnumbered}
 
