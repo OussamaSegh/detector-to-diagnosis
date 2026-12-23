@@ -33,6 +33,7 @@ Four habits make the book useful on the job:
 
 ## Your first weeks on a codebase {.unnumbered}
 
+- **Steps, on the job:** [reproduce the last release](#steps-ch34) (Chapter 34).
 - **Start with** Chapter 34, ["Days 1 to 10"](#days-1-to-10-build-it-run-it-reproduce-one-release),
   ["Reading the documents in an order that pays"](#reading-the-documents-in-an-order-that-pays),
   ["A survey of the codebase"](#a-survey-of-the-codebase) and
@@ -43,6 +44,7 @@ Four habits make the book useful on the job:
 
 ## Your first change {.unnumbered}
 
+- **Steps, on the job:** [install a library as a CMake package](#steps-ch32) (Chapter 32).
 - **Start with** Chapter 34,
   ["Before the first change: characterization tests"](#before-the-first-change-characterization-tests)
   and ["The first change"](#the-first-change).
@@ -61,6 +63,9 @@ Four habits make the book useful on the job:
 
 ## A timing, latency or throughput problem {.unnumbered}
 
+- **Steps, on the job:** [tune a receive host](#steps-ch23) (Chapter 23); [move a hot loop from
+  Python to C++](#steps-ch29) (Chapter 29); and [measure clock shifts from the
+  coincidences](#steps-ch38) (Chapter 38).
 - **Start with** Chapter 5, ["Benchmark hygiene"](#benchmark-hygiene) and
   ["Finding where the time goes: perf and flame graphs"](#finding-where-the-time-goes-perf-and-flame-graphs):
   measure before you change anything. Then Chapter 4,
@@ -74,7 +79,8 @@ Four habits make the book useful on the job:
 
 ## A crash, a hang or a race {.unnumbered}
 
-- **Steps:** [On the job: read a core dump](#steps-ch21), in Chapter 21.
+- **Steps, on the job:** [read a core dump](#steps-ch21) (Chapter 21); and [find a race in parallel
+  code](#steps-ch46) (Chapter 46).
 - **Start with** Chapter 21, ["Reading a crash"](#reading-a-crash),
   ["Root cause analysis"](#root-cause-analysis) and
   ["Finding the change"](#finding-the-change).
@@ -86,6 +92,9 @@ Four habits make the book useful on the job:
 
 ## Hardware, firmware, or the interface between them {.unnumbered}
 
+- **Steps, on the job:** [keep a board's gain constant](#steps-ch22) (Chapter 22); [follow firmware
+  from source to bitstream](#steps-ch24) (Chapter 24); and [order the writes of an
+  update](#steps-ch25) (Chapter 25).
 - **Start with** Chapter 24, ["The interface control document"](#the-interface-control-document)
   and ["Handshakes and back-pressure"](#handshakes-and-back-pressure).
 - **Then** Chapter 22,
@@ -97,6 +106,8 @@ Four habits make the book useful on the job:
 
 ## A calibration to design or to check {.unnumbered}
 
+- **Steps, on the job:** [calibrate the crystals](#steps-ch26) (Chapter 26); and [fix the sign of
+  τ](#steps-ch39) (Chapter 39).
 - **Start with** Chapter 26, ["Making the table: the procedure"](#making-the-table-the-procedure)
   and ["Acceptance criteria"](#acceptance-criteria).
 - **Then** Chapter 38 for timing calibration, Chapter 27 for normalization and dead time, and
@@ -104,6 +115,11 @@ Four habits make the book useful on the job:
 
 ## Reconstruction or analysis {.unnumbered}
 
+- **Steps, on the job:** [correct a run's counts](#steps-ch27) (Chapter 27); [test a
+  reconstruction](#steps-ch28) (Chapter 28); [write an image quality specification](#steps-ch30)
+  (Chapter 30); [run the QC on an acquisition](#steps-ch31) (Chapter 31); [send a series through an
+  outbox](#steps-ch35) (Chapter 35); [debug a GPU result that disagrees](#steps-ch48) (Chapter 48);
+  and [review a learned component](#steps-ch49) (Chapter 49).
 - **Start with** Chapter 28.
 - **Then** Chapter 29 for C++ behind a Python binding, Chapter 31 for the analysis package,
   Chapter 27 for the corrections, and Chapter 30 for image quality measurements.
@@ -116,6 +132,9 @@ Four habits make the book useful on the job:
 
 ## Test data, and component or system tests {.unnumbered}
 
+- **Steps, on the job:** [make a test count as evidence](#steps-ch18) (Chapter 18); [write a system
+  test plan](#steps-ch19) (Chapter 19); and [fix a test that fails only in CI](#steps-ch20) (Chapter
+  20).
 - **Start with** Chapter 19, ["Golden data and reproducibility"](#golden-data-and-reproducibility)
   and ["Test protocols and reports"](#test-protocols-and-reports).
 - **Then** Chapter 18, Chapter 42 for fuzzing and oracles, Chapter 30 for phantom
@@ -123,7 +142,9 @@ Four habits make the book useful on the job:
 
 ## A requirement, a change request or a design note to write {.unnumbered}
 
-- **Steps:** [On the job: change a verified requirement](#steps-ch33), in Chapter 33.
+- **Steps, on the job:** [change a verified requirement](#steps-ch33) (Chapter 33); [check that an
+  interface change is compatible](#steps-ch43) (Chapter 43); [write a design note](#steps-ch50)
+  (Chapter 50); and [review an architecture](#steps-app-architecture) (Appendix A).
 - **Start with** Chapter 41,
   ["What makes a requirement hard to misread"](#what-makes-a-requirement-hard-to-misread).
 - **Then** Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis);
@@ -133,8 +154,8 @@ Four habits make the book useful on the job:
 
 ## A change that touches safety or risk {.unnumbered}
 
-- **Steps:** [On the job: classify a software item](#steps-ch14), in Chapter 14, and
-  [On the job: take a design choice through the risk file](#steps-ch15), in Chapter 15.
+- **Steps, on the job:** [classify a software item](#steps-ch14) (Chapter 14); and [take a design
+  choice through the risk file](#steps-ch15) (Chapter 15).
 - **Start with** Chapter 15, ["From hazard to harm"](#from-hazard-to-harm) and
   ["Risk control"](#risk-control).
 - **Then** Chapter 14, ["Software safety classification"](#software-safety-classification),
@@ -142,7 +163,7 @@ Four habits make the book useful on the job:
 
 ## Anything about security {.unnumbered}
 
-- **Steps:** [On the job: decide on a vulnerability finding](#steps-ch17), in Chapter 17.
+- **Steps, on the job:** [decide on a vulnerability finding](#steps-ch17) (Chapter 17).
 - **Start with** Chapter 17, ["Threat modeling"](#threat-modeling) and
   ["The SBOM and vulnerability management"](#the-sbom-and-vulnerability-management).
 - **Then** Chapter 7, Chapter 20 for the dependency checks of the pipeline, and Chapter 14,
@@ -150,18 +171,19 @@ Four habits make the book useful on the job:
 
 ## A code review, given or received {.unnumbered}
 
+- **Steps, on the job:** [review an assistant's change](#steps-ch37) (Chapter 37); [review an
+  agent's change](#steps-ch42) (Chapter 42); and [review a kernel](#steps-ch47) (Chapter 47).
 - **Start with** Chapter 21, ["Reviewing a change"](#reviewing-a-change).
 - **Then** Chapter 51, ["Giving and receiving review"](#giving-and-receiving-review), and
   Chapter 20, ["Can each gate fail?"](#can-each-gate-fail).
 - **If an AI assistant wrote the change:** Chapter 37,
-  ["Reviewing an assistant's change"](#reviewing-an-assistants-change), and Chapter 45. The steps
-  are [On the job: review an agent's change](#steps-ch42), in Chapter 42.
+  ["Reviewing an assistant's change"](#reviewing-an-assistants-change), and Chapter 45.
 
 ## An audit, a release or a problem report {.unnumbered}
 
-- **Steps:** [On the job: decide what a field report triggers](#steps-ch13), in Chapter 13;
-  [On the job: write a CAPA](#steps-ch16), in Chapter 16; and
-  [On the job: patch an older release](#steps-ch40), in Chapter 40.
+- **Steps, on the job:** [decide what a field report triggers](#steps-ch13) (Chapter 13); [write a
+  CAPA](#steps-ch16) (Chapter 16); [bring a fix to a released version](#steps-ch36) (Chapter 36);
+  and [patch an older release](#steps-ch40) (Chapter 40).
 - **Start with** Chapter 16, ["Problem reports and CAPA"](#problem-reports-and-capa) and
   ["Audits"](#audits).
 - **Then** Chapter 20,
@@ -179,12 +201,16 @@ Four habits make the book useful on the job:
 
 ## An estimate, a plan, or a meeting with your lead {.unnumbered}
 
+- **Steps, on the job:** [grow toward technical lead](#steps-ch51) (Chapter 51).
 - **Start with** Chapter 51, ["Working with your lead"](#working-with-your-lead),
   ["Estimates, commitments and plans"](#estimates-commitments-and-plans) and
   ["Meetings that decide"](#meetings-that-decide).
 
 ## AI coding tools at work {.unnumbered}
 
+- **Steps, on the job:** [give a specification to an agent](#steps-ch41) (Chapter 41); [write a
+  guardrail hook](#steps-ch44) (Chapter 44); [validate an agent workflow](#steps-ch45) (Chapter 45);
+  and [add an agent file](#steps-app-agent-patterns) (Appendix C).
 - **Start with** Chapter 37 and your employer's policy for these tools.
 - **Then** Chapter 45 for the workflow under a quality system, Chapter 44 for your own agent
   tooling, and Appendix C for the patterns and templates. These three go beyond a typical data
