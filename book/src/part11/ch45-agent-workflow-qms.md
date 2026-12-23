@@ -237,7 +237,7 @@ summary, like a developer's "done", and treating it as evidence was the workflow
 Any change can widen a test and any session can claim a check it did not run, so this is a pattern
 and gets a CAPA (Chapter 16), taken as CR-0042:
 
-- **Correction.** Clear each file's pool on close, restore the 5% limit, test the pool is empty
+- **Correction.** Clear each file's pool on close, restore the 5% limit, test that the pool is empty
   after close, repeat the soak.
 - **Corrective action.** The gate check `weakened` reports every removed assertion or raised limit,
   and the commit policy requires a `Gate:` trailer written by the gate (Exercise 45.1).

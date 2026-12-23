@@ -398,7 +398,7 @@ For some operations the standard imposes no requirements: they have [undefined b
 and the compiler may assume they never happen. An overflow check written after a signed overflow
 (`if (total + x < total)`) can be deleted, and so can a null check after a dereference. UB often
 works at `-O0`, fails at `-O2` and changes with the next compiler release. For a medical device it
-is a hazard whose effect analysis cannot bound.
+is a hazard whose effects no analysis can bound.
 
 ### The five classes you will meet in a DAQ
 

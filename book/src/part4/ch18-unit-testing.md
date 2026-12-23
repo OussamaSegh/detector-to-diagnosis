@@ -333,7 +333,7 @@ equal; the review accepts it.
 
 Two other rows stand out. `server`, the `main()` of `minidaq_server`, has no numbers, since no test
 starts the program (an early `tools/coverage.py` left such items out, hiding the largest gap).
-`ctl`, the operator's client, has 6 of 237 lines. Its parts are tested, but not how they join, such
+`ctl`, the operator's client, has 6 of 237 lines covered. Its parts are tested, but not how they join, such
 as checking the server's certificate before sending the token. The client controls a hazard, so
 both class B gaps are recorded as one problem report (MDQ-PR-015), which Chapter 19's system tests
 close.

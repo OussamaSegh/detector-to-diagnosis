@@ -32,7 +32,7 @@ The input is the singles of all boards in one time-ordered stream. The rules are
   window your scanner uses. With a coincidence time resolution of a few hundred picoseconds, a few
   nanoseconds is typical.
 - An **energy window**, applied to each single first. MiniDAQ's default is 435 to 585 keV
-  (ask your team), 76 and 74 keV either side of the photopeak, which removes many scatters. Chapter
+  (ask your team), 76 and 74 keV on either side of the photopeak, which removes many scatters. Chapter
   8's counter used 435 to 650 keV; the tighter upper edge also rejects pile-up
   (Chapter 11).
 - A **geometry gate** on the pair. Two crystals in one module, or in neighboring sectors, cannot
@@ -355,7 +355,7 @@ repetitions on the book's VM):
 ```
 
 The slices are about twice as fast for many boards (Figure [](#fig-ch10-slices)), at up to Δ more
-latency. MiniDAQ keeps the heap merger, easier to specify single by single (ADR 0010); a team with
+latency. MiniDAQ keeps the heap merger, which is easier to specify single by single (ADR 0010); a team with
 72 boards should switch.
 
 The merger handles 14 M singles per second for 24 boards (`measurements/ch10/bench_sorter.txt`), the
@@ -717,7 +717,7 @@ Tag `ch10`.
 - Multiples policies trade trues for randoms. At 40 MBq take all goods finds 5.7% more trues than
   kill all, at 22.5% randoms against 18.6%. The delayed-window estimate's bias depends on the
   policy, so record it with the data.
-- Geometry gates come from tables, squared, without divisions. Randoms from the singles are
+- Geometry gates use tables and squared distances, without divisions. Randoms from the singles are
   R = 2τS~1~S~2~.
 - A late board loses its own crystals' coincidences. That is an image artifact that per-board
   counters show and a global count hides.

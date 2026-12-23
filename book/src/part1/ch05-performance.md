@@ -65,7 +65,7 @@ The energy filter keeps the singles whose energy lies in a window, such as 400 t
 ```{.cpp include="minidaq/src/processing/energy_filter.cpp" snippet="branchy"}
 ```
 
-The same batch every iteration against a different one, energies uniform over 0 to 1,000 keV, a
+Here is the same batch every iteration against a different one, with energies uniform over 0 to 1,000 keV, a
 window that passes 50%:
 
 | Input, 4,096 singles per iteration | M singles/s, branchy |
@@ -415,7 +415,7 @@ reasons:
 1. **Memory traffic limits the loop.** A plain `memcpy` of the same batches costs 0.6 ns per single,
    the branchless filter 1.1 ns.
 2. **The layout wastes lanes.** An array of structures (AoS) holds one energy per four floats. A
-   count-only kernel runs at 0.90 ns per single scalar and 0.50 ns with AVX-512. A structure of
+   count-only kernel runs at 0.90 ns per single as scalar code and 0.50 ns with AVX-512. A structure of
    arrays (Chapter 2) would compare 16 energies per instruction.
 3. **The work per element is too small** to pay for compaction's shuffles and masks.
 4. **Wide registers can cost frequency** on some Intel server CPUs. Measure on the acquisition

@@ -81,7 +81,7 @@ independent checks (Chapter 10).
 
 Equality with the reference does not locate a difference, and a damaged link has no reference. So
 the chain test's second part is accounting: equations between the counters the stages already report
-(SRS-SYS-007). Three of them, from `accounting` in `tools/e2e.py`, which holds all eleven:
+(SRS-SYS-007). Three of them follow, from `accounting` in `tools/e2e.py`, which holds all eleven:
 
 ```{.python include="tools/e2e.py" from="out.append(check(\"decoder: every word delivered" to="\"prompts + geometry rejected = pair windows\"))"}
 ```

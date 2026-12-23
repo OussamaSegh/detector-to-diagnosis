@@ -448,7 +448,7 @@ its sort stage against the batch size.
 
 A passing test shows only that the interleavings it ran were fine (Chapter F5). *Stress tests* make
 bad interleavings likely; *race detectors* report a race even when it did no harm. Neither proves
-absence of bugs, but with synchronization you can point to, they are the best evidence there is.
+the absence of bugs, but with synchronization you can point to, they are the best evidence there is.
 
 ### ThreadSanitizer
 

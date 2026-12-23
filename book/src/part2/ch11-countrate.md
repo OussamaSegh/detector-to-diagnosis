@@ -39,7 +39,7 @@ real electronics:
   e^(−nτ), which peaks at 1/(eτ) at n = 1/τ, then falls.
 
 A fixed conversion time behaves like the first, a wait for the signal to drop below a threshold like
-the second; real front ends are often a mixture, measured, not assumed. Figure [](#fig-ch11-models)
+the second; real front ends are often a mixture, which must be measured, not assumed. Figure [](#fig-ch11-models)
 applies both rules to the same eight photons.
 
 ```{.figure #fig-ch11-models src="book/figures/tikz/ch11/deadtime.tex" caption="The two dead-time models on the same arrivals. A non-paralyzable unit is dead for τ after each recorded event; a paralyzable unit is dead for τ after every arrival, so a burst keeps it dead." alt="Eight photon arrivals on a time line, and two rows below them. In the non-paralyzable row, each recorded photon starts a dead period of one tau, photons inside a dead period are crossed out as lost, and five of eight are recorded. In the paralyzable row, every arrival, recorded or not, extends the dead period, so the first four photons make one long dead period, and only three of eight are recorded." width="100%"}
@@ -217,7 +217,7 @@ per becquerel, and c = 6.6 × 10^−12^ randoms per second per becquerel squared
 about 124,000 per second for k = 1: randoms flatten the curve, they do not bend it down.
 
 The curve falls because the trues grow more slowly than the activity. Without dead time, kill all
-discards more windows as the rate rises: at 1000 MBq a third fewer trues per decay than at 100 MBq.
+discards more windows as the rate rises: at 1000 MBq it keeps a third fewer trues per decay than at 100 MBq.
 With a dead time, each single survives with a live fraction L, so T ∝ A L² and R ∝ A² L². Where
 randoms dominate, NECR ≈ T² / (kR) ∝ A² L^4^ / (A² L²) = L²: past the peak the NECR falls as the
 square of the live fraction.
@@ -280,7 +280,7 @@ patient, and it cuts the randoms. But with finite energy resolution it also reje
 (`measurements/ch11/windows.txt`).
 
 With the simulator's 12% FWHM energy resolution, the NECR is best near 460 keV: 6% above 435 keV at
-100 MBq and 6.5% at 30 MBq. Higher, the photopeak itself is cut: at 480 keV the trues are 23% below
+100 MBq and 6.5% at 30 MBq. Any higher, and the photopeak itself is cut: at 480 keV the trues are 23% below
 their value at 435 keV.
 
 ### Which window matters more
@@ -348,7 +348,7 @@ the windows. On a model of your front end, it predicts the test and explains it 
 
 ### The chain
 
-Between crystal and disk, an event passes stages, each with a capacity. The box walks the chain
+Between the crystal and the disk, an event passes through stages, each with a capacity. The box walks the chain
 in order.
 
 ::: {.box-steps #steps-ch11 title="On the job: budget the chain from crystal to disk"}
@@ -434,7 +434,7 @@ disk with one line. Figure [](#fig-ch11-budget) shows the budget as curves.
 ```
 
 A budget like this is a design document: write down its assumptions (machine, build, data, dead
-time), as Chapter 5's performance budget does, and measure again when any changes.
+time), as Chapter 5's performance budget does, and measure again when any of them changes.
 
 ::: box-mistakes
 - **Measuring capacity with synthetic data.** Uniform random energies put a different share of

@@ -105,7 +105,7 @@ which adds one read-only register (`hw/feb.toml`, ICD-FEB version 5):
 
 A flag alone would miss a loop that relocks between two slow-control reads, 100 ms apart, so the
 firmware counts losses in the loop's own clock domain. Like `datagrams_sent` of Chapter 24, the count
-restarts at every trigger enable (ask your team that the firmware counts a loss that
+restarts at every trigger enable (ask your team to confirm that the firmware counts a loss that
 ends before the next read). The slow control reads it in every cycle, after switching the triggers:
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="clock-status"}
@@ -148,7 +148,7 @@ Three details turn the idea into a measurement:
    constant offset from the start is the timing calibration's business.
 :::
 
-The monitor sits in the pipeline's pair stage. Per coincidence it does two block numbers, a pair
+The monitor sits in the pipeline's pair stage. Per coincidence it computes two block numbers and does a pair
 lookup and three additions:
 
 ```{.cpp include="minidaq/src/processing/timing_monitor.cpp" from="const std::uint32_t a = ScannerGeometry::block_of" to="s.sq[k] += d * d;"}
@@ -207,7 +207,7 @@ harmless 20 ps at high counts. The monitor asks for both:
 A block is at alarm above 250 ps and 5 standard deviations, at warning above 100 ps with the same
 significance. These limits suit a scanner without time of flight. 250 ps moves a time-of-flight
 position by 37 mm, so a time-of-flight scanner needs tighter limits and more counts (ask
-your team the limits for the product).
+your team for the limits for the product).
 
 The status reports each block's level, offset and standard deviation, and for the scanner the worst
 level, chi-square per degree of freedom and the intervals at alarm. The integrity verdict counts
@@ -325,17 +325,17 @@ offset and the path delay from one PTP exchange, and estimate the offset from ma
 delays include queueing. *Time:* 1 hour. Files:
 `exercises/ch38/e1_ptp_offset/`.
 
-**Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* a proportional-integral servo
+**Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* write a proportional-integral servo
 that brings a clock's offset to zero, steps an offset too large to slew, and does not wind up at its
 limit. *Time:* 2 hours. Files:
 `exercises/ch38/e2_clock_servo/`.
 
-**Exercise 38.3 (H): Block offsets with closure.** *Goal:* one clock offset per block from the
+**Exercise 38.3 (H): Block offsets with closure.** *Goal:* fit one clock offset per block from the
 shifts of pairs, with uncertainties, groups and chi-square, as MiniDAQ's `solve_block_offsets` does.
 *Time:* 3 hours. Files:
 `exercises/ch38/e3_closure/`.
 
-**Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* the overlapping Allan
+**Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* compute the overlapping Allan
 deviation of a clock from its time error, checked on clocks whose answer is known. *Time:* 1 hour.
 Files: `exercises/ch38/e4_allan/`.
 

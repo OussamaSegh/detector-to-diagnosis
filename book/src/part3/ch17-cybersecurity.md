@@ -199,7 +199,7 @@ chapter's design:
 - **T-06, spoofing the server.** A program that listens on the port first collects tokens, so over
   the network the client must verify the server before sending a secret. On loopback without TLS the
   threat remains on a multi-user PC, and the model says so.
-- **T-10, denial of service by idle clients.** Eight client slots, so an authentication deadline
+- **T-10, denial of service by idle clients.** There are only eight client slots, so an authentication deadline
   closes connections that do not authenticate in time.
 - **T-25, disclosure of tokens.** Tokens on disk are readable only by their owner, the server stores
   none, and the audit trail never records one.

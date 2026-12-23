@@ -163,7 +163,7 @@ delay.
 The whole file is `minidaq/include/minidaq/control/ports.hpp`.
 
 The test of MDQ-PR-006's closure sets the monitor's period to 10 seconds, so only the bell can stop
-the run in time. It rings a thousand times and requires the 99th percentile of the reaction under 5
+the run in time. It rings a thousand times and requires the 99th percentile of the reaction to be under 5
 ms (SRS-CTL-011), and records the percentile and the maximum with its result.
 
 MiniDAQ checks a lock order three ways:
@@ -259,7 +259,7 @@ The record does not make an agent's change correct; it makes it checkable.
 - **Problem reports.** MDQ-PR-006, a fault noticed up to 20 ms late, is closed by the bell and its
   test of the 99th percentile.
 - **Risk.** A deadlock of the fault path would leave a run going after a fault; the lock order is
-  the design measure, ThreadSanitizer and the trace check the verification.
+  the design measure, and ThreadSanitizer and the trace check are the verification.
 - **Records of this chapter.** `docs/regulatory/changes/CR-0044-control-api-4-pushed-events.md`,
   `docs/adr/0047-pushed-events-their-order-and-the-lock-order.md`, `docs/formats/control-api.md`,
   `docs/migration-3.0.md`.

@@ -72,7 +72,7 @@ correction). It takes the view's mean angle, at most pi / 2N off, and backprojec
 
 ### MiniDAQ's resolution
 
-A point source in air, 1 MBq for 2 s, at 10, 50 and 100 mm from the axis, corrected for randoms and
+The measurement reconstructs a point source in air, 1 MBq for 2 s, at 10, 50 and 100 mm from the axis, corrected for randoms and
 normalization, slices summed, FBP at four pixel sizes (`measurements/ch30/quality.txt`, section 1).
 At the pixel the rule allows:
 
@@ -87,7 +87,7 @@ At the pixel the rule allows:
 The tangential width grows from 1.65 to 2.31 mm; the radial from under 1.4 to 5 mm at 100 mm: the
 parallax error. In 15 mm deep crystals an oblique photon crosses into the next crystals before it
 interacts. The point at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm). Its
-oblique photons interact inside the 156 mm radius that Chapter 28 measured 47 mm from the axis.
+oblique photons interact inside the 156 mm radius that Chapter 28 measured with a point 47 mm from the axis.
 Depth-of-interaction measurement would reduce both; MiniDAQ has none.
 
 The center's width adds two terms in quadrature (Moses, 2011). Half the crystal width is 2.45 mm /
@@ -193,7 +193,7 @@ The first realization by OSEM at 2 mm pixels, with and without a Gaussian post-f
 (`measurements/ch30/quality.txt`, section 3).
 
 The 5 mm rod's contrast doubles from iteration 2 to 16, 0.43 to 0.87, and its variability almost
-quadruples, 4.5% to 16.9%. The 12 mm rod slightly exceeds 1 after iteration 4: the scatter estimate
+quadruples, 4.5% to 16.9%. The 12 mm rod slightly exceeds 1 after iteration 4, because of the scatter estimate
 (about +0.08) and one realization's spread (Chapter 28). At iteration 16 a 4 mm filter costs the 5
 mm rod 0.17 of contrast and saves 4.7 points of variability.
 
@@ -270,7 +270,7 @@ SRS-IQ-004 states MiniDAQ's: with the protocol, the 12 mm rod's CRC between 0.90
 rod's at least 0.75, the 12 mm regions' variability at most 6%. The six realizations pass with
 room (lowest CRCs 0.951 and 0.809, highest variability 4.1%), by about three standard deviations.
 The limits are a design input, not a fit. The evidence is section 4, re-run after every change to
-the reconstruction, its corrections or the protocol (ask your team the acceptance
+the reconstruction, its corrections or the protocol (ask your team for the acceptance
 values of your scanner's image quality specification).
 
 A weekly check compares each result with the acceptance baseline's mean plus and minus three

@@ -372,7 +372,7 @@ of the chapter fails. Tag `ch34`.
 
 - Reproduce the last release before changing anything; run old and new side by side to separate
   the machine from the code.
-- Read the documents in the order of the questions, classes and open problem reports early.
+- Read the documents in the order of the questions, with classes and open problem reports early.
 - Hotspots and change coupling from the history show where to read first.
 - Characterization tests pin what legacy code does, so a change of behavior becomes a decision.
 - Own one item, one problem report and one release, then write the handover you wanted. The working

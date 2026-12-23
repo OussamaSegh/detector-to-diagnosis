@@ -85,7 +85,7 @@ Read it with four rules in mind:
 
 ### A timing diagram
 
-Here is the FIFO with a depth of 2, triggers on: each row shows the inputs before an edge and the
+Here is the FIFO with a depth of 2 and the triggers on: each row shows the inputs before an edge and the
 state after it.
 
 | Edge | `in_valid` (data) | `out_valid` before | `out_ready` | `overflow_clear` | Word taken | `level` after | `overflow` after |
@@ -283,7 +283,7 @@ waits for `triggers_are(true)` and faults the run after the trigger timeout, 2 s
 
 ### Stop: the triggers off, then wait for the boards
 
-At a stop: triggers off, wait until every board has drained, then stop the pipeline.
+At a stop, switch the triggers off, wait until every board has drained, then stop the pipeline.
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="stop-sequence"}
 ```
@@ -402,7 +402,7 @@ Two choices are deliberate:
 - It runs only when every board reports a count, so firmware 1.2 keeps the old checks.
 - A tail drop is counted twice, as `socket_drops` and here; the run is incomplete either way.
 
-Each board's status shows `markers` and `datagrams_sent` (control API 2.5), null without map 1.2.
+Each board's status shows `markers` and `datagrams_sent` (control API 2.5), which are null without map 1.2.
 The simulated board counts datagrams from its FIFO model, 182 words each, not from `minidaq_send`'s
 link, so it reports firmware 1.2.0 unless told otherwise (open in ICD-FEB);
 `minidaq_send --marker-interval-us N` puts markers on the simulated link.

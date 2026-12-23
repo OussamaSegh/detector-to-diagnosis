@@ -225,7 +225,7 @@ it under `measurements/chNN/`. For Chapters 2 and 3, whose first runs were not k
 holds a rerun of the chapter's benchmarks at its tag, next to the values printed. Run the script
 to measure your own machine, and expect different numbers with the same shape. The architecture, the decision records and, from Part III, the
 regulatory file are under `docs/`. The book and the solutions manual are built from `book/` with
-`book/build.sh`; the repository README lists the packages that needs.
+`book/build.sh`; the repository README lists the packages that it needs.
 
 ### When something does not work {.unnumbered}
 

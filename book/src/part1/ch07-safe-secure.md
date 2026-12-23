@@ -144,7 +144,7 @@ Figure [](#fig-ch07-triage) shows the same table by outcome.
 ```
 
 The second run reported five new findings. One was an ownership report on a deleter written during
-the fixes. Three were padding reports on channels padded against false sharing (check now disabled).
+the fixes. Three were padding reports on channels padded against false sharing (the check is now disabled).
 The last was a shift the analyzer could not prove safe. Path-sensitive checks change when nearby
 code does, so run
 the whole set. The third run reported zero. `tools/static_analysis.sh` fails if clang-tidy or
@@ -365,7 +365,7 @@ source, all `-O2`, on Part I's VM:
 - *distro*: the `release` preset, with Ubuntu's defaults;
 - *hardened*: the `hardened` preset.
 
-Five interleaved rounds; median and, in brackets, the change against *none*:
+Five interleaved rounds; the table gives the median and, in brackets, the change against *none*:
 
 | Benchmark | none | distro | hardened |
 |---|---|---|---|
@@ -392,7 +392,7 @@ again on the target hardware.
 
 ADR 0008 records it. Shipped builds use the `hardened` preset, performance is measured on it, and
 the cost is re-measured when the hot path changes. `_GLIBCXX_ASSERTIONS` stays in the hot loops
-while Chapter 5's gate allows.
+while Chapter 5's gate allows it.
 
 ::: box-mistakes
 - **`_FORTIFY_SOURCE` in a debug build.** It does nothing at `-O0` (GCC warns).
@@ -457,7 +457,7 @@ known-anomaly review. Development tools get lighter records.
 - **SBOM.** In the United States, section 524B of the Federal Food, Drug, and Cosmetic Act requires
   manufacturers of "cyber devices" to provide an SBOM in premarket submissions, covering commercial,
   open-source and off-the-shelf components; in the EU, the MDR's IT-security requirements and MDCG
-  2019-16 guide the same work. Whether your scanner is a cyber device is for your regulatory team
+  2019-16 guide the same work. Whether your scanner is a cyber device is for your regulatory team to decide
   (ask your team).
 - **SOUP.** IEC 62304 expects each SOUP item identified, its requirements stated and its known
   anomalies evaluated (Chapter 14); the SBOM and the SOUP list are two views of the same pins.

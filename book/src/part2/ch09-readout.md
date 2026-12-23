@@ -19,7 +19,7 @@ Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 5 hours.
 
 Chapter 8 ended at the photodetector's pulse: its *start* is the interaction's time, its *size* the
 energy deposited. A front-end circuit reduces each pulse to these two numbers, at tens of thousands
-of pulses per second per channel; how decides which errors your software must correct.
+of pulses per second per channel; how it does so decides which errors your software must correct.
 
 ### Timing: leading edge, walk and constant fraction
 
@@ -365,7 +365,7 @@ Three details took more thought than the code suggests:
   wrap.
 - **Large jumps** are counted in one step, so a corrupted sequence number cannot make the receiver
   loop; a jump over `max_gap_packets` (2^24^) is a restart. Without that limit, `fuzz_packet` found
-  within seconds a jump of about 2^31^ counting two billion lost packets.
+  within seconds a jump of about 2^31^ that counted two billion lost packets.
 - **Board resets.** More than one window of stale packets in a row is a restart: the tracker counts
   a *resync*, follows the new numbering, and the run faults on time order.
 
@@ -386,7 +386,7 @@ is silently capped at `net.core.rmem_max`, and the value read back is doubled fo
 
 The counters reach the status report under `detector_counters`, through a new, optional
 `DetectorPort::counters()`. The configuration gained a link section (schema 1.1 by Chapter 6's
-rule). In today's schema, 3.0, address and port belong to the readout node, since a larger scanner
+rule). In today's schema, 3.0, the address and the port belong to the readout node, since a larger scanner
 has several (Chapter 41):
 
 ```json
@@ -445,11 +445,11 @@ their gaps were given up. With 5 ms the counts match, and the longer hold costs 
 gap.
 
 *The receive buffer decides whether a burst survives.* The sender pushed 12,291 packets (18 MB) in
-26 ms, about 470,000 per second: none lost with the 4 MiB the kernel granted (8 MiB requested),
-7,090 (58%) with 64 KiB.
+26 ms, about 470,000 per second: none were lost with the 4 MiB the kernel granted (8 MiB requested),
+and 7,090 (58%) with 64 KiB.
 
 *Loss at the end is invisible.* In the 64 KiB run, the stream's last 164 packets, end-of-stream
-packet included, were neither delivered nor counted lost; only the sender's count reveals them.
+packet included, were neither delivered nor counted as lost; only the sender's count reveals them.
 Production needs an end-of-run handshake or a running count from the sender.
 
 *The software outruns one Gigabit link:* 5.6 Gbit/s through loopback without loss, against 58 Mbit/s
@@ -482,7 +482,7 @@ Measuring the real path found three problems no unit test had (the fuzzer found 
   risk controls.
 - **The list-mode file must carry the link counters** (Chapter 12), so an analysis or complaint
   investigation can tell a run with loss from a clean one without the DAQ's logs.
-- **An open UDP port accepts datagrams from anyone who can reach it.** MDQ-R1 has no authentication,
+- **An open UDP port accepts datagrams from anyone who can reach it.** MDQ-R1 has no authentication, which is
   acceptable only on a dedicated, physically separated readout network. The threat model (IEC
   81001-5-1, Chapter 17) must say so, and what happens if that fails: the format checks reject
   garbage, the counters show it, and no packet can make the receiver read out of bounds.
@@ -500,7 +500,7 @@ Measuring the real path found three problems no unit test had (the fuzzer found 
    handled?
 4. How does the current DAQ report lost data, and what loss rate is accepted for a clinical
    acquisition?
-5. Which fine-time, walk and energy calibrations do firmware and software apply, and how is the
+5. Which fine-time, walk and energy calibrations do the firmware and the software apply, and how is the
    calibration version recorded with the data?
 :::
 

@@ -95,7 +95,7 @@ while the descriptions disagree. `EndToEnd.test_tof_bins_agree_with_the_histogra
 simulated point source at (60, −30) mm into 5 TOF bins of 250 ps. It bins it with both the C++
 histogrammer and the Python binning, and requires them to agree count for count. In each view it
 compares the mean position over the TOF bins with the source's position. It requires a slope within 0.08 of 0.95 and
-measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a missing factor of two 2 or
+measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a missing factor of two gives 2 or
 0.5.
 
 ## A projector with time of flight

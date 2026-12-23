@@ -318,7 +318,7 @@ you timestamp batches, not singles. Figure [](#fig-ch04-clocks) shows the clocks
 ### The time-stamp counter
 
 The [TSC]{.idx key="time-stamp counter (TSC)"} is a 64-bit counter in every x86 core, read with
-`rdtsc` in a few nanoseconds. On modern CPUs it is *invariant*: constant rate whatever the frequency
+`rdtsc` in a few nanoseconds. On modern CPUs it is *invariant*: it has a constant rate whatever the frequency
 scaling (`constant_tsc` in `/proc/cpuinfo`), ticking in deep idle (`nonstop_tsc`). Exercise 4.5
 calibrates TSC ticks against `CLOCK_MONOTONIC`:
 
@@ -354,7 +354,7 @@ A periodic task sleeps until an *absolute* deadline, because relative sleeps acc
 ```{.cpp include="minidaq/apps/minidaq_jitter.cpp" snippet="loop"}
 ```
 
-Now the 60 µs median of the first table. The kernel may delay a normal thread's timer by up to its
+Now for the 60 µs median of the first table. The kernel may delay a normal thread's timer by up to its
 [timer slack]{.idx key="timer slack"} to batch wake-ups: 50 µs by default
 (`/proc/self/timerslack_ns`), none for real-time threads. `prctl(PR_SET_TIMERSLACK, ns)` sets it per
 thread, as `minidaq_jitter --slack-ns` does (idle, `SCHED_OTHER`, pinned, microseconds):

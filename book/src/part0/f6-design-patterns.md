@@ -490,7 +490,7 @@ verified, so MiniDAQ's ports are each there because a test or a second adapter n
 
 ## Concurrency patterns
 
-The previous chapters built each of these; by name, with where MiniDAQ uses them:
+The previous chapters built each of these; here they are by name, with where MiniDAQ uses them:
 
 - **Producer-consumer**: a bounded queue between two threads (Chapter F5's `BoundedQueue`;
   MiniDAQ's list-mode sink hands full blocks to its own I/O thread).

@@ -7,7 +7,8 @@ Usage:
     prose.py check  [FILE...]   exit status 1 if a chapter is over a limit of STYLE.md
     prose.py long FILE [N]      the sentences of FILE over N words (default 40), longest first
 
-Without FILE, every chapter and appendix listed in book/book.txt and every solutions chapter in
+Without FILE, check also tests rule 14: each "On the job" box has 3 to 9 numbered steps and is
+linked from Find it fast. Without FILE, every chapter and appendix listed in book/book.txt and every solutions chapter in
 book/solutions.txt. Running text is what a reader reads as sentences: code, tables, figure blocks,
 headings, block quotes, box fences and "Regulated" boxes (which cite records on purpose) are left
 out.
@@ -150,6 +151,25 @@ def measure(path):
     }
 
 
+def steps_boxes():
+    """Rule 14: every On the job box has 3 to 9 steps and is linked from Find it fast."""
+    found = open((BOOK / "src/front/find-it-fast.md"), encoding="utf-8").read()
+    problems, count = [], 0
+    for path in sorted((BOOK / "src").rglob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r'^::: \{\.box-steps #(steps-[\w-]+) title="On the job: [^"]+"\}\n(.*?)^:::$',
+                             text, re.M | re.S):
+            count += 1
+            steps = len(re.findall(r"^\d+\. ", m.group(2), re.M))
+            if not 3 <= steps <= 9:
+                problems.append(f"{name(path)}: box {m.group(1)} has {steps} steps, not 3 to 9")
+            if f"(#{m.group(1)})" not in found:
+                problems.append(f"{name(path)}: box {m.group(1)} is not linked from Find it fast")
+        if text.count("{.box-steps") != len(re.findall(r'^::: \{\.box-steps #steps-[\w-]+ title="On the job: ', text, re.M)):
+            problems.append(f"{name(path)}: a box-steps without an id or an \"On the job: \" title")
+    return count, problems
+
+
 def name(path):
     try:
         return str(path.relative_to(BOOK))
@@ -181,6 +201,12 @@ def main(argv):
         elif over:
             print(f"{name(path)}: " + "; ".join(over))
         failures += bool(over)
+    if mode == "check" and len(argv) == 2:
+        count, problems = steps_boxes()
+        for p in problems:
+            print(p)
+        print(f"prose: {count} On the job boxes, {len(problems)} problem(s)")
+        failures += len(problems)
     if mode == "check":
         print(f"prose: {len(files) - failures} of {len(files)} files within the limits of book/docs/STYLE.md")
     return 1 if mode == "check" and failures else 0

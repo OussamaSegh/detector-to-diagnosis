@@ -141,7 +141,7 @@ The factor 2 is the commonest mistake: the other single may come first. Two esti
 
 - **The delayed window** of Chapter 10, shifted by 100 ns: nothing true falls in it.
 - **The singles rates:** `2 tau S_a S_b / t` per pair, with S each crystal's singles and t the run's
-  length. No noise of its own, since each crystal has thousands of singles.
+  length. It has no noise of its own, since each crystal has thousands of singles.
 
 ### The singles that were already paired
 
@@ -200,7 +200,7 @@ The measurement's normalization scan gave:
 ```
 
 The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
-averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
+averaged over ring pairs, 1.4%. For 1% per crystal it takes 10,000 counts each: 92 million coincidences,
 about 290 s at 10 MBq simulated. A real normalization scan takes hours
 (ask your team how long yours is and how often it is repeated).
 
@@ -240,7 +240,7 @@ A scanner with a CT converts its image to coefficients at 511 keV. One without m
 emission or MR data as water plus, at best, a skull (ask your team which attenuation
 correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a central line:
 exp(0.096) = 1.10, 10% too many counts (Exercise 27.3). No software test can tell whether the
-outline is the patient's: part of H-12's residual risk.
+outline is the patient's: that is part of H-12's residual risk.
 
 ## Scatter
 
@@ -278,7 +278,7 @@ Two limits remain. The tails hold nearly six randoms per scatter count (23,976 a
 randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14 times the truth, 1.01
 with the true randoms. And one slice's tails hold about 66 scatters among 431 prompts, so a scale
 per slice is 42% noisy, one for all slices 14%. A patient's tails are also cut by the bed and
-shoulders; model and scale need validation with phantoms (Chapter 30). Figure [](#fig-ch27-scatter)
+shoulders; the model and the scale need validation with phantoms (Chapter 30). Figure [](#fig-ch27-scatter)
 plots the four estimates.
 
 ```{.figure #fig-ch27-scatter src="book/figures/plots/ch27/scatter.py" caption="Scatter estimates by tail fitting over the true scatter, at five positions across the projection. The Gaussian is fitted where the tails are and is wrong everywhere else; the model's shape is right, and its remaining 14% comes from the randoms left in the tails." alt="Ratio of estimate to true scatter on a log scale against s from 0 to 95 mm. The Gaussian runs from 3.8 at the center down to 0.76 at 80 mm. The model with a scale per slice and with one scale stay near 1.15. The model with the true randoms subtracted stays near 1.0. The tail region near 95 mm is shaded." width="85%" inputs="measurements/ch27/corrections.txt"}
@@ -302,7 +302,7 @@ the estimated live fraction with the trues dead time actually cost:
 ```
 
 At 109 kHz per block a single is live 97.8% of the time and a coincidence 95.7%. The estimate agrees
-to 0.03%, inside the 0.37% counting error; the easy case, since it uses the simulator's own model.
+to 0.03%, inside the 0.37% counting error, but this is the easy case, since it uses the simulator's own model.
 Figure [](#fig-ch27-factors) draws the live fractions and the decay factor.
 
 ```{.figure #fig-ch27-factors src="book/figures/plots/ch27/factors.py" caption="Two multiplicative factors. Left, the decay factor of a 10-minute fluorine-18 frame, exact and to the frame's start only. Right, the live fractions for a 200 ns non-paralyzable dead time, with the measured point; a coincidence needs both blocks live." alt="Left: decay factor against frame start from 0 to 120 minutes, two rising curves; at 60 minutes the exact one gives 1.5072 and the frame-start one 1.4606, 3.1% low. Right: live fraction against recorded singles per block from 0 to 1000 kHz, a straight line for a block and a steeper curve for a coincidence, with the measured point at 109 kHz at 0.978 and 0.957." width="100%" inputs="measurements/ch27/corrections.txt"}

@@ -9,7 +9,7 @@ faster than NumPy, an array read transposed, and a test that passed with a data 
 :::
 
 **Before you start.** Chapter 3 (threads and data races), Chapter 7 (static analysis and
-sanitizers), Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
+sanitizers) and Chapter 28 (the projector and OSEM). You need the Python headers (`python3-dev`) and
 NumPy. Reading: about 2.75 hours. Exercises: 3.75 hours. Milestone: 5 hours. If time is short, do
 Exercises 29.1 and 29.3.
 
@@ -78,7 +78,7 @@ own image, summed in thread order at the end of `back` in `recon/src/joseph.cpp`
 
 It costs 0.5 MB for four threads; nothing waits, and the same thread count gives the same bits.
 `TheThreadsDoNotChangeTheResult` requires bit-for-bit equality forward and for repeated runs, and
-1e-12 between one thread and four back. Exercise 29.2's starter has chunks of `count / threads`,
+agreement to 1e-12 between one thread and four in the backprojection. Exercise 29.2's starter has chunks of `count / threads`,
 which lose the remainder and fail every time. It also has a shared output, which fails only on some
 runs, but under ThreadSanitizer on every run. CI runs the `tsan` preset for this. Figure [](#fig-ch29-threads)
 shows both schemes.
@@ -124,7 +124,7 @@ views:
 
 With `py::array_t<double, py::array::c_style | py::array::forcecast>`, pybind11 hands over a
 C-contiguous float64 array, converting a copy if needed. The shape is checked before anything is
-read, and the error names expected and given shapes. Every view is checked against the geometry.
+read, and the error names the expected and the given shapes. Every view is checked against the geometry.
 
 ### Exceptions and the GIL
 
@@ -250,7 +250,7 @@ output overlapping the input. Exercise 29.4 builds the same rules.
 : The cost of a call that computes almost nothing, median of 7 runs of 20,000 calls
 (`measurements/ch29/crossing.txt`, section 1).
 
-A call costs about a microsecond, one small NumPy operation, a twenty-thousandth of a 27 ms
+A call costs about a microsecond, as much as one small NumPy operation, a twenty-thousandth of a 27 ms
 projection. Calling once per line would add about 50 ms for 43,584 lines, so the module takes a
 whole image, never a line.
 
@@ -302,7 +302,7 @@ builds test the library, not the module, whose checks are tested from Python.
 
 ::: box-regulated
 - **pybind11 is SOUP.** It is pinned in `cmake/Dependencies.cmake`, in the SOUP list (version 11)
-  and the SBOM, and a class T3 tool (TL-32); the boundary tests are the evidence for its
+  and the SBOM, and it is a class T3 tool (TL-32); the boundary tests are the evidence for its
   conversions.
 - **A second implementation is a change to the tool.** TL-31 now names both projectors, its
   evidence includes the comparison and the C++ tests, and H-13 gains a cause and a control

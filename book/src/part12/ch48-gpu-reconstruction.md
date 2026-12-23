@@ -113,7 +113,7 @@ The whole file is `recon/include/recon/kernels.hpp`.
 The check is the *dot-product test*: ⟨*Ax*, *y*⟩ = ⟨*x*, *A*^T^*y*⟩ for any *x* and *y*. For
 Exercise 48.2's geometry, the gather's two sides agreed to 1.4 × 10^−9^ relative in single
 precision. The starter's pixel-driven backprojector was off by 2.2 × 10^−4^
-(`measurements/part12/ch48/counts.txt`). A mutation tests the margin: halved, it fails both the
+(`measurements/part12/ch48/counts.txt`). A mutation tests the margin: with the margin halved, the projector fails both the
 backprojection test and the OSEM test.
 
 ## Behind the projector's interface

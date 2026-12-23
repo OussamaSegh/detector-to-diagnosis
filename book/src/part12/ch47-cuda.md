@@ -39,7 +39,7 @@ Each generation's features are its *compute capability* (7.5, 8.6...). You compi
 
 A *kernel* runs once for each thread of a *grid*, divided into *blocks* of up to 1,024 threads. Each
 thread knows `blockIdx.x`, `blockDim.x`, `threadIdx.x` and `gridDim.x`. The threads of one block run
-on one SM, share memory and can wait at a barrier; blocks can do neither, in no promised order.
+on one SM, share memory and can wait at a barrier; blocks can do neither, and they run in no promised order.
 
 The histogram of Exercise 47.1 counts event energies into 64 channels:
 

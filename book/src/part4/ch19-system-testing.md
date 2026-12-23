@@ -5,7 +5,7 @@ A scanner fails between the pieces. Two units together do what neither specifica
 client and a server disagree on an exit status, or a program leaks for eight hours at a site.
 IEC 62304 asks for integration and system testing with procedures, pass criteria and records, and
 this chapter builds them. The first system test, two seeded runs through the real server, finds
-equal counts and spectra but record 135,698 of 231,650 different: a pair with equal time stamps and
+equal counts and spectra, but 135,698 of 231,650 records differ: a pair with equal time stamps and
 swapped crystals.
 :::
 
@@ -441,7 +441,7 @@ writes:
 - one row per test case with its requirements (read from its `# REQ:` comment), its result and
   its duration;
 - the deviations, with the failure message of each failed case;
-- the conclusion and a table for the signatures of tester and reviewer.
+- the conclusion and a table for the signatures of the tester and the reviewer.
 
 It exits with `1` if a case failed, so a release cannot cite a failing report. This chapter's
 release build report, `measurements/ch19/system-test-report.md`, ran 34 cases in 22 seconds on

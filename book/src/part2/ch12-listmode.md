@@ -488,7 +488,7 @@ MB/s), and 24 M with one fsync at the end, whose 320 MB take 285 ms. With freque
 (every 64 or 16 blocks) that overlap with encoding, they reach 36 M.
 
 The long runs measure the disk: 18.6 to 20.5 M coincidences per second with any fsync policy, about
-300 MB/s (29 M without fsync, part of the run still cached). `dd` with one fsync agrees: 278 MB/s (a
+300 MB/s (29 M without fsync, with part of the run still cached). `dd` with one fsync agrees: 278 MB/s (a
 second run reached 1.4 GB/s: the host caches the virtual disk). With fsync every 16 blocks, the
 slowest fsync took 75 ms, and the writer waited for a buffer about 16,500 times per run, with
 nothing lost.

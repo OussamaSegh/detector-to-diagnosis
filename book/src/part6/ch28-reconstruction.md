@@ -91,7 +91,7 @@ interpolating between the two nearest pixels. The core of `_weights` in `tools/r
 ```
 
 The weights are computed once per view: 89 MB, built in 0.5 s. A forward projection then takes
-57 ms and a backprojection 49 ms (`measurements/ch29/projector.txt`). Fine in 2D, far too slow in 3D; Chapter 29 moves the projector to
+57 ms and a backprojection 49 ms (`measurements/ch29/projector.txt`). That is fine in 2D but far too slow in 3D; Chapter 29 moves the projector to
 C++. Figure [](#fig-ch28-joseph) shows the steps.
 
 ```{.figure #fig-ch28-joseph src="book/figures/tikz/ch28/joseph.tex" caption="Joseph's method on a small grid. The line takes one step per column; at each step it reads the image between the two nearest pixel centers of that column and weights it by the step's length." alt="A grid of 7 by 5 pixels with their centers as dots. A rising line crosses it; in each column a dot marks where the line passes, joined by a dotted segment to the two nearest pixel centers above and below. Notes say each step takes the interpolated image times the step length, and that back() uses the same weights in reverse." width="75%"}
@@ -171,7 +171,7 @@ low counts (at most 1.3 trues and 2 randoms per bin) `y - b` is often negative, 
 made the sum 1.70 times the unclipped one. Over 20 realizations the excess went outside the object,
 at 2.3 times the model-based background. The object came out 7% low, where the model-based mean
 was within 0.7%. And a gap bin can only be set to 0, which MLEM reads as a measurement: with every
-sixth radial bin unmeasured the disc came out in stripes, standard deviation 1.08 against 0.023.
+sixth radial bin unmeasured the disc came out in stripes, with a standard deviation of 1.08 against 0.023.
 
 ## OSEM
 
@@ -226,7 +226,7 @@ log-likelihood relative to the first iteration of 8 subsets, the background nois
 CRC of two rods. Section 6 of `measurements/ch28/reconstruct.txt` also has 2 and 4 subsets and the
 tables at equal iterations and at equal noise.
 
-Up to 16 subsets the image depends only on the number of updates. After 32, every row has 19.5 to
+Up to 16 subsets the image depends only on the number of updates. After 32 updates, every row has 19.5 to
 19.7% noise and a CRC of 1.23 to 1.24, and the likelihoods differ by 6 of the 4,000 gained. At 32
 subsets of 6 views the rows part. At 64 subsets of 3 views, one pass is 984 below MLEM with 5
 points more noise.
@@ -306,7 +306,7 @@ mean (flat gives 1.000):
 : The background's profile after 4 iterations of 8 subsets (section 4 of the measurement).
 
 Without attenuation the center is 0.66 and the edge 1.62. Without scatter the center is too high
-and the contrast too low. Without normalization the profile tilts by about 16%. With all, it is
+and the contrast too low. Without normalization the profile tilts by about 16%. With all corrections, it is
 flat within 4% to 70 mm. Figure [](#fig-ch28-model) draws the rows.
 
 ```{.figure #fig-ch28-model src="book/figures/plots/ch28/model.py" caption="The background's profile with a correction left out of the model, from the table above. Without attenuation the center sinks and the edge rises; without scatter the profile tilts the other way and the contrast falls." alt="Ring mean over the mean of the rings at 5, 25, 45 and 65 mm. All corrections stays near 1. No attenuation rises from 0.66 to 1.62. No scatter falls from 1.09 to 0.90. No normalization rises from 0.94 to 1.11. None rises from 0.71 to 1.47. The legend gives the 12 mm rod's contrast recovery for each." width="80%" inputs="measurements/ch28/reconstruct.txt"}
@@ -326,7 +326,7 @@ A Gaussian post-filter trades noise for resolution:
 
 : A Gaussian post-filter (section 5 of the measurement).
 
-A 4 mm filter halves the noise at iteration 4 for 0.12 of the smallest rod's CRC; iteration 32 with
+A 4 mm filter halves the noise at iteration 4 at a cost of 0.12 of the smallest rod's CRC; iteration 32 with
 the same filter keeps 0.86 at 23.4% noise. The right combination depends on the lesions and the
 noise a reader accepts. So iterations, subsets and filter are protocol settings, validated with
 Chapter 30's measurements (ask your team who owns the reconstruction protocols and
@@ -337,9 +337,9 @@ how a change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
 
 ## Limits of this reconstruction: 2D, no TOF, no resolution model
 
-`tools/recon` is 2D numpy, without time of flight or resolution model. Real reconstructions add 3D,
+`tools/recon` is 2D numpy, without time of flight or a resolution model. Real reconstructions add 3D,
 TOF kernels, resolution modeling and compiled projectors on many cores or a GPU (Chapters 29 and
-48). These change the projector and model, not the structure, and the tests carry over.
+48). These change the projector and the model, not the structure, and the tests carry over.
 
 ::: box-regulated
 - **The reconstruction makes the image.** Here it is a class T3 tool (TL-31); in a product it is

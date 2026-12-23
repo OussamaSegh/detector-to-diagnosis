@@ -31,7 +31,7 @@ verification. Figure [](#fig-ch25-stack) draws the two halves.
 ### Two ways to a controlled platform
 
 - **A distribution with pinned versions.** Start from a long-term release (MiniDAQ uses Ubuntu 26.04
-  LTS), install exactly the verified versions, turn off automatic updates, and capture an image: its
+  LTS), install exactly the verified versions, turn off automatic updates, and capture an image. You get its
   security team and backported fixes, with its size and rhythm.
 - **An image built from source** with the Yocto Project or Buildroot: a small, fully known root file
   system with an SBOM from the build. You follow security fixes yourself, or buy that work.
@@ -151,7 +151,7 @@ Three loops beat:
 - with hardware, the slow control, every 100 ms by default, at most 3 s.
 
 The limits are many periods long on purpose: killing a busy server during a scan does more harm
-than the hang. The longest legitimate pause decides each limit (ask your team,
+than the hang. The longest legitimate pause decides each limit (ask your team, and measure it
 against the slowest command and the slowest board operation).
 
 ### The watchdog thread
@@ -257,7 +257,7 @@ Each way an update can fail must still leave a scanner that acquires:
 | The bundle is an older version | it is refused unless a person asks for a downgrade |
 | Two updates run at once | the second one is refused |
 
-Copying over the running version fails most of these. Package managers fail a power cut halfway
+Copying over the running version fails most of these. Package managers fail on a power cut halfway through
 and a return without a person. MiniDAQ's updater handles MiniDAQ's files; the platform is updated
 as an image (ADR 0020).
 
@@ -326,7 +326,7 @@ The unit does the rest. `ExecStartPost=+/usr/lib/minidaq/minidaq_update confirm`
 `READY=1`; a version that fails three times makes `OnFailure=` start `minidaq-rollback.service`. If
 the failing version is the confirmed one, `rollback` exits with 3 (SRS-PLT-010) and waits for a
 person. The updater lives outside the slots, so no update can break the way back. "Comes up" is a
-weak "works"; confirming after a daily QC scan is open in ADR 0020.
+weak "works"; confirming after a daily QC scan is an open question in ADR 0020.
 
 Installing three programs (0.7 MB, 1.7 MB unpacked) took 46 to 62 ms, a rollback 5 ms and a
 confirmation 4 ms. Figure [](#fig-ch25-measured) shows them next to the exposure score.
@@ -343,7 +343,7 @@ next start must know what was interrupted. The box gives the order for each comm
 1. **Install: verify, extract, check, record, switch.** A cut before the record leaves a slot that
    nothing points to. A cut between the record and the switch leaves a recorded trial that is not
    current; the next start discards it, and the old version runs.
-2. **Roll back: switch, then record.** A cut between leaves a trial that is not current, which the
+2. **Roll back: switch, then record.** A cut between the two leaves a trial that is not current, which the
    next start discards. The other order could leave the failed version running, unmarked.
 3. **Confirm with one atomic write** of the state file: write it to a temporary name, sync it and
    rename it.
@@ -465,7 +465,7 @@ signs its report (`--sign`). All of it is off until the site installs keys.
 
 Two limits remain. The run key is readable by the server's account, so a signature shows that the
 account wrote the run, not that nobody misused it (ask your team how keys are
-held). And a crash between record and signature leaves a run that does not verify: loud, but
+held). And a crash between the record and the signature leaves a run that does not verify: loud, but
 someone must decide what to do with it.
 
 ## Exercises {.unnumbered}

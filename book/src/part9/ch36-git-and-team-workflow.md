@@ -288,7 +288,7 @@ do something else. That is what the review is for.
 ## Identity, signatures and who may push
 
 The rule **identity** found three web merges authored under the account's personal address, which no
-hook could see. The owner left them in the history; MiniDAQ's pull requests are merged locally
+hook could see. The owner left them in the history; MiniDAQ's pull requests have been merged locally
 since, and the policy now fails such a merge in CI.
 
 The author field is text that any script or assistant can set. To make authorship more than a

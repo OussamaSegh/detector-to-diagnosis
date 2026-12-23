@@ -376,7 +376,7 @@ A manifest inside the archive protects against damage, not against someone who c
 its manifest line together; the product's hash, recorded outside, closes that gap (Exercise 20.1).
 `tools/test_release_bundle.py` damages a package in six ways that must be refused. They are a
 changed byte, an added file, a missing SBOM, and swapped debug files with a "repaired" manifest.
-The last two are evidence of another product, and evidence of a dirty tree, a failed check or
+The last two are evidence of another product, and evidence with a dirty tree, a failed check or
 without a test report. Only the build IDs
 show that swapped debug information belongs to another program.
 

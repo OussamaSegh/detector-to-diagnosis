@@ -446,7 +446,7 @@ bool Connection::on_readable() {
 ```
 
 Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. In one read, the loop calls `on_line`
-twice. As `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server that treats
+twice. If it arrives as `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server that treats
 each `read` as a message passes every loopback test and fails on a real network. The limit at the
 end stops a client that never sends a newline.
 

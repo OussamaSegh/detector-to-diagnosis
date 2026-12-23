@@ -203,7 +203,7 @@ each a reviewer had to reconstruct why no test was needed. Figure [](#fig-ch37-a
 ```{.figure #fig-ch37-assisted src="book/figures/plots/ch37/assisted.py" caption="The assisted commits of MiniDAQ's history: every commit that is not a merge names the assistant; 52 changed product code, and 9 of them changed no test. Right, the nine as read one by one." alt="Left, a funnel of horizontal bars: 256 commits with the 6 merges left out, 256 that name an assistant, 52 that change product code, 9 that change no test. Right, the nine by kind: comment, assertion and warning fixes 6, optimization 1, a change of behavior caught by system.platform 1, a robustness fix that names no test 1." width="100%" inputs="measurements/ch37/provenance.txt"}
 ```
 
-So the commit policy's seventh rule: an assisted change of a product item's code changes a test, or
+So the commit policy gained a seventh rule: an assisted change of a product item's code changes a test, or
 names the tests that cover it in a `Tests:` trailer.
 
 ```{.python include="tools/check_commits.py" snippet="assisted_rule"}

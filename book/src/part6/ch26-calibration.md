@@ -129,7 +129,7 @@ The acquisition configuration names the table and the scanner it must belong to 
                  "scanner_serial": "MDQ-REF-0001", "drift_tolerance_percent": 2.0 }
 ```
 
-The path is relative to the data root, `/var/lib/minidaq`; since release 3.0.0 no file outside it
+The path is relative to the data root, `/var/lib/minidaq`; since release 3.0.0 no file outside it is accepted
 (CR-0048, Chapter 17). The service checks the table at configuration, before the patient is on the
 bed (the signature check before these is in `minidaq/src/control/acquisition_service.cpp`):
 
@@ -199,7 +199,7 @@ python3 -m tools.calib SINGLES.words --out CAL-0002.json --report report.json \
 and writes the table, or refuses and says why. The source is a uniform cylinder centered in the
 ring, without scatter material: `minidaq_sim --source cylinder --phantom 0` at 20 MBq for 3 s gave
 29 million singles, at least 809 in each photopeak. A real scanner uses a few MBq for minutes. Why
-a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the order of the steps, and
+it must be a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the order of the steps, and
 the box lists them with their sections.
 
 ::: {.box-steps #steps-ch26 title="On the job: calibrate the crystals"}
@@ -309,7 +309,7 @@ The procedure writes a table only when every crystal passes every criterion. The
 
 Each bounds what one step can get wrong. Counts and pairs bound the statistical errors, and width
 and gain a fit that found something else. The curve error bounds the model, and the residual what
-the delays did not explain (ask your team, against your scanner's specification). Then come the
+the delays did not explain (ask your team for the limits, against your scanner's specification). Then come the
 server's own limits, which `server_refusals` in `tools/calib/table.py` applies:
 
 ```{.python include="tools/calib/table.py" from="# The server's own limits" to="\"max_abs_time_offset_ps\": 5000}"}
@@ -338,7 +338,7 @@ graph. Figure [](#fig-ch26-graph) draws the two graphs.
 ```
 
 The criterion counts each crystal's distinct partners: at least 40. The cylinder gave at least
-178, the point source a median of 13 (least 7). A fit's quality says how well the model explains the data, not
+178, the point source a median of 13 (at least 7). A fit's quality says how well the model explains the data, not
 whether the data could determine it. Exercise 26.3 writes the connectivity check.
 
 ### What the criteria cannot see

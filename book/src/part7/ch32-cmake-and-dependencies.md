@@ -337,7 +337,7 @@ paid by every file that includes it, at every change to anything it includes.
 
 The cure is physical design (Lakos's book in Further reading). A header includes what its
 declarations need. A type used only by reference or pointer gets a forward declaration
-(`struct Config;`) and defined where used. A large, often-changing header is split from the stable
+(`struct Config;`) and is defined where it is used. A large, often-changing header is split from the stable
 declarations most files need. In Exercise 32.3, after the change, touching `config.hpp` compiles
 three files instead of eleven; the test counts them with `ninja -n`.
 

@@ -195,7 +195,7 @@ For a patient on their back, head first (HFS), gantry (x, y, z) is LPS (x, −y,
 posterior, as viewers expect of an axial slice.
 
 Any other patient position is refused (SRS-DCM-004). A prone patient needs the gantry frame and the
-bed's direction confirmed by the people who built them (ask your team the gantry
+bed's direction confirmed by the people who built them (ask your team for the gantry
 frame of your scanner and the positions it supports).
 
 The tests place one hot pixel at gantry x = +19 mm and y = +29 mm in the third slice. They require
@@ -268,7 +268,7 @@ the archive's maximum:
 ```{.python include="tools/dicom/net.py" snippet="fragments"}
 ```
 
-Each fragment's control byte says command or data set (bit 0) and last fragment (bit 1).
+Each fragment's control byte says whether it is a command or a data set (bit 0) and whether it is the last fragment (bit 1).
 Reassembling them is the harder half of the protocol (Exercise 35.3).
 
 Figure [](#fig-ch35-association) puts the exchange in order.
@@ -289,7 +289,7 @@ counts:
 ```
 
 - **Success** is 0x0000.
-- **A warning**, such as 0xB000 (coercion of data elements), means stored but changed. The export
+- **A warning**, such as 0xB000 (coercion of data elements), means the instance was stored but changed. The export
   counts it as sent and journals the status.
 - **0xA7xx** means out of resources; retry later.
 - **Any other failure** will fail again: 0xA9xx, the data set does not match the SOP class; 0xCxxx,

@@ -45,7 +45,7 @@ reads only the fields it needs, and a change to a field it relies on is a change
 The context file is always loaded, so a mistake in it costs the most; Chapter 37 gave its layers.
 MiniDAQ's `CLAUDE.md` is short and points to the plans ("where the plan differs, the plan wins and
 this file is wrong"). It is checked: every path, command and test it names exists
-(`docs.agent_files`), and a change must raise its version. A dropped rule is changed in the commit that makes it wrong.
+(`docs.agent_files`), and a change must raise its version. A rule is changed or dropped in the commit that makes it wrong.
 
 ## Guardrails that do not depend on the agent's judgment
 
@@ -298,7 +298,7 @@ eval's scores and a person's reading of every report are recorded, and the gate 
 
 ## Summary {.unnumbered}
 
-- Agent tooling changes what an agent reads, may decide alone and its tools can do. Every piece is a
+- Agent tooling changes what an agent reads, what it may decide alone and what its tools can do. Every piece is a
   file with a version, an owner and a check, in a register. A check reads only the fields it needs.
 - Hooks and permissions hold whatever the agent decides: refuse only what the rules forbid, name the
   rule, read commands as the shell does, fail closed.

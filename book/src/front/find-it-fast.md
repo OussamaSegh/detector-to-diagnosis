@@ -33,7 +33,8 @@ Four habits make the book useful on the job:
 
 ## Your first weeks on a codebase {.unnumbered}
 
-- **Steps, on the job:** [reproduce the last release](#steps-ch34) (Chapter 34).
+- **Steps, on the job:** [find why a service does not start](#steps-f3) (Chapter F3); and [reproduce
+  the last release](#steps-ch34) (Chapter 34).
 - **Start with** Chapter 34, ["Days 1 to 10"](#days-1-to-10-build-it-run-it-reproduce-one-release),
   ["Reading the documents in an order that pays"](#reading-the-documents-in-an-order-that-pays),
   ["A survey of the codebase"](#a-survey-of-the-codebase) and
@@ -44,7 +45,9 @@ Four habits make the book useful on the job:
 
 ## Your first change {.unnumbered}
 
-- **Steps, on the job:** [install a library as a CMake package](#steps-ch32) (Chapter 32).
+- **Steps, on the job:** [fix a linker error](#steps-f1) (Chapter F1); [check whether the compiler
+  has a feature](#steps-f2) (Chapter F2); and [install a library as a CMake package](#steps-ch32)
+  (Chapter 32).
 - **Start with** Chapter 34,
   ["Before the first change: characterization tests"](#before-the-first-change-characterization-tests)
   and ["The first change"](#the-first-change).
@@ -53,6 +56,9 @@ Four habits make the book useful on the job:
 
 ## A data acquisition or coincidence-sorting ticket {.unnumbered}
 
+- **Steps, on the job:** [count coincidences by truth](#steps-ch08) (Chapter 8); [check a sorter's
+  properties](#steps-ch10) (Chapter 10); [budget the chain from crystal to disk](#steps-ch11)
+  (Chapter 11); and [make a file durable](#steps-ch12) (Chapter 12).
 - **Start with** Chapter 10, coincidence sorting.
 - **Then** Chapter 9 for where the data comes from, Chapter 11 for what changes at a high count
   rate, Chapter 12 for where the data goes, and Chapter 41,
@@ -63,9 +69,10 @@ Four habits make the book useful on the job:
 
 ## A timing, latency or throughput problem {.unnumbered}
 
-- **Steps, on the job:** [tune a receive host](#steps-ch23) (Chapter 23); [move a hot loop from
-  Python to C++](#steps-ch29) (Chapter 29); and [measure clock shifts from the
-  coincidences](#steps-ch38) (Chapter 38).
+- **Steps, on the job:** [find false sharing](#steps-ch02) (Chapter 2); [read a latency
+  report](#steps-ch04) (Chapter 4); [prove a speedup is real](#steps-ch05) (Chapter 5); [tune a
+  receive host](#steps-ch23) (Chapter 23); [move a hot loop from Python to C++](#steps-ch29)
+  (Chapter 29); and [measure clock shifts from the coincidences](#steps-ch38) (Chapter 38).
 - **Start with** Chapter 5, ["Benchmark hygiene"](#benchmark-hygiene) and
   ["Finding where the time goes: perf and flame graphs"](#finding-where-the-time-goes-perf-and-flame-graphs):
   measure before you change anything. Then Chapter 4,
@@ -79,8 +86,12 @@ Four habits make the book useful on the job:
 
 ## A crash, a hang or a race {.unnumbered}
 
-- **Steps, on the job:** [read a core dump](#steps-ch21) (Chapter 21); and [find a race in parallel
-  code](#steps-ch46) (Chapter 46).
+- **Steps, on the job:** [make a signal handler safe](#steps-f4) (Chapter F4); [fix a queue built on
+  a condition variable](#steps-f5) (Chapter F5); [fix a callback that deadlocks its event
+  bus](#steps-f6) (Chapter F6); [fix a use after free in a lock-free queue](#steps-f7) (Chapter F7);
+  [hunt undefined behavior with the sanitizers](#steps-ch01) (Chapter 1); [write a stress test for
+  concurrent code](#steps-ch03) (Chapter 3); [read a core dump](#steps-ch21) (Chapter 21); and [find
+  a race in parallel code](#steps-ch46) (Chapter 46).
 - **Start with** Chapter 21, ["Reading a crash"](#reading-a-crash),
   ["Root cause analysis"](#root-cause-analysis) and
   ["Finding the change"](#finding-the-change).
@@ -92,9 +103,10 @@ Four habits make the book useful on the job:
 
 ## Hardware, firmware, or the interface between them {.unnumbered}
 
-- **Steps, on the job:** [keep a board's gain constant](#steps-ch22) (Chapter 22); [follow firmware
-  from source to bitstream](#steps-ch24) (Chapter 24); and [order the writes of an
-  update](#steps-ch25) (Chapter 25).
+- **Steps, on the job:** [review an event-word specification](#steps-ch09) (Chapter 9); [keep a
+  board's gain constant](#steps-ch22) (Chapter 22); [follow firmware from source to
+  bitstream](#steps-ch24) (Chapter 24); and [order the writes of an update](#steps-ch25) (Chapter
+  25).
 - **Start with** Chapter 24, ["The interface control document"](#the-interface-control-document)
   and ["Handshakes and back-pressure"](#handshakes-and-back-pressure).
 - **Then** Chapter 22,
@@ -142,9 +154,10 @@ Four habits make the book useful on the job:
 
 ## A requirement, a change request or a design note to write {.unnumbered}
 
-- **Steps, on the job:** [change a verified requirement](#steps-ch33) (Chapter 33); [check that an
-  interface change is compatible](#steps-ch43) (Chapter 43); [write a design note](#steps-ch50)
-  (Chapter 50); and [review an architecture](#steps-app-architecture) (Appendix A).
+- **Steps, on the job:** [record an architecture decision](#steps-ch06) (Chapter 6); [change a
+  verified requirement](#steps-ch33) (Chapter 33); [check that an interface change is
+  compatible](#steps-ch43) (Chapter 43); [write a design note](#steps-ch50) (Chapter 50); and
+  [review an architecture](#steps-app-architecture) (Appendix A).
 - **Start with** Chapter 41,
   ["What makes a requirement hard to misread"](#what-makes-a-requirement-hard-to-misread).
 - **Then** Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis);
@@ -171,8 +184,9 @@ Four habits make the book useful on the job:
 
 ## A code review, given or received {.unnumbered}
 
-- **Steps, on the job:** [review an assistant's change](#steps-ch37) (Chapter 37); [review an
-  agent's change](#steps-ch42) (Chapter 42); and [review a kernel](#steps-ch47) (Chapter 47).
+- **Steps, on the job:** [suppress a static-analysis finding](#steps-ch07) (Chapter 7); [review an
+  assistant's change](#steps-ch37) (Chapter 37); [review an agent's change](#steps-ch42) (Chapter
+  42); and [review a kernel](#steps-ch47) (Chapter 47).
 - **Start with** Chapter 21, ["Reviewing a change"](#reviewing-a-change).
 - **Then** Chapter 51, ["Giving and receiving review"](#giving-and-receiving-review), and
   Chapter 20, ["Can each gate fail?"](#can-each-gate-fail).
@@ -197,7 +211,7 @@ Four habits make the book useful on the job:
   ["Talking with clinicians and application specialists"](#talking-with-clinicians-and-application-specialists)
   or ["Talking with quality and regulatory specialists"](#talking-with-quality-and-regulatory-specialists).
 - **Then** Chapter 51, ["Disagreement"](#disagreement). For the physicist's side of the
-  argument, the physics chapter of the topic: Chapter 8, 27 or 39.
+  argument, read the physics chapter of the topic: Chapter 8, 27 or 39.
 
 ## An estimate, a plan, or a meeting with your lead {.unnumbered}
 

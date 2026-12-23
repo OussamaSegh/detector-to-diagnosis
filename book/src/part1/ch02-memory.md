@@ -40,7 +40,7 @@ three runs, `build/release/benchmarks/bm_latency --benchmark_repetitions=3`):
 | 64 MiB | L3 slices far away, partly DRAM | 138 ns | about 320 |
 | 1 GiB | DRAM, plus TLB misses | 204 ns | about 470 |
 
-The fastest and slowest rows differ by over 100. A loop that misses to DRAM on every event
+The fastest and slowest rows differ by a factor of over 100. A loop that misses to DRAM on every event
 processes at most about five million events per second on one core. This server's L3 is a big
 shared mesh; a desktop CPU gives 10 to 15 ns. Run the benchmark on your acquisition PC.
 Figure [](#fig-ch02-ladder) draws the table on a log scale.

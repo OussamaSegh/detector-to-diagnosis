@@ -89,7 +89,7 @@ b ± σ~b~ differ by b − a, with an uncertainty of √(σ~a~² + σ~b~²): not
 difference below about twice its uncertainty cannot be told from none; say so. "The new sorter's
 loss, 0.4 ± 0.4 %, is not distinguishable from the old one's, 1.21 ± 0.35 %, with two runs each"
 is a result, and tells the reader what more runs would buy. "The new sorter loses 0.8 % fewer
-coincidences" is a claim the data do not make. Nor is not distinguishable equal: to claim "the same
+coincidences" is a claim the data do not make. Nor does "not distinguishable" mean equal: to claim "the same
 within 0.1 %", the difference's uncertainty must be well below 0.1 %.
 
 **Units and kinds of change.** A loss from 2 % to 3 % rose by one percentage point, and by 50 %;

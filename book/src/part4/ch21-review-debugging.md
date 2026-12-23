@@ -98,7 +98,7 @@ bool RateMeter::set_window(std::uint64_t seconds) {
 ```
 
 - **Section 3, concurrency.** Who writes `counts_`, who reads it, and what orders the accesses?
-  Nothing: the relaxed store to `latest_s_` orders nothing, and `counts_` is a plain array. A data
+  Nothing: the relaxed store to `latest_s_` orders nothing, and `counts_` is a plain array. It is a data
   race, the most serious finding, which the single-threaded unit test will never find.
 - **Section 2.2, boundary values.** `rate()` loops while `i <= window_`, so with the default window
   of 16 it reads `counts_[16]`, one past the array; and slots indexed by the second modulo 16 are
@@ -163,7 +163,7 @@ collector, apport on Ubuntu desktops). On the reference machine it is the plain 
 acquisition PC's setting is part of its installation, like Chapter 20's receive buffer: check it
 now, not after the first crash. Under systemd, `LimitCORE=` in the unit file sets the limit.
 
-A core holds the process's memory, in a product possibly patient data. Where cores are kept, who may
+A core holds the process's memory, which in a product may include patient data. Where cores are kept, who may
 read them and how they leave the site are questions for the quality system and the data protection
 officer (ask your team).
 

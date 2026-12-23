@@ -200,7 +200,7 @@ calibration.
 
 Photomultiplier tubes (PMTs) have a gain around a million but are bulky, need high voltage and fail
 in a magnetic field. *Silicon photomultipliers* (SiPMs) are arrays of thousands of tiny avalanche
-photodiodes, each fired completely by one photon: compact, at tens of volts, working inside an MR
+photodiodes, each fired completely by one photon; they are compact, run at tens of volts and work inside an MR
 scanner. Their gain and dark count rate depend strongly on temperature, so the scanner monitors
 temperatures and corrects gains (Chapter 26). Figure [](#fig-ch08-sipm) shows why the signal comes
 in steps.
@@ -208,7 +208,7 @@ in steps.
 ```{.figure #fig-ch08-sipm src="book/figures/tikz/ch08/sipm.tex" caption="A SiPM pixel is an array of microcells. Each detected photon fires one cell completely, so the output is the number of fired cells: in steps of one cell for a few photons, smooth for a scintillation flash, and saturating when most cells have fired." alt="Left: a magnified 12 by 12 grid of square microcells, each with a short line for its quench resistor; twelve cells are highlighted as fired, each with a dot for the photon that fired it, and a legend distinguishes fired from ready cells. Right: three pulses drawn on one time axis, with heights marked 1 cell, 2 cells and 3 cells, the height growing in equal steps; a note says that in a flash thousands of cells fire, so the pulse looks smooth, and that when most cells have fired more light adds little, the saturation of Chapter 26." width="85%"}
 ```
 
-A PMT is a vacuum tube longer than wide (Figure [](#fig-ch08-pmt)); a SiPM array of the same face
+A PMT is a vacuum tube longer than it is wide (Figure [](#fig-ch08-pmt)); a SiPM array of the same face
 fits in a few millimeters.
 
 ```{.figure #fig-ch08-pmt src="book/figures/photos/photomultiplier.jpg" caption="A photomultiplier tube beside a ruler in centimeters: the photocathode at the left end, the stack of dynodes that multiply the electrons, and the pins at the right. Photo: Jan Helebrant, CC0 1.0." alt="A photograph of a glass vacuum tube about 13 centimeters long lying on its side above a yellow ruler. The left end is a mirrored cylinder, the photocathode; the middle holds a stack of about a dozen metal rings, the dynodes, joined by wires; pins stick out of the right end." width="70%"}
@@ -379,7 +379,7 @@ positron range (see its model card).
 
 Every algorithm in Part II needs test data with known answers, and real data has no labels. A Monte
 Carlo simulator knows, for every single, its decay and whether its photon scattered. MiniDAQ's reads
-in an evening and gets shape and order of magnitude right; for decisions about the real scanner, use
+in an evening and gets the shape and the order of magnitude right; for decisions about the real scanner, use
 a validated toolkit such as GATE (Jan et al. 2004).
 
 ### What it does
@@ -453,7 +453,7 @@ It runs at about 0.85 M decays per second on one core (5 MBq for 1 s took 5.9 s)
 time above about 1 MBq. Chapter 10's throughput tests use recorded streams.
 
 ::: box-mistakes
-- **Testing an algorithm with data built on its own assumptions.** If sorter and simulator both
+- **Testing an algorithm with data built on its own assumptions.** If the sorter and the simulator both
   assume back-to-back photons, the test cannot find a sorter that fails without them.
 - **A simulator without a seed.** MiniDAQ's is deterministic for a seed and a standard library
   implementation.

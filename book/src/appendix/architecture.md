@@ -80,7 +80,7 @@ wrong. Three of MiniDAQ's boundaries show the rule:
   `processing/energy_filter`); the longest prefix wins.
 - **The item `hw` spans three layers:** the typed registers (`hw/`) in the core, the hardware
   description reader (`config/hardware_config`) in the application, and the slow-control adapter
-  (`control/hardware`). They are one responsibility: the boards' bias right for their temperature
+  (`control/hardware`). They are one responsibility: keeping the boards' bias right for their temperature
   and off on a fault (hazard H-10). A layer says what may depend on what; an item says what is
   classified and changed together.
 - **`sim` was an item of the shipped server, and is now a tool.** Until 2.0 the simulated detector
@@ -290,7 +290,7 @@ The application owns interfaces for everything it needs from outside, and adapte
 board; in Chapter 9 a UDP receiver replaced the simulator without a change to the service.
 
 *Cost:* a virtual call per batch, and one more class per external thing. *Revisit when:* a profile
-shows the call on the hot path, and then by making the port a template parameter.
+shows the call on the hot path; then make the port a template parameter.
 
 ### Batched, single-producer single-consumer channels (ADR 0002)
 
@@ -353,8 +353,8 @@ binding generator and the numerical libraries. The rule comes from ADRs 0003, 00
 0015, 0016, 0017 and 0030. Write a part when it is small, central and testable byte for byte; buy
 it when it is large, security critical or specialist.
 
-*Cost:* a product would more likely replace the own DICOM encoder with a toolkit (ADR 0030). The own
-property harness has fewer generators than RapidCheck. *Revisit when:* an own part grows beyond what
+*Cost:* a product would more likely replace its own DICOM encoder with a toolkit (ADR 0030). MiniDAQ's own
+property harness has fewer generators than RapidCheck. *Revisit when:* a part of its own grows beyond what
 one engineer can review in an afternoon.
 
 ### Durable before acknowledged

@@ -3,7 +3,7 @@
 ::: box-why
 Your scanner is a medical device in the EU and the US. A regulation decides its class, the class
 decides who checks the design, and the design must show, in records others can read, that it is safe
-and performs. When your faster merger changes which singles count as a late single, the quality
+and performs as intended. When your faster merger changes which singles count as a late single, the quality
 engineer asks which requirement IDs it touches, whether the risk analysis holds, and whether the
 notified body must hear of it. Your tests and change requests answer. This chapter maps the field
 and starts MiniDAQ's file.
@@ -361,7 +361,7 @@ Figure [](#fig-ch13-timeline) collects the chapter's dates.
 ## Switzerland
 
 Switzerland is not in the EU. Its Medical Devices Ordinance (MedDO, SR 812.213) follows the MDR
-closely, with Swissmedic as competent authority. The mutual recognition agreement (MRA) was not
+closely, with Swissmedic as the competent authority. The mutual recognition agreement (MRA) was not
 updated when the MDR began to apply in May 2021. So the two sides treat each other as third
 countries:
 

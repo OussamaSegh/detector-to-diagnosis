@@ -4,7 +4,7 @@
 The day a release ships, main goes on, and every release a site runs has its own defects and SOUP. A
 service engineer calls: after IT hardened a hospital's PC, MiniDAQ 1.3.0 no longer starts. Is it
 known? Does 1.3 get a fix? Are the other sites on 1.3 at risk? MDQ-PR-073 was fixed on main two
-weeks ago, but does not say which releases have it, and the answer takes an afternoon of git
+weeks ago, but its report does not say which releases have it, and the answer takes an afternoon of git
 history. This chapter writes MiniDAQ's maintenance plan and makes its records answer those
 questions.
 :::

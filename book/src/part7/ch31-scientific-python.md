@@ -240,7 +240,7 @@ can improve is accepted once its predicted fall is below 5e-5; one stuck far fro
 raises.
 
 The regression test is that run's real timing histogram, `analysis/tests/data/timing-seed2.json`; a
-synthetic one of the same size did not fail, its mean not close enough to zero.
+synthetic one of the same size did not fail, because its mean was not close enough to zero.
 
 Better derivatives broke another test, rightly:
 `test_a_fit_that_cannot_work_raises_instead_of_returning_a_number` fits a Gaussian to a flat
@@ -370,7 +370,7 @@ The energy resolution comes back as 11.975%, within its error of the simulator's
 values spread by 0.020% against a reported error of 0.037%, too few draws to call a disagreement
 (their standard deviation is below 0.55 of the true one about one time in eight).
 
-The CTR comes back as 303.4 ps ± 0.6: the 3 ps are the depth of interaction. With `--ctr 0` the
+The CTR comes back as 303.4 ps ± 0.6: the extra 3 ps come from the depth of interaction. With `--ctr 0` the
 simulator's time differences have a standard deviation of 101 ps. Most of it is in long tails
 (quartiles at -14 and +14 ps) that a fit of the core barely weighs. So it adds 3 ps, not the 83 ps
 that adding variances suggests.
@@ -396,7 +396,7 @@ each missing or changed file, and the manifest's own SHA-256 names the dataset. 
 record holds the package version, the git commit (with `-dirty` for local changes), the library
 versions, the platform, the command line and the time.
 
-The manifest proves which bytes were read, not who wrote them: the threat model's gap "QC reports
+The manifest proves which bytes were read, not who wrote them: this is the threat model's gap "QC reports
 are not signed" (DVC and similar tools do this for many datasets). Release 1.3.0 narrowed it: with
 `--keys` the tool refuses a run whose signed record or files do not verify, and with `--sign` it
 signs the report's files (Chapter 25, ADR 0034). Figure [](#fig-ch31-provenance) shows what the
@@ -444,7 +444,7 @@ speed cost?
   and the tool list; an upgrade is a change request with a SOUP review. CR-0017 records the change
   and ADR 0026 the decision; Conan, lmfit and Jupyter were proposed and not approved.
 - **Records that can be traced.** A QC record naming its inputs by SHA-256 and its code by commit is
-  what an auditor asks for (ask your team the retention and format of QC records at
+  what an auditor asks for (ask your team for the retention and format of QC records at
   your sites).
 :::
 
