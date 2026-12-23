@@ -2,7 +2,7 @@
 
 ::: box-why
 A GPU runs tens of thousands of threads at once, as a second processor with its own memory, compiler
-and failure modes. A colleague's tree reduction kernel passed twenty times on their GPU; its last 32
+and failure modes. A colleague's tree reduction kernel passed twenty times on their GPU. Its last 32
 steps had no barriers, "because a warp runs in lockstep". On a newer GPU, a few sinograms came out
 wrong, never in the same rows twice. This chapter teaches the model from zero, and the habit that
 fits GPU code into a regulated project: test every kernel on the CPU first.
@@ -89,6 +89,8 @@ A kernel is a lambda that receives the thread's view of itself and reaches memor
 ```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Thread {" to="++epoch_;"}
 ```
 
+`Global<T>` checks every index and records every access, so a race or a bad index shows:
+
 ```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Global {" to="return std::atomic_ref<T>(data_[i]).load"}
 ```
 
@@ -98,9 +100,13 @@ Exercise 47.1's kernel on the emulator reads like the CUDA one:
 ```
 
 Because every access goes through these classes, the emulator makes `compute-sanitizer`'s checks:
-*memcheck* (an index outside an array), *racecheck* (two threads touching one shared element between
-the same two barriers, one with a plain write) and *synccheck* (threads that passed a barrier
-different numbers of times). It also counts loads, stores and atomics, exactly; its times mean
+
+- *memcheck*: an index outside an array;
+- *racecheck*: two threads touching one shared element between the same two barriers, one with a
+  plain write;
+- *synccheck*: threads that passed a barrier different numbers of times.
+
+It also counts loads, stores and atomics, exactly; its times mean
 nothing.
 The whole file is `exercises/ch47/e1_histogram/solution/histogram.cpp`.
 
@@ -178,8 +184,8 @@ The whole file is `exercises/ch47/e4_audit_reduction/solution/reduce.cpp`.
 
 ## Streams and overlap
 
-Operations in one *stream* run in order; different streams may overlap if the device has a free
-engine, and copies overlap only from pinned memory, host memory from `cudaMallocHost`. In chunks, a
+Operations in one *stream* run in order. Different streams may overlap if the device has a free
+engine, and copies overlap only from pinned memory, the host memory that `cudaMallocHost` gives. In chunks, a
 job becomes a pipeline: copy in chunk 2, compute chunk 1, copy back chunk 0. Exercise 47.3 models 4
 ms of copying in, 8 ms of kernels and 4 ms of copying back:
 
@@ -227,9 +233,9 @@ option that is off by default:
 ```
 
 The `.cu` file has its own object library, so the warnings `nvcc` rejects stay on the C++ files, and
-the option refuses the sanitizer presets. Compiling needs the toolkit, not a GPU:
+the option refuses the sanitizer presets. Compiling needs the toolkit, not a GPU.
 `.github/workflows/cuda.yml` builds the projector, its device tests (skipped) and the exercises'
-kernels on every push, on Ubuntu 24.04, since CUDA 12.8 accepts host compilers up to GCC 14
+kernels on every push. It runs on Ubuntu 24.04, since CUDA 12.8 accepts host compilers up to GCC 14
 (CR-0043). CUDA code never compiled rots.
 The whole file is `recon/CMakeLists.txt`.
 
@@ -238,18 +244,22 @@ The whole file is `recon/CMakeLists.txt`.
 A kernel's defects rarely show in its result on one machine. Review it with these questions, and ask
 for evidence for each answer:
 
-- **Indexes.** Which element does each thread compute? Is the index checked against the size, in a
-  type wide enough?
-- **Writers.** Can two threads write one element? With an atomic? Does the result depend on order?
-- **Barriers.** Is there one between every shared write and another thread's read, reached by every
-  thread? Does anything assume lockstep?
-- **Memory.** Are a warp's reads coalesced where it matters? Is shared memory written before read?
-- **The host.** Is every call checked? Are the copies the ones the algorithm needs?
-- **The tests.** Do they compare element by element with a CPU path, to a tolerance from an
-  analysis? Do they cover sizes that are not multiples of the block, an empty input and one element?
-  Did `compute-sanitizer` or the emulator run?
+::: {.box-steps #steps-ch47 title="On the job: review a kernel"}
+1. **Check the indexes.** Which element does each thread compute? Is the index checked against the
+   size, in a type wide enough?
+2. **Check the writers.** Can two threads write one element? With an atomic? Does the result depend
+   on order?
+3. **Check the barriers.** Is there one between every shared write and another thread's read,
+   reached by every thread? Does anything assume lockstep?
+4. **Check the memory.** Are a warp's reads coalesced where it matters? Is shared memory written
+   before read?
+5. **Check the host.** Is every call checked? Are the copies the ones the algorithm needs?
+6. **Check the tests.** Do they compare element by element with a CPU path, to a tolerance from an
+   analysis? Do they cover sizes that are not multiples of the block, an empty input and one
+   element? Did `compute-sanitizer` or the emulator run?
+:::
 
-Twenty passes on one GPU show the right total there; only an analysis or racecheck shows freedom
+Twenty passes on one GPU show the right total there. Only an analysis or racecheck shows freedom
 from races on every device. Exercise 47.4 applies these questions to an agent's change.
 
 ::: box-askteam
@@ -301,9 +311,9 @@ change, on a runner without a GPU, behind an option that is off by default. **St
    the tests, and compile `exercises/ch47/cuda/`.
 4. Add the emulator and Exercises 47.1 to 47.4, and run `measurements/part12/ch47/run.sh`.
 
-**Definition of done.** The default build needs no CUDA toolkit and its tests pass; the `cuda`
-workflow is green; `MINIDAQ_BUILD_CUDA=ON` without a compiler stops with a message that names the
-option; the exercise solutions pass and every starter fails. Tag `ch47`.
+**Definition of done.** The default build needs no CUDA toolkit, and its tests pass. The `cuda`
+workflow is green. `MINIDAQ_BUILD_CUDA=ON` without a compiler stops with a message that names the
+option. The exercise solutions pass and every starter fails. Tag `ch47`.
 
 ## Summary {.unnumbered}
 

@@ -1,21 +1,21 @@
 # Parallel computing on the CPU {#ch46}
 
 ::: box-why
-A colleague's twenty-line change made a reconstruction three times faster and the tests passed; a
+A colleague's twenty-line change made a reconstruction three times faster, and the tests passed. A
 month later two reconstructions of one phantom on two machines differed by up to 4%. Every thread
 added into one image, and the test used a 5% tolerance "for rounding" on a single core. This chapter
 asks how much faster it gets before any GPU, what limits it, and what parallel code changes in the
-result, since an image that changes with the number of cores cannot be verified once.
+result. An image that changes with the number of cores cannot be verified once.
 :::
 
-**Before you start.** Chapters 3, 5, 28 and 29; threads and ThreadSanitizer from zero are in Chapter
+**Before you start.** Chapters 3, 5, 28 and 29. Threads and ThreadSanitizer from zero are in Chapter
 F5. Reading: about 1.5 hours. Exercises: 7 hours. Milestone: 2 hours. If time is short, do Exercise
 46.2 and read the answers of 46.4.
 
 ## How much faster can it get
 
-On the book's four-core virtual machine, MiniDAQ's projector (192 views of 227 lines, a 128 × 128
-image) and a whole OSEM run of four iterations and eight subsets scaled as follows
+The book's machine is a four-core virtual machine. On it, MiniDAQ's projector (192 views of 227
+lines, a 128 × 128 image) and a whole OSEM run of four iterations and eight subsets scaled as follows
 (`measurements/part12/ch46/scaling.txt`):
 
 | Threads | Forward | Speed-up | Back | Speed-up | OSEM, 4 × 8 | Speed-up |
@@ -32,7 +32,7 @@ If a fraction f of the run time cannot be shared, p cores give at best
 S(p) = 1 / (f + (1 − f) / p).
 
 The speed-up never exceeds 1 / f (G. Amdahl, 1967), and f follows from a measured speed-up: f = (p /
-S − 1) / (p − 1). The projections give f near 0.05, a ceiling of about 20; OSEM gives f = 0.21, a
+S − 1) / (p − 1). The projections give f near 0.05, a ceiling of about 20. OSEM gives f = 0.21, a
 ceiling of 4.7, because numpy works on one core between projections. The code around the projector
 now limits the reconstruction: measure the whole before you optimize a part again.
 
@@ -41,10 +41,10 @@ to the whole table, and repeat a run before you trust a difference of 10% (Chapt
 
 ### Gustafson's law
 
-Amdahl fixes the problem and adds cores; Gustafson (1988) fixes the time and grows the problem: S(p)
-= f + (1 − f) p. In weak scaling, unlike strong scaling, the problem grows with the threads: with 48
-views per thread, the projector took 13.6 ms on one thread and 20.5 ms on four, an efficiency of
-0.66. The threads share the memory system, which the law ignores.
+Amdahl fixes the problem and adds cores. Gustafson (1988) fixes the time and grows the problem:
+S(p) = f + (1 − f) p. In weak scaling, unlike strong scaling, the problem grows with the threads.
+With 48 views per thread, the projector took 13.6 ms on one thread and 20.5 ms on four, an
+efficiency of 0.66. The threads share the memory system, which the law ignores.
 
 ### The roofline
 
@@ -61,7 +61,7 @@ memory-bound; right of it, compute-bound. The book's machine reached 44.7 GB/s (
 The backprojector does 8 flops per step on a 128 KiB image that stays in each core's 2 MiB L2 cache,
 an intensity near 29, far right of the ridge. Yet it ran at 5.2 GFLOP/s on four threads, below both
 roofs, limited by the chain inside each step: a floor, an index, a bounds test and two dependent
-read-modify-writes. The roofline gives a ceiling, not the reason a kernel sits under it; far below
+read-modify-writes. The roofline gives a ceiling, not the reason a kernel sits under it. Far below
 both roofs, the remedy is fewer instructions per step or more independent work in flight, not more
 threads.
 
@@ -78,21 +78,21 @@ script, as `measurements/part12/ch46/` does.
 
 ## Data and task parallelism
 
-Data parallelism splits one operation over many elements, such as sinogram lines; task parallelism
+Data parallelism splits one operation over many elements, such as sinogram lines. Task parallelism
 runs different operations at once, like MiniDAQ's pipeline stages (Chapter 10). A reconstruction is
 mostly data-parallel.
 
 The split is the schedule. Chapter 29 gives thread t of T a fixed contiguous chunk of lines, which
 works because every line costs about the same. When the cost varies, a static split leaves threads
-idle: on a triangular loop it reached 2.1 on four threads, while dynamic chunks of 8 took 0.72 s
-against 1.21 s, and guided chunks 0.70 s. Dynamic schedules pay with a shared counter and lost
+idle. On a triangular loop it reached 2.1 on four threads. Dynamic chunks of 8 took 0.72 s against
+1.21 s, and guided chunks 0.70 s. Dynamic schedules pay with a shared counter and lost
 locality; work stealing (oneTBB) balances only when it must.
 
 ## OpenMP
 
 OpenMP writes threads as pragmas that a compiler without OpenMP ignores, so the code stays serial
-C++. GCC enables it with `-fopenmp`; GCC 15 reports `_OPENMP` as 201511, version 4.5 (with parts
-of later versions), Clang 21 as 202011, version 5.1. A work-sharing loop:
+C++. GCC enables it with `-fopenmp`. GCC 15 reports `_OPENMP` as 201511, version 4.5 (with parts
+of later versions), and Clang 21 as 202011, version 5.1. A work-sharing loop:
 
 ```cpp
 #pragma omp parallel for schedule(dynamic, 16) num_threads(t)
@@ -104,8 +104,8 @@ for (std::ptrdiff_t l = 0; l < lines; ++l) {
 ```
 
 The schedule clause chooses the split: `static`, `dynamic, k`, `guided` or `runtime`. Variables
-declared inside the loop are private, those outside shared unless named in `private`; that default
-causes most OpenMP bugs, and the compiler does not warn. A reduction clause gives each thread a
+declared inside the loop are private. Those outside are shared unless named in `private`. That
+default causes most OpenMP bugs, and the compiler does not warn. A reduction clause gives each thread a
 private copy and combines the copies at the end:
 
 ```cpp
@@ -128,8 +128,8 @@ chunks on an OpenMP team instead of `std::jthread`s:
 
 The whole file is `recon/src/joseph.cpp`.
 
-Thread t takes chunks t, t + team, t + 2 team and so on: with a full team, the chunk the
-`std::jthread` version gives thread t, so the same partial images are added in the same order, with
+Thread t takes chunks t, t + team, t + 2 team and so on. With a full team, that is the chunk the
+`std::jthread` version gives thread t. So the same partial images are added in the same order, with
 the same bits. With 24 views and a thread count that divides 24, the test builds the expected image
 from single-thread backprojections added in order:
 
@@ -138,7 +138,8 @@ from single-thread backprojections added in order:
 
 The test runs in the default build and in an OpenMP build that `cuda.yml` makes on every push. Both
 builds give identical backprojection hashes on 1 to 4 threads, at the same speed within the noise.
-The whole file is `recon/tests/test_joseph.cpp`.
+The whole file is `recon/tests/test_joseph.cpp`. The build option links OpenMP only when it is
+asked for:
 
 ```{.cmake include="recon/CMakeLists.txt" snippet="openmp"}
 ```
@@ -199,8 +200,8 @@ made a test pass; 1% hides a lost addition.
 
 ## False sharing
 
-Two threads writing different variables in one 64-byte cache line slow each other down (Chapter F7):
-four threads each incrementing its own counter 10^8^ times took 0.278 s adjacent and 0.033 s with
+Two threads writing different variables in one 64-byte cache line slow each other down (Chapter F7).
+Four threads each incrementing its own counter 10^8^ times took 0.278 s adjacent and 0.033 s with
 `alignas(64)`. Watch for a small per-thread array written in a hot loop, and on two sockets for
 first-touch NUMA placement (`OMP_PROC_BIND`, `OMP_PLACES`).
 
@@ -214,10 +215,15 @@ against the serial result to 1% of the largest pixel, passed fifty times of fift
 the function with `threads = 0`, which `parallel_chunks` takes as one thread. On four threads at
 MiniDAQ's size, the code lost additions in all 200 runs, the worst by 28%.
 
-Three tools find such a race without luck. ThreadSanitizer (the `tsan` preset, Chapter 7) reports
-two unordered accesses with both stacks on the first run that has them. Determinism tests run the
-same input many times and compare bits. Ownership checks, like the exercise's `AuditedImage`, record
-which thread writes each element and fail when two do, even when no addition was lost.
+Three tools find such a race without luck:
+
+::: {.box-steps #steps-ch46 title="On the job: find a race in parallel code"}
+1. **Run ThreadSanitizer** (the `tsan` preset, Chapter 7). It reports two unordered accesses with
+   both stacks on the first run that has them.
+2. **Run determinism tests.** They run the same input many times and compare bits.
+3. **Add ownership checks,** like the exercise's `AuditedImage`. They record which thread writes each
+   element and fail when two do, even when no addition was lost.
+:::
 
 ::: box-askteam
 1. Which of our tools' results must be the same bits on any machine, and which only to a tolerance?
@@ -230,8 +236,8 @@ which thread writes each element and fail when two do, even when no addition was
 
 **Exercise 46.1 (M): The projector with OpenMP, and its scaling curve.** *Goal:* run a Joseph
 projector on an OpenMP team (the forward projection under `parallel for`, the backprojection on your
-own chunks) with the bits of the C++ projector for any thread count, with or without OpenMP; then
-measure its scaling curve. *Time:* 2 hours. Files:
+own chunks). It must give the bits of the C++ projector for any thread count, with or without
+OpenMP. Then measure its scaling curve. *Time:* 2 hours. Files:
 `exercises/ch46/e1_openmp_projector/`.
 
 **Exercise 46.2 (M): A parallel sum with the same bits on any number of threads.** *Goal:* a sum of
@@ -256,7 +262,7 @@ option that is off by default, and gives the same bits as without it. **Start:**
 :::
 
 1. Under CR-0040, add the option `MINIDAQ_BUILD_OPENMP` to `recon/CMakeLists.txt`, linking
-   `OpenMP::OpenMP_CXX` and defining `RECON_OPENMP`; the installed package finds OpenMP when built
+   `OpenMP::OpenMP_CXX` and defining `RECON_OPENMP`. The installed package finds OpenMP when built
    with it.
 2. Run `parallel_chunks` on an OpenMP team with the same chunks, and add
    `recon::parallel_backend()`.
@@ -267,22 +273,22 @@ option that is off by default, and gives the same bits as without it. **Start:**
 5. Measure (`measurements/part12/ch46/run.sh`) and add Exercises 46.1 to 46.4.
 
 **Definition of done.** `recon_tests` and `tools.recon_cpp` pass with and without OpenMP, with the
-same backprojection hashes; `docs.srs`, `docs.trace`, the sanitizer and the static analysis builds
-pass; every starter of the chapter fails. Tag `ch46`.
+same backprojection hashes. `docs.srs`, `docs.trace`, the sanitizer and the static analysis builds
+pass, and every starter of the chapter fails. Tag `ch46`.
 
 ## Summary {.unnumbered}
 
 - Amdahl's law bounds the speed-up by the serial fraction: about 5% for the projector, 21% for OSEM
   (its numpy code is serial). Weak scaling reached 0.66 on four threads.
-- The roofline, min(P, I × B), gives a ceiling, not a cause: the backprojector sits below both roofs
+- The roofline, min(P, I × B), gives a ceiling, not a cause. The backprojector sits below both roofs
   (5.2 GFLOP/s against 44.7 GB/s and 34.7 GFLOP/s), limited by the latency of each step.
-- OpenMP leaves the split and the order of combination to the implementation; MiniDAQ's projector
+- OpenMP leaves the split and the order of combination to the implementation. MiniDAQ's projector
   runs its own chunks on a team (`MINIDAQ_BUILD_OPENMP`) and keeps the `std::jthread` bits
   (SRS-REC-010).
 - Floating-point sums depend on their order: ten million floats gave five sums on five thread
   counts. A reproducible reduction fixes the order per thread or per block, with compensated
   summation for accuracy.
-- A race in a backprojection lost additions in every run at MiniDAQ's size; a one-thread test or a
+- A race in a backprojection lost additions in every run at MiniDAQ's size. A one-thread test or a
   1% tolerance does not see it. False sharing made four counters eight times slower. Hand
   vectorization, the C++17 parallel algorithms (`std::reduce` leaves its order unspecified) and MPI
   are left out.

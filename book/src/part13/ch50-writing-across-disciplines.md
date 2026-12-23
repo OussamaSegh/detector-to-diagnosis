@@ -28,20 +28,20 @@ The readers an acquisition software engineer writes for most often:
 | Lead or manager | Priorities, dates, who works on what | The state, the risk to dates, what you need and by when | A long history of the work before the point |
 | Auditor | Whether the process was followed | The record: who, what, when, why, with evidence | Anything not in the record |
 
-Two habits follow. First, name the reader and the decision before you write; readers with different
+Two habits follow. First, name the reader and the decision before you write. Readers with different
 decisions get separate messages, or one message with a first line for each. Second, use each
 discipline's words in its own meaning. To a physicist, "accurate" and "precise" are different
-claims; to a regulatory specialist, "verified" and "validated" are different activities (Chapter
-14); to a clinician, an "artifact" is in the image, not a build output.
+claims. To a regulatory specialist, "verified" and "validated" are different activities (Chapter
+14). To a clinician, an "artifact" is in the image, not a build output.
 
 Your own vocabulary feels like plain language. Read the message as someone who missed the last
-month: every abbreviation, internal name (`acquisition_service`, the sorter, MDQ-L2) or "it" whose
+month. Every abbreviation, internal name (`acquisition_service`, the sorter, MDQ-L2) or "it" whose
 referent is in your head is where the reader stops or guesses.
 
 ## The bottom line first
 
-Readers stop early. A lead reads the first line of fifty messages a day; a specialist reads a reply
-on a phone between two patients; an auditor reads a record's summary before deciding to read on. So
+Readers stop early. A lead reads the first line of fifty messages a day. A specialist reads a reply
+on a phone between two patients. An auditor reads a record's summary before deciding to read on. So
 the first line carries the outcome and the rest supports it: BLUF (bottom line up front), or the
 pyramid principle (Minto, in the further reading).
 
@@ -74,12 +74,12 @@ on one machine support two or three. Write the uncertainty, and round both by on
 Particle Data Group's, known to most physicists:
 
 1. Take the uncertainty's leading three digits.
-2. From 100 to 354, keep two significant digits; from 355 to 949, keep one; from 950 to 999, round
+2. From 100 to 354, keep two significant digits. From 355 to 949, keep one. From 950 to 999, round
    up to the next power of ten and keep two.
 3. Round the value to the same decimal place.
 
 So `412.6 ± 8.2 kcps` is written `413 ± 8 kcps`, and `2.3149 ± 0.0123 %` is `2.315 ± 0.012 %`.
-Exercise 50.1 implements the rule.
+Exercise 50.1 implements the rule, and its solution follows the three steps:
 
 ```{.python include="exercises/ch50/e1_uncertainty/solution/measured.py" snippet="round"}
 ```
@@ -95,7 +95,7 @@ within 0.1 %", the difference's uncertainty must be well below 0.1 %.
 **Units and kinds of change.** A loss from 2 % to 3 % rose by one percentage point, and by 50 %;
 say which. Write the unit every time, and the conditions: "at 400 kcps, on the reference machine,
 10 runs of 60 s" is part of the number. Every measured number in this book has a file under
-`measurements/` (MDQ-PR-068); in a status update, a link to it is worth more than a digit.
+`measurements/` (MDQ-PR-068). In a status update, a link to it is worth more than a digit.
 
 **Dates and times.** A message is read later than it is written, so "tomorrow", "next week" and
 "end of day" are wrong for most readers. Write the date as `2026-11-27`, the ISO form that sorts
@@ -111,7 +111,7 @@ to it. In conversation:
 
 - **Ask for the meaning, not only the value.** "Why 435 to 585 keV?" beats "is 435 right?",
   because the answer tells you what else depends on it.
-- **Bring the data.** "The randoms fraction looks high" is an opinion; "the delayed window counts
+- **Bring the data.** "The randoms fraction looks high" is an opinion. "The delayed window counts
   31 % of the prompts at 400 kcps, in run 412, against 24 % in the model" is something a physicist
   can check in a minute.
 - **Say what would change your mind.** In a disagreement about a model, ask what measurement would
@@ -124,10 +124,11 @@ to it. In conversation:
 The people closest to the patient need the software's effect on the images and the workflow, and
 what they can promise a site, not how it works.
 
-**Translate to the image and the workflow.** "The dead-time model underestimates losses above
-400 kcps" becomes "on scans started at high activity, such as soon after injection on a busy day,
-the image's values may be a few percent low; the image looks the same." If you do not know the
-effect, say so: "we do not yet know whether this changes the images; we will know by 2026-12-04."
+**Translate to the image and the workflow.** Take "The dead-time model underestimates losses above
+400 kcps". For a specialist it becomes "On scans started at high activity, such as soon after
+injection on a busy day, the image's values may be a few percent low. The image looks the same." If
+you do not know the effect, say so: "We do not yet know whether this changes the images; we will
+know by 2026-12-04."
 
 **Do not judge clinical impact alone.** Whether a few percent matters for a diagnosis is a clinical
 and risk question. MiniDAQ's intended use excludes quantitative decisions taken from a number on
@@ -137,8 +138,8 @@ risk file (Chapter 15).
 
 **Promise only what the process will deliver.** "It will be fixed in the next release" commits the
 team to a scope and a date, which a clinician may repeat to a site. Say what is planned and who
-decides: "a fix is planned for the next release; the software lead decides its scope in the
-release planning on 2026-12-08."
+decides: "A fix is planned for the next release. The software lead decides its scope in the release
+planning on 2026-12-08."
 
 ## Talking with quality and regulatory specialists
 
@@ -155,16 +156,18 @@ Use these words only in that sense, and plain words otherwise ("I ran it once on
 The most expensive phrase in a regulated team is "just a small change". Lines changed say nothing
 about effect: a one-character change to a comparison can change which coincidences exist (Chapter
 10). Describe a change by what it affects (items, interfaces, formats, risk controls, the intended
-use) and let change control decide whether it is small. Only that description lets a regulatory
+use), and let change control decide whether it is small. Only that description lets a regulatory
 specialist answer "is this a significant change for the CE certificate?" (Chapter 13).
 
 ## Talking with hardware and firmware engineers
 
 Chapter 34 covered the habits. In writing, give the bytes, not your summary. "The board sends
-garbage after a link reset" starts an argument. "After the link reset at 08:12:30.250 UTC, the
-first three packets have sequence numbers 0, 0, 1 and a CRC that does not match (hex dump attached;
-firmware 2.4.1, server 3.0.0-dev at 0f0122d)" starts a search: times with their zone, versions on
-both sides and a way to reproduce it.
+garbage after a link reset" starts an argument. This starts a search instead:
+
+> After the link reset at 08:12:30.250 UTC, the first three packets have sequence numbers 0, 0, 1
+> and a CRC that does not match. Hex dump attached; firmware 2.4.1, server 3.0.0-dev at 0f0122d.
+
+It gives times with their zone, versions on both sides and a way to reproduce it.
 
 ## The documents an engineer writes
 
@@ -174,18 +177,20 @@ Each document has a reader, and a shape that lets the reader find what they need
 
 Before a change that others will build on, write a page or two a reviewer can read in ten minutes:
 
-1. **The problem**, in two or three sentences, with the requirement or the problem report it
+::: {.box-steps #steps-ch50 title="On the job: write a design note"}
+1. **State the problem** in two or three sentences, with the requirement or the problem report it
    comes from.
-2. **The constraints**: real-time budgets, interfaces that must not change, the classes of the
+2. **List the constraints**: real-time budgets, interfaces that must not change, the classes of the
    items touched, what the hardware does.
-3. **The options**, at least two, each with what it costs and what it risks. A note with one
+3. **Give the options**, at least two, each with what it costs and what it risks. A note with one
    option is a decision looking for approval.
-4. **The recommendation**, and **what would change it**: the measurement or the fact that would
-   make another option better.
-5. **What is not decided**, so that the reviewers do not assume it is.
+4. **Give the recommendation**, and **what would change it**: the measurement or the fact that
+   would make another option better.
+5. **Say what is not decided**, so that the reviewers do not assume it is.
+:::
 
 A note that settles a decision expensive to undo becomes an architecture decision record (Chapter
-6); one that changes a requirement, an interface or a format goes with a change request. The note
+6). One that changes a requirement, an interface or a format goes with a change request. The note
 is where the thinking happens; the record is where the decision lives.
 
 ### A change request a person can decide on
@@ -199,7 +204,7 @@ risks, and what is asked, of whom, by when ("approve the changed requirement and
 
 A problem report (Chapter 16) states what was observed, its effect, and the evaluation of that
 effect, in that order. It describes the system, never the people (Chapter 21). "The release checks
-ended early with status 0" is a fact about a script; "someone forgot to check the log" judges a
+ended early with status 0" is a fact about a script. "Someone forgot to check the log" judges a
 person, and ends the analysis where it should begin (MDQ-PR-029).
 
 An incident report, written after a failure in operation, adds a timeline, where incident reports
@@ -212,6 +217,8 @@ Exercise 50.2 builds the merge:
 - an entry with an unknown time zone reported, not guessed;
 - gaps in the record shown.
 
+The solution turns each entry into an instant in UTC, or into nothing when its zone is unknown:
+
 ```{.python include="exercises/ch50/e2_incident_timeline/solution/timeline.py" snippet="instant"}
 ```
 
@@ -221,7 +228,7 @@ ahead)". Then the interpretation, marked as such: "We believe the link went down
 loss followed, because ...". Then what is not known. A reader can then disagree with the
 interpretation without doubting the facts.
 
-An internal incident report is not a regulatory report: whether an event is a serious incident to
+An internal incident report is not a regulatory report. Whether an event is a serious incident to
 report, and by when, is decided under the vigilance procedure (Chapter 13). The engineer's report is
 one input, so keep it factual, dated and free of speculation about harm.
 
@@ -256,11 +263,11 @@ room to leave with. If you cannot, the meeting is early.
 **Show the data, then the conclusion,** so a physicist can disagree on the spot, not a week later.
 
 **Say "I don't know" with a date.** "I don't know; I will write to you by Thursday 2026-11-26" is
-the most credible thing a new engineer can say; a guess in a review becomes a requirement.
+the most credible thing a new engineer can say. A guess in a review becomes a requirement.
 
-**Write it down afterwards.** A decision taken in conversation exists only in each person's memory
-until two lines in the team's notes make it the team's: "Agreed with the physics lead: the energy
-window stays 435 to 585 keV for MDQ-L2; reason: ..." (Chapter 51).
+**Write it down afterwards.** A decision taken in conversation exists only in each person's memory.
+Two lines in the team's notes make it the team's (Chapter 51): "Agreed with the physics lead: the
+energy window stays 435 to 585 keV for MDQ-L2; reason: ..."
 
 ## When the writer is a tool
 
@@ -337,34 +344,35 @@ minutes. Files:
 
 ::: box-milestone
 **Goal.** A new contributor finds in one place the shape of each document an engineer writes in
-MiniDAQ, with the rules of this chapter, and every exercise's tests fail on its starter and pass on
-its solution. **Start:** tag `ch49`. **End:** tag `ch50`.
+MiniDAQ, with the rules of this chapter. Every exercise's tests fail on its starter and pass on its
+solution. **Start:** tag `ch49`. **End:** tag `ch50`.
 :::
 
-1. Write `docs/writing-guide.md`: the four states and the ask of a status update; the five parts
-   of a design note; the four-sentence summary at the top of a change request; the layers of an
-   incident report (timeline in UTC with sources, facts, interpretation, what is not known); the
-   rounding rule for numbers; the words with defined meanings and where they are defined.
+1. Write `docs/writing-guide.md`. It holds the four states and the ask of a status update, the
+   five parts of a design note and the four-sentence summary at the top of a change request. It
+   holds the layers of an incident report: timeline in UTC with sources, facts, interpretation, what
+   is not known. It also holds the rounding rule for numbers, and the words with defined meanings
+   and where they are defined.
 2. Index it in the design file (`python3 tools/design_file.py . --write`).
 3. Add Exercises 50.1 to 50.4.
 
-**Definition of done.** `docs.design_file` passes; `ctest -L unit -R ch50` passes; every starter
+**Definition of done.** `docs.design_file` and `ctest -L unit -R ch50` pass, and every starter
 of the chapter fails its tests. Tag `ch50`.
 
 ## Summary {.unnumbered}
 
 - Name the reader and the decision before you write, and put the outcome first: Done, On track, At
   risk or Blocked, with an ask (who, what, by when) for the last two.
-- A measured number has an uncertainty, rounded by one rule; a difference has both uncertainties
+- A measured number has an uncertainty, rounded by one rule. A difference has both uncertainties
   in quadrature, and "not distinguishable" is a result. Dates are absolute; times have their zone.
-- Each discipline needs its own form: meanings and data for physicists, the image and workflow for
-  clinicians (clinical impact stays with its owners), defined words and effects for quality, the
-  bytes and versions for hardware.
-- Design notes, change requests, problem reports and incident reports each have a shape; an
+- Each discipline needs its own form. Physicists need meanings and data, and clinicians the image
+  and workflow (clinical impact stays with its owners). Quality needs defined words and effects,
+  and hardware the bytes and versions.
+- Design notes, change requests, problem reports and incident reports each have a shape. An
   incident report separates a UTC timeline's facts from interpretation and the unknown.
 - Say "I don't know" with a date and write spoken decisions down. Review a tool's status for what
   its reader will believe: a check that did not run is not a pass. A second language, large
-  audiences, publication, labeling (IEC 62366-1) and a team's tone are left out; Williams and
+  audiences, publication, labeling (IEC 62366-1) and a team's tone are left out. Williams and
   Bizup's book is the best guide to sentences.
 
 ## Further reading {.unnumbered}

@@ -70,9 +70,9 @@ prove. For MiniDAQ that is in four places:
   `book-v0.8.0` names the same one. Every chapter and release tag in MiniDAQ's repository is an
   annotated tag (43 of 43 when measured), with its own message and tagger; a lightweight tag is
   only a name.
-- **The review record.** Every change is reviewed against the change control checklist, and every
+- **The review record.** Every change is reviewed against the change control checklist. Every
   commit message has carried the line `Review: change control checklist, items 1 to 6.` as the
-  record (items 1 to 7 since the checklist gained an item for agent changes in Chapter 45).
+  record. It names items 1 to 7 since the checklist gained an item for agent changes in Chapter 45.
 - **Problem reports** (`docs/regulatory/problem-reports.json`) name the commits that fixed them.
 
 One rule matters most: **a published history is not rewritten.** A rebase, an amend or a filter
@@ -93,12 +93,14 @@ within a day or two. The longer a branch lives, the less its review covered what
 does.
 
 **Release branches** carry fixes: once 2.3 is at sites, someone will need 2.3.1 with one fix and
-nothing else.
+nothing else. Three steps bring the fix there:
 
+::: {.box-steps #steps-ch36 title="On the job: bring a fix to a released version"}
 1. Make the fix on the main branch first, through the normal review.
 2. Create `release/2.3` from the release's tag, if it does not exist.
 3. Bring the fix over with `git cherry-pick -x`. The `-x` adds `(cherry picked from commit ...)` to
    the message, the trace from copy to original.
+:::
 
 The release branch gets its own CI, release checks and record. A fix that cannot go on main first is
 a separate change with its own review. **Git flow**, with develop, feature, release and hotfix
@@ -145,8 +147,8 @@ fails silently the moment one side inserts a line; the solution diffs the base a
 find the lines both kept.
 
 Two cases surprise people. Changes to two **adjacent** lines conflict. And a **clean** merge is not
-a correct program: one side changes a time from microseconds to nanoseconds, the other adds a
-comparison with a constant in microseconds, and the result compiles and is wrong.
+a correct program. One side changes a time from microseconds to nanoseconds, and the other adds a
+comparison with a constant in microseconds. The result compiles and is wrong.
 
 So CI runs on the merged result, which GitHub builds for a pull request, and a long-lived branch,
 or one whose merge needed conflicts resolved, gets its merged result reviewed. Resolving a conflict
@@ -230,8 +232,8 @@ rule is:
 - **reference:** the trace to a change request or problem report (next section).
 - **merge:** a merge has two parents and a subject that says what it merges.
 
-Two rules came later in the same policy: **assisted**, an assisted commit names its assistant
-(Chapter 37), and **gate**, an assisted commit's `Gate:` trailer names the commit the agent gate
+Two rules came later in the same policy. Under **assisted**, an assisted commit names its assistant
+(Chapter 37). Under **gate**, an assisted commit's `Gate:` trailer names the commit the agent gate
 judged against (Chapter 45).
 
 The first decision is **where the policy begins.** Over the whole history, commits breaking each
@@ -263,7 +265,7 @@ something under change control names the change request or problem report it imp
 (`CR-0022`, `MDQ-PR-059`), and that record exists in the repository.
 
 The rule's first version put files under control. Over the 194 commits since the first change
-request, it fired on eleven, and not one changed a requirement, a hazard or a class: they updated
+request, it fired on eleven, and not one changed a requirement, a hazard or a class. They updated
 evidence (a service unit's measured exposure from 1.8 to 1.7), reworded the risk management plan, or
 bumped a version line. A rule that fires on these gets satisfied with request numbers that mean
 nothing.
@@ -305,7 +307,7 @@ The hosting service adds controls a repository alone cannot have:
   sorter);
 - a rule that commits on the branch be signed.
 
-They are settings outside the repository's change control, so a team records them in its
+They are settings outside the repository's change control. So a team records them in its
 development plan and checks them at each release (ask your team which of them your
 repository uses, and who can change them).
 
@@ -417,21 +419,21 @@ the tests pin it down. *Time:* 1 hour. Files:
 `exercises/ch36/e4_bisect/`.
 
 **Exercise 36.5 (A): Audit an agent's push guard.** *Goal:* an agent wrote the guard that stops
-another agent from rewriting published history, refusing a `git push` that forces, deletes or
-reaches a branch the session does not own; its eight tests pass, and it says the guard covers every
-form. Check that against git's own syntax. *Time:* 45 minutes. Files:
+another agent from rewriting published history. It refuses a `git push` that forces, deletes or
+reaches a branch the session does not own. Its eight tests pass, and the agent says the guard covers
+every form. Check that against git's own syntax. *Time:* 45 minutes. Files:
 `exercises/ch36/audit-push-guard/`.
 
 ## MiniDAQ milestone: a history that can be checked {.unnumbered}
 
 ::: box-milestone
-**Goal.** Every commit from now on carries a review trailer Git parses, a no-reply identity and a
-trace to a change request when it changes a requirement, a hazard or an item, and CI fails a commit
-that does not. **Start:** tag `ch35`. **End:** tag `ch36`.
+**Goal.** Every commit from now on carries a review trailer Git parses and a no-reply identity.
+It carries a trace to a change request when it changes a requirement, a hazard or an item. CI fails a
+commit that does not. **Start:** tag `ch35`. **End:** tag `ch36`.
 :::
 
-1. Write change request CR-0023 and ADR 0031; add SRS-GIT-001 to SRS-GIT-007 (SRS version 25) and
-   TL-46; review the threat model (version 11).
+1. Write change request CR-0023 and ADR 0031. Add SRS-GIT-001 to SRS-GIT-007 (SRS version 25) and
+   TL-46. Review the threat model (version 11).
 2. Add `tools/commit_policy.json` with `since` at the last commit before it,
    `tools/check_commits.py`, the commit-msg hook and the test `tools.commits`; add the step to CI's
    job document-control.
@@ -440,8 +442,8 @@ that does not. **Start:** tag `ch35`. **End:** tag `ch36`.
 4. Add Exercises 36.1 to 36.4.
 
 **Definition of done.** `tools.commits` passes, including the check of the repository from the
-policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` and `docs.baseline`
-(the seven requirements named by CR-0023) pass; every starter of the chapter fails. Tag `ch36`.
+policy's first commit. CI's step passes on `main`. `docs.trace`, `docs.tools` and `docs.baseline`
+(the seven requirements named by CR-0023) pass, and every starter of the chapter fails. Tag `ch36`.
 
 ## Summary {.unnumbered}
 
@@ -454,7 +456,7 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
 - An author is a claim; signatures and protected branches make it more, and the review's outcome is
   recorded in the repository. Git LFS, submodules, monorepositories, Gerrit, Sigstore and 21 CFR
   Part 11 on electronic records are left out (ask your team which records your
-  quality system treats as electronic records); *Pro Git* covers the Git side.
+  quality system treats as electronic records). *Pro Git* covers the Git side.
 
 ## Further reading {.unnumbered}
 
