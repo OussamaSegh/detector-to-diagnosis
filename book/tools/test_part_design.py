@@ -97,6 +97,60 @@ class PartDesign(unittest.TestCase):
             self.assertEqual(kickers.get(c), f"Part {r} / Chapter {int(c[2:]):02d}", c)
 
 
+    def test_each_part_header_is_followed_by_its_ring(self):
+        """Outside LaTeX a Part opens on the scan's ring for its number (the Counts design)."""
+        rings = re.findall(r'<h1 class="part part-(\d+)".*?</h1>\s*<div class="part-ring">\s*<p><img\s+'
+                           r'src="assets/parts/part-(\d\d)\.jpg"', self.html, re.S)
+        self.assertEqual(len(rings), 14)
+        for part, image in rings:
+            self.assertEqual(int(part), int(image))
+
+
+class PartRings(unittest.TestCase):
+    """The scan that runs through the book (the Counts design, 2026-12-23): each Part opens on
+    it after a number of coincidences. The number is stated in three places, the artwork
+    (cover_art.py), the PDF (book-header.tex) and the other formats (design.lua); they must
+    agree, and every Part must have its two pictures."""
+
+    def setUp(self):
+        self.counts = [int(x.replace("_", "")) for x in re.search(
+            r"^PART_COUNTS = \((.*?)\)", (BOOK / "tools/cover_art.py").read_text(), re.M | re.S)
+            .group(1).replace("\n", " ").split(",")]
+        self.parts = [roman(r) for r in re.findall(r"^# Part ([IVX0]+):", "\n".join(headings()), re.M)]
+
+    def test_every_part_has_a_count_and_its_rings(self):
+        self.assertEqual(sorted(self.parts), list(range(len(self.counts))))
+        for n in self.parts:
+            for name in (f"part-{n:02d}.jpg", f"part-{n:02d}-bw.jpg"):
+                self.assertTrue((BOOK / "assets/parts" / name).is_file(), name)
+
+    def test_the_counts_grow_about_fourfold(self):
+        self.assertEqual(self.counts[0], 1)
+        for a, b in zip(self.counts, self.counts[1:]):
+            self.assertTrue(3.8 <= b / a <= 4.2, (a, b))
+
+    def test_the_pdf_and_the_other_formats_print_the_artwork_s_counts(self):
+        want = [f"{c:,}" for c in self.counts]
+        tex = re.search(r"\\newcommand\{\\dpartcounts\}\[1\]\{\\ifcase#1 (.*?)\\fi\}",
+                        (BOOK / "templates/book-header.tex").read_text(), re.S).group(1)
+        self.assertEqual([x.strip() for x in tex.split("\\or")], want)
+        lua = re.search(r"local part_counts = \{ \[0\] = (.*?)\}", (BOOK / "filters/design.lua").read_text(),
+                        re.S).group(1)
+        self.assertEqual(re.findall(r'"([\d,]+)"', lua), want)
+
+    def test_the_fronts_show_three_of_those_counts(self):
+        art = (BOOK / "tools/cover_art.py").read_text()
+        fronts = dict(re.findall(r'"(\w+)": ([\d_]+)', re.search(r"FRONT_COUNTS = \{(.*?)\}", art).group(1)))
+        cover = (BOOK / "assets/cover.tex").read_text()
+        for kind, text in (("events", "16"), ("detector", "1,000"), ("image", "64,000,000")):
+            self.assertEqual(f"{int(fronts[kind].replace('_', '')):,}", text)
+            self.assertIn(int(fronts[kind].replace("_", "")), self.counts)
+            self.assertTrue((BOOK / "assets" / f"cover-front-{kind}.jpg").is_file())
+        self.assertIn("\\def\\nlffrontart{detector}\\def\\nlfcounts{1,000}", cover)
+        self.assertIn("\\def\\nlffrontart{events}\\def\\nlfcounts{16}", cover)
+        self.assertIn("\\def\\nlffrontart{image}\\def\\nlfcounts{64,000,000}", cover)
+
+
 class FigureParts(unittest.TestCase):
     def test_a_chapter_figure_takes_the_color_of_the_chapter_part(self):
         import sys
@@ -144,8 +198,10 @@ class PrintDesign(unittest.TestCase):
     def test_the_index_pages_have_their_own_running_heads(self):
         # MDQ-PR-137: the index kept the running heads of the page before it ("Photo credits",
         # a chapter's section); its own page style names it.
-        self.assertRegex(self.tex, r"\\apptocmd\{\\theindex\}\{\\pagestyle\{dindex\}\}")
-        style = re.search(r"\\fancypagestyle\{dindex\}\{(.*?)\n\\apptocmd", self.tex, re.S)
+        # The index environment (three columns since the Counts design) switches to that style.
+        self.assertRegex(self.tex, r"\\renewenvironment\{theindex\}\{[^\n]*\n\s*\\chapter\*\{\\indexname\}"
+                                   r"[^\n]*\\pagestyle\{dindex\}")
+        style = re.search(r"\\fancypagestyle\{dindex\}\{(.*?)\n\\makeatletter", self.tex, re.S)
         self.assertIsNotNone(style)
         self.assertIn(r"\fancyhead[LE,RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\indexname}}",
                       style.group(1))

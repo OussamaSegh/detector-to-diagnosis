@@ -2,7 +2,8 @@
 -- boxes.lua and diagrams.lua.
 --
 -- * A Part header (# Part II: Title {.part}) becomes \dpart, the Part opener page with the
---   MiniDAQ map; every block after it belongs to that Part (its color).
+--   book's scan after that Part's number of coincidences; every block after it belongs to
+--   that Part (its color). Outside LaTeX the header is followed by the same ring as a picture.
 -- * A chapter header (# Title {#ch08}, {#sol-ch08}) sets the Part from the chapter number, so
 --   the solutions manual uses the colors of the Part it answers. In the EPUB it also sets
 --   data-kicker for the Atlas opener (Part / Chapter, in the Part color).
@@ -27,6 +28,22 @@ local lit = {
   [12] = "cpp,recon,py",
   [13] = "reg,team",
 }
+
+-- The coincidences of each Part opener's ring, Part 0 to Part XIII (PART_COUNTS in
+-- book/tools/cover_art.py, \dpartcounts in templates/book-header.tex).
+local part_counts = { [0] = "1", "4", "16", "64", "250", "1,000", "4,000", "16,000", "64,000", "250,000",
+                      "1,000,000", "4,000,000", "16,000,000", "64,000,000" }
+
+local function part_ring(part)
+  local n = part_counts[part]
+  if not n then return nil end
+  local what = n == "1" and "one coincidence" or (n .. " coincidences")
+  local alt = "A PET detector ring with the book's simulated scan after " .. what .. "."
+  local img = pandoc.Image({ pandoc.Str(alt) }, string.format("assets/parts/part-%02d.jpg", part), "",
+    pandoc.Attr("", { "part-ring" }))
+  return pandoc.Div({ pandoc.Para({ img }),
+    pandoc.Para({ pandoc.Str("The scan after " .. what) }) }, pandoc.Attr("", { "part-ring" }))
+end
 
 local function part_of_chapter(n)
   if n <= 7 then return 1 elseif n <= 12 then return 2 elseif n <= 17 then return 3
@@ -226,6 +243,8 @@ function Pandoc(doc)
       else
         b.classes:insert("part-" .. tostring(part))
         out:insert(b)
+        local ring = part_ring(part)
+        if ring then out:insert(ring) end
       end
     elseif b.t == "Header" and b.level == 1 then
       flush()

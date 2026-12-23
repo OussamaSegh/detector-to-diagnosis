@@ -609,3 +609,48 @@ Parts 0 to V, Volume 2's image for Parts VI to XIII. The black-and-white print i
 same page on white with the ring in grey blocks. `\dpart` in book-header.tex.
 
 **Pages.** See the release note in HANDOFF.md for the counts of this build.
+
+## 11. The Counts design of 2026-12-23
+
+The author asked for a deeper design of the covers and the interior. Its idea is one picture
+that the whole book shares: a single simulated PET scan of a brain phantom, shown after more
+and more coincidences. A scanner's image is nothing but counts, and the book's subject is the
+software that counts them; so the count is the book's progress bar. `book/tools/cover_art.py`
+simulates the scan (192 crystals, one seed), reconstructs it at each count with MLEM, and
+draws every picture below from it. Nothing is drawn by an image generator.
+
+**Covers.** Four fronts, each the same ring at a count: `events` (16 coincidences, lines of
+response only), `detector` (1,000), `image` (64,000,000, the reconstructed brain) and
+`solutions` (the image on paper, in teal). A set of three volumes (the hardcover) uses
+events, detector and image in order; a set of two (the paperback) uses detector and image;
+the single book (screen PDF, EPUB) uses image. cover.tex chooses the artwork from the number
+of volumes and the volume's number, and prints the count as a readout ("COINCIDENCES 1,000").
+The volume's mark is a small ring of 24 crystals with its numeral, on the front and at the
+head of the spine. The back has a two-line headline, the description beside the list of the
+volume's Parts (read from the `{.part}` headings of its files), a strip of five rings (1,
+100, 10,000, 1 million, 64 million coincidences), the titles of the set with this volume
+marked, and the categories; KDP's barcode area stays empty. One artwork with 0.8 in of bleed
+serves the paperback wrap and the hardcover case wrap, so the `-hc` copies are gone.
+
+**Part openers.** Fourteen Parts, fourteen counts, each about four times the one before: Part 0
+opens on one coincidence and Part XIII on 64 million (`book/assets/parts/part-NN.jpg`, and
+`part-NN-bw.jpg` in grey on white for the black-ink interior). The opener prints the count.
+The EPUB shows the same ring under each Part's title with the line "The scan after N
+coincidences". The counts are in three places that a test keeps equal (`PART_COUNTS` in
+cover_art.py, `\dpartcounts` in book-header.tex, `part_counts` in design.lua).
+
+**Chapter head.** At the left a ring of fourteen segments, one per Part: the Parts before
+this one in grey, this chapter's Part in its color, the chapter's number inside. Beside it
+the Part's name as a kicker and the title in EB Garamond; a rule of the Part's color under
+both. The head is shorter than the one it replaces.
+
+**The rest of the interior.** The title page carries the ring as a vector drawing and the
+title as on the cover ("to" in italic). The contents are set with `titletoc`: a Part is a
+tracked line in its color, chapters carry their numbers in a column. Boxes lose the filled
+title bar: a tinted panel under a rule of the box's color, with a small colored label. The
+running head names the Part on the inner side and ends in a short bar of the Part's color at
+the outer edge. Captions are sans. The index is set in three columns on a page wider than
+7 in (two on the Boox page), with letters in EB Garamond over a hairline. On the Boox and in
+black-ink print the hairlines are firm grey, since thin tints vanish on color E Ink.
+
+**Pages.** See the note of 2026-12-23 in HANDOFF.md for the counts of this build.

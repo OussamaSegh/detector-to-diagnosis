@@ -13,6 +13,12 @@ the figures or the covers of this book, nor their sources in the repository (see
 
 First Edition, {{date}}. It describes MiniDAQ {{version}}.
 
+**The cover and the Part openers.** They show one simulated PET scan of a brain phantom, drawn
+by `book/tools/cover_art.py` in the companion repository: lines of response sampled from the
+phantom's activity and, from a few thousand coincidences on, the MLEM image of the noisy
+sinogram. Each picture gives the number of coincidences recorded. Part 0 opens on one, each
+Part has about four times the counts of the Part before, and Part XIII opens on 64 million.
+
 **Disclaimer.** This book is for learning. The information in it is provided "as is", without
 warranty of any kind, and neither the author nor the publisher is liable for any loss or damage
 caused by its use. It is not legal, regulatory or medical advice, and it is not a substitute for

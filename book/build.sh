@@ -107,9 +107,7 @@ common=(
 build_cover() {
   local vol="$1" dir="$build/cover" c="cover-$1$cover_tag${bookvol:+-vol$bookvol}"
   mkdir -p "$dir"
-  if [[ ! -f "$dir/$c.jpg" || "$here/assets/cover.tex" -nt "$dir/$c.jpg" \
-        || "$here/assets/cover-front-$vol.jpg" -nt "$dir/$c.jpg" \
-        || "$here/assets/cover-front-vol1.jpg" -nt "$dir/$c.jpg" \
+  if [[ ! -f "$dir/$c.jpg" || -n "$(find "$here/assets" -maxdepth 1 \( -name cover.tex -o -name 'cover-front-*.jpg' \) -newer "$dir/$c.jpg")" \
         || "$(cat "$dir/$c.author" 2>/dev/null)" != "$author" ]]; then
     (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error -jobname="$c" \
       "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
@@ -124,8 +122,7 @@ build_cover() {
 # The name on the covers.
 cover_author() { printf '%s' "$author"; }
 
-# The volume's title on its cover (in capitals), the volumes the solutions manual serves, and
-# whether the front shows the detector (the volumes before "From Data to Diagnosis").
+# The volume's title on its cover (in capitals) and the volumes the solutions manual serves.
 voltitle=""
 cover_volume_defs() {
   local n
@@ -133,9 +130,33 @@ cover_volume_defs() {
   if (( n == 2 )); then printf '\\def\\nlfsolvols{VOLUMES 1 AND 2}'; else printf '\\def\\nlfsolvols{VOLUMES 1 TO %s}' "$n"; fi
   if [[ -n "$bookvol" ]]; then
     printf '\\def\\nlfvoltitle{%s}' "${voltitle^^}"
-    (( bookvol < n )) && printf '\\def\\nlfdetector{1}'
   fi
   return 0
+}
+
+# The facts of a wrap that cover.tex reads from a file (\nlfdefs), $1: the number of volumes
+# of the set, which chooses the volume's artwork; the set's titles, for the back; and the
+# volume's Parts, from the "# Part N: Title {.part}" headings of its files.
+cover_defs_file() {
+  local f="$1" n i p
+  n="$(python3 "$here/tools/volumes.py" count "$here/book.txt" "${vflag[@]}")"
+  {
+    printf '\\def\\nlfvolcount{%s}\n' "$n"
+    if (( n > 1 )); then
+      printf '\\def\\nlfseries{'
+      for (( i = 1; i <= n; i++ )); do
+        printf '\\nlfser{%s}{%s}' "$i" "$(python3 "$here/tools/volumes.py" title "$here/book.txt" "$i" "${vflag[@]}")"
+      done
+      printf '}\n'
+    fi
+    if [[ -n "$bookvol" ]]; then
+      printf '\\def\\nlfparts{'
+      while IFS= read -r p; do
+        sed -n 's/^# Part \([0IVX]*\): \(.*\) {\.part}$/\\nlfpart{\1}{\2}/p' "$here/$p"
+      done < <(python3 "$here/tools/volumes.py" files "$here/book.txt" "$bookvol" "${vflag[@]}") | tr -d '\n'
+      printf '}\n'
+    fi
+  } > "$f"
 }
 
 # The copyright page (src/front/copyright.md) as LaTeX, set small at the foot of the page that
@@ -202,8 +223,9 @@ build_wrap_cover() {
   esac
   spine="$(awk -v n="$pages" -v p="$perpage" -v b="$base" 'BEGIN { printf "%.4f", n * p + b }')"
   mkdir -p "$dir"
+  cover_defs_file "$dir/$w-defs.tex"
   (cd "$dir" && xelatex -interaction=nonstopmode -halt-on-error -jobname="$w" \
-    "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}$(cover_volume_defs)\def\nlfcase{$case}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfwrap{1}\def\nlfspine{$spine}\def\nlfpages{$pages}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
+    "\def\nlfvolume{$vol}\def\nlfbookvol{$bookvol}$(cover_volume_defs)\def\nlfdefs{$dir/$w-defs.tex}\def\nlfcase{$case}\def\nlftrimw{$trim_w}\def\nlftrimh{$trim_h}\def\nlfwrap{1}\def\nlfspine{$spine}\def\nlfpages{$pages}\def\nlfauthor{$(cover_author)}\def\nlfassets{$here/assets}\input{$here/assets/cover.tex}" \
     >"$w.xelatex.log" 2>&1) \
     || { echo "wrap cover failed, see $dir/$w.log"; grep -n -A3 "^!" "$dir/$w.log" | head -20; exit 1; }
   cp "$dir/$w.pdf" "$pdf"
