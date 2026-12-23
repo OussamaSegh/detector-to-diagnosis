@@ -478,13 +478,13 @@ PART_DPI = 200                          # the white ring is printed 4.7 in wide:
 def part(pal, scan: Scan, dpi: int, path: Path, counts: int):
     c = Canvas(PART_SIDE, PART_SIDE, dpi, pal)
     field_glow(c, PART_SIDE / 2, PART_SIDE / 2, PART_R[1] * 0.9)
-    if not pal.get("on_paper"):
-        # The square fades into the page's flat night field at its edges.
-        X, Y = c.grid(PART_SIDE / 2, PART_SIDE / 2)
-        edge = smoothstep(PART_SIDE / 2, PART_SIDE / 2 - 0.25, np.maximum(np.abs(X), np.abs(Y)))
-        bg = rgb(pal["bg"])
-        c.px = bg + (c.px - bg) * edge[..., None]
     scene(c, PART_SIDE / 2, PART_SIDE / 2, PART_R[0], PART_R[1], counts, scan, seed=PART_SEED)
+    # Outside the ring the picture fades into the page's flat field, in a circle, with the
+    # glow that the scene drew there: the page shows no edge of the square.
+    X, Y = c.grid(PART_SIDE / 2, PART_SIDE / 2)
+    edge = smoothstep(PART_SIDE / 2 - 0.02, PART_R[1] * 1.04, np.hypot(X, Y))
+    bg = rgb(pal["bg"])
+    c.px = bg + (c.px - bg) * edge[..., None]
     c.save(path, quality=80, subsampling=2)
 
 

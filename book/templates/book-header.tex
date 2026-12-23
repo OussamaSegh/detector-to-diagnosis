@@ -242,7 +242,7 @@
   \pgfmathsetlengthmacro{\dna}{22pt*\dps}\pgfmathsetlengthmacro{\dla}{7pt*\dps}%
   \pgfmathsetlengthmacro{\dtw}{6.3in*\dps}\pgfmathsetlengthmacro{\dcw}{5.2in*\dps}%
   \pgfmathsetlengthmacro{\drw}{1.2in*\dps}\pgfmathsetlength{\dpgap}{12pt*\dps}%
-  \pgfmathsetlengthmacro{\diw}{7.6in*\dps}\pgfmathsetlengthmacro{\dbw}{4.7in*\dps}%
+  \pgfmathsetlengthmacro{\diw}{5.5in*\dps}\pgfmathsetlengthmacro{\dbw}{4.1in*\dps}%
   \begin{tikzpicture}[remember picture,overlay,x=\dps in,y=\dps in]
     \coordinate (sw) at (current page.south west);
     \ifdefstring{\dprofile}{bw}{%
@@ -251,11 +251,11 @@
         {\includegraphics[width=\dbw]{parts/part-\dparttwo{#1}-bw.jpg}};}{%
       \fill[dpartbg] (current page.south west) rectangle (current page.north east);
       % the ring runs off the page at the lower right, as on the cover
-      \node[inner sep=0pt] at ($(current page.south east)+(-2.70,2.80)$)
+      \node[inner sep=0pt] at ($(current page.south east)+(-1.95,1.95)$)
         {\includegraphics[width=\diw]{parts/part-\dparttwo{#1}.jpg}};}
     \node[anchor=north west,text width=\dtw,inner sep=0pt,font=\sffamily] at ($(current page.north west)+(1,-0.95)$) {%
       {\color{dpartacc}\bfseries\fontsize{\dka}{\dkb}\selectfont\addfontfeature{LetterSpace=30}PART\hspace{0.6em}#2}\par\vspace{1.0\dpgap}
-      {\color{dpartfg}\ddisplay\fontsize{\dta}{\dtb}\selectfont\raggedright\spaceskip=0.26em plus 0.1em minus 0.05em\relax #3\par}\vspace{\dpgap}
+      {\color{dpartfg}\ddisplay\fontsize{\dta}{\dtb}\selectfont\raggedright\frenchspacing\spaceskip=0.26em plus 0.1em minus 0.05em\relax #3\par}\vspace{\dpgap}
       {\color{dpartacc}\rule{\drw}{1.2pt}}\par\vspace{0.85\dpgap}
       {\color{dpartmute}\fontsize{\dwa}{\dwb}\selectfont\raggedright WORKS ON\hspace{0.8em}{\color{dpartacc}\dworkson{#4}}\par}\vspace{1.9\dpgap}
       \begin{minipage}{\dcw}\fontsize{\dca}{\dcb}\selectfont #5\end{minipage}};
