@@ -45,9 +45,9 @@ Derived from IEC 62443-4-1, it adds security activities to each IEC 62304 proces
   of the software and its SOUP, and a process for vulnerability reports.
 
 Its security risk management feeds ISO 14971 through ANSI/AAMI SW96:2023, *Security risk management
-for device manufacturers*, recognized in full by the FDA in 2023 (recognition number 13-131); AAMI
-TIR57:2016 explains the link and AAMI TIR97:2019 continues it after release. MiniDAQ's threat-model
-mitigations are risk controls of H-08. IEC TR 60601-4-5:2021 grades security capabilities so a
+for device manufacturers*. The FDA recognized SW96 in full in 2023 (recognition number 13-131). AAMI
+TIR57:2016 explains the link, and AAMI TIR97:2019 continues it after release. MiniDAQ's threat-model
+mitigations are risk controls of H-08. IEC TR 60601-4-5:2021 grades security capabilities, so that a
 hospital can place the device in its network zones. Figure [](#fig-ch17-lifecycle) shows where the
 activities attach.
 
@@ -57,10 +57,16 @@ activities attach.
 ### The FDA and the EU
 
 The FDA's guidance *Cybersecurity in Medical Devices: Quality Management System Considerations and
-Content of Premarket Submissions* lists what a submission shows: a security risk management report
-with the threat model, the security architecture, an SBOM, testing, known vulnerabilities with their
-assessment, and the post-release plan. Since March 2023, section 524B of the FD&C Act makes part of
-this law for a "cyber device" (Chapter 13), whose manufacturer must:
+Content of Premarket Submissions* lists what a submission shows:
+
+- a security risk management report with the threat model;
+- the security architecture and an SBOM;
+- the testing;
+- known vulnerabilities with their assessment;
+- the post-release plan.
+
+Since March 2023, section 524B of the FD&C Act makes part of this law for a "cyber device" (Chapter
+13). Its manufacturer must:
 
 - submit a plan to monitor, identify and address vulnerabilities, including coordinated disclosure;
 - have processes that reasonably assure cybersecurity, with updates and patches;
@@ -69,10 +75,10 @@ this law for a "cyber device" (Chapter 13), whose manufacturer must:
 A scanner on the hospital network is very likely a cyber device (ask your team how
 your scanner has been classified).
 
-In the EU, the MDR's Annex I asks for software developed taking into account "information security"
-(section 17.2), for minimum IT security requirements, "including protection against unauthorised
-access" (section 17.4), and for protection against unauthorised access that could hamper the device
-(section 18.8). MDCG 2019-16 explains how notified bodies read these, and expects the FDA's
+In the EU, the MDR's Annex I asks for three things. Software is developed taking into account
+"information security" (section 17.2). Minimum IT security requirements are set out, "including
+protection against unauthorised access" (section 17.4). And the device is protected against
+unauthorised access that could hamper it (section 18.8). MDCG 2019-16 explains how notified bodies read these, and expects the FDA's
 artifacts in other words.
 
 Two newer EU laws come up, and neither replaces the MDR. The Cyber Resilience Act (Regulation (EU)
@@ -102,10 +108,15 @@ MiniDAQ. The documents keep moving, so date every one you cite:
 
 ## Threat modeling
 
-A threat model answers four questions, as Adam Shostack put them: what are we working on, what can
-go wrong, what are we going to do about it, and did we do a good enough job? The first needs a
-picture of where data flows; the second, a method, because "think like an attacker" yields last
-week's attack.
+A threat model answers four questions, as Adam Shostack put them:
+
+1. What are we working on?
+2. What can go wrong?
+3. What are we going to do about it?
+4. Did we do a good enough job?
+
+The first needs a picture of where data flows. The second needs a method, because "think like an
+attacker" yields last week's attack.
 
 The picture is a data flow diagram (DFD) of external entities (outside your control), processes
 (your code), data stores and data flows. Trust boundaries mark where trust changes, such as network
@@ -116,10 +127,15 @@ to acquisition PC; threats live mostly there, where untrusted input enters and t
 ```{.dot include="docs/regulatory/security/dataflow.dot" caption="MiniDAQ's data flow diagram for the threat model. Dashed: the boundary of the operator's account on the acquisition PC." width="100%"}
 ```
 
-MiniDAQ has two external entities (control clients and readout boards), one process
-(`minidaq_server`), four data stores (configuration, tokens and keys, list-mode files and run
-records, the audit trail) and two boundary-crossing flows: the control API on TCP and the readout
-link on UDP. The node names of `docs/regulatory/security/dataflow.dot` are the threat list's element
+MiniDAQ's diagram has:
+
+- two external entities: control clients and readout boards;
+- one process, `minidaq_server`;
+- four data stores: the configuration, tokens and keys, list-mode files and run records, and the
+  audit trail;
+- two flows that cross the boundary: the control API on TCP and the readout link on UDP.
+
+The node names of `docs/regulatory/security/dataflow.dot` are the threat list's element
 identifiers, so a check catches disagreement. A DFD with only "client" and "server" hides the stores
 where secrets live.
 
@@ -137,14 +153,21 @@ the violation of one security property:
 | Denial of service | Availability | Clients that connect and say nothing hold all eight client slots. |
 | Elevation of privilege | Authorization | A dashboard's read-only token is used to stop a scan. |
 
-Not every category applies to every kind of element: an external entity can be spoofed and can
-repudiate; a process can suffer all six; a data store can be tampered with, disclosed or made
-unavailable; a data flow can be tampered with, read or interrupted.
+Not every category applies to every kind of element:
+
+- An external entity can be spoofed and can repudiate.
+- A process can suffer all six.
+- A data store can be tampered with, disclosed or made unavailable.
+- A data flow can be tampered with, read or interrupted.
 
 STRIDE per element asks, for each element and applicable category, whether the threat exists.
-MiniDAQ's result, `docs/regulatory/security/threats.json`, has 9 elements and 34 threats, each
-mitigated (SRS requirements counter it, tests pass), environment (the site counters it, under a
-stated assumption), accepted, or not applicable, with a reason: 20, 6, 5 and 3.
+MiniDAQ's result, `docs/regulatory/security/threats.json`, has 9 elements and 34 threats. Each has
+a status and a reason:
+
+- 20 are mitigated: SRS requirements counter them, and their tests pass.
+- 6 are left to the environment: the site counters them, under a stated assumption.
+- 5 are accepted.
+- 3 do not apply.
 
 Like Chapter 15's risk file, the list is data. `tools/check_threats.py`, the test `docs.threats`,
 checks that every element is analyzed for every applicable category:
@@ -193,18 +216,18 @@ residual risk was considered, and input to the next change request.
 
 ### Attack trees
 
-An attack tree starts from the attacker's goal; inner nodes are OR or AND, leaves are steps, blocked
-or open. The tree for H-08's goal, stop or reconfigure a running scan, is in section 4 of
-`docs/regulatory/security/threat-model.md`: sending `stop` needs reaching the port and an operator
-token (guessed, an observer's, sniffed, gained by posing as the server, read from a file, added, or
-taken from a log).
+An attack tree starts from the attacker's goal. Its inner nodes are OR or AND gates, and its leaves
+are steps, each blocked or open. Section 4 of `docs/regulatory/security/threat-model.md` has the
+tree for stopping or reconfiguring a running scan. Sending `stop` needs two things: reaching the
+port, and an operator token. The token could be guessed, taken from an observer, sniffed, gained by
+posing as the server, read from a file, added, or taken from a log.
 
 Written as data, a tree answers two questions exactly: which attacks remain with every control in
 place, and which single control, failing, would open one? Exercise 17.4 writes that evaluator. On
-MiniDAQ's tree one attack remains: any PC user can fill the disk, and the run fails with a write
-fault, lost but not silently wrong, as H-01 requires (the model records a partition or quota as the
-environment measure). Seven of the tree's eight requirements each open an attack alone if they fail:
-defense in depth, measured.
+MiniDAQ's tree one attack remains: any PC user can fill the disk. The run then fails with a write
+fault. The data is lost, but not silently wrong, as the silent-loss hazard requires. The model
+records a partition or a quota as the environment's measure. Seven of the tree's eight requirements
+each open an attack alone if they fail: defense in depth, measured.
 
 The MITRE and MDIC *Playbook for Threat Modeling Medical Devices* (2021) is the best next reading.
 
@@ -289,8 +312,8 @@ sees a `Session`, not a socket.
 ### TLS 1.3 and certificate verification
 
 A plain-text token belongs to anyone who captures packets. In TLS 1.3 every cipher suite is
-authenticated encryption, and every full handshake uses an ephemeral (EC)DHE exchange, giving
-forward secrecy; only resumption without a new key share would lose it, and MiniDAQ turns resumption
+authenticated encryption. Every full handshake uses an ephemeral (EC)DHE exchange, which gives
+forward secrecy. Only resumption without a new key share would lose it, and MiniDAQ turns resumption
 off. So the only decision is to refuse older versions:
 
 ```{.cpp include="minidaq/src/control/tls.cpp" snippet="context"}
@@ -301,10 +324,10 @@ found one, CVE-2024-2511: without tickets, a TLS 1.3 server keeps sessions in a 
 which affected versions let grow without bound. MiniDAQ sets `SSL_OP_NO_TICKET`, so it also turns
 the session cache off and requires a fixed package.
 
-Most TLS mistakes are in the client: one that does not verify the server gets encryption to whoever
-answers. MiniDAQ's client loads its trusted CA certificates, sets the expected host name or IP
-address, sends the name in the handshake (SNI) only for a host name, and then connects;
-`SSL_VERIFY_PEER` fails the handshake if the chain or name does not match:
+Most TLS mistakes are in the client. A client that does not verify the server gets encryption to
+whoever answers. MiniDAQ's client loads its trusted CA certificates and sets the expected host name
+or IP address. It sends the name in the handshake (SNI) only for a host name, and then connects.
+`SSL_VERIFY_PEER` fails the handshake if the chain or the name does not match:
 
 ```{.cpp include="minidaq/src/control/tls.cpp" snippet="connect"}
 ```
@@ -431,11 +454,11 @@ server, and the tokens cannot prevent it, because it happens before them. The lo
 had missed it; another 60 seconds on GitHub found it (MDQ-PR-013), and the handler now reads the
 token only when it is a string.
 
-It was the second time: in Chapter 7 a number too large for a `double` ended the configuration
-reader the same way (MDQ-PR-001), and two problems with one cause call for a CAPA (Chapter 16).
-CAPA-0003 found that nothing tested the types of a request's fields. SRS-CTL-034 now requires an
-answer to every JSON object whatever its fields' types; its test sends each field with every JSON
-type, for every command and kind of client: 2,904 requests, so none stops at `unsupported_api` first
+It was the second time. In Chapter 7 a number too large for a `double` ended the configuration
+reader the same way, and two problems with one cause call for a CAPA (Chapter 16). The CAPA found
+that nothing tested the types of a request's fields. A new requirement (SRS-CTL-034) asks for an
+answer to every JSON object, whatever its fields' types. Its test sends each field with every JSON
+type, for every command and kind of client: 2,904 requests. None stops at `unsupported_api` first,
 unless `api` is the field under test:
 
 ```{.cpp include="minidaq/tests/unit/test_control_protocol.cpp" snippet="type_confusion"}
@@ -453,19 +476,19 @@ element, flow or store, and which STRIDE categories does it reach?
 
 An alert can point at the wrong lines and still lead to the right problem. On Ubuntu 26.04, CodeQL
 raised six "uncontrolled data used in path expression" alerts on files named on the command line.
-Filtering them needed the invariant that no file path comes from a client, and it was false:
-`configure` carries the output directory, calibration table and real-time profile, so an operator
-token holder could direct data anywhere the server's user could reach (MDQ-PR-118, threat T-58).
-CR-0048 gives the server a data root (`--data-root`, or its working directory, `/var/lib/minidaq`
-under the unit):
+Filtering them needed the invariant that no file path comes from a client, and it was false.
+`configure` carries the output directory, the calibration table and the real-time profile. So the
+holder of an operator token could direct data anywhere the server's user could reach (MDQ-PR-118).
+A change request gave the server a data root: `--data-root`, or its working directory, which is
+`/var/lib/minidaq` under the unit:
 
 - each client path is resolved against it;
 - `..` is refused before the file system is asked anything;
 - the canonical path, links followed, must stay below the root;
 - the refusal repeats the path as given, not where a link points.
 
-Only then did the filter go in, with its reason in `.github/codeql/codeql-config.yml`, and a test
-that fails for any path member of the configuration schema the root does not confine. Check an
+Only then did the filter go in, with its reason in `.github/codeql/codeql-config.yml`. A test now
+fails for any path member of the configuration schema that the root does not confine. Check an
 invariant, enforce it with a test, then filter.
 
 Penetration testing is the last layer: people who did not write the software try to break it, threat
@@ -493,10 +516,9 @@ entry needs is set by dated documents:
 | FDA cybersecurity guidance | Adds each component's level of support and end-of-support date; known vulnerabilities and their assessment go in the submission, not necessarily the SBOM. |
 
 OpenSSL is taken from the target system as a platform library, `find_package(OpenSSL 3.0 REQUIRED)`,
-linked privately into `minidaq_control` only. "OpenSSL 3.5.5" is not exact enough for a scanner:
-Ubuntu 26.04 ships it with backported security fixes (Ubuntu 24.04 shipped OpenSSL 3.0.13 with
-dozens), and a scanner that sees only the upstream version reports every fixed vulnerability as
-open. So the SBOM records the installed package, with the distribution in its package URL:
+and linked privately into `minidaq_control` only. "OpenSSL 3.5.5" is not exact enough for a scanner.
+Ubuntu 26.04 ships it with backported security fixes, as Ubuntu 24.04 shipped OpenSSL 3.0.13 with
+dozens. A scanner that sees only the upstream version reports every fixed vulnerability as open. So the SBOM records the installed package, with the distribution in its package URL:
 
 ```{.python include="tools/make_sbom.py" snippet="platform"}
 ```
@@ -513,26 +535,33 @@ back to the upstream version with a CPE identifier.
 ### Scanning and triage
 
 The CI job `vulnerability-scan` matches the SBOM against public databases with Grype, pinned to a
-release, on every change to main, with a fresh database each run, so a vulnerability published
-tonight fails tomorrow's build until someone decides on it. Each finding gets a decision in
-`docs/regulatory/security/vulnerability-triage.json`, in the analysis states of CycloneDX's
-vulnerability exploitability exchange (VEX):
+release. It runs on every change to main, with a fresh database each run. So a vulnerability
+published tonight fails tomorrow's build until someone decides on it. Each finding gets a decision
+in `docs/regulatory/security/vulnerability-triage.json`. The decisions use the analysis states of
+CycloneDX's vulnerability exploitability exchange (VEX), in the order the box gives.
 
-- `not_affected`, with a justification from a fixed list (code not present, not reachable, or
-  needing a configuration MiniDAQ does not use);
-- `exploitable`, with a response (update, workaround);
-- `in_triage`, `resolved` or `false_positive`.
+::: {.box-steps #steps-ch17 title="On the job: decide on a vulnerability finding"}
+1. **Is MiniDAQ affected?** If the code is not present, not reachable, or needs a configuration
+   MiniDAQ does not use, record `not_affected` with that justification, from the fixed list.
+2. **Can it be exploited?** Record `exploitable` with a response (an update or a workaround) and,
+   for a high or critical finding, a fix date.
+3. **Otherwise**, record `in_triage`, `resolved` or `false_positive`.
+4. **Run `tools/vuln_triage.py`.** It applies the decisions to the scan and fails on what is still
+   open.
+:::
 
-`tools/vuln_triage.py` applies the decisions to the scan:
+`tools/vuln_triage.py` holds the rules:
 
 ```{.python include="tools/vuln_triage.py" snippet="rules"}
 ```
 
-It fails on a finding without a decision, an exploitable high or critical finding without a fix date
-or past it, and a high or critical finding left in triage, and reports stale decisions. It also
-writes a CycloneDX VEX document telling a hospital which vulnerabilities affect the device. MiniDAQ
-writes CycloneDX 1.5, checked against a vendored schema (the specification is at 1.7, October 2025;
-1.6 is ECMA-424); changing versions changes a format hospitals read, so it needs a change request.
+It fails in three cases: a finding without a decision, an exploitable high or critical finding
+without a fix date or past it, and a high or critical finding left in triage. It also reports stale
+decisions. It also
+writes a CycloneDX VEX document that tells a hospital which vulnerabilities affect the device.
+MiniDAQ writes CycloneDX 1.5, checked against a vendored schema. (The specification is at 1.7,
+October 2025; 1.6 is ECMA-424.) Changing versions changes a format that hospitals read, so it needs
+a change request.
 
 Figure [](#fig-ch17-vuln) shows the whole job, including the control described next.
 
@@ -540,17 +569,18 @@ Figure [](#fig-ch17-vuln) shows the whole job, including the control described n
 ```
 
 The first GitHub run reported no vulnerabilities, the result to distrust most: a scanner that cannot
-match a component also reports nothing. So the job scans, as a negative control, a copy of the SBOM
-with the release's original OpenSSL package (`3.5.5-1ubuntu3` on Ubuntu 26.04; `3.0.13-0ubuntu3` on
-24.04 up to MiniDAQ 2.3), and fails if that finds nothing. Any check that passes by finding nothing
+match a component also reports nothing. So the job also scans a negative control: a copy of the SBOM
+with the release's original OpenSSL package. That is `3.5.5-1ubuntu3` on Ubuntu 26.04, and was
+`3.0.13-0ubuntu3` on 24.04 up to MiniDAQ 2.3. The job fails if that scan finds nothing. Any check that passes by finding nothing
 needs a control that shows it can fail.
 
-The first SOUP review of OpenSSL read the package changelog by hand: 44 security updates between
-`0ubuntu3.1` and `0ubuntu3.16`, most for features MiniDAQ never uses (DTLS, CMS, PKCS#12, CMP,
-OCSP), a handful for what it uses: X.509 name checks in the client (CVE-2024-6119), ASN.1
-certificate parsing, and CVE-2024-2511. All are fixed in the installed package, so MiniDAQ 0.3
-requires that version or later, recorded in the SOUP list (`docs/regulatory/soup-list.md`) with
-*verify* where OpenSSL's advisories could not be checked from the build environment.
+The first SOUP review of OpenSSL read the package changelog by hand. It found 44 security updates
+between `0ubuntu3.1` and `0ubuntu3.16`. Most were for features MiniDAQ never uses (DTLS, CMS,
+PKCS#12, CMP, OCSP). A handful were for what it uses: X.509 name checks in the client
+(CVE-2024-6119), ASN.1 certificate parsing, and CVE-2024-2511. All are fixed in the installed
+package, so MiniDAQ 0.3 requires that version or later. The SOUP list (`docs/regulatory/soup-list.md`)
+records it, with *verify* where OpenSSL's advisories could not be checked from the build
+environment.
 
 ### Coordinated disclosure
 
@@ -626,8 +656,8 @@ What the regulated setting adds to this chapter's examples:
 ## Exercises {.unnumbered}
 
 **Exercise 17.1 (M): Threat model a status page before it is built.** *Goal:* the service team asks
-for a read-only status page that the scanner room's display can show (`GET /status` over HTTPS);
-model its threats with STRIDE before anyone writes it, and finish the checker that keeps such a
+for a read-only status page that the scanner room's display can show (`GET /status` over HTTPS).
+Model its threats with STRIDE before anyone writes it, and finish the checker that keeps such a
 model honest. *Time:* 2 hours. Files: `exercises/ch17/e1_threat_model/`.
 
 **Exercise 17.2 (M): A token store that fails closed.** *Goal:* write the core of MiniDAQ's
@@ -641,8 +671,8 @@ check decisions. *Time:* 1 hour. Files:
 
 **Exercise 17.4 (M, extra): Compute what an attack tree says.** *Goal:* write the evaluator that
 finds the minimal attacks left once a tree's leaves are marked, and the controls whose failure alone
-opens an attack; check it against the threat model's tree, then draw your own for changing a scan's
-data unnoticed. *Time:* 2 hours. Files:
+opens an attack. Check it against the threat model's tree. Then draw your own tree for changing a
+scan's data unnoticed. *Time:* 2 hours. Files:
 `exercises/ch17/e4_attack_tree/`.
 
 **Exercise 17.5 (H, extra): Secure defaults for IPv4 and IPv6.** *Goal:* write the start-up check of
@@ -653,32 +683,41 @@ hours. Files: `exercises/ch17/e5_secure_bind/`.
 
 ::: box-milestone
 **Goal.** MiniDAQ has a threat model with a data flow diagram, a checked STRIDE analysis and an
-attack tree; security requirements in the SRS, traced to tests; a control API that authenticates
-with tokens, authorizes by role and offers TLS 1.3, with secure defaults; OpenSSL as reviewed SOUP
-in the SBOM; a vulnerability scan in CI with recorded triage; and H-08 closed. **Start:** tag
+attack tree. Its security requirements are in the SRS, traced to tests. The control API
+authenticates with tokens, authorizes by role and offers TLS 1.3, with secure defaults. OpenSSL is
+reviewed SOUP in the SBOM, a vulnerability scan runs in CI with recorded triage, and H-08 is
+closed. **Start:** tag
 `ch16`. **End:** tag `ch17`.
 :::
 
 1. Write `docs/regulatory/security/threat-model.md`, `threats.json` and `dataflow.dot`, and add
    `tools/check_threats.py` and the test `docs.threats`.
-2. Add SRS-SEC-001 to 009 and the risk controls RC-21 to RC-25 of H-08; record CR-0004 and ADR 0014.
+2. Add the nine security requirements and the five risk controls of H-08; record the change
+   request and the decision (ADR 0014).
 3. Implement `control/access` (tokens, roles, the start-up token) and `control/tls` (TLS 1.3 server
-   and verifying client) on OpenSSL 3; add the `Session` to `handle_request`, the security checks
-   and the authentication deadline to `ControlServer`, and the options to `minidaq_server` and
-   `minidaq_ctl`, with API 2.0.
-4. Write the security tests, with the effectiveness tests of RC-21 to RC-23, a throw-away CA for the
-   TLS tests and the eavesdropping relay, and the fuzzer's authorization property.
+   and verifying client) on OpenSSL 3. Add the `Session` to `handle_request`, and the security
+   checks and the authentication deadline to `ControlServer`. Add the options to `minidaq_server`
+   and `minidaq_ctl`, with API 2.0.
+4. Write the security tests, with the effectiveness tests of the first three controls. Add a
+   throw-away CA for the TLS tests, the eavesdropping relay, and the fuzzer's authorization
+   property.
 5. Add OpenSSL to the SOUP list with its review, and as a platform component to the SBOM; add the CI
    job `vulnerability-scan`, `tools/vuln_triage.py` with its test, and `SECURITY.md`.
 6. Reclassify `minidaq_ctl`, add the item `access`, update the architecture description and close
    MDQ-PR-008; add Exercises 17.1 to 17.5.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; `docs.risk` shows no open hazard; `docs.threats` fails when you delete a threat that is the
-only one of its category for an element; the server refuses to bind `0.0.0.0` without TLS and
-tokens; a `stop` without an operator token never stops a running scan; the token never appears in
-the relay's capture or the audit trail; the CI vulnerability scan runs and every finding has a
-decision. Tag `ch17`.
+**Definition of done.**
+
+- `ci/run_all.sh` is green on all six presets, and static analysis reports nothing.
+- `docs.risk` shows no open hazard.
+- `docs.threats` fails when you delete a threat that is the only one of its category for an
+  element.
+- The server refuses to bind `0.0.0.0` without TLS and tokens.
+- A `stop` without an operator token never stops a running scan.
+- The token never appears in the relay's capture or the audit trail.
+- The CI vulnerability scan runs, and every finding has a decision.
+
+Tag `ch17`.
 
 ## Summary {.unnumbered}
 
