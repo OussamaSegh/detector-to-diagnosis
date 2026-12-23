@@ -3,9 +3,9 @@
 ::: box-why
 At tens of millions of events per second, a cache miss to DRAM costs a few hundred additions, and a
 layout is costly to change once firmware and files depend on it. A merge request adds a `bool` and a
-`float` to `Single`; tests pass, but the sorter drops from 41 to 33 million singles per second.
+`float` to `Single`. The tests pass, but the sorter drops from 41 to 33 million singles per second.
 Padding grew the struct from 16 to 24 bytes: 50% more bytes per stage, and a working set too big for
-L2. Keep the hot 16-byte record; put rare fields in a "cold" array.
+L2. Keep the hot 16-byte record, and put rare fields in a "cold" array.
 :::
 
 **Before you start.** Chapter 1 (strong types, `Single`, the build). Basic knowledge of what a CPU
@@ -22,8 +22,8 @@ and random access very badly.
 
 ### Measure it yourself
 
-MiniDAQ's `bm_latency` benchmark measures load latency with a *pointer chase*: each node holds the
-address of the next in a random cyclic order, so every load waits for the previous one and the
+MiniDAQ's `bm_latency` benchmark measures load latency with a *pointer chase*. Each node holds the
+address of the next in a random cyclic order. So every load waits for the previous one, and the
 prefetchers cannot help.
 
 ```{.cpp include="benchmarks/bm_latency.cpp" snippet="chase"}
@@ -59,8 +59,9 @@ stream read in order is cheap; a hash table of per-crystal state accessed at ran
 
 The translation lookaside buffer ([TLB]{.idx key="TLB (translation lookaside buffer)"}) caches
 recent virtual-to-physical translations from the page table. With 4 KiB pages, a 64-entry
-first-level data TLB covers only 256 KiB, so a random access over 1 GiB also pays a page walk: part
-of why the table's last row is the slowest. A huge page (2 MiB on x86-64) covers 512 times more.
+first-level data TLB covers only 256 KiB. So a random access over 1 GiB also pays a page walk, which
+is part of why the table's last row is the slowest. A huge page (2 MiB on x86-64) covers 512 times
+more.
 Chapter 4 allocates the big ring buffers on huge pages.
 
 ### Putting a stream into numbers
@@ -174,8 +175,8 @@ smallest alignment**, and guard the size with `static_assert(sizeof(T) == N)`, a
 ## Allocation strategies: keeping the heap out of the hot path
 
 `new`, `delete` and the `malloc` beneath them handle any size, lifetime and thread. That costs a
-lock or a per-thread cache lookup, occasional system calls (`brk`, `mmap`), and page faults on
-first touch: not slow on average, but unpredictable, and slowest when the system is busiest. A
+lock or a per-thread cache lookup, occasional system calls (`brk`, `mmap`), and page faults on first
+touch. It is not slow on average, but it is unpredictable, and slowest when the system is busiest. A
 real-time pipeline allocates everything at start-up and recycles it.
 
 ### Three patterns
@@ -201,6 +202,9 @@ Figure [](#fig-ch02-alloc) sketches the three patterns.
 ```{.figure #fig-ch02-alloc src="book/figures/tikz/ch02/alloc.tex" caption="Three ways to keep the heap out of the hot path: a buffer reused batch after batch, a pool whose buffers cycle from receiver to writer and back, and an arena that allocates by moving a pointer and frees everything at once." alt="Three small diagrams. Pre-allocate and reuse: one long buffer, partly filled by this batch; clear keeps the capacity and reserve is called once at start-up. Object pool: six slots, some in use, with an arrow from one slot to the next and another returning a slot to the free list. Arena: a buffer filled from the left with a bump pointer at the end of the used part; allocating moves the pointer and freeing resets everything at the end of the batch." width="100%"}
 ```
 
+The benchmark's arena variant builds a fresh `monotonic_buffer_resource` over one buffer for each
+batch:
+
 ```{.cpp include="benchmarks/bm_alloc.cpp" snippet="pmr"}
 ```
 
@@ -216,8 +220,8 @@ Figure [](#fig-ch02-alloc) sketches the three patterns.
 
 The arena is about 12% faster than allocating per batch, and about the same as reusing a vector:
 glibc is fast for repeated same-sized allocations. The reason to remove allocation is the *worst*
-case: a `malloc` that calls `mmap`, a first touch that page-faults (more than a microsecond), a
-contended lock (Chapter 4 measures them as tail latency). **Allocate at start-up, recycle in the
+case: a `malloc` that calls `mmap`, a first touch that page-faults (more than a microsecond), or a
+contended lock. Chapter 4 measures them as tail latency. **Allocate at start-up, recycle in the
 loop, and prove it with a test.**
 
 ### Proving a loop does not allocate
@@ -243,9 +247,9 @@ The test is not built under AddressSanitizer, which installs its own allocator.
 ## Bit-level packing: 64-bit event words
 
 Front-end electronics send words, not C++ structs: fixed-size groups of bits with fields at
-defined positions, packed to save link bandwidth. Bit positions, byte order and rollover are a
-large part of real DAQ work, and the bugs are subtle: a time field one bit too short works for 0.7
-seconds and then wraps.
+defined positions, packed to save link bandwidth. Bit positions, byte order and rollover are a large
+part of real DAQ work. The bugs are subtle: a time field one bit too short works for 0.7 seconds and
+then wraps.
 
 ### MiniDAQ's packed single, MDQ-P1
 
@@ -255,6 +259,8 @@ digraph G {
   w [label="{63 .. 49|crystal (15)} | {48 .. 38|energy (11)\n0.5 keV/LSB} | {37 .. 10|coarse (28)\n5.12 ns/LSB} | {9 .. 0|fine (10)\n5 ps/LSB}"];
 }
 ```
+
+The header gives each field's width, shift and mask:
 
 ```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="layout"}
 ```
@@ -285,9 +291,9 @@ to a handful of shift and AND instructions.
 
 ### Byte order
 
-A 64-bit word's value does not depend on byte order; its *representation in memory or on the
+A 64-bit word's value does not depend on byte order, but its *representation in memory or on the
 wire* does. MiniDAQ defines all wire and file formats as little-endian, the native order of x86-64
-and of ARM as usually configured, so the conversion is a no-op but stays correct on a big-endian
+and of ARM as usually configured. So the conversion is a no-op, but it stays correct on a big-endian
 host (`std::byteswap`, `std::endian::native`).
 
 To reinterpret a `float`'s bits as a `uint32_t`, use `std::bit_cast<std::uint32_t>(f)`:
@@ -298,7 +304,7 @@ punning through a `union` are undefined behavior in C++.
 
 The decoder rebuilds absolute time by counting wraps: a value much smaller than the last one means
 a wrap. Hardware streams are only *approximately* ordered, so MiniDAQ's threshold is half the wrap
-period: a backwards jump of more than 0.69 s is a wrap, a smaller one a slightly late word.
+period: a backwards jump of more than 0.69 s is a wrap, and a smaller one is a slightly late word.
 
 ```{.cpp include="minidaq/include/minidaq/format/packed_single.hpp" snippet="unwrap"}
 ```
@@ -320,9 +326,9 @@ throwing:
 ```
 
 The branch for rare crystal IDs is where Chapter 24 adds time markers. On the book's machine the
-decoder handles about 260 to 320 million words per second on one core (`bm_decode`: 4 Mi words in
-16.0 ms; 64 Ki words, which fit in L2, in 0.20 ms): about 10% of one core at 30 million singles
-per second.
+decoder handles about 260 to 320 million words per second on one core. `bm_decode` takes 16.0 ms for
+4 Mi words, and 0.20 ms for 64 Ki words, which fit in L2. That is about 10% of one core at 30
+million singles per second.
 
 ::: box-mistakes
 - Testing a narrow time field only within its first wrap period.
@@ -369,10 +375,15 @@ safer when memory is not tight; Apple's M-series cores have 128-byte lines.
 
 ### How to spot it
 
-In code review: any array of mutable per-thread data, or two atomics written by different threads
-side by side. In a profile: an innocent increment that takes hundreds of cycles. On bare metal,
-`perf c2c record` then `perf c2c report` lists lines with "HITM" accesses (hit in another core's
-modified line) and the offsets touched.
+Look for it in three places, as the box says.
+
+::: {.box-steps #steps-ch02 title="On the job: find false sharing"}
+1. In code review, look for any array of mutable per-thread data, or two atomics written by
+   different threads side by side.
+2. In a profile, look for an innocent increment that takes hundreds of cycles.
+3. On bare metal, run `perf c2c record`, then `perf c2c report`. It lists lines with "HITM"
+   accesses (hit in another core's modified line) and the offsets touched.
+:::
 
 ### Worked example: laying out per-stage counters
 
@@ -384,9 +395,9 @@ counter shares a line with stage 0. Neighboring stages run on different cores an
 line on every batch: a factor of six on the increments, by the measurement above.
 
 MiniDAQ's `StageStats` is `alignas(cache_line_size)`, so an array of five fills five lines. Two
-consequences follow. A ninth counter makes the struct 128 bytes; a
+consequences follow. A ninth counter makes the struct 128 bytes, and a
 `static_assert(sizeof(StageStats) == 64)` makes that a decision someone has to take. And the
-monitor's reads once a second are true sharing at a rate nobody can measure: false sharing matters
+monitor's reads once a second are true sharing at a rate nobody can measure. False sharing matters
 when both sides touch the line at the rate of the data. The same reasoning sets the layout of
 `SpscRing` in Chapter 3.
 
@@ -403,9 +414,9 @@ when both sides touch the line at the rate of the data. The same reasoning sets 
 Memory layout decisions become regulated artifacts in three ways.
 
 - **Formats are interfaces.** The decoder, the list-mode writer and the Python analysis all use
-  MDQ-P1. In a 62304 project its specification is a versioned, controlled document (part of the
-  architecture or an interface control document, Chapter 24), and every change goes through
-  change control with an impact analysis (Chapter 16). The `static_assert`s and round-trip tests
+  MDQ-P1. In a 62304 project its specification is a versioned, controlled document, part of the
+  architecture or an interface control document (Chapter 24). Every change goes through change
+  control with an impact analysis (Chapter 16). The `static_assert`s and round-trip tests
   are the verification evidence.
 - **Quantization and saturation are risk-relevant.** An energy that wraps instead of
   saturating, or a time field that wraps undetected, silently corrupts data that feeds
@@ -432,7 +443,7 @@ Memory layout decisions become regulated artifacts in three ways.
 ## Exercises {.unnumbered}
 
 **Exercise 2.1 (E): How many bytes per second?** *Goal:* compute bytes/s, GiB/s and Gbit/s for 30 M
-singles/s at 8, 12 and 16 bytes per single, and singles per cache line; interpret each number for
+singles/s at 8, 12 and 16 bytes per single, and singles per cache line. Interpret each number for
 the network, memory and disk. *Time:* 30 minutes. Files: `exercises/ch02/e1_stream_budget/`.
 
 **Exercise 2.2 (M): AoS vs SoA on 100 M events.** *Goal:* implement the conversion and both sums,
@@ -480,9 +491,9 @@ benchmarks. **Start:** tag `ch01`. **End:** tag `ch02`.
    the template: CPU model, compiler, flags, command line, mean of at least three
    repetitions.
 
-**Definition of done.** `ci/run_all.sh` is green on all three presets; `minidaq_alloc_tests`
-passes in the GCC debug and release builds; `bm_decode` decodes more than 100 million words
-per second on your machine in a Release build. Tag `ch02`.
+**Definition of done.** `ci/run_all.sh` is green on all three presets. `minidaq_alloc_tests` passes
+in the GCC debug and release builds. `bm_decode` decodes more than 100 million words per second on
+your machine in a Release build. Tag `ch02`.
 
 ## Summary {.unnumbered}
 

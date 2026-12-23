@@ -55,8 +55,8 @@ class RunSummary {
 
 The **Rule of 5** (Chapter F1) applies only to a class that manages a raw resource directly: a file
 descriptor, an `mmap`ed region, a DMA buffer from a driver. Write one tiny move-only wrapper per raw
-resource and build everything else from those with the Rule of 0, as MiniDAQ's `MmioBus` does for a
-mapped register window and its file descriptor (Chapter 22).
+resource. Build everything else from those wrappers with the Rule of 0. MiniDAQ's `MmioBus` does
+this for a mapped register window and its file descriptor (Chapter 22).
 
 ### Move semantics in one page
 
@@ -65,9 +65,10 @@ but unspecified": it is empty only if the type promises it (`std::unique_ptr` do
 does not). Three rules cover almost every case:
 
 1. Mark move operations `noexcept`, or a growing `std::vector` of buffers deep-copies every buffer.
-2. Do not `std::move` a local in a `return` statement; it prevents elision.
+2. Do not `std::move` a local in a `return` statement, because it prevents elision.
 3. Take a parameter you will store by value, and move it into place:
-   `void set_name(std::string n) { name_ = std::move(n); }`: an lvalue costs one copy, as before.
+   `void set_name(std::string n) { name_ = std::move(n); }`. An lvalue argument still costs one
+   copy, as before.
 
 ### Smart pointers: which one and when
 
@@ -113,8 +114,8 @@ Figure [](#fig-ch01-dangling) shows the container case step by step. The defense
 - **Do not hold a view, reference or iterator into a container across an operation that
   may reallocate it** (`push_back`, `insert`, `resize`, `reserve`).
 - **Compile with lifetime warnings.** GCC 15.2 warns about a dangling reference with
-  `-Wdangling-reference`, which comes with `-Wextra`, not `-Wall` alone; Clang has `-Wdangling` and
-  `-Wreturn-stack-address`. They catch the simple cases, not the container case.
+  `-Wdangling-reference`, which comes with `-Wextra`, not with `-Wall` alone. Clang has `-Wdangling`
+  and `-Wreturn-stack-address`. They catch the simple cases, not the container case.
 - **Run tests under AddressSanitizer.** It reports `stack-use-after-return` and
   `heap-use-after-free` at the exact line, container case included.
 
@@ -143,11 +144,12 @@ Figure [](#fig-ch01-units) lists which expressions compile.
 
 Each design decision closes a class of bugs:
 
-- **The constructor is `explicit`.** `Picoseconds t = 4000;` does not compile; you write
-  `Picoseconds{4000}` or `4_ns`, visible in review.
+- **The constructor is `explicit`.** `Picoseconds t = 4000;` does not compile. You write
+  `Picoseconds{4000}` or `4_ns`, which a reviewer can see.
 - **There is no conversion back to `Rep`.** The only way out is `count()`, which is greppable.
 - **Arithmetic is defined only within one unit**, plus scaling by a number: `Picoseconds + KeV` does
-  not compile. The operators are hidden friends, out of other types' overload resolution.
+  not compile. The operators are hidden friends, so they stay out of other types' overload
+  resolution.
 - **The ratio of two times is a plain number** (`window / tick`).
 - **Comparisons are defaulted** with `operator<=>`.
 
@@ -164,9 +166,9 @@ ps (about 2.5 hours), adjacent values are more than 1 ps apart, and coincidence 
 timestamps nanoseconds apart from times hours long. A signed 64-bit count of picoseconds covers
 about 106 days exactly.
 
-*Why `float` for energy?* A LYSO/SiPM detector resolves about 10% at 511 keV (about 50 keV
-FWHM); a `float` resolves about 0.00003 keV at that scale, and keeps a `Single` at 16 bytes, four
-per 64-byte cache line (Chapter 2).
+*Why `float` for energy?* A LYSO/SiPM detector resolves about 10% at 511 keV (about 50 keV FWHM). A
+`float` resolves about 0.00003 keV at that scale. It also keeps a `Single` at 16 bytes, four per
+64-byte cache line (Chapter 2).
 
 Ids are not quantities, so they get a poorer type: equality, ordering and hashing, nothing else.
 
@@ -228,12 +230,12 @@ Chapter F1 introduced four ways to report errors; in a DAQ each has its place:
 
 ### Why exceptions stay off the hot path
 
-A `try` block costs nothing until something throws; the throw allocates, walks unwind tables and
+A `try` block costs nothing until something throws. The throw allocates, walks unwind tables and
 runs destructors in every frame. On the reference machine, a throw and catch through 1, 10 and 50
-frames took 2, 8 and 34 µs; returning the same error as a `std::expected` took 2, 13 and 142 ns
-(`measurements/ch01/costs.txt`). At 30 million singles per second you have about 33 ns per single,
-so one packet in a thousand throwing through 10 frames costs 8 ns per single, a quarter of the
-budget, in bursts. Many real-time codebases build hot modules with `-fno-exceptions`.
+frames took 2, 8 and 34 µs. Returning the same error as a `std::expected` took 2, 13 and 142 ns
+(`measurements/ch01/costs.txt`). At 30 million singles per second you have about 33 ns per single.
+If one packet in a thousand throws through 10 frames, that costs 8 ns per single, a quarter of the
+budget, and it comes in bursts. Many real-time codebases build hot modules with `-fno-exceptions`.
 
 MiniDAQ takes the middle ground of most medical-device teams. **Exceptions are allowed in start-up
 and control code** (parsing a configuration, opening a socket), where a failure aborts an operation
@@ -263,10 +265,10 @@ else    { use(*c); }
 ```
 
 MiniDAQ spells it `minidaq::Expected<T, E>`, an alias, because a compiler can support C++23 while
-its standard library lacks part of it: Clang 18 with libstdc++ 13 had no `std::expected` (Chapter
-F2), so until 3.0 MiniDAQ shipped its own behind that name. On Ubuntu 26.04 both compilers provide
-it, so MiniDAQ 3.0 deleted the shim (ADR 0046) and no call site changed. The header now refuses to
-compile where the library lacks the type:
+its standard library lacks part of it. Clang 18 with libstdc++ 13 had no `std::expected` (Chapter
+F2), so until 3.0 MiniDAQ shipped its own type behind that name. On Ubuntu 26.04 both compilers
+provide it. MiniDAQ 3.0 deleted the shim (ADR 0046), and no call site changed. The header now
+refuses to compile where the library lacks the type:
 
 ```{.cpp include="minidaq/include/minidaq/core/expected.hpp" lines="1-23"}
 ```
@@ -285,10 +287,10 @@ tool prints `to_string(e)` and exits.
 
 ### Counting errors instead of logging them
 
-Often the most useful error handling in a DAQ is a counter: a per-board, per-error-type counter on
-the control API (Chapter 6) costs one increment and gives a risk control a number to check (Chapter
-15). Logging every bad event turns a burst of corrupted packets into a burst of log lines that
-blocks the hot thread.
+Often the most useful error handling in a DAQ is a counter. A per-board, per-error-type counter on
+the control API (Chapter 6) costs one increment, and it gives a risk control a number to check
+(Chapter 15). Logging every bad event turns a burst of corrupted packets into a burst of log lines
+that blocks the hot thread.
 
 ### Contracts and assertions
 
@@ -375,8 +377,8 @@ the ring:
 ```{.cpp include="minidaq/include/minidaq/core/geometry.hpp" lines="1-56"}
 ```
 
-Sine and cosine are not `constexpr` before C++26 (GCC accepts them as an extension, Clang does not),
-so MiniDAQ has a small `constexpr` version: range reduction to $[-\pi/4, \pi/4]$ and a Taylor
+Sine and cosine are not `constexpr` before C++26. GCC accepts them as an extension, and Clang does
+not. So MiniDAQ has a small `constexpr` version: range reduction to $[-\pi/4, \pi/4]$ and a Taylor
 series, tested against `std::sin`/`std::cos` to $10^{-13}$. The table is an immediately invoked
 lambda:
 
@@ -386,9 +388,9 @@ lambda:
 The 384 points live in the binary's read-only data, with no initialization code at run time; `nm -C`
 or `objdump -s -j .rodata` confirms it.
 
-Compile-time computation is wrong for large data (a 3D system matrix is gigabytes) and for measured
-data such as a calibration file: crystal *positions* come from the mechanical design, crystal
-*gains* from a calibration run (Chapter 26).
+Compile-time computation is wrong for large data, such as a 3D system matrix of gigabytes. It is
+also wrong for measured data such as a calibration file. Crystal *positions* come from the
+mechanical design, but crystal *gains* come from a calibration run (Chapter 26).
 
 ## Undefined behavior: a tour and the tools that find it
 
@@ -413,8 +415,8 @@ hardened builds).
 the address may be misaligned, and no `uint64_t` was ever created there (strict aliasing). UBSan's
 `alignment` check catches it; `std::memcpy` or `std::bit_cast` fixes it in a single load.
 
-**4. Arithmetic.** Signed integer overflow is UB, and so are a shift by a negative amount or by at
-least the width of the promoted type, and a floating-point conversion to an integer type that cannot
+**4. Arithmetic.** Signed integer overflow is UB. So is a shift by a negative amount or by at least
+the width of the promoted type. So is a floating-point conversion to an integer type that cannot
 hold the value. Unsigned arithmetic wraps modulo $2^N$ by definition. UBSan catches them
 (`signed-integer-overflow`, `shift`, `float-cast-overflow`).
 
@@ -441,10 +443,10 @@ classes onto the tools.
 ```{.figure #fig-ch01-ub src="book/figures/tikz/ch01/ub.tex" caption="The five classes of undefined behavior in a DAQ and the tools that find them. No single tool covers every class, which is why MiniDAQ runs warnings everywhere and the sanitizers in separate builds." alt="A grid with five rows, lifetime errors, bounds errors, aliasing and alignment, arithmetic, and data races, and four columns, warnings, ASan, UBSan and TSan. ASan finds lifetime and bounds errors; UBSan finds alignment and arithmetic errors; TSan finds data races; warnings catch some lifetime and arithmetic cases. A note gives the slowdowns: none, about 2x, small, and 5 to 15x." width="80%"}
 ```
 
-Two points trip up teams. **Make sanitizer findings fatal**: UBSan prints and continues by default,
-so CI shows a green build with a UB report in the log; MiniDAQ compiles with
+Two points trip up teams. **Make sanitizer findings fatal.** UBSan prints and continues by default,
+so CI shows a green build with a UB report in the log. MiniDAQ compiles with
 `-fno-sanitize-recover=all` and tests with `halt_on_error=1`. **Instrument everything in the
-process**: a pre-built GoogleTest gives TSan false reports, so MiniDAQ applies sanitizer flags
+process.** A pre-built GoogleTest gives TSan false reports, so MiniDAQ applies sanitizer flags
 globally:
 
 ```{.cmake include="cmake/Sanitizers.cmake"}
@@ -478,9 +480,17 @@ freed by thread T0 here:
     #4 ... in ex::label_and_extend(...) ub_snippet.cpp:32
 ```
 
-The report names the bug class (use after free), the line that read freed memory (`return first;`)
-and the line that freed it (the `emplace_back` that reallocated). All five starter bugs are caught
-this way: two by ASan, three by UBSan (signed overflow, misaligned load, shift exponent).
+Read the report in a fixed order, as the box says.
+
+::: {.box-steps #steps-ch01 title="On the job: hunt undefined behavior with the sanitizers"}
+1. Run the failing test under the `asan-ubsan` preset with `--output-on-failure`, as above.
+2. Read the bug class in the report's first line: here a use after free.
+3. Find the line that read freed memory (`return first;`) in the first stack.
+4. Find the line that freed it in the "freed by" stack: here the `emplace_back` that reallocated.
+:::
+
+All five starter bugs are caught this way: two by ASan, three by UBSan (signed overflow, misaligned
+load, shift exponent).
 
 ::: box-mistakes
 - Running sanitizers only before releases. Run them on every merge request.
@@ -531,9 +541,10 @@ equivalent you will find in C++20 or C++17 code:
 | `std::unreachable()` | `__builtin_unreachable()` | not used on values from outside the program (below) |
 | `m[i, j]`, a subscript with several arguments | `m(i, j)` or index arithmetic such as `i * cols + j` | not used: without `std::mdspan` a container has to write it itself |
 
-A value read from the readout can hold an enumerator no `case` names, so MiniDAQ's switches over
-such values end in a defined fallback (`return "unknown";`), never `std::unreachable()` (coding
-standard rule 1, Chapter F2). `std::mdspan` and `import std;` are still out of reach (ADR 0046).
+A value read from the readout can hold an enumerator that no `case` names. So MiniDAQ's switches
+over such values end in a defined fallback (`return "unknown";`), never in `std::unreachable()`
+(coding standard rule 1, Chapter F2). `std::mdspan` and `import std;` are still out of reach (ADR
+0046).
 
 ## Exercises {.unnumbered}
 
@@ -576,9 +587,9 @@ Files: `exercises/ch01/e6_event_concepts/`.
 ## MiniDAQ milestone: repository skeleton and core types {.unnumbered}
 
 ::: box-milestone
-**Goal.** A repository that builds with one command on GCC and Clang, holds the core types every
-later chapter uses (`Picoseconds`, `KeV`, `CrystalId`, `Single`, `Coincidence`, the scanner
-geometry, the raw16 parser), and runs its unit tests under ASan and UBSan in CI.
+**Goal.** A repository that builds with one command on GCC and Clang. It holds the core types that
+every later chapter uses (`Picoseconds`, `KeV`, `CrystalId`, `Single`, `Coincidence`, the scanner
+geometry, the raw16 parser), and it runs its unit tests under ASan and UBSan in CI.
 
 **Starting point:** tag `ch00` (an empty repository with only a README). **End point:**
 tag `ch01`.

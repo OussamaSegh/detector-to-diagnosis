@@ -10,20 +10,23 @@ that kind.
 :::
 
 **Before you start.** Chapters 2 to 4: caches and data layout, the five-stage pipeline, and
-real-time measurement. You need `perf` (package `linux-tools` on Ubuntu; on a kernel without a
-matching package, the binary from any recent `linux-tools-<version>` directory works) and permission
-to use it (root, or `kernel.perf_event_paranoid` at 1 or lower). Reading: about 3 hours. Exercises:
+real-time measurement. You need `perf`, from the package `linux-tools` on Ubuntu. On a kernel
+without a matching package, the binary from any recent `linux-tools-<version>` directory works. You
+also need permission to use it (root, or `kernel.perf_event_paranoid` at 1 or lower). Reading: about
+3 hours. Exercises:
 10 to 13 hours. Milestone: 2 hours.
 
-Numbers come from Chapter 4's machine (4-vCPU Intel Xeon at 2.30 GHz, Firecracker VM, AVX2 and
-AVX-512 F, BW, VL, Linux 6.18), GCC 13.3 at `-O2` unless stated, Google Benchmark 1.9.1,
-single-threaded benchmarks pinned to CPU 2 with `taskset`, median of 5 repetitions. The hypervisor
+Numbers come from Chapter 4's machine: a 4-vCPU Intel Xeon at 2.30 GHz in a Firecracker VM, with
+AVX2 and AVX-512 F, BW, VL, and Linux 6.18. They use GCC 13.3 at `-O2` unless stated, and Google
+Benchmark 1.9.1. Single-threaded benchmarks are pinned to CPU 2 with `taskset`, and each number is
+the median of 5 repetitions. The hypervisor
 hides the hardware counters, so the chapter also shows what you learn without them.
 
 ## Benchmark hygiene
 
-A benchmark is an experiment, with a control, noise and ways to be wrong: code the compiler deleted,
-data always in cache, a predictor that memorized the input, a changed frequency, one quiet run. Ask:
+A benchmark is an experiment, with a control, noise and ways to be wrong. The compiler may have
+deleted the code. The data may always be in cache, or a predictor may have memorized the input. The
+frequency may have changed, or one run may have been quiet. Ask:
 "what would the hardware have to be doing for this number to be true?"
 
 ### Anatomy of a Google Benchmark
@@ -51,8 +54,8 @@ taskset -c 2 build/release/benchmarks/bm_energy_filter \
     --benchmark_filter='BM_EnergyFilter/./50/0/4096' --benchmark_repetitions=5
 ```
 
-With repetitions, Google Benchmark also prints the coefficient of variation (CV); read it first.
-Below 2% is quiet on this machine; above 5%, a 5% difference between versions means nothing.
+With repetitions, Google Benchmark also prints the coefficient of variation (CV). Read it first.
+Below 2% is quiet on this machine. Above 5%, a 5% difference between versions means nothing.
 
 ### The trap of the repeated input
 
@@ -96,13 +99,13 @@ versions in one session, never today's number with last week's.
 
 ### Other ways to measure the wrong thing
 
-- **`PauseTiming` around small bodies.** Pausing reads clocks: fine around a sort of tens of
-  microseconds; for a body of a few nanoseconds, move the preparation out of the loop.
-- **Measuring the debug build.** "Library was built as DEBUG" means the benchmark library; check
+- **`PauseTiming` around small bodies.** Pausing reads clocks, which is fine around a sort of tens
+  of microseconds. For a body of a few nanoseconds, move the preparation out of the loop.
+- **Measuring the debug build.** "Library was built as DEBUG" means the benchmark library. Check
   your own code too.
 - **Benchmarking a different machine.** An AVX-512 kernel on a laptop without AVX-512 measures the
   fallback.
-- **Ignoring the share.** Make 2% of the workload 10 times faster and you save 1.8%; profile first.
+- **Ignoring the share.** Make 2% of the workload 10 times faster and you save 1.8%. Profile first.
 
 ::: box-mistakes
 - **Comparing numbers from different sessions or machines.** Interleave A and B on one
@@ -138,38 +141,40 @@ $ perf stat -- taskset -c 2 build/release/benchmarks/bm_energy_filter \
    <not supported>      branch-misses
 ```
 
-Software events still answer questions: one CPU used, three context switches in 1.2 seconds and one
-migration (`taskset` itself) mean an undisturbed run; thousands of switches per second mean a stage
-blocks, migrations an unpinned thread. On the acquisition PC, ask for hardware events:
+Software events still answer questions. One CPU used, three context switches in 1.2 seconds and one
+migration (`taskset` itself) mean an undisturbed run. Thousands of switches per second mean that a
+stage blocks. Migrations mean an unpinned thread. On the acquisition PC, ask for hardware events:
 
 ```text
 perf stat -e cycles,instructions,branches,branch-misses,cache-references,cache-misses -- cmd
 perf stat --topdown -- cmd      # Intel: top-down breakdown, where supported
 ```
 
-**Top-down analysis** (Yasin's method) sorts every pipeline slot into *retiring* (useful work), *bad
-speculation* (work thrown away after a branch misprediction), *front-end bound* (waiting for
-instructions) and *back-end bound* (waiting for data or execution units); removing branches will not
-help a back-end-bound loop. Bakhvalov's book (Further reading) is the practical reference.
+**Top-down analysis** (Yasin's method) sorts every pipeline slot into four kinds: *retiring* (useful
+work), *bad speculation* (work thrown away after a branch misprediction), *front-end bound* (waiting
+for instructions) and *back-end bound* (waiting for data or execution units). Removing branches will
+not help a back-end-bound loop. Bakhvalov's book (Further reading) is the practical reference.
 
 ### perf record and perf report: sampling
+
+Sample the latency tool for 8 seconds, then list the hottest functions:
 
 ```text
 perf record -e cpu-clock -F 999 -g -- build/profile/minidaq/apps/minidaq_latency --rate 10e6 --seconds 8
 perf report --no-children --sort symbol
 ```
 
-- **`-e cpu-clock`** samples on a software timer, which works in a VM; on bare metal the default
+- **`-e cpu-clock`** samples on a software timer, which works in a VM. On bare metal the default
   `cycles` also sees time with interrupts disabled.
 - **`-F 999`**: an odd rate avoids lockstep with the 1,000 Hz or 250 Hz timer tick.
 - **`-g`** records call stacks. The `profile` preset compiles at
   `-O2 -g -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer`, so `perf` follows frame pointers,
-  cheap and reliable. Alternatives: `--call-graph dwarf` (large files) and `--call-graph lbr`
-  (Intel, bare metal).
-- **`perf report`** lists *self* time with `--no-children`, inclusive time without;
+  which is cheap and reliable. The alternatives are `--call-graph dwarf` (large files) and
+  `--call-graph lbr` (Intel, bare metal).
+- **`perf report`** lists *self* time with `--no-children`, and inclusive time without it.
   `perf annotate <function>` shows samples per instruction.
 
-Stacks through a library built without frame pointers may be cut short; Ubuntu 24.04 and Fedora 38
+Stacks through a library built without frame pointers may be cut short. Ubuntu 24.04 and Fedora 38
 and later build their packages with them.
 
 ### A flame graph of MiniDAQ
@@ -190,12 +195,13 @@ tools/flamegraph.sh before.svg build/profile/minidaq/apps/minidaq_latency --rate
 Reading Figure [](#fig-ch05-flame-before) from the bottom, the samples divide by thread:
 
 - **The source thread, 52%.** Most of it is the *synthetic* data generator (27%): random
-  distributions and the Mersenne Twister. Test infrastructure, but it competes for the same cores;
-  Exercise 5.2 fixes it.
+  distributions and the Mersenne Twister. It is test infrastructure, but it competes for the same
+  cores. Exercise 5.2 fixes it.
 - **The sort stage, 18% inclusive**, of which **`time_order` alone is 11.7% self time**, more than
-  the sort around it: a comparison of two 64-bit integers made as a call, millions of times.
+  the sort around it. It is a comparison of two 64-bit integers, made as a call millions of times.
 - **Kernel entries and `[vdso]`.** `[vdso]` (12.8% self) is the source reading the clock to pace its
-  output, a simulator cost. `finish_task_switch` (14.5% self) is threads blocking and waking on
+  output, which is a simulator cost. `finish_task_switch` (14.5% self) is threads blocking and
+  waking on
   their channels (Chapter 3), not a hotspot.
 
 ### The fix: let the compiler inline the comparison
@@ -252,9 +258,9 @@ timelines; both need hardware counters.
 
 Compiler options are measurable inputs. `-O2`, this book's release default, does nearly every
 optimization that does not trade size for speed, and since GCC 12 vectorizes loops whose gain is
-certain. `-O3` adds aggressive inlining, loop unrolling and vectorization; `-march=<cpu>` allows
-every instruction of that CPU; link-time optimization (LTO) works across translation units;
-profile-guided optimization (PGO) recompiles with a representative run's branch and call
+certain. `-O3` adds aggressive inlining, loop unrolling and vectorization. `-march=<cpu>` allows
+every instruction of that CPU. Link-time optimization (LTO) works across translation units.
+Profile-guided optimization (PGO) recompiles with a representative run's branch and call
 frequencies.
 
 ### Measured: five builds of the same code
@@ -278,14 +284,15 @@ The two rounds agreed within 3% for most cells and within 10% for all
 - **There is no best setting.** `-O3` made the decoder 32% faster and the pipeline 8% slower.
   `-march=native` and LTO made the lambda sort 23% slower, in both rounds.
 - **The function-pointer sort is the instructive row.** `-O3`, LTO and PGO all made it about 3.2
-  times faster, each by inlining the comparator, probably through constant propagation (`-O3`, LTO)
-  and indirect-call promotion (PGO); `-fopt-info-ipa` and `-fopt-info-inline` show it. The source
+  times faster, each by inlining the comparator. They probably do it through constant propagation
+  (`-O3`, LTO) and indirect-call promotion (PGO). `-fopt-info-ipa` and `-fopt-info-inline` show it.
+  The source
   fix gets that at `-O2` without heuristics.
 - **Unexplained gains are not gains yet.** Every option made the decoder 1.3 to 1.5 times faster,
-  and nothing in its single translation unit explains it; without hardware counters, the cause is a
+  and nothing in its single translation unit explains it. Without hardware counters, the cause is a
   hypothesis.
 - **PGO's training matters.** This build trained on the benchmarks it was measured on, the best
-  case; train the real program on a recorded acquisition.
+  case. Train the real program on a recorded acquisition.
 
 MiniDAQ stays at `-O2` without `-march`; flags are an input to re-measure on the acquisition PC's
 CPU. Figure [](#fig-ch05-flags) shows the ratios as a map.
@@ -377,9 +384,10 @@ is a *compaction*: each output position depends on how many before it passed. Ne
 Clang 18 auto-vectorizes it ("couldn't vectorize loop" in `-fopt-info-vec-missed`), so it needs
 intrinsics.
 
-A 256-bit register holds two 16-byte singles, energies in float lanes 3 and 7. One comparison per
-bound gives a mask, `movemask` extracts the two energy bits, and if only the second single passed,
-swapping the halves moves it to the front; the output index advances by the number kept:
+A 256-bit register holds two 16-byte singles, with their energies in float lanes 3 and 7. One
+comparison per bound gives a mask, and `movemask` extracts the two energy bits. If only the second
+single passed, swapping the halves moves it to the front. The output index advances by the number
+kept:
 
 ```{.cpp include="minidaq/src/processing/energy_filter.cpp" snippet="avx2"}
 ```
@@ -406,17 +414,17 @@ reasons:
 
 1. **Memory traffic limits the loop.** A plain `memcpy` of the same batches costs 0.6 ns per single,
    the branchless filter 1.1 ns.
-2. **The layout wastes lanes.** An array of structures (AoS) holds one energy per four floats: a
-   count-only kernel runs at 0.90 ns per single scalar and 0.50 ns with AVX-512, and a structure of
+2. **The layout wastes lanes.** An array of structures (AoS) holds one energy per four floats. A
+   count-only kernel runs at 0.90 ns per single scalar and 0.50 ns with AVX-512. A structure of
    arrays (Chapter 2) would compare 16 energies per instruction.
 3. **The work per element is too small** to pay for compaction's shuffles and masks.
-4. **Wide registers can cost frequency** on some Intel server CPUs; measure on the acquisition PC's
-   CPU.
+4. **Wide registers can cost frequency** on some Intel server CPUs. Measure on the acquisition
+   PC's CPU.
 
-On 1 Mi singles (16 MiB) every kernel slows down (branchless 765, AVX-512 733 M singles/s at 50%);
-on 100 M singles (Exercise 5.1) both run at about 340 M singles/s, the memory stream's speed. So
-`FilterKernel::best` is the branchless kernel on every CPU (`best_kernel()` says why);
-`FilterKernel::simd` waits for a layout change.
+On 1 Mi singles (16 MiB) every kernel slows down: branchless runs at 765 and AVX-512 at 733 M
+singles/s at 50%. On 100 M singles (Exercise 5.1) both run at about 340 M singles/s, the memory
+stream's speed. So `FilterKernel::best` is the branchless kernel on every CPU (`best_kernel()` says
+why). `FilterKernel::simd` waits for a layout change.
 
 ### Histogramming
 
@@ -429,8 +437,8 @@ Exercise 5.4 measures:
 | 511 keV photopeak, sigma 25 keV | 2.06 | 2.11 |
 | One constant code | 0.41 | 1.24 |
 
-When the next code hits the same bin, its load waits for the previous store, so identical codes form
-one long dependency chain; four sub-histograms used in turn make four independent chains:
+When the next code hits the same bin, its load waits for the previous store. So identical codes form
+one long dependency chain. Four sub-histograms used in turn make four independent chains:
 
 ```{.cpp include="exercises/ch05/e4_energy_spectrum/solution/spectrum.cpp" snippet="split"}
 ```
@@ -448,9 +456,10 @@ exactly when monitoring must keep up.
 
 ### A budget per stage
 
-"Acquire at 10 M singles/s without loss" becomes testable when divided among the stages: each runs
-on its own core with 100 ns per single, and one needing 90 ns has no margin for a firmware change
-that doubles the rate. `docs/performance-budget.md` lists each stage's cost, margin and benchmark:
+"Acquire at 10 M singles/s without loss" becomes testable when it is divided among the stages. Each
+stage runs on its own core with 100 ns per single. One that needs 90 ns has no margin for a firmware
+change that doubles the rate. `docs/performance-budget.md` lists each stage's cost, margin and
+benchmark:
 
 | Stage | Measured, ns per single | Margin at 10 M/s | Margin at 30 M/s | Benchmark |
 |------------------------|------------------|----------|----------|------------------|
@@ -473,8 +482,9 @@ a log scale.
 
 ### How do you prove a speedup is real?
 
-"It got 8% faster" is a statement about two noisy distributions. To make it a fact:
+"It got 8% faster" is a statement about two noisy distributions. The box makes it a fact.
 
+::: {.box-steps #steps-ch05 title="On the job: prove a speedup is real"}
 1. **Run both versions on the same machine, interleaved, with enough repetitions** (10 or more).
 2. **Compare medians, and give the effect as an interval**: "1.06 to 1.11 times faster (95%
    confidence)". Exercise 5.5 bootstraps it: resample each side's runs, recompute the ratio of
@@ -483,12 +493,13 @@ a log scale.
    assumes nothing about the distributions' shape.
 4. **Check that the speedup reaches the program**: re-run the pipeline benchmark and the profile.
 5. **Explain it**, or it may be alignment or frequency.
+:::
 
 ### The regression gate
 
 Optimizations erode: a virtual call in the hot loop, a `std::function` for a template, a log line
 per batch. A CI regression gate catches each at its merge request. `tools/perf_suite.sh` runs a
-short, stable set of benchmarks, pinned, with 10 repetitions; `tools/perf_gate.py` fails if a
+short, stable set of benchmarks, pinned, with 10 repetitions. `tools/perf_gate.py` fails if a
 benchmark is more than 5% slower than a committed baseline *and* the difference is significant at
 the 1% level:
 
@@ -509,10 +520,10 @@ baseline in the merge request of an intentional slowdown.
 
 A gate is a control only when it runs. MiniDAQ's had no `perf` runner for twelve chapters, so it
 never ran while Chapter 10 cut throughput by more than half and the budget kept quoting 86 M
-words/s. Run by hand in the release checks of 0.3.0, it failed at once: a problem report with a
-corrective action (MDQ-PR-014, Chapter 16), and `tools/release_checks.sh` runs the gate before every
-release since. Look for a check's last run, not its configuration. Figure [](#fig-ch05-gate) shows
-the gate's two conditions.
+words/s. Run by hand in the release checks of 0.3.0, it failed at once. That led to a problem report
+with a corrective action (MDQ-PR-014, Chapter 16). Since then `tools/release_checks.sh` runs the
+gate before every release. Look for a check's last run, not its configuration.
+Figure [](#fig-ch05-gate) shows the gate's two conditions.
 
 ```{.figure #fig-ch05-gate src="book/figures/tikz/ch05/gate.tex" caption="The performance regression gate. A benchmark fails only when its median is more than 5% slower than the baseline and the difference is significant." alt="A flow: perf_suite.sh, pinned with 10 repetitions, and the baseline from the same runner feed a first question, more than 5 percent slower in medians? No leads to ok. Yes leads to a second question, significant by an exact Mann-Whitney test with p below 0.01? Yes leads to REGRESSION; no, it is noise, leads to ok. A note says a threshold alone fails at random and a test alone flags 0.5 percent that do not matter." width="95%"}
 ```
@@ -569,9 +580,9 @@ the product calls.
 ## Exercises {.unnumbered}
 
 **Exercise 5.1 (M): Benchmark three energy-window filters on 100 M singles.** *Goal:* implement a
-branchy, a branchless and a SIMD filter, prove that they compute the same result, measure them on
-100 million singles with random and with sorted energies at 10%, 50% and 90% acceptance, and explain
-every number. *Time:* 3 hours. Files:
+branchy, a branchless and a SIMD filter, and prove that they compute the same result. Measure them
+on 100 million singles with random and with sorted energies at 10%, 50% and 90% acceptance, and
+explain every number. *Time:* 3 hours. Files:
 `exercises/ch05/e1_energy_filters/`.
 
 **Exercise 5.2 (M): Produce a flame graph of MiniDAQ under load and fix the top hotspot.** *Goal:*
@@ -581,7 +592,7 @@ the flame graph above shows the synthetic event source as the widest box. A copy
 changing its statistics. *Time:* 2 to 3 hours. Files: `exercises/ch05/e2_hotspot/`.
 
 **Exercise 5.3 (H): Add a CI job that fails if throughput regresses more than 5%.** *Goal:* a
-regression gate that fails on a real 5% slowdown and passes on noise: the exact one-sided
+regression gate that fails on a real 5% slowdown and passes on noise. It needs the exact one-sided
 Mann-Whitney test, the comparison of medians, and a CI job that runs it on a dedicated runner.
 *Time:* 3 to 4 hours. Files:
 `exercises/ch05/e3_perf_gate/`.
@@ -598,9 +609,10 @@ interval for the ratio of medians of two sets of benchmark runs. *Time:* 60 minu
 ## MiniDAQ milestone: a benchmark suite and a performance budget {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ has an energy filter with scalar and SIMD kernels chosen at run time, a sort stage
-that inlines its comparison, benchmarks for every hot stage, a profiling preset and flame-graph
-script, a performance budget, and a regression gate with a baseline. **Start:** tag `ch04`. **End:**
+**Goal.** MiniDAQ has an energy filter with scalar and SIMD kernels chosen at run time, and a sort
+stage that inlines its comparison. It has benchmarks for every hot stage, a profiling preset and
+flame-graph script, a performance budget, and a regression gate with a baseline. **Start:** tag
+`ch04`. **End:**
 tag `ch05`.
 :::
 
@@ -625,14 +637,14 @@ comparator back. Every row of the budget table names a benchmark. Tag `ch05`.
 
 ## Summary {.unnumbered}
 
-- A benchmark is an experiment: keep results alive, feed fresh inputs with real statistics, pin,
-  interleave, repeat, report the median and the CV.
-- Profile before you optimize. An uninlined comparator was 11.7% of the time; a function object
+- A benchmark is an experiment. Keep results alive, feed fresh inputs with real statistics, pin,
+  interleave, repeat, and report the median and the CV.
+- Profile before you optimize. An uninlined comparator was 11.7% of the time, and a function object
   made the pipeline 2.5 times faster.
 - Compiler flags are inputs to measure, not settings to copy. Fix the source when you can.
 - Branchless code was 4.7 times faster than branchy at 50%, and data-independent. SIMD did not
   help a memory-bound filter on AoS data.
-- A per-stage budget backed by benchmarks makes a throughput requirement testable; a gate with a
+- A per-stage budget backed by benchmarks makes a throughput requirement testable. A gate with a
   5% threshold and a significance test keeps it, if it runs.
 
 ## Further reading {.unnumbered}

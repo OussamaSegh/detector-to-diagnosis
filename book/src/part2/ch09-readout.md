@@ -2,9 +2,10 @@
 
 ::: box-why
 The readout is the boundary between the electronics team and the software: everything the DAQ knows
-about a photon arrives in a few bits of a hardware word, through ASICs, FPGAs and links with their
-own clocks, buffers and failures. A 2% dip in the trues at peak activity looked like dead time; the
-link counters showed lost packets, because the kernel had capped an 8 MiB socket buffer at 4 MiB.
+about a photon arrives in a few bits of a hardware word. It comes through ASICs, FPGAs and links
+with their own clocks, buffers and failures. A 2% dip in the trues at peak activity looked like dead
+time. The link counters showed lost packets, because the kernel had capped an 8 MiB socket buffer at
+4 MiB.
 This chapter teaches event-word specifications, clocks and rollover, and a link that accounts for
 every packet.
 :::
@@ -29,8 +30,9 @@ Exercise 9.4's pulse model, a 0.5 ns rise and a 40 ns decay).
 ```{.figure #fig-ch09-time-walk src="book/figures/plots/ch09/time_walk.py" inputs="exercises/ch09/e4_time_walk/solution/time_walk.py" caption="Leading-edge timing walks with amplitude; constant-fraction timing does not. Pulse model of Exercise 9.4 (a 0.5 ns rise, a 40 ns decay), threshold exaggerated to 10% so that the walk is visible." alt="Two line charts of pulse amplitude against time from 0 to 3 ns for pulses of 150, 300 and 511 keV. Left: with a fixed threshold drawn as a dashed line, the three pulses cross it at visibly different times, the smallest pulse last. Right: with a constant-fraction trigger at 20% of each pulse's peak, all three trigger points line up at the same time." width="100%"}
 ```
 
-With a threshold at 2% of a 511 keV pulse, a 100 keV pulse crosses 44 ps later: a large fraction of
-a 300 ps coincidence time resolution, and a bias on pairs of unequal energies. Three remedies:
+With a threshold at 2% of a 511 keV pulse, a 100 keV pulse crosses 44 ps later. That is a large
+fraction of a 300 ps coincidence time resolution, and a bias on pairs of unequal energies. Three
+remedies:
 
 - A *walk correction* in software subtracts a measured, energy-dependent delay.
 - A *constant fraction discriminator* (CFD) triggers at a fixed fraction of each pulse's peak,
@@ -43,8 +45,8 @@ Fast SiPM front ends commonly use the last, corrected in software.
 
 The pulse's *charge*, integrated over a gate and digitized, is a *QDC* (charge-to-digital converter)
 measurement, close to linear until the SiPM saturates. The cheaper *time over threshold* (ToT) is
-the time above threshold, from a second time stamp. It grows with the logarithm of the amplitude:
-doubling the energy adds τ_decay · ln 2 (27.7 ns for a 40 ns decay) at 30 keV as at 300 keV, so a
+the time above threshold, from a second time stamp. It grows with the logarithm of the amplitude.
+Doubling the energy adds τ_decay · ln 2 (27.7 ns for a 40 ns decay), at 30 keV as at 300 keV. So a
 ToT energy needs a per-channel calibration curve (Figure [](#fig-ch09-tot)).
 
 ```{.figure #fig-ch09-tot src="book/figures/plots/ch09/tot.py" inputs="exercises/ch09/e4_time_walk/solution/time_walk.py" caption="Time over threshold on the same pulse model, with a threshold at 2% of a 511 keV pulse. Left: how long three pulses stay above it. Right: ToT against energy is logarithmic, so a ToT energy needs a calibration curve per channel." alt="Left: three exponentially decaying pulses of 100, 250 and 511 keV above a low dashed threshold, with double arrows below marking how long each stays above it, from about 91 ns to about 156 ns. Right: a curve of time over threshold against deposited energy from 0 to 700 keV that rises steeply and then flattens, with marked points at 100 keV 91 ns, 200 keV 119 ns and 400 keV 147 ns." width="100%"}
@@ -52,10 +54,10 @@ ToT energy needs a per-channel calibration curve (Figure [](#fig-ch09-tot)).
 
 ### Front-end ASICs
 
-A front-end ASIC serves tens of channels: PETsys Electronics' TOFPET2 has 64, each event giving a
-time stamp and a charge or ToT value (Bugalho et al. 2019); Weeroc's PETIROC family is another. Per
-event such an ASIC outputs a channel, a coarse and a fine time, an energy value, sometimes flags; an
-FPGA packs many ASICs' events into words and packets.
+A front-end ASIC serves tens of channels. PETsys Electronics' TOFPET2 has 64, and each event gives a
+time stamp and a charge or ToT value (Bugalho et al. 2019). Weeroc's PETIROC family is another. Per
+event such an ASIC outputs a channel, a coarse and a fine time, an energy value and sometimes flags.
+An FPGA packs many ASICs' events into words and packets.
 
 ::: box-mistakes
 - **Treating a time stamp as the photon's arrival time.** It has a channel-dependent delay as well
@@ -88,11 +90,12 @@ Figure [](#fig-ch09-timestamp) puts the two parts together.
 
 ### Rollover
 
-MDQ-P1's 38-bit time code wraps every 2^38^ × 5 ps = 1.374 s; Exercise 9.1's every 2^40^ ticks of
-5.12 ns: 5,629.5 s, about 94 minutes, long enough for a wrap bug to survive every one-hour test.
+MDQ-P1's 38-bit time code wraps every 2^38^ × 5 ps = 1.374 s. Exercise 9.1's wraps every 2^40^ ticks
+of 5.12 ns: 5,629.5 s, about 94 minutes. That is long enough for a wrap bug to survive every
+one-hour test.
 
 "The counter went backwards, so it wrapped" fails once words arrive slightly out of order, as when
-an FPGA merges an ASIC's channels: one word 5 µs late would add a full wrap period to every later
+an FPGA merges an ASIC's channels. One word 5 µs late would add a full wrap period to every later
 time stamp. The correct rule compares the step with half the range:
 
 - A step back of more than half the range is a wrap.
@@ -118,8 +121,9 @@ rule.
 Two boards' counters can differ by an *offset* and a *drift*. Crystal oscillators are accurate to
 tens of parts per million: two boards 20 ppm apart disagree by 20 µs after one second, 5,000
 coincidence windows. Most scanners lock each board to a common reference clock with a phase-locked
-loop and reset all counters with a sync pulse, leaving a fixed offset per board; larger systems use
-IEEE 1588 PTP or White Rabbit (Serrano et al. 2009). The software must still *detect* a loss of
+loop. They reset all counters with a sync pulse, which leaves a fixed offset per board. Larger
+systems use IEEE 1588 PTP or White Rabbit (Serrano et al. 2009). The software must still *detect* a
+loss of
 synchronization. Exercise 9.3 corrects two boards 20 ppm apart from sync pulses, and estimates the
 drift from the coincidences alone:
 
@@ -146,20 +150,23 @@ of 1 ns per second (1 part per billion) at once, a check for every acquisition
 
 ### What a specification must say
 
-Before writing a decoder, check that the firmware's specification answers every question below; the
-unanswered ones become bugs.
+Before writing a decoder, check that the firmware's specification answers every question in the
+box. The unanswered ones become bugs.
 
-- **Bit numbering and field boundaries.** Which bit is bit 0? "Bits 49 to 10" is unambiguous;
-  "the next 40 bits" is not.
-- **Byte order.** Network protocols traditionally use big-endian; many FPGAs and every x86 host
-  little-endian.
-- **Units and scale**, including whether the fine time is calibrated and energy is in ADC counts
-  or keV.
-- **Word types:** data, status, sync, error, and what the decoder does with each.
-- **Reserved bits.** Accepting non-zero reserved bits makes a future format change undetectable.
-- **Ranges and invalid values**, such as a saturated energy.
-- **Versioning**, and which changes need a new version.
-- **Ordering guarantees:** per channel, per ASIC, per board, and by how much.
+::: {.box-steps #steps-ch09 title="On the job: review an event-word specification"}
+1. **Check bit numbering and field boundaries.** Which bit is bit 0? "Bits 49 to 10" is
+   unambiguous, and "the next 40 bits" is not.
+2. **Check the byte order.** Network protocols traditionally use big-endian. Many FPGAs and every
+   x86 host use little-endian.
+3. **Check units and scale**, including whether the fine time is calibrated and energy is in ADC
+   counts or keV.
+4. **List the word types:** data, status, sync, error, and what the decoder does with each.
+5. **Check the reserved bits.** Accepting non-zero reserved bits makes a future format change
+   undetectable.
+6. **Check ranges and invalid values**, such as a saturated energy.
+7. **Check the versioning**, and which changes need a new version.
+8. **Check the ordering guarantees:** per channel, per ASIC, per board, and by how much.
+:::
 
 ### MDQ-R1: MiniDAQ's readout packet
 
@@ -193,15 +200,15 @@ The start of a datagram, as a packet capture shows it:
 e8 03 00 00 00 fe 01 07  01 a0 0f 00 c0 ff a8 48
 ```
 
-Bytes 0 to 3 are "MDQR", byte 4 version 1, byte 5 the flags (0), bytes 6 and 7 (little-endian)
-source 2, bytes 8 to 11 sequence number 0xFFFFFFF0, sixteen packets before the wrap. Bytes 12 and 13
-say two words follow, so the datagram must be exactly 16 + 2 × 8 = 32 bytes (33 bytes is
-`bad_length`); bytes 14 and 15 are the reserved zeros. The first word, read little-endian from byte
-23 down to byte 16, is 0x0701FE00000003E8: crystal 896, energy code 2,040 (1,020 keV, almost
-saturated), time code 0x3E8 = 1,000, 5,000 ps after the last wrap. These bytes come from
-`encode_packet`; a first attempt to type them by hand was wrong, which is the point: one packet decoded by hand shows whether you and the
-firmware engineer read the table alike. Figures [](#fig-ch09-packet) and [](#fig-ch09-word) show the
-bytes as fields.
+Bytes 0 to 3 are "MDQR", byte 4 is version 1, and byte 5 holds the flags (0). Bytes 6 and 7
+(little-endian) give source 2. Bytes 8 to 11 give sequence number 0xFFFFFFF0, sixteen packets before
+the wrap. Bytes 12 and 13 say two words follow, so the datagram must be exactly 16 + 2 × 8 = 32
+bytes (33 bytes is `bad_length`). Bytes 14 and 15 are the reserved zeros. The first word, read
+little-endian from byte 23 down to byte 16, is 0x0701FE00000003E8. It holds crystal 896, energy code
+2,040 (1,020 keV, almost saturated), and time code 0x3E8 = 1,000, which is 5,000 ps after the last
+wrap. These bytes come from `encode_packet`. A first attempt to type them by hand was wrong, which
+is the point: one packet decoded by hand shows whether you and the firmware engineer read the table
+alike. Figures [](#fig-ch09-packet) and [](#fig-ch09-word) show the bytes as fields.
 
 ```{.figure #fig-ch09-packet src="book/figures/tikz/ch09/packet.tex" caption="The worked example's datagram: the 16-byte MDQ-R1 header and its two words. The parser checks the fields from left to right and never reads past the end." alt="A row of boxes for the bytes of an MDQ-R1 datagram with byte offsets above them: magic MDQR at 0 to 3, version 1 at 4, flags 0 at 5, source 2 at 6 and 7, sequence 0xFFFFFFF0 at 8 to 11, count 2 at 12 and 13, reserved 0 at 14 and 15, then word 0 from byte 16 and word 1 from byte 24. A brace marks the 16-byte little-endian header, another the count times 8 bytes of words, with the note that the length must be exactly 16 plus 8 times count." width="100%"}
 ```
@@ -336,12 +343,14 @@ The tracker's statistics list what can happen to a packet:
 
 The service faults a run on singles out of time order (Chapter 6), and a link is ordered only packet
 by packet, so the tracker holds early packets until the gap before them fills. It gives up on a gap
-when the *window* (64 packets) is full or after `max_hold_ns` (1 ms), counts it as lost, and
-delivers what follows; a packet arriving later is *stale*, counted and dropped like a duplicate
+when the *window* (64 packets) is full or after `max_hold_ns` (1 ms). It counts the gap as lost and
+delivers what follows. A packet arriving later is *stale*, counted and dropped like a duplicate
 (Figure [](#fig-ch09-tracker)).
 
 ```{.figure #fig-ch09-tracker src="book/figures/tikz/ch09/tracker.tex" caption="The sequence tracker. Early packets wait in the window until the gap before them fills; a gap that waits too long is counted as lost, and a packet that arrives after that is stale." alt="Packets 48, 46 and 45 arrive on the left and go into a window of slots. In the window, a dashed slot marks the gap where packet 44 is missing, and packets 47 and 49 are held. Packets 40 to 43 have been delivered in order below. A text box explains that the gap is given up when the window is full or after 1 ms and counted as lost, that a packet arriving afterwards is stale and dropped, and that many stale packets in a row mean the board restarted." width="100%"}
 ```
+
+Look first at the start of `SequenceTracker::offer`:
 
 ```{.cpp include="minidaq/include/minidaq/format/readout_packet.hpp" lines="198-217"}
 ```
@@ -377,7 +386,7 @@ is silently capped at `net.core.rmem_max`, and the value read back is doubled fo
 
 The counters reach the status report under `detector_counters`, through a new, optional
 `DetectorPort::counters()`. The configuration gained a link section (schema 1.1 by Chapter 6's
-rule); in today's schema, 3.0, address and port belong to the readout node, since a larger scanner
+rule). In today's schema, 3.0, address and port belong to the readout node, since a larger scanner
 has several (Chapter 41):
 
 ```json
@@ -431,8 +440,9 @@ given. Injected faults: 1 packet lost, 7 delayed by up to 8 positions, 5 duplica
 Four results are worth reading slowly.
 
 *The hold time is a measurable trade-off.* With a 1 ms hold, the receiver counted 3 lost and 7 stale
-against 1 injected loss and 5 duplicates: two packets delayed by 8 positions (1.6 ms) came after
-their gaps were given up. With 5 ms the counts match; the longer hold costs latency only at a gap.
+against 1 injected loss and 5 duplicates. Two packets delayed by 8 positions (1.6 ms) came after
+their gaps were given up. With 5 ms the counts match, and the longer hold costs latency only at a
+gap.
 
 *The receive buffer decides whether a burst survives.* The sender pushed 12,291 packets (18 MB) in
 26 ms, about 470,000 per second: none lost with the 4 MiB the kernel granted (8 MiB requested),
@@ -496,10 +506,10 @@ Measuring the real path found three problems no unit test had (the fuzzer found 
 
 ## Exercises {.unnumbered}
 
-**Exercise 9.1 (M): Decoding a TDC word with rollover.** *Goal:* decode a made-up 64-bit word
-(4-bit type, 10-bit channel, 40-bit coarse time in 5.12 ns ticks, 10-bit fine time in 5 ps bins)
-into absolute times across the 94-minute rollover, while words arrive a few microseconds out of
-order. *Time:* 1.5 hours. Files: `exercises/ch09/e1_tdc_word/`.
+**Exercise 9.1 (M): Decoding a TDC word with rollover.** *Goal:* decode a made-up 64-bit word into
+absolute times across the 94-minute rollover, while words arrive a few microseconds out of order.
+The word has a 4-bit type, a 10-bit channel, a 40-bit coarse time in 5.12 ns ticks and a 10-bit fine
+time in 5 ps bins. *Time:* 1.5 hours. Files: `exercises/ch09/e1_tdc_word/`.
 
 **Exercise 9.2 (M): Counting loss and reordering on a link.** *Goal:* a monitor that counts
 lost, reordered and duplicated packets from a board's 16-bit sequence numbers without holding
@@ -521,9 +531,9 @@ packets cost. *Time:* 30 minutes. Files: `exercises/ch09/e5_link_budget/`.
 ## MiniDAQ milestone: the UDP readout link {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ acquires from a UDP readout link: packets with sequence numbers, restored to
-order within a window, every packet delivered or counted, link counters in the status report,
-and a sender that plays the detector with reproducible faults. **Start:** tag `ch08`.
+**Goal.** MiniDAQ acquires from a UDP readout link. Packets carry sequence numbers and are restored
+to order within a window. Every packet is delivered or counted, and the link counters are in the
+status report. A sender plays the detector with reproducible faults. **Start:** tag `ch08`.
 **End:** tag `ch09`.
 :::
 
@@ -532,32 +542,32 @@ and a sender that plays the detector with reproducible faults. **Start:** tag `c
    `test_readout_packet.cpp`.
 2. Add `sim::Packetizer` and `sim::LinkFaults` (`sim/readout_link.hpp` and `.cpp`).
 3. Add `control::UdpDetector` (`control/udp_detector.hpp` and `.cpp`) and select it in
-   `make_default_detector` for source type `"udp"`; add `DetectorPort::counters()` and copy
+   `make_default_detector` for source type `"udp"`. Add `DetectorPort::counters()` and copy
    the counters into the status report.
 4. Extend the configuration to schema 1.1 (`source.type`, `source.udp`), the JSON Schema
-   document and the configuration tests; make the schema test walk nested objects.
+   document and the configuration tests. Make the schema test walk nested objects.
 5. Add `test_udp_detector.cpp`: open errors, exact accounting over the loopback interface, a
    full acquisition through the service, and a second run on the same port.
 6. Add the tool `minidaq_send`, `minidaq/configs/udp-loopback.json` and
    `measurements/ch09/udp_runs.py` with its results.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; `tools/static_analysis.sh`
-reports nothing; `architecture.layers` passes (the tracker is in the core layer, the socket only in
-the adapters layer); `minidaq_send --activity 2e6 --seconds 1 --loss 0.001 --reorder 0.001` into a
-running server with a 5 ms hold time gives link counters that match the sender's injected faults
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and `tools/static_analysis.sh`
+reports nothing. `architecture.layers` passes: the tracker is in the core layer, the socket only in
+the adapters layer. Run `minidaq_send --activity 2e6 --seconds 1 --loss 0.001 --reorder 0.001` into
+a running server with a 5 ms hold time. Its link counters match the sender's injected faults
 exactly. Tag `ch09`.
 
 ## Summary {.unnumbered}
 
-- A front end reduces each pulse to a time stamp and an energy; leading-edge timing walks, constant
+- A front end reduces each pulse to a time stamp and an energy. Leading-edge timing walks, constant
   fraction does not, and ToT energy is logarithmic.
-- Counters wrap; the half-range rule unwraps time stamps and sequence numbers even when data arrive
+- Counters wrap. The half-range rule unwraps time stamps and sequence numbers even when data arrive
   late. The coincidence time peak shows when boards stop counting the same time.
 - A hardware specification states bit numbering, byte order, units, word types, reserved bits,
   versioning and ordering. Decode with shifts and masks, and check every field.
 - Readout links use UDP, so sequence numbers make loss visible. Budget a link in bytes and in
   packets per second.
-- MiniDAQ's tracker counts every packet as delivered, lost, stale or rejected; measuring the real
+- MiniDAQ's tracker counts every packet as delivered, lost, stale or rejected. Measuring the real
   path early found three bugs unit tests missed.
 
 ## Further reading {.unnumbered}

@@ -16,8 +16,8 @@ it with less code.
 :::
 
 **Before you start.** You can write a loop, a function and a data structure in some programming
-language, and you have a Linux machine set up as *How to use this book* describes, with GCC 15,
-CMake and Ninja. No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5
+language. You have a Linux machine set up as *How to use this book* describes, with GCC 15, CMake
+and Ninja. No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5
 hours. Reading MiniDAQ: 1 hour.
 
 ## The compilation model
@@ -94,7 +94,6 @@ collect2: error: ld returned 1 exit status
 ```
 
 An **undefined reference** is a linker error: the code compiled, but no definition was found.
-Look at the link line, and at whether the declaration's types match the definition's.
 
 The opposite error comes from the **one definition rule** (ODR): a function or global variable
 is defined exactly once in the whole program. Put a definition in a header, and every translation
@@ -112,6 +111,17 @@ The fix is `inline double gain()`: the identical copies are then one definition.
 are `constexpr` or defined inside a class body are inline already, and templates are exempt.
 Two *different* definitions of one inline function are not diagnosed at all: the linker keeps
 one and uses it everywhere (Chapter 32).
+
+When the build stops at the link step, work through the box.
+
+::: {.box-steps #steps-f1 title="On the job: fix a linker error"}
+1. Check that the message comes from the linker (`ld`, `collect2`): the code compiled.
+2. For an undefined reference, look at the link line. Is the object file that defines the name
+   on it?
+3. Check whether the declaration's types match the definition's. `nm -C` shows both names
+   demangled.
+4. For a multiple definition, find the definition in a header and make it `inline`.
+:::
 
 ```{.dot caption="From source to executable. The preprocessor pastes headers into each .cpp file, the compiler turns each translation unit into an object file with defined (T) and undefined (U) symbols, and the linker resolves every undefined symbol to exactly one definition." width="85%"}
 digraph build {
@@ -186,6 +196,8 @@ struct Single {
   float energy_kev = 0.0F;       // deposited energy
 };
 ```
+
+A function that uses it shows where each object lives:
 
 ```cpp
 void process_run() {
@@ -628,8 +640,16 @@ double summarize(Single* singles, int n, int* in_window) {
 }
 ```
 
-Count the problems: a read past the end, a leak on every call, a pointer and a count that can
-disagree, an output parameter that may be null, a sentinel, and window limits buried in the code.
+Count the problems:
+
+- a read past the end;
+- a leak on every call;
+- a pointer and a count that can disagree;
+- an output parameter that may be null;
+- a sentinel;
+- window limits buried in the code.
+
+The second version fixes all six:
 
 ```cpp
 // Version 2: the same, written with this chapter's tools.

@@ -415,6 +415,8 @@ notification per task, instead of tens of microseconds to start a thread.
 ```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" snippet="submit"}
 ```
 
+Each worker loops, taking the next task from the queue:
+
 ```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" snippet="work"}
 ```
 
@@ -448,9 +450,9 @@ ordering: Chapter 3's memory model.
 
 ::: box-askteam
 Ask which classes in the code base are called from more than one thread, and how the team marks
-them. Ask whether the `tsan` job is required for every merge, what the team does with a
-ThreadSanitizer report it believes is wrong (a suppression file needs a reason), and whether
-anyone has ever seen the acquisition hang.
+them. Ask whether the `tsan` job is required for every merge. Ask what the team does with a
+ThreadSanitizer report it believes is wrong (a suppression file needs a reason), and whether anyone
+has ever seen the acquisition hang.
 :::
 
 ## Choosing a tool, and testing what you built
@@ -495,8 +497,12 @@ std::optional<Batch> pop() {
 }
 ```
 
-1. **It passes its tests.** One producer, one consumer, the consumer always woken by a push.
-2. **It crashes under load.** With two consumers, a push notifies one, and the other takes the
+Find and fix the bug in six steps, as the box shows.
+
+::: {.box-steps #steps-f5 title="On the job: fix a queue built on a condition variable"}
+1. **Run its tests.** They pass: one producer, one consumer, the consumer always woken by a push.
+2. **Run it under load.** It crashes. With two consumers, a push notifies one, and the other takes
+   the
    item first. The woken consumer returns from `wait` to an empty queue and calls `front()`:
    undefined behavior. A spurious wake-up does the same with one consumer.
 3. **Make the wait a loop.** `cv_.wait(lock, [&] { return !items_.empty(); })` checks the
@@ -508,6 +514,7 @@ std::optional<Batch> pop() {
    decoder instead of using all memory.
 6. **Verify.** A stress test with several producers and consumers checks that every item arrives
    exactly once and the bound holds, under ThreadSanitizer in CI. That is Exercise F5.2.
+:::
 
 ## Exercises {.unnumbered}
 
