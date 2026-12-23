@@ -2,9 +2,11 @@
 
 ::: box-why
 A PET scanner does not wait for software. Boards and network card buffer milliseconds of
-data; if the PC stops reading longer, counts are lost. One acquisition in a few hundred ends with a
+data. If the PC stops reading for longer, counts are lost. One acquisition in a few hundred ends
+with a
 "receiver overflow" in its first minute, though the PC has headroom (under 30% of its benchmarked
-throughput): median latency 0.7 ms, maximum 40 ms. Reconstruction starting up made each first touch
+throughput). The median latency is 0.7 ms, the maximum 40 ms. Reconstruction starting up made each
+first touch
 of new buffers wait on page reclaim. This chapter covers that tail: how Linux schedules, places and
 pages your threads, and how to measure it.
 :::
@@ -16,9 +18,9 @@ need a Linux machine on which you can run as root (or with `CAP_SYS_NICE` and `C
 numbers. Reading: about 3 hours. Exercises: 9 to 12 hours. Milestone: 3 hours.
 
 Measurements come from the book's machine: a 4-vCPU Intel Xeon at 2.30 GHz in a Firecracker virtual
-machine (VM), Linux 6.18 with `PREEMPT_DYNAMIC` (not `PREEMPT_RT`), clock source `tsc`, GCC 13.3 at
-`-O2`, as root. Every maximum is an upper bound for bare metal; repeat each number on your
-acquisition PC.
+machine (VM). It runs Linux 6.18 with `PREEMPT_DYNAMIC` (not `PREEMPT_RT`) and clock source `tsc`,
+with GCC 13.3 at `-O2`, as root. Every maximum is an upper bound for bare metal. Repeat each number
+on your acquisition PC.
 
 ## Scheduling: who runs, and when
 
@@ -29,9 +31,9 @@ fairly; real-time threads preempt every normal thread whenever they are runnable
 ### The normal scheduler
 
 Under the default policy, `SCHED_OTHER` (also `SCHED_NORMAL`), threads share each CPU in proportion
-to a weight set by their nice value; since Linux 6.6 the algorithm is EEVDF (earliest eligible
-virtual deadline first), replacing CFS (completely fair scheduler). A normal thread gets a *share*,
-with no promised worst case: its wait grows to milliseconds under load.
+to a weight set by their nice value. Since Linux 6.6 the algorithm is EEVDF (earliest eligible
+virtual deadline first), which replaced CFS (completely fair scheduler). A normal thread gets a
+*share*, with no promised worst case: its wait grows to milliseconds under load.
 
 ### Real-time policies: SCHED_FIFO and SCHED_RR
 
@@ -67,8 +69,8 @@ to CPU 1 with memory locked, for 15 seconds (about 75,000 wake-ups), idle and th
 | load | `SCHED_OTHER` | 67 | 7,668 | 13,238 | 24,642 | 25,790 |
 | load | `SCHED_FIFO` 80 | 17 | 51.5 | 2,720 | 12,255 | 13,411 |
 
-Under load, the normal policy's p99 is 7.7 ms; with `SCHED_FIFO` it stays at 52 µs, a factor of 150.
-The idle normal *median* of 60 µs is timer slack (Section 4.4); the idle `SCHED_FIFO` p99.99 of 8 ms
+Under load, the normal policy's p99 is 7.7 ms. With `SCHED_FIFO` it stays at 52 µs, a factor of 150.
+The idle normal *median* of 60 µs is timer slack (Section 4.4). The idle `SCHED_FIFO` p99.99 of 8 ms
 is the hypervisor descheduling the virtual CPU. Figure [](#fig-ch04-jitter) plots the four rows.
 
 ```{.figure #fig-ch04-jitter src="book/figures/plots/ch04/jitter.py" caption="Wake-up latency of minidaq_jitter, pinned and locked, idle and under load. Under load the real-time policy keeps p99 at 52 µs where the normal one reaches 7.7 ms; the millisecond tails of every row are the VM." alt="Four lines across the percentiles p50, p99, p99.9, p99.99 and max, on a log scale of microseconds. Idle normal: 60, 109, 1,040, 2,007, 2,465. Idle SCHED_FIFO: 10, 29, 774, 8,389, 9,623. Load normal: 67, 7,668, 13,238, 24,642, 25,790. Load SCHED_FIFO: 17, 52, 2,720, 12,255, 13,411. An arrow marks p99 under load: 7.7 ms against 52 microseconds." width="70%"}
@@ -80,16 +82,18 @@ A real-time thread that never blocks starves every lower-priority thread on its 
 from building this chapter's profiles show it.
 
 **Two pollers on one CPU.** The first profile put pair (`SCHED_FIFO` 60) on the CPU of the source
-(`SCHED_FIFO` 80), which spins almost all the time at 10 M words/s (Chapter 3's `Backoff`): pair's
-service time reached 192 ms and the source dropped 53% of the input. Exercise 4.2 tests the rule:
+(`SCHED_FIFO` 80). The source spins almost all the time at 10 M words/s (Chapter 3's `Backoff`).
+Pair's service time reached 192 ms, and the source dropped 53% of the input. Exercise 4.2 tests the
+rule:
 **never put two busy `SCHED_FIFO` threads on one CPU**.
 
 **The real-time throttle.** By default, [real-time throttling]{.idx key="real-time throttling"} lets
 real-time threads use at most `sched_rt_runtime_us` = 950,000 µs of every `sched_rt_period_us` =
 1,000,000 µs (in `/proc/sys/kernel/`). A `SCHED_FIFO` source busy over 95% of the time is stopped
-for up to 50 ms each second, logged once as `sched: RT throttling activated`; in Section 4.5 it is a
-p99 of 44 ms. Recent kernels implement the reserve with a "deadline server" (`sched-rt-group.rst`,
-`sched-deadline.rst`). Turn it off (`sched_rt_runtime_us = -1`) only with isolated CPUs; on a shared
+for up to 50 ms each second, logged once as `sched: RT throttling activated`. In Section 4.5 it
+shows as a p99 of 44 ms. Recent kernels implement the reserve with a "deadline server"
+(`sched-rt-group.rst`,
+`sched-deadline.rst`). Turn it off (`sched_rt_runtime_us = -1`) only with isolated CPUs. On a shared
 CPU that turns a latency problem into a hung machine.
 
 ### PREEMPT_RT
@@ -146,7 +150,7 @@ Which CPU each stage gets depends on the machine, so MiniDAQ reads a profile fil
 ```{.text include="minidaq/profiles/rt-fifo.conf"}
 ```
 
-The busy stages (source, decode, sort) each get a CPU and `SCHED_FIFO`; pair and write mostly block,
+The busy stages (source, decode, sort) each get a CPU and `SCHED_FIFO`. Pair and write mostly block,
 so they share CPU 0 with the operating system under the normal scheduler (figure below). Exercise
 4.2 generates such a profile.
 
@@ -181,12 +185,12 @@ digraph cpus {
 The scheduler can still put *other* threads on pinned CPUs, and the kernel still works there. The
 acquisition PC goes further (check each setting against your kernel's parameter documentation):
 
-- **`isolcpus=1-3`** removes CPUs 1 to 3 from load balancing; new setups use cgroup v2 cpusets
+- **`isolcpus=1-3`** removes CPUs 1 to 3 from load balancing. New setups use cgroup v2 cpusets
   (`cpuset.cpus.partition = isolated`) at run time.
 - **`nohz_full=1-3`** stops the timer tick on those CPUs while one task runs, with `rcu_nocbs=1-3`
   (often implied) moving read-copy-update callbacks elsewhere.
 - **Interrupt affinity.** Move device interrupts to the housekeeping CPU
-  (`/proc/irq/<n>/smp_affinity_list`) and keep `irqbalance` off the isolated CPUs; the network
+  (`/proc/irq/<n>/smp_affinity_list`) and keep `irqbalance` off the isolated CPUs. The network
   card's receive interrupts belong near the reading thread (Chapter 9).
 - **Kernel threads and workqueues.** Set `/sys/devices/virtual/workqueue/cpumask` to the
   housekeeping CPUs.
@@ -207,10 +211,10 @@ two (ask your team).
 ## Memory: keeping page faults off the hot path
 
 The kernel maps memory one page (4 KiB on x86-64) at a time, lazily. A `mmap` of 32 MiB only
-reserves addresses; the first write to each page traps into the kernel, which zeroes a page and
-installs it: a [page fault]{.idx}. A *minor* fault is resolved from memory, a *major* one reads from
-disk for milliseconds. Chapter 2 removed allocation from the hot path; this section removes the
-faults.
+reserves addresses. The first write to each page traps into the kernel, which zeroes a page and
+installs it: a [page fault]{.idx}. A *minor* fault is resolved from memory, and a *major* one reads
+from disk for milliseconds. Chapter 2 removed allocation from the hot path, and this section removes
+the faults.
 
 ### What a page fault costs, measured
 
@@ -258,8 +262,8 @@ memory costs 8,192.
 
 ### Huge pages
 
-Pages also matter for the TLB (Chapter 2): a 1 GiB ring buffer needs 262,144 translations with 4 KiB
-pages and 512 with 2 MiB pages, so huge pages usually pay for a DAQ's big buffers. Linux has two
+Pages also matter for the TLB (Chapter 2). A 1 GiB ring buffer needs 262,144 translations with 4 KiB
+pages and 512 with 2 MiB pages. So huge pages usually pay for a DAQ's big buffers. Linux has two
 mechanisms:
 
 - **Transparent huge pages** (THP). The kernel backs aligned anonymous memory with 2 MiB pages when
@@ -303,8 +307,9 @@ Linux exposes several clocks through `clock_gettime` (see the `clock_gettime(2)`
 | `CLOCK_REALTIME` | wall-clock time for logs; `std::chrono::system_clock` | yes, when set or corrected |
 
 MiniDAQ's `monotonic_ns()` is `steady_clock` (`CLOCK_MONOTONIC` in libstdc++). With the `tsc` clock
-source a read stays in user space (the virtual dynamic shared object, vDSO): 28.3 ns on the book's
-VM (`BM_MonotonicClock` in `bm_histogram`), about 20 ns on bare metal. At 50 M singles per second
+source a read stays in user space (the virtual dynamic shared object, vDSO). It takes 28.3 ns on the
+book's VM (`BM_MonotonicClock` in `bm_histogram`), and about 20 ns on bare metal. At 50 M singles
+per second
 you timestamp batches, not singles. Figure [](#fig-ch04-clocks) shows the clocks.
 
 ```{.figure #fig-ch04-clocks src="book/figures/tikz/ch04/clocks.tex" caption="Which clock for what. CLOCK_REALTIME steps when it is set or corrected; the monotonic clocks never jump, and only MONOTONIC is slewed by NTP." alt="Clock reading against true time. MONOTONIC is a straight line that never jumps and whose rate NTP adjusts. MONOTONIC_RAW is a dashed line with a slightly different slope, not adjusted. REALTIME runs parallel above them and then steps back at one point when it is corrected. A note: use MONOTONIC (steady_clock) for intervals and latency, REALTIME (system_clock) for log time stamps; one read costs 28 ns here through the vDSO and the TSC." width="80%"}
@@ -330,14 +335,15 @@ counters.
 
 ### PTP, NTP and the hardware clock
 
-A coincidence window is a few nanoseconds and the detector resolves tens of picoseconds, far beyond
-a PC clock. So the front-end timestamps singles from a common clock distributed to all boards
-(ask your team how the clock is distributed and how time markers relate board time
-to PC time), and the PC keeps board time and wall-clock time apart (Chapter 9).
+A coincidence window is a few nanoseconds, and the detector resolves tens of picoseconds, far beyond
+a PC clock. So the front-end timestamps singles from a common clock distributed to all boards (ask
+your team how the clock is distributed and how time markers relate board time to PC time). The PC
+keeps board time and wall-clock time apart (Chapter 9).
 
-For wall-clock time, NTP holds a clock within about a millisecond on a local network; PTP (IEEE
-1588) with hardware timestamping reaches sub-microsecond accuracy (`linuxptp`'s `ptp4l` synchronizes
-the card's clock, `phc2sys` the system clock). The hospital may need PTP to correlate events across
+For wall-clock time, NTP holds a clock within about a millisecond on a local network.
+PTP (IEEE 1588) with hardware timestamping reaches sub-microsecond accuracy: `linuxptp`'s `ptp4l`
+synchronizes the card's clock, and `phc2sys` the system clock. The hospital may need PTP to correlate events
+across
 devices.
 
 ### Sleeping precisely: absolute deadlines and timer slack
@@ -370,16 +376,16 @@ switch.
 
 ## Measuring latency
 
-Latency is a distribution, and the tail matters: one batch in a thousand at 50 ms overflows the
-buffers every few seconds at high rates while the mean stays near 1 ms. "Will we lose data?" is
+Latency is a distribution, and the tail matters. One batch in a thousand at 50 ms overflows the
+buffers every few seconds at high rates, while the mean stays near 1 ms. "Will we lose data?" is
 answered by p99.9, p99.99 and the maximum over a long run at the real load, with the sample count
 and the drops.
 
 ### A histogram with fixed memory
 
 An hour at 10,000 batches per second is 36 million samples. MiniDAQ's `LatencyHistogram` follows Gil
-Tene's HdrHistogram scheme (it is not that library): values below 256 get one bucket each, and every
-power-of-two range above is split into 128 buckets, so the relative error is below 0.8%:
+Tene's HdrHistogram scheme, though it is not that library. Values below 256 get one bucket each, and
+every power-of-two range above is split into 128 buckets, so the relative error is below 0.8%:
 
 ```{.cpp include="minidaq/include/minidaq/metrics/latency_histogram.hpp" from="// Bucket index of a value." to="=}"}
 ```
@@ -408,7 +414,7 @@ A load generator that waits for each response "coordinates" with the system: a 2
 one slow sample instead of 200. Gil Tene named this [coordinated omission]{.idx key="coordinated
 omission"}. Exercise 4.6 sends 10,000 requests every 1 ms, each served in 100 µs except one that
 stalls for 200 ms. The naive p99 = p99.99 = 100 µs. Measured from each request's intended start, p99
-is 110 ms: the k-th queued request waits about 200 − 0.9k ms, so the 100th worst (k = 99) waits 110
+is 110 ms. The k-th queued request waits about 200 − 0.9k ms, so the 100th worst (k = 99) waits 110
 ms (Figure [](#fig-ch04-omission)). With a known interval, the standard correction adds back the
 omitted samples:
 
@@ -427,17 +433,17 @@ network-card timestamp or board time marker in a real receiver (Chapter 9),
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="// Fill the batch until it is full" to="if (b->full()"}
 ```
 
-With the fix, the idle `SCHED_FIFO` runs below show a p99 of 44 ms instead of a p99.99 of 52 ms: the
+With the fix, the idle `SCHED_FIFO` runs below show a p99 of 44 ms instead of a p99.99 of 52 ms. The
 old measurement hid how often the throttle stalled the source.
 `Pipeline.MeasuresFromDueTimeWhenTheSourceKnowsIt` tests it.
 
 ### cyclictest: the machine's own floor
 
 Measure the platform before you blame your code. [cyclictest]{.idx key="cyclictest"}, from
-`rt-tests`, is `minidaq_jitter` with options and a histogram; it writes 0 to `/dev/cpu_dma_latency`
-while it runs, keeping the CPU out of deep idle, so its numbers are the floor no application can
-beat. On the book's machine (30 s at 200 µs on CPU 1, `-m`, about 150,000 samples idle;
-microseconds):
+`rt-tests`, is `minidaq_jitter` with options and a histogram. It writes 0 to `/dev/cpu_dma_latency`
+while it runs, which keeps the CPU out of deep idle. So its numbers are the floor no application can
+beat. On the book's machine it ran 30 s at 200 µs on CPU 1, with `-m`, for about 150,000 samples
+idle (in microseconds):
 
 | Load | Policy | p50 | p99 | p99.9 | p99.99 | max |
 |---|---|---|---|---|---|---|
@@ -457,10 +463,10 @@ the histogram range. Figure [](#fig-ch04-cyclictest) shows the whole distributio
 ### MiniDAQ's end-to-end latency
 
 `minidaq_latency` runs the full pipeline from a `PacedSource` at a fixed rate (an unpaced source
-measures queueing), with the drop policy at the entry, and prints each stage's service time and the
-end-to-end latency. Runs: 10 M words/s for 20 s, batches of 4,096 words (about 49,000 batches),
-three profiles, idle and under the same `stress-ng` load, three runs each (median, range in
-brackets).
+measures queueing), with the drop policy at the entry. It prints each stage's service time and the
+end-to-end latency. The runs below are 10 M words/s for 20 s, in batches of 4,096 words (about
+49,000 batches). There are three profiles, idle and under the same `stress-ng` load, with three runs
+each (median, range in brackets).
 
 First, what was delivered. "Dropped" is the share of the 200 M words that the source read and
 discarded because the pipeline was full; "Behind" is the share due but never read
@@ -487,7 +493,7 @@ Then the end-to-end latency, measured from when the data was due, in **milliseco
 Five lessons come out of these tables.
 
 **Idle, the profiles barely matter, except one that hurts.** All three deliver everything at a
-median of about 0.75 ms: filling a 4,096-word batch at 10 M words/s takes 0.41 ms, and the synthetic
+median of about 0.75 ms. Filling a 4,096-word batch at 10 M words/s takes 0.41 ms, and the synthetic
 source costs about 87 ns per word, 356 µs per batch. rt-fifo's source is busy about 90% of the time
 at `SCHED_FIFO`, so the throttle stops it every second (p99 44 ms). Without isolated CPUs, a busy
 real-time thread is worse than none.
@@ -497,11 +503,11 @@ of a CPU: a quarter of the input is never read, another 12% is dropped, and late
 seconds. A real scanner's buffers would overflow within milliseconds.
 
 **Pinning without priority makes it worse.** rt-pin pins the source to CPU 1, where a load process
-also runs, so the scheduler can no longer move it to a quieter CPU: over a third of the input is
+also runs. The scheduler can no longer move it to a quieter CPU, and over a third of the input is
 never read. Pinning helps only once the CPU is reserved.
 
 **Real-time priority keeps the pipeline alive under load.** With rt-fifo nothing is dropped or
-behind. The median rises to 5.6 ms because pair and write share CPU 0 with the load; the tail is the
+behind. The median rises to 5.6 ms because pair and write share CPU 0 with the load. The tail is the
 throttle (about 50 ms) and, in one run of three, a 0.2 to 0.3 s stall, which is why runs are
 repeated. On the acquisition PC, isolate CPUs for the busy stages (Section 4.2) and keep real-time
 threads well below 95% busy.
@@ -516,13 +522,15 @@ result. Figure [](#fig-ch04-endtoend) shows the table as curves.
 
 ### Reading a latency report
 
-A latency report states:
+A latency report states four things. Check them in order, as the box says.
 
-- **The load and the rate.** Latency at 10% and at 90% load are different quantities.
-- **The duration and the number of samples.** A stable estimate needs 100 times more samples than 1
-  / (1 - percentile); a p99.99 from 10,000 samples is a single sample.
-- **Drops.** A run with drops is a failed run, not a fast one.
-- **The tail:** p50, p99, p99.9, p99.99 and the maximum, from three runs with their range.
+::: {.box-steps #steps-ch04 title="On the job: read a latency report"}
+1. **Check the load and the rate.** Latency at 10% and at 90% load are different quantities.
+2. **Check the duration and the number of samples.** A stable estimate needs 100 times more
+   samples than 1 / (1 - percentile). A p99.99 from 10,000 samples is a single sample.
+3. **Check for drops.** A run with drops is a failed run, not a fast one.
+4. **Read the tail:** p50, p99, p99.9, p99.99 and the maximum, from three runs with their range.
+:::
 
 ::: box-mistakes
 - **Latency without load.** Measure at the product's rate and worst co-located load (reconstruction,
@@ -565,7 +573,7 @@ histogram into percentiles. *Time:* 60 minutes plus measurement. Files:
 `exercises/ch04/e1_cyclictest/`.
 
 **Exercise 4.2 (M): Pin the pipeline stages and compare the tail.** *Goal:* parse Linux CPU lists,
-place the five stages on the CPUs you may use, generate a real-time profile, and measure the
+place the five stages on the CPUs you may use, and generate a real-time profile. Then measure the
 end-to-end p99.9 with and without pinning and `SCHED_FIFO`, idle and loaded. *Time:* 2 hours. Files:
 `exercises/ch04/e2_pin_stages/`.
 
@@ -591,8 +599,8 @@ and the HdrHistogram-style correction both expose it. *Time:* 90 minutes. Files:
 
 ::: box-milestone
 **Goal.** The pipeline applies a real-time profile (memory locking, stack prefaulting, per-stage CPU
-and scheduling policy) before it starts, reports what was applied, records service time and
-end-to-end latency from when data was due in fixed-memory histograms, and comes with two measuring
+and scheduling policy) before it starts, and reports what was applied. It records service time and
+end-to-end latency from when data was due in fixed-memory histograms. It comes with two measuring
 tools. **Start:** tag `ch03`. **End:** tag `ch04`.
 :::
 
@@ -602,9 +610,9 @@ tools. **Start:** tag `ch03`. **End:** tag `ch04`.
    `minidaq/src/rt/realtime.cpp`: pinning, scheduling, thread names, timer slack, stack prefaulting,
    `mlockall`, page-fault counters, and the profile parser and formatter.
 3. Extend the pipeline: `PipelineConfig::rt`, `max_batch_delay` (a partial batch is sent once its
-   oldest word is 500 µs old) and `due_time_ns`; `enter_stage()` in every stage with a `std::latch`
-   so that `start()` returns after all settings apply; `stage_latency()`, `end_to_end_latency()`,
-   `rt_status()` and `memory_locked()`.
+   oldest word is 500 µs old) and `due_time_ns`. Add `enter_stage()` in every stage with a
+   `std::latch`, so that `start()` returns after all settings apply. Add `stage_latency()`,
+   `end_to_end_latency()`, `rt_status()` and `memory_locked()`.
 4. Add `minidaq/include/minidaq/sim/paced_source.hpp` and the profiles `default.conf`,
    `rt-pin.conf` and `rt-fifo.conf` under `minidaq/profiles/`.
 5. Add the tools `minidaq/apps/minidaq_jitter.cpp` and `minidaq/apps/minidaq_latency.cpp`, and
@@ -624,13 +632,13 @@ on an idle machine, and the latency table includes p99.9, p99.99 and the maximum
 
 - A DAQ's requirement is a bounded tail: report p99.9, p99.99 and the maximum with load, sample
   count, drops and backlog, measured from when the data was due.
-- `SCHED_FIFO` kept the wake-up p99 at 52 µs under load where the normal policy reached 7.7 ms; give
-  each busy real-time thread its own isolated CPU, under the 95% throttle.
-- Pinning without priority made the loaded pipeline worse: isolate, then prioritize, and check
+- `SCHED_FIFO` kept the wake-up p99 at 52 µs under load, where the normal policy reached 7.7 ms.
+  Give each busy real-time thread its own isolated CPU, under the 95% throttle.
+- Pinning without priority made the loaded pipeline worse. Isolate, then prioritize, and check
   `rt_status()`.
 - Lock memory, prefault stacks and buffers by writing, and count faults in tests.
-- Event time comes from the hardware, intervals from `CLOCK_MONOTONIC`; sleep until absolute
-  deadlines and mind the 50 µs timer slack.
+- Event time comes from the hardware, and intervals from `CLOCK_MONOTONIC`. Sleep until absolute
+  deadlines, and mind the 50 µs timer slack.
 
 ## Further reading {.unnumbered}
 

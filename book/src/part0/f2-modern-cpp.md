@@ -397,7 +397,7 @@ earlier level. The header is there, and empty. Clang 21 closes the gap.
 
 ### Feature-test macros
 
-Every feature has a macro, defined by `<version>` (library) or by the compiler (language), whose
+Every feature has a macro, defined by `<version>` (library) or by the compiler (language). Its
 value is the date of the feature's last change. Test the macro, not the compiler's version:
 
 ```cpp
@@ -414,7 +414,15 @@ template <typename T, typename E> using Expected = std::expected<T, E>;
 The macros for this chapter are `__cpp_lib_format`, `__cpp_lib_expected`,
 `__cpp_lib_ranges_to_container`, `__cpp_lib_print`, `__cpp_lib_generator`, `__cpp_lib_mdspan`,
 `__cpp_lib_flat_map`, `__cpp_explicit_this_parameter` and `__cpp_multidimensional_subscript`.
-A program that prints them answers "does our compiler have X?" on the build server itself.
+The box turns this into steps for the question "does our compiler have X?".
+
+::: {.box-steps #steps-f2 title="On the job: check whether the compiler has a feature"}
+1. Find the feature's macro: `<version>` defines it for a library feature, the compiler for a
+   language feature.
+2. Write a program that prints the macros you need.
+3. Run it on the build server itself, with the compiler and library that build the product.
+4. In the code, test the macro, not the compiler's version, as the listing above does.
+:::
 
 ### A policy, not a preference
 

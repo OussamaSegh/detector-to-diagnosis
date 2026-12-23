@@ -244,9 +244,9 @@ at a chosen block and check that the run is never reported as a clean stop.
 
 ### What a signal is
 
-A signal is the kernel's way to interrupt a process: `SIGTERM` asks it to stop (systemd, `kill`),
-`SIGINT` is Ctrl-C, `SIGSEGV` an invalid memory access, `SIGPIPE` a write to a pipe or socket
-whose reader is gone, `SIGCHLD` a child's end. `SIGKILL` cannot be caught. Most default actions
+A signal is the kernel's way to interrupt a process. `SIGTERM` asks it to stop (systemd, `kill`),
+and `SIGINT` is Ctrl-C. `SIGSEGV` is an invalid memory access, `SIGPIPE` a write to a pipe or socket
+whose reader is gone, and `SIGCHLD` a child's end. `SIGKILL` cannot be caught. Most default actions
 end the process; a program can ignore, catch or *block* most signals.
 
 ### What a handler may do
@@ -478,6 +478,9 @@ void on_term(int) { std::printf("stopping\n"); std::exit(0); }
 int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 ```
 
+Fix it in five steps, as the box shows.
+
+::: {.box-steps #steps-f4 title="On the job: make a signal handler safe"}
 1. **Run it and stop it.** `systemctl stop` sends `SIGTERM`, and the handler runs mid-block,
    between "block 42 begin" and "block 42 end". `exit` runs the static destructors on half-filled
    buffers. The log shows a block that never ended, and no summary.
@@ -491,6 +494,7 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 5. **Verify.** The test starts the worker as a child, waits for the ready byte (no sleep), sends
    the signal, and checks the exit status, the summary and that every block that began also
    ended. That is Exercise F4.3.
+:::
 
 ## Exercises {.unnumbered}
 

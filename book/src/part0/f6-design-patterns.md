@@ -259,8 +259,12 @@ and the pairing loop does not care how. It has three forms:
 ```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="virtual"}
 ```
 
+The template form chooses the rule at compile time:
+
 ```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="template"}
 ```
+
+The `std::function` form takes any callable:
 
 ```{.cpp include="exercises/f6/e2_strategy_three_ways/solution/pairing.hpp" snippet="function"}
 ```
@@ -377,6 +381,8 @@ compiler checks that every alternative is handled:
 ```{.cpp include="exercises/f6/e3_visitor_requests/solution/requests.hpp" snippet="overloaded"}
 ```
 
+With it, one `std::visit` handles every request type:
+
 ```{.cpp include="exercises/f6/e3_visitor_requests/solution/requests.hpp" snippet="handle"}
 ```
 
@@ -476,9 +482,10 @@ Wait for one of three signs in existing code:
 3. **A change in one module forces changes in unrelated ones**: a responsibility is misplaced, or
    a header shows too much (pimpl).
 
-A pattern should come out again when an interface has one implementation and no test double after
-a year, a factory is called from one place with a constant, or a reader must open five files to
-find the code that does the work. In a regulated project each abstraction is also described and
+A pattern should come out again in three cases. An interface has one implementation and no test
+double after a year. A factory is called from one place with a constant. Or a reader must open five
+files to find the code that does the work. In a regulated project each abstraction is also described
+and
 verified, so MiniDAQ's ports are each there because a test or a second adapter needed them.
 
 ## Concurrency patterns
@@ -497,8 +504,8 @@ The previous chapters built each of these; by name, with where MiniDAQ uses them
   event loop; the control server's `poll` loop).
 - **Thread pool**: fixed workers and a task queue (Chapter F5; reconstruction, not acquisition).
 - **Double buffering**: one buffer is filled while the other is read, and they swap (the classic
-  form is a display; MiniDAQ's service keeps a previous and a latest latency snapshot and reports
-  the interval between them).
+  form is a display). MiniDAQ's service keeps a previous and a latest latency snapshot, and
+  reports the interval between them.
 
 ::: box-regulated
 IEC 62304 asks for an architecture that identifies the software items and their interfaces. The
@@ -524,6 +531,9 @@ void publish(const std::string& event) {
 }
 ```
 
+Fix it in five steps, as the box shows.
+
+::: {.box-steps #steps-f6 title="On the job: fix a callback that deadlocks its event bus"}
 1. **Find the call back.** The specification says a client may unsubscribe from its own
    callback. `unsubscribe` locks `mu_`, which `publish` holds, on the same thread.
 2. **Show it without hanging.** In the test, give the bus an error-checking mutex
@@ -537,6 +547,7 @@ void publish(const std::string& event) {
    wait for running callbacks.
 5. **Verify.** The tests unsubscribe from a callback, subscribe from a callback, publish from a
    callback and remove another subscriber mid-event. That is Exercise F6.4.
+:::
 
 ## Exercises {.unnumbered}
 

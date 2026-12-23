@@ -285,20 +285,26 @@ The queue of the opening scene, its `pop`:
 ```{.cpp include="exercises/f7/e4_audit_reclamation/starter/ms_queue.hpp" snippet="change"}
 ```
 
+Fix it in five steps, as the box shows.
+
+::: {.box-steps #steps-f7 title="On the job: fix a use after free in a lock-free queue"}
 1. **Name the schedule.** Thread A loads `head` (the dummy D). Thread B pops a value: it swings
    `head` from D to the first node and frees D. A now reads `D->next` from freed memory.
 2. **Make it reproducible.** Add a hook called right after `head` is read, and a pool that marks
    freed nodes instead of returning them and counts reads of marked nodes. The test pops from
    inside the hook, on the same thread, and the count shows the read after free on every run.
 3. **Choose a reclamation scheme.** Hazard pointers bound the waiting memory and do not stall on a
-   slow thread; epochs are cheaper per read, but one stalled reader stops all freeing. The status
-   thread reads the queue and can stall, so hazard pointers.
-4. **Protect, check, retire.** A pop publishes the head in its first slot and rereads `head_` until
-   they agree, publishes the successor in its second slot and checks `head_` again, and retires
-   the old head instead of freeing it. The push protects the tail the same way.
-5. **Verify.** The forced schedule reads no freed node; a thousand pushes and pops leave a bounded
-   pile of retired nodes; destroying the queue frees every node once; and two producers and two
-   consumers move 100,000 values under ThreadSanitizer without a report.
+   slow thread. Epochs are cheaper per read, but one stalled reader stops all freeing. The status
+   thread reads the queue and can stall, so choose hazard pointers.
+4. **Protect, check, retire.** A pop publishes the head in its first slot and rereads `head_`
+   until they agree. It publishes the successor in its second slot and checks `head_` again. It
+   retires the old head instead of freeing it. The push protects the tail the same way.
+5. **Verify.** The forced schedule reads no freed node, and a thousand pushes and pops leave a
+   bounded pile of retired nodes. Destroying the queue frees every node once. Two producers and
+   two consumers move 100,000 values under ThreadSanitizer without a report.
+:::
+
+The fixed pop protects, checks and retires:
 
 ```{.cpp include="exercises/f7/e4_audit_reclamation/solution/ms_queue.hpp" snippet="fixed"}
 ```

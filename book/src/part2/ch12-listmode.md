@@ -3,8 +3,8 @@
 ::: box-why
 Everything the DAQ does ends in a file, read by reconstruction, calibration and, years later,
 analyses nobody planned. A coincidence lost, corrupted or stored without its settings cannot be
-recovered. After a power failure in a weekend decay test, the files must say which segments are
-intact, cut the partial one at its last good block, and still let the first hour be split into
+recovered. Say a power failure hits a weekend decay test. The files must say which segments are
+intact, and the partial one must be cut at its last good block. The first hour must still split into
 one-minute frames. This chapter designs MiniDAQ's list-mode format, histograms it into sinograms,
 makes the writer fast and crash-safe, and stops at the patient-data boundary.
 :::
@@ -47,14 +47,15 @@ MiniDAQ's record, MDQ-L1, is 16 bytes:
 | 12–13 | energy a | u16, 1/32 keV | 0 to 2047.97 keV |
 | 14–15 | energy b | u16, 1/32 keV | 0 to 2047.97 keV |
 
-- **Time.** 2^32^ ps is only 4.29 ms, and 64 bits per record would add a quarter to it, so each
+- **Time.** 2^32^ ps is only 4.29 ms, and 64 bits per record would add a quarter to the record. So
+  each
   block carries a 64-bit base time and each record a 32-bit offset.
 - **Crystals.** MiniDAQ has 384 × 48 = 18,432 crystals (Chapter 8). Fifteen bits hold 32,767, so the
   sixteenth bit of the first field is the delayed flag, and 0x7FFF marks a tag.
-- **Time difference.** Signed 32 bits cover ±2.1 ms; sixteen bits (±32.8 ns) would not hold a
+- **Time difference.** Signed 32 bits cover ±2.1 ms. Sixteen bits (±32.8 ns) would not hold a
   delayed pair's 100 ns delay.
 - **Energy.** 1/32 keV is far finer than the 12% FWHM resolution at 511 keV (Chapter 8), so
-  quantization costs nothing; the writer clamps anything outside 2047.97 keV and counts each clamp.
+  quantization costs nothing. The writer clamps anything outside 2047.97 keV and counts each clamp.
 
 Sixteen bytes is a power of two: a record's offset is a shift, and 4,096 records are exactly 64
 KiB. Figure [](#fig-ch12-record) shows the record and its block.
@@ -70,15 +71,15 @@ A file is a header followed by blocks:
 file header | block 0 | block 1 | ... | closing block
 ```
 
-The **file header** starts with an 8-byte magic, `MDQL\r\n\x1a\n`: like PNG's signature, it contains
-a carriage return, a line feed and the DOS end-of-file character, so a transfer that translates line
+The **file header** starts with an 8-byte magic, `MDQL\r\n\x1a\n`. Like PNG's signature, it contains
+a carriage return, a line feed and the DOS end-of-file character. So a transfer that translates line
 endings damages it visibly. Then come the versions, the sizes, reserved fields, the JSON metadata,
 and a CRC-32.
 
 Each **block** has a 32-byte header: the magic `MDQB`, a sequence number starting at 0 in every
 file, the record count, flags, the 64-bit base time, and CRC-32s of the records and of the block
 header. A file ends with an empty *closing block*, whose flags say whether the run continues in the
-next file, so a reader can tell a complete file from a truncated one without trusting its name.
+next file. So a reader can tell a complete file from a truncated one without trusting its name.
 Figure [](#fig-ch12-file) shows the layout.
 
 ```{.figure #fig-ch12-file src="book/figures/tikz/ch12/file.tex" caption="An MDQ-L1 file: a header, numbered blocks, and an empty closing block whose presence says the file is complete." alt="A row of boxes: the file header with magic, version, JSON metadata and CRC; block 0; block 1; dots; block n; and a closing block, empty, with flags. A zoom under block 1 shows its 32-byte header: the magic MDQB, the sequence number, the record count, flags, the base time and the CRCs. Notes say the reader checks the version before the sizes, and that a closing block means the file is complete rather than truncated." width="100%"}
@@ -92,9 +93,9 @@ reads MDQ-L1 (`l1_major` 1 and `l1_record_bytes` 16), this chapter's format.
 
 A **version** is a promise about which readers can read a file. A change an old reader can safely
 ignore, such as a new metadata member or tag kind, raises the minor version. Any other change raises
-the major version, and a reader must refuse an unknown one. Release 3.0 made such a change: with
+the major version, and a reader must refuse an unknown one. Release 3.0 made such a change. With
 several readout PCs, each record names the node of each single, grows to 20 bytes, and becomes
-MDQ-L2 (Chapter 41); MiniDAQ 2.x's reader refuses those files, as it must. The order of the header
+MDQ-L2 (Chapter 41). MiniDAQ 2.x's reader refuses those files, as it must. The order of the header
 checks follows from that promise:
 
 ```{.cpp include="minidaq/src/format/list_mode.cpp" from="// The version comes first" to="FormatError::bad_header_crc"}
@@ -103,46 +104,48 @@ checks follows from that promise:
 The size and magic checks before it and the checks of the remaining fields after it are in
 `parse_file_header`, in `minidaq/src/format/list_mode.cpp`.
 
-The version comes before the sizes, because a later major version may move them; the CRC before the
-remaining fields, so a damaged header is reported as damaged; and no step reads past the end of the
-data, which the fuzz target `fuzz_listmode` checks.
+The version comes before the sizes, because a later major version may move them. The CRC comes
+before the remaining fields, so a damaged header is reported as damaged. And no step reads past the
+end of the data, which the fuzz target `fuzz_listmode` checks.
 
-The specification, `docs/formats/mdq-l1.md`, is written so that a reader can be built from it alone,
-as two independent implementations prove: a Python reader in `measurements/ch12/crash.py`, and a
+The specification, `docs/formats/mdq-l1.md`, is written so that a reader can be built from it alone.
+Two independent implementations prove it: a Python reader in `measurements/ch12/crash.py`, and a
 Python writer that produced `fuzz/corpus/listmode/three_blocks.mdql`, which the C++ reader must read
 (SRS-LMF-008).
 
 ### Tags: gates and time marks
 
-A tag is a record whose first crystal is 0x7FFF; the second crystal field holds its kind and the
-time difference a value. Kind 1 is a physiological *gate* (the value is the gate channel), kind 2 a
-*time mark* (its index). Kinds up to 1023 are reserved, from 1024 free for site use; a reader skips
-unknown kinds. Tags live in the record stream because gating needs each coincidence's time since the
+A tag is a record whose first crystal is 0x7FFF. The second crystal field holds its kind, and the
+time difference holds a value. Kind 1 is a physiological *gate* (the value is the gate channel), and
+kind 2 a *time mark* (its index). Kinds up to 1023 are reserved, and kinds from 1024 are free for
+site use. A reader skips unknown kinds. Tags live in the record stream because gating needs each
+coincidence's time since the
 last R wave.
 
 ### Writing a block
 
 The writer fills a block in a buffer the sink owns, so each record is written once, where the I/O
-thread will read it, and decides before each record whether it still belongs in this block:
+thread will read it. Before each record it decides whether the record still belongs in this block:
 
 ```{.cpp include="minidaq/src/format/list_mode.cpp" snippet="place"}
 ```
 
-A block closes when it is full, when the next record is more than 2^32^ − 1 ps after the base time,
-or when the next record is *earlier* than the previous one: a clock restart, which stays visible as
-a block whose base time is earlier than the previous block's last record.
+A block closes in three cases: when it is full, when the next record is more than 2^32^ − 1 ps after
+the base time, or when the next record is *earlier* than the previous one. The last case is a clock
+restart. It stays visible as a block whose base time is earlier than the previous block's last
+record.
 
 ### A worked example: how much data?
 
-The water cylinder of `measurements/ch12/sinogram.txt` (an 80 mm cylinder of activity in a 100 mm
-water phantom, 20 MBq) gave 470,024 prompts and 51,821 delayeds in 2 s: 261,000 records per second,
-4.2 MB/s, or 2.5 GB for a ten-minute scan. Records are 8,349,520 of the 8,365,856 bytes (headers
-cost 0.2%), about 1,100 per block.
+The water cylinder of `measurements/ch12/sinogram.txt` is an 80 mm cylinder of activity in a 100 mm
+water phantom, at 20 MBq. It gave 470,024 prompts and 51,821 delayeds in 2 s: 261,000 records per
+second, 4.2 MB/s, or 2.5 GB for a ten-minute scan. Records are 8,349,520 of the 8,365,856 bytes
+(headers cost 0.2%), about 1,100 per block.
 
 At its limit of 70 M singles per second, Chapter 10's sorter produces about 2.7 M coincidences per
-second (0.039 per single in `bm_sorter`): 43 MB/s, which the writer must sustain with a margin
-(Exercise 11.5 assumed 16 bytes and 5 M per second). MDQ-L2's 20-byte record raises every figure by
-a quarter: 5.2 MB/s and 3.1 GB for the ten-minute scan, 54 MB/s at the sorter's limit.
+second (0.039 per single in `bm_sorter`). That is 43 MB/s, which the writer must sustain with a
+margin (Exercise 11.5 assumed 16 bytes and 5 M per second). MDQ-L2's 20-byte record raises every
+figure by a quarter: 5.2 MB/s and 3.1 GB for the ten-minute scan, and 54 MB/s at the sorter's limit.
 
 ::: box-mistakes
 - **A format without a version, or settings outside the header.** The first change becomes a
@@ -171,11 +174,11 @@ construction.
 
 ### Indexing a ring
 
-For crystals i < j on a ring, with crystal k at angle (k + 0.5) · 2π/N, the line's normal points at
-angle (i + j + 1) π/N, and its distance from the axis depends only on j − i: two integers index a
+Take crystals i < j on a ring, with crystal k at angle (k + 0.5) · 2π/N. The line's normal points at
+angle (i + j + 1) π/N, and its distance from the axis depends only on j − i. So two integers index a
 line, k = i + j + 1 and d = j − i. A sinogram covers 180 degrees, so when k ≥ N the line is folded
-back: its angle drops by 180 degrees (k − N) and its signed distance changes sign (d becomes N − d).
-MiniDAQ's `lor_bin` does exactly that:
+back. Its angle drops by 180 degrees (k − N), and its signed distance changes sign (d becomes N −
+d). MiniDAQ's `lor_bin` does exactly that:
 
 ```{.cpp include="minidaq/include/minidaq/processing/sinogram.hpp" snippet="lorbin"}
 ```
@@ -197,10 +200,10 @@ A scanner has many rings: 48 in MiniDAQ, 2.45 mm apart; a line between rings a �
 *Michelogram* is a 48 × 48 table of counts by ring pair, with the direct planes on its diagonal. A
 fully 3D sinogram keeps every pair: 2,304 sinograms of 192 × 227 bins, 402 MB at 4 bytes per bin.
 
-Most reconstructions combine ring pairs, and *span* says how much: neighboring ring differences form
+Most reconstructions combine ring pairs, and *span* says how much. Neighboring ring differences form
 *segments*, and within one, pairs with the same a + b share a sinogram. A *maximum ring difference*
 drops lines that are too oblique. In *single-slice rebinning* (SSRB) every line goes to slice a + b,
-so 48 rings give 95 slices 1.225 mm apart; it blurs the axial position more the farther the source
+so 48 rings give 95 slices 1.225 mm apart. It blurs the axial position more the farther the source
 is from the axis (Daube-Witherspoon and Muehllehner, 1987). Fourier rebinning and the like belong to
 reconstruction (Chapter 28).
 
@@ -212,7 +215,7 @@ Michelogram, counted before the cut. Figure [](#fig-ch12-michelogram) shows both
 
 ### Time of flight
 
-With a coincidence time resolution (CTR) of a few hundred picoseconds, the time difference τ = t~a~
+Take a coincidence time resolution (CTR) of a few hundred picoseconds. The time difference τ = t~a~
 − t~b~ places the annihilation c|τ|/2 from the line's midpoint, toward the endpoint whose photon
 arrived first. With c = 0.3 mm/ps, 1 ps of τ is 0.15 mm, so MiniDAQ's 300 ps FWHM CTR is a 45 mm
 uncertainty (Chapter 8). A TOF sinogram adds the TOF bin of τ as a third index.
@@ -245,9 +248,9 @@ planes empty.
 Fitting a point source's sinusoid gives back its position, and that is how MiniDAQ found a bias in
 its own geometry. Points at 20, 47, 80 and 100 mm come back about 3.6% closer to the axis (100 mm at
 96.6 mm; Exercise 12.2): a scale, not a shift. The histogrammer places lines at the crystals' front
-faces, R = 150 mm, but photons interact 5.9 mm deep on average, for an effective radius of about 156
-mm. Real geometry files include the mean depth of interaction (ask your team what
-radius your reconstruction uses); MiniDAQ records its radius in the header.
+faces, R = 150 mm. But photons interact 5.9 mm deep on average, for an effective radius of about 156
+mm. Real geometry files include the mean depth of interaction (ask your team what radius your
+reconstruction uses). MiniDAQ records its radius in the header.
 
 ### Why keep list mode at all?
 
@@ -270,9 +273,9 @@ A sinogram is a *product* made for one reconstruction; list mode is the *measure
 ::: box-mistakes
 - **Folding the view at 180 degrees without flipping the sign of s.** Half the lines land on
   their mirror image.
-- **Radial bins treated as evenly spaced.** Images stretch near the edge of the field of view; write
-  the positions or arc-correct, and say which in the header, with the span, maximum ring difference,
-  TOF bin width and radius.
+- **Radial bins treated as evenly spaced.** Images stretch near the edge of the field of view.
+  Write the positions or arc-correct, and say which in the header, with the span, maximum ring
+  difference, TOF bin width and radius.
 - **Delayed coincidences in the prompt sinogram.** The randoms are counted twice, once as data
   and once by the correction (Chapter 27).
 :::
@@ -280,10 +283,11 @@ A sinogram is a *product* made for one reconstruction; list mode is the *measure
 ### MiniDAQ's histogrammer
 
 `processing::Histogrammer` bins coincidences into prompt and delayed SSRB sinograms, with optional
-TOF bins, and counts what it could not bin: outside the field of view, beyond the maximum ring
+TOF bins. It counts what it could not bin: outside the field of view, beyond the maximum ring
 difference, outside the TOF range, or with no angle. The core library does no I/O.
-`minidaq_listmode sino` writes the sinograms as raw little-endian arrays with an Interfile-style header saying what
-each axis means, which radius was used, and what each cut removed. STIR and CASToR each define their
+`minidaq_listmode sino` writes the sinograms as raw little-endian arrays with an Interfile-style
+header. The header says what each axis means, which radius was used, and what each cut removed. STIR
+and CASToR each define their
 own keys; a converter, not the DAQ, speaks their dialect. The histogrammer bins 37 M coincidences
 per second on one core (`measurements/ch12/bm_listmode.txt`).
 
@@ -291,7 +295,7 @@ per second on one core (`measurements/ch12/bm_listmode.txt`).
 
 ### A custom binary format
 
-A format of one's own is fastest to write and easiest to make crash-safe, and a commitment:
+A format of one's own is fastest to write and easiest to make crash-safe. It is also a commitment:
 documentation, versioning, tests and a reader for every language, for as long as data in it exist.
 
 ### HDF5
@@ -321,7 +325,7 @@ data, so every package adds its own keys; MiniDAQ uses its style for sinogram he
 Two open-source packages define much of what reconstruction expects to read:
 
 - **STIR** (Software for Tomographic Image Reconstruction) reads projection data with Interfile
-  headers and list mode in several scanner formats; its scanner description (rings, crystals,
+  headers and list mode in several scanner formats. Its scanner description (rings, crystals,
   radius, depth of interaction) is the geometry a converter must match.
 - **CASToR** (Customizable and Advanced Software for Tomographic Reconstruction) reads a text header
   (`.cdh`) and binary events (`.cdf`), list mode or histogram, with a geometry file or a lookup
@@ -367,9 +371,9 @@ bit first (reversed 0xEDB88320), initial value and final XOR 0xFFFFFFFF. The CRC
 0xCBF43926, the check value every implementation must reproduce (SRS-LMF-001).
 
 It detects every burst of up to 32 bits and every one- or two-bit error in messages up to about
-2^32^ bits; three-bit errors only up to 91,607 bits, so a 64 KiB block keeps the two-bit guarantee
-but not the three-bit one (Koopman, 2002). Other damage gets through with probability about 2^−32^;
-Exercise 12.4 checks these properties using the CRC's linearity.
+2^32^ bits. It detects three-bit errors only up to 91,607 bits, so a 64 KiB block keeps the two-bit
+guarantee but not the three-bit one (Koopman, 2002). Other damage gets through with probability
+about 2^−32^. Exercise 12.4 checks these properties using the CRC's linearity.
 
 A CRC is computed byte by byte with one 256-entry table, or eight bytes at a time with eight tables,
 *slicing-by-8*:
@@ -377,10 +381,10 @@ A CRC is computed byte by byte with one 256-entry table, or eight bytes at a tim
 ```{.cpp include="minidaq/src/core/crc32.cpp" snippet="update"}
 ```
 
-On the book's VM the byte-at-a-time loop runs at 364 MiB/s and slicing-by-8 at 2.07 GiB/s, 5.8 times
-faster (`measurements/ch12/bm_listmode.txt`): about 7 ns of the 20 ns that encoding a record takes.
-Encoding with both CRCs runs at 49 M records per second, reading and decoding at 81 M: integrity is
-cheap enough to keep everywhere.
+On the book's VM the byte-at-a-time loop runs at 364 MiB/s, and slicing-by-8 at 2.07 GiB/s, 5.8
+times faster (`measurements/ch12/bm_listmode.txt`). That is about 7 ns of the 20 ns that encoding a
+record takes. Encoding with both CRCs runs at 49 M records per second, and reading and decoding at
+81 M. Integrity is cheap enough to keep everywhere.
 
 ### Detecting and surviving damage
 
@@ -391,8 +395,8 @@ reveal blocks that vanished. `OneCorruptByteCostsOneBlockAndNothingElse` flips a
 places and checks each time that only that block is lost (SRS-LMF-006).
 
 A CRC protects against accidents, not people: with four free bytes an editor can make it any value
-(Exercise 12.4). A file that must be shown unchanged needs a keyed MAC or a signature (Chapter 17);
-since release 1.3.0 MiniDAQ can sign each run's record with the SHA-256 of every file (Chapter 25).
+(Exercise 12.4). A file that must be shown unchanged needs a keyed MAC or a signature (Chapter 17).
+Since release 1.3.0 MiniDAQ can sign each run's record with the SHA-256 of every file (Chapter 25).
 
 ### The write path: page cache, fsync and rename
 
@@ -404,13 +408,24 @@ A new file's *name* is metadata of its directory, which needs its own fsync (fsy
 rename is atomic on the common Linux file systems; Pillai and others (2014) catalog where file
 systems differ, so test the one you deploy on.
 
-The sink combines these into one rule: *a file whose name ends in `.mdql` is complete.* It writes
-`.mdql.part`, and after the closing block calls fsync, closes, renames without replacing, and calls
-fsync on the directory. The file operations sit behind a small interface, so tests can substitute an
-in-memory disk that records every call and fails on demand:
+The sink combines these into one rule: *a file whose name ends in `.mdql` is complete.* The box
+gives the order of the calls.
+
+::: {.box-steps #steps-ch12 title="On the job: make a file durable"}
+1. Write the data to a `.mdql.part` file, ending with the closing block.
+2. Call fsync on the file.
+3. Close it.
+4. Rename it to its final name without replacing an existing file.
+5. Call fsync on the directory, which holds the new name.
+:::
+
+The file operations sit behind a small interface, so tests can substitute an in-memory disk that
+records every call and fails on demand:
 
 ```{.cpp include="minidaq/include/minidaq/control/file_ops.hpp" snippet="fileops"}
 ```
+
+The sink calls them in that order:
 
 ```{.cpp include="minidaq/src/control/listmode_sink.cpp" lines="387-403"}
 ```
@@ -429,8 +444,8 @@ leaves behind.
 ### The sink: two threads and a pool
 
 So that no fsync stalls the pipeline, `ListModeSink`'s writer thread (Chapter 3) only encodes, into
-block buffers from a fixed pool, and the sink's own I/O thread writes them, calls fsync as the
-policy says, and returns the buffers:
+block buffers from a fixed pool. The sink's own I/O thread writes them, calls fsync as the policy
+says, and returns the buffers:
 
 ```{.cpp include="minidaq/src/control/listmode_sink.cpp" from="it.end_of_run = end_of_run;" to="free_.pop_front();"}
 ```
@@ -448,8 +463,8 @@ Three properties follow:
 - **No allocation per block.** 64 buffers of 64 KiB, 4 MiB in all, are allocated once.
 
 A failed write, fsync, close or rename faults the sink, the service stops the run (SRS-OUT-005), and
-the file keeps its `.part` name; later blocks are counted as dropped, so nothing hangs. `close()` at
-the end of a run flushes, writes the closing block and makes everything durable; a run whose data
+the file keeps its `.part` name. Later blocks are counted as dropped, so nothing hangs. `close()` at
+the end of a run flushes, writes the closing block and makes everything durable. A run whose data
 did not reach stable storage ends in a fault (SRS-CTL-013).
 
 ### The fsync policy
@@ -468,9 +483,9 @@ The fsync policy trades speed against what a power loss can take:
 ```{.figure #fig-ch12-writer src="book/figures/plots/ch12/writer.py" caption="List-mode writer throughput per fsync policy on the book's VM: short runs of 320 MB, which the page cache absorbs, and long runs of 3.2 GB, more than the kernel lets stay dirty. The dashed line is the sorter's output at its own limit." alt="Grouped bars of million coincidences per second for seven fsync policies. Short runs reach 38 without fsync, 24 with one fsync at close, and 23 to 37 with interval policies. Long runs reach 29 without fsync and 18.6 to 20.5 with every policy that calls fsync. A dashed horizontal line at 2.7 million, the sorter at its limit, lies far below every bar." width="100%" inputs="measurements/ch12/writer.txt"}
 ```
 
-The short runs measure the page cache: 38 M coincidences per second without fsync, 609 MB/s; 24 M
-with one fsync at the end, whose 320 MB take 285 ms; 36 M with frequent small fsyncs (every 64 or 16
-blocks) that overlap with encoding.
+The short runs measure the page cache. They reach 38 M coincidences per second without fsync (609
+MB/s), and 24 M with one fsync at the end, whose 320 MB take 285 ms. With frequent small fsyncs
+(every 64 or 16 blocks) that overlap with encoding, they reach 36 M.
 
 The long runs measure the disk: 18.6 to 20.5 M coincidences per second with any fsync policy, about
 300 MB/s (29 M without fsync, part of the run still cached). `dd` with one fsync agrees: 278 MB/s (a
@@ -490,12 +505,12 @@ was at most one `.part` file, and the files held exactly the first N coincidence
 the `.part` file ended in a truncated block: a torn tail is not a corner case.
 
 SIGKILL ends the process, not the machine. A power loss needs a power-cut rig or a block-layer fault
-injector such as dm-log-writes; until then, durability under power loss rests on the fsync policy
+injector such as dm-log-writes. Until then, durability under power loss rests on the fsync policy
 and the file system's documented behavior.
 
-Exercise 12.5 writes the recovery tool: it cuts the partial file after its last intact block,
-appends a closing block and renames it, and refuses what a crash alone cannot produce (a missing
-segment, two partial files, a damaged complete file).
+Exercise 12.5 writes the recovery tool. It cuts the partial file after its last intact block,
+appends a closing block and renames it. It refuses what a crash alone cannot produce: a missing
+segment, two partial files, a damaged complete file.
 
 ### The run record
 
@@ -507,7 +522,7 @@ the segments: the file list, the sink's counters and the service's final status 
 ```
 
 With the header, the run record lets an analysis or complaint investigation tell a clean run from
-one with losses without the DAQ's logs; a missing run record means a crash or a fault. With a
+one with losses without the DAQ's logs. A missing run record means a crash or a fault. With a
 signing key it also lists each file's SHA-256 and is signed (Chapter 25). `minidaq_sim` stores the
 truth behind simulated data there: activity, seed, and the numbers of trues, scatters and randoms.
 
@@ -535,10 +550,10 @@ Image* IOD) of PS3.3 needs data only the DAQ has:
   decay, attenuation, scatter, randoms, normalization, dead time.
 
 The standardized uptake value (SUV) combines the activity concentration with the patient's weight
-(0010,1030), the dose and the injection time, decay corrected, so an error in the DAQ's times
-reaches every SUV. MiniDAQ records `created_utc` from the DAQ computer's clock; a production system
-must also tie the acquisition clock to UTC, for example with a time-mark tag (ask your
-team how your scanner does it).
+(0010,1030), the dose and the injection time, decay corrected. So an error in the DAQ's times
+reaches every SUV. MiniDAQ records `created_utc` from the DAQ computer's clock. A production system
+must also tie the acquisition clock to UTC, for example with a time-mark tag (ask your team how your
+scanner does it).
 
 ### Where raw data fits
 
@@ -552,12 +567,12 @@ kept.
 The workflow software links a list-mode file to a patient from the modality worklist. MDQ-L1 holds
 no patient identity, so the link lives in one place that can be protected, audited and erased: the
 *patient-data boundary*. Raw data outside it can go to a physicist's workstation or a bug report
-without disclosing health data; the DICOM images inside it are personal health data under the GDPR
+without disclosing health data. The DICOM images inside it are personal health data under the GDPR
 and similar laws (Chapter 17).
 
-So raw data must not leak identity: no patient name in a file name or a free-text description
-(ask your team what your scanner's configuration descriptions may contain), and
-simulated data carry the `simulated` flag in MDQ-L1's metadata. Figure [](#fig-ch12-boundary) draws
+So raw data must not leak identity: no patient name goes in a file name or a free-text description
+(ask your team what your scanner's configuration descriptions may contain). Simulated data carry the
+`simulated` flag in MDQ-L1's metadata. Figure [](#fig-ch12-boundary) draws
 the boundary.
 
 ```{.figure #fig-ch12-boundary src="book/figures/tikz/ch12/boundary.tex" caption="The patient-data boundary. Raw data carry a run ID and no identity, and may leave for analysis and testing; the link from run to patient and the DICOM images stay inside, protected and audited." alt="Two zones separated by a dashed line labeled the boundary. On the left, raw data with no patient identity: list-mode files with run ID, configuration and a simulated flag, and sinograms, with arrows to a physicist's workstation and to a bug report or test reconstruction. On the right, patient data, protected and audited: the modality worklist feeding the one protected place that links a run to a patient, and DICOM images with name, ID and birth date going to the PACS. A curved arrow labeled reconstruction crosses the boundary from the sinograms to the DICOM images." width="100%"}
@@ -567,18 +582,20 @@ the boundary.
 The list-mode file is where the DAQ's requirements become evidence.
 
 - **The format is a design output.** Its specification (`docs/formats/mdq-l1.md`) is an interface
-  specification under document control; a change follows the versioning rules and change control
+  specification under document control. A change follows the versioning rules and change control
   (IEC 62304, Chapter 14).
 - **Integrity is a requirement with tests.** The CRC rules, "one corrupt byte costs one block", the
   closing block and the durability order are requirements (SRS-LMF-001 to 008, SRS-OUT-001 to 010),
   verified by unit tests, a fuzz target and a crash test. A lost block is a hazard for the risk
-  analysis (ISO 14971, Chapter 15); the CRCs, the fsync policy and the faults are its risk controls.
+  analysis (ISO 14971, Chapter 15), and the CRCs, the fsync policy and the faults are its risk
+  controls.
 - **The fsync policy is a documented decision**, measured on the target hardware.
 - **SOUP is a cost of the format choice.** A custom format avoids it and takes on its own
   maintenance.
 - **Records of the run.** The header and the run record make each acquisition traceable to its
-  settings and losses; your quality system says what is retained with raw data, and for how long.
-- **Patient data stay inside the boundary.** Raw files carry no identity; DICOM export follows the
+  settings and losses. Your quality system says what is retained with raw data, and for how long.
+- **Patient data stay inside the boundary.** Raw files carry no identity, and DICOM export follows
+  the
   device's conformance statement (PS3.2).
 
 :::
@@ -598,9 +615,9 @@ The list-mode file is where the DAQ's requirements become evidence.
 ## Exercises {.unnumbered}
 
 **Exercise 12.1 (M): A list-mode writer with versioning and block CRCs.** *Goal:* write and read
-MDQ-L1 files from the specification alone: a versioned header with its own CRC, blocks protected
-by a payload CRC and a header CRC, and a reader that detects one corrupted byte and skips
-exactly the damaged block. *Time:* 3 hours. Files:
+MDQ-L1 files from the specification alone. They have a versioned header with its own CRC, and blocks
+protected by a payload CRC and a header CRC. The reader detects one corrupted byte and skips exactly
+the damaged block. *Time:* 3 hours. Files:
 `exercises/ch12/e1_listmode_writer/`.
 
 **Exercise 12.2 (M): From list mode to a sinogram, in Python.** *Goal:* histogram a list-mode
@@ -625,9 +642,9 @@ crash cannot explain. *Time:* 2.5 hours. Files:
 ## MiniDAQ milestone: a list-mode writer and a sinogram histogrammer {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ stores its coincidences in versioned, checksummed list-mode files that
-survive a crash, histograms them into sinograms with the scanner's geometry, and has a format
-specification that a reader can be built from. **Start:** tag `ch11`. **End:** tag `ch12`.
+**Goal.** MiniDAQ stores its coincidences in versioned, checksummed list-mode files that survive a
+crash. It histograms them into sinograms with the scanner's geometry. It has a format specification
+that a reader can be built from. **Start:** tag `ch11`. **End:** tag `ch12`.
 :::
 
 1. Add `core/crc32.hpp` (slicing-by-8 and a byte-at-a-time reference, SRS-LMF-001 and 002) and
@@ -648,20 +665,26 @@ specification that a reader can be built from. **Start:** tag `ch11`. **End:** t
    `writer_throughput`, and the measurements `writer.py`, `crash.py` and `sinogram.py` with results.
 7. Write `docs/formats/mdq-l1.md` and ADR 0012, and mark ADR 0007 superseded.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; `tools/static_analysis.sh`
-reports nothing; the fuzz target runs for 60 s without a finding; the Python and C++ readers read
-each other's writers' files; the crash test recovers every written record in 20 of 20 trials; the
-writer's sustained rate with fsync on the target disk exceeds the sorter's output at its limit; one
-command regenerates each measurement, whose header names the machine. Tag `ch12`.
+**Definition of done.**
+
+- `ci/run_all.sh` is green on all six presets, and `tools/static_analysis.sh` reports nothing.
+- The fuzz target runs for 60 s without a finding.
+- The Python and C++ readers read each other's writers' files.
+- The crash test recovers every written record in 20 of 20 trials.
+- The writer's sustained rate with fsync on the target disk exceeds the sorter's output at its
+  limit.
+- One command regenerates each measurement, whose header names the machine.
+
+Tag `ch12`.
 
 ## Summary {.unnumbered}
 
 - List mode stores every coincidence with its time; a sinogram is a product for one reconstruction.
-- MDQ-L1: 16 bytes per record, a 64-bit base time per block, settings in the header, a version
+- MDQ-L1 has 16 bytes per record, a 64-bit base time per block, settings in the header, a version
   checked first, and a CRC-32 per block header and payload (7 ns of the 20 ns per record).
 - A sinogram indexes lines by angle and distance, with uneven radial positions, SSRB, the
   Michelogram and TOF bins.
-- Durability is an order: data, fsync, close, rename, directory fsync; an fsync error is a fault.
+- Durability is an order: data, fsync, close, rename, directory fsync. An fsync error is a fault.
   The sink pushes back instead of dropping, at about 19 M coincidences per second with fsync.
 - Raw files carry no patient identity; the run record and the `simulated` flag make every run
   traceable.
