@@ -20,8 +20,6 @@ Reading: about 4 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
 
 ## Processes
 
-### The intuition
-
 A process is a running program with its own memory, descriptors and process id; if it crashes,
 the others go on. A thread runs *inside* a process and shares its memory, so a crash in one thread
 ends them all. MiniDAQ is one process with several threads, because its stages share buffers of
@@ -246,9 +244,9 @@ at a chosen block and check that the run is never reported as a clean stop.
 
 ### What a signal is
 
-A signal is the kernel's way to interrupt a process: `SIGTERM` asks it to stop (systemd, `kill`),
-`SIGINT` is Ctrl-C, `SIGSEGV` an invalid memory access, `SIGPIPE` a write to a pipe or socket
-whose reader is gone, `SIGCHLD` a child's end. `SIGKILL` cannot be caught. Most default actions
+A signal is the kernel's way to interrupt a process. `SIGTERM` asks it to stop (systemd, `kill`),
+and `SIGINT` is Ctrl-C. `SIGSEGV` is an invalid memory access, `SIGPIPE` a write to a pipe or socket
+whose reader is gone, and `SIGCHLD` a child's end. `SIGKILL` cannot be caught. Most default actions
 end the process; a program can ignore, catch or *block* most signals.
 
 ### What a handler may do
@@ -448,7 +446,7 @@ bool Connection::on_readable() {
 ```
 
 Suppose a client sends `{"cmd":"status"}\n{"cmd":"stop"}\n`. In one read, the loop calls `on_line`
-twice. As `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server that treats
+twice. If it arrives as `{"cmd":"sta` and then the rest, the first pass keeps eleven bytes. A server that treats
 each `read` as a message passes every loopback test and fails on a real network. The limit at the
 end stops a client that never sends a newline.
 
@@ -480,6 +478,9 @@ void on_term(int) { std::printf("stopping\n"); std::exit(0); }
 int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 ```
 
+Fix it in five steps, as the box shows.
+
+::: {.box-steps #steps-f4 title="On the job: make a signal handler safe"}
 1. **Run it and stop it.** `systemctl stop` sends `SIGTERM`, and the handler runs mid-block,
    between "block 42 begin" and "block 42 end". `exit` runs the static destructors on half-filled
    buffers. The log shows a block that never ended, and no summary.
@@ -493,6 +494,7 @@ int main() { std::signal(SIGTERM, on_term); for (;;) process_block(); }
 5. **Verify.** The test starts the worker as a child, waits for the ready byte (no sleep), sends
    the signal, and checks the exit status, the summary and that every block that began also
    ended. That is Exercise F4.3.
+:::
 
 ## Exercises {.unnumbered}
 

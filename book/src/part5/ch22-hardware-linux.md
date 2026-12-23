@@ -1,22 +1,21 @@
 # Talking to hardware from Linux {#ch22}
 
 ::: box-why
-The 8:00 quality control spectrum of a phantom has its photopeak at 511 keV; the 13:30 one, with a
-lower count rate, at 485 keV: the cooling failed and the detector blocks warmed from 25 to
-29 °C. At 34 mV per degree the SiPMs' breakdown rose by 136 mV and the overvoltage fell from 2.70 V to 2.56 V: 5% less gain. The DAQ sets every bias voltage through registers, so
+The 8:00 quality control spectrum of a phantom has its photopeak at 511 keV. The 13:30 one, with a
+lower count rate, has it at 485 keV: the cooling failed, and the detector blocks warmed from 25 to
+29 °C. At 34 mV per degree the SiPMs' breakdown rose by 136 mV, and the overvoltage fell from
+2.70 V to 2.56 V: 5% less gain. The DAQ sets every bias voltage through registers, so
 MiniDAQ gets typed registers, a slow control whose bias follows the temperature, and a fail-safe
 state.
 :::
 
-**Before you start.** Chapter 3 (threads, atomics and the memory model), Chapter 6 (ports and
-adapters), Chapter 8 (SiPMs, energy resolution and the energy window), Chapter 9 (the readout link),
-Chapter 15 (the hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises:
+**Before you start.** Chapter 3 (threads, atomics and the memory model) and Chapter 6 (ports and
+adapters). Chapter 8 (SiPMs, energy resolution and the energy window) and Chapter 9 (the readout
+link). Chapter 15 (the hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises:
 6 to 8 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
 later.
 
 ## How Linux gives a program its hardware
-
-### The intuition
 
 A user-space program's addresses are virtual, and a device's registers are mapped nowhere until
 somebody asks, in one of two ways (Chapter F4 has the system calls):
@@ -45,8 +44,8 @@ Which to use:
 - **A kernel driver exists and does what you need** (a hwmon sensor, a network card, a USB-serial
   adapter): use it, with its locking, error handling and maintenance by others.
 - **Registers only, no DMA, no fast interrupts**: map them from user space through the `resourceN`
-  file in sysfs, or the UIO framework (`uio_pci_generic` for PCI, or a platform device on an
-  embedded board), where a `read` of the 4-byte counter from `/dev/uioN` blocks until the next
+  file in sysfs, or use the UIO framework (`uio_pci_generic` for PCI, or a platform device on an
+  embedded board). With UIO, a `read` of the 4-byte counter from `/dev/uioN` blocks until the next
   interrupt.
 - **DMA from user space**: VFIO, which puts the device behind the IOMMU so a wrong descriptor
   address cannot overwrite the kernel's memory, as a device doing DMA through UIO can.
@@ -62,7 +61,7 @@ Figure [](#fig-ch22-paths) summarizes the four choices.
 A kernel driver runs with every privilege of the kernel, so a bug in it can corrupt any process,
 including the one that writes the patient's data: Chapter 14's segregation argument no longer holds
 for it. A user-space driver over UIO or VFIO keeps a defect inside one process. Keep kernel code
-small, and prefer frameworks the kernel already maintains (assumption: confirm with team whether the
+small, and prefer frameworks the kernel already maintains (ask your team whether the
 product ships its own kernel modules and how they are verified).
 :::
 
@@ -157,12 +156,10 @@ So MiniDAQ reads the board's identity register at the start of every cycle and t
 
 ## Register maps from one specification
 
-### The intuition
-
 A board's register map is an interface between two teams, and it changes: a register added, a field
 moved, a bit made write-1-to-clear. A hand-written copy drifts, so generate both sides from one
-source: SystemRDL 2.0 (Accellera) or IP-XACT (IEEE 1685) if your firmware team uses one, or for a
-few dozen registers a simpler format and a small generator, as in MiniDAQ.
+source. Use SystemRDL 2.0 (Accellera) or IP-XACT (IEEE 1685) if your firmware team uses one. For a
+few dozen registers, a simpler format and a small generator do, as in MiniDAQ.
 
 ### The specification
 
@@ -243,17 +240,17 @@ Three kinds of test cover the layer:
 - The field arithmetic is checked bit by bit, including a signed field: the temperature register
   holds a 16-bit two's complement number in 1/128 °C, and `0xF380` must decode to −25.0 °C.
 - `MmioBus` is tested on real mapped memory: a `memfd` (an anonymous file in memory) stands in for
-  the region, so the test checks that each access is one load or store at the right offset, and that
+  the region. The test checks that each access is one load or store at the right offset, and that
   an access outside the region or not aligned is refused.
 
 ## Slow-control buses and sensors
 
 ### What is on a detector board
 
-A detector board also carries slow-control parts: temperature sensors, the bias supply (a DC-DC
-converter with a DAC for its setpoint and an ADC that measures output and current), voltage
-monitors, perhaps a fan controller and an EEPROM with the serial number and calibration, on slow,
-simple buses:
+A detector board also carries slow-control parts. They are temperature sensors, the bias supply,
+voltage monitors, and perhaps a fan controller and an EEPROM with the serial number and
+calibration. The bias supply is a DC-DC converter with a DAC for its setpoint and an ADC that
+measures output and current. All of them sit on slow, simple buses:
 
 - **I2C**: two wires, addressed devices, typically 100 or 400 kbit/s. An absent or busy device does
   not acknowledge its address, and the access fails at once. `/dev/i2c-N`.
@@ -287,8 +284,8 @@ sensor, or a register never written.
 
 A SiPM's gain is proportional to the overvoltage, the bias minus the breakdown voltage (Chapter 8),
 which rises with temperature. For the book's Hamamatsu S14160-3050HS the datasheet gives a breakdown
-of 38 V at 25 °C, 34 mV/°C, a recommended overvoltage of 2.7 V and a gain of 2.5 × 10^6^ there
-(onsemi's J-Series: near 24.5 V and 21.5 mV/°C). At a fixed bias, one degree warmer takes 34 mV off
+of 38 V at 25 °C and 34 mV/°C. It recommends an overvoltage of 2.7 V, with a gain of 2.5 × 10^6^
+there (onsemi's J-Series: near 24.5 V and 21.5 mV/°C). At a fixed bias, one degree warmer takes 34 mV off
 2.7 V: 1.3% of gain per degree. So the bias follows the temperature:
 
   V~bias~(T) = V~bd~(25 °C) + k · (T − 25 °C) + V~ov~
@@ -304,14 +301,17 @@ daily quality control remove what compensation leaves (H-10 below).
 
 ### MiniDAQ's slow control
 
-`SlowControl` runs a cycle every 100 ms on its own thread. For each board it:
+`SlowControl` runs a cycle every 100 ms on its own thread. The box gives one cycle for one board
+as steps.
 
-1. reads the identity, the temperature, the status, the error flags, the measured bias and the
-   bias current;
-2. checks each against its limits;
-3. computes the bias for the temperature and clamps it to fixed limits (36 to 43 V);
-4. writes a new setpoint only if it moved by at least 5 mV, about 0.15 °C, so a noisy sensor does
-   not make the supply chatter.
+::: {.box-steps #steps-ch22 title="On the job: keep a board's gain constant"}
+1. **Read the board.** Read the identity, the temperature, the status, the error flags, the
+   measured bias and the bias current.
+2. **Check each reading against its limits.**
+3. **Compute the bias for the temperature**, and clamp it to fixed limits (36 to 43 V).
+4. **Write a new setpoint only if it moved by at least 5 mV**, about 0.15 °C, so that a noisy
+   sensor does not make the supply chatter.
+:::
 
 The settings are a plain struct:
 
@@ -337,7 +337,7 @@ The cycle for one board is short enough to read whole:
 
 At 35 °C the board is in warning and the acquisition goes on; the warning clears only below 34 °C,
 so a temperature hovering at 35.0 does not flood the operator. At 40 °C the board is in alarm, a
-fault: the bias goes off and stays off. The numbers are this book's (assumption: confirm with team);
+fault: the bias goes off and stays off. The numbers are this book's (ask your team);
 the shape is common to every slow control. Figure [](#fig-ch22-states) draws the three levels and
 the latch.
 
@@ -351,8 +351,8 @@ the cause goes away; a self-clearing fault would cycle an overheating board's bi
 MiniDAQ the acknowledgment is the `reset` command, which clears the board's sticky error flags and
 powers it up again, to latch again if the cause remains.
 
-A test found a subtlety: after `reset` the service returns to `idle` at once, the slow control
-processes the acknowledgment up to 100 ms later, and meanwhile the monitor saw the old fault and
+A test found a subtlety. After `reset` the service returns to `idle` at once, but the slow control
+processes the acknowledgment up to 100 ms later. Meanwhile the monitor saw the old fault and
 moved back to `fault`. The fix is a sequence number: each cycle publishes the acknowledgment count
 it has processed, and a fault from a cycle that has not seen the latest acknowledgment is not
 reported.
@@ -419,9 +419,10 @@ warms a detector by writing a number:
 
 ### Testing without hardware, at simulated time
 
-`FakeBoard` is a board as a program: its eleven registers (those of map 1.0; Chapters 24 and 38 add
-four) with their access rules, a supply that moves towards its setpoint at the programmed rate, the
-overtemperature trip, and three failure modes (unresponsive, vanished, weak supply). Its time is a
+`FakeBoard` is a board as a program. It has eleven registers (those of map 1.0; Chapters 24 and 38
+add four) with their access rules, and a supply that moves towards its setpoint at the programmed
+rate. It also has the overtemperature trip and three failure modes: unresponsive, vanished and
+weak supply. Its time is a
 function its owner gives:
 
 ```{.cpp include="minidaq/src/hw/fake_board.cpp" snippet="fake-physics"}
@@ -443,10 +444,11 @@ One test runs the real thread with the steady clock; every other test calls `ste
 chooses.
 
 The service is tested with the real adapter, simulated boards, a temperature file and a 10 ms
-period, and a system test does the same with the shipped programs: two boards, a run, a file
+period. A system test does the same with the shipped programs: two boards, a run, and a file
 rewritten to 41.5 °C. The run stops with
-`hw: board 0 (slot 0): temperature 41.50 C is at or above the alarm limit 40.0 C`, board 1 stays ready, the flight recorder holds the `hw_fault` event, and a
-reset holds only after the board cools.
+`hw: board 0 (slot 0): temperature 41.50 C is at or above the alarm limit 40.0 C`. Board 1 stays
+ready, and the flight recorder holds the `hw_fault` event. A reset holds only after the board
+cools.
 
 ::: box-regulated
 The slow control implements risk controls of a new hazard, H-10: detector gain drifts with
@@ -501,8 +503,9 @@ in TOML and writes a C++ header of constants (address, mask and shift of every f
 minutes. Files: `exercises/ch22/e1_regmap/`.
 
 **Exercise 22.2 (M): A bias controller with limits and alarms.** *Goal:* write the decision of one
-slow-control cycle for one board: the bias for the temperature, clamped to limits, a warning with
-hysteresis, an alarm that latches until acknowledged, and a reading that is not believed. *Time:* 60
+slow-control cycle for one board. It covers the bias for the temperature, clamped to limits, and a
+warning with hysteresis. It also covers an alarm that latches until acknowledged, and a reading that
+is not believed. *Time:* 60
 minutes. Files: `exercises/ch22/e2_bias_control/`.
 
 **Exercise 22.3 (E): Decode a temperature sensor.** *Goal:* decode the temperature and the device ID
@@ -511,16 +514,16 @@ first conversion. *Time:* 30 minutes. Files:
 `exercises/ch22/e3_tmp117/`.
 
 **Exercise 22.4 (H): Fail safe when a supply stops answering.** *Goal:* write the guard around a
-bias supply with a command interface: bounded retries of idempotent commands only, a deadline for
-reaching the setpoint, a fail-safe state that is entered once and left only by an acknowledgment,
-and an honest report when even the switch-off cannot be confirmed. *Time:* 90 minutes. Files: `exercises/ch22/e4_supply_guard/`.
+bias supply with a command interface. It allows bounded retries of idempotent commands only, and a
+deadline for reaching the setpoint. Its fail-safe state is entered once and left only by an
+acknowledgment. It reports honestly when even the switch-off cannot be confirmed. *Time:* 90 minutes. Files: `exercises/ch22/e4_supply_guard/`.
 
 ## MiniDAQ milestone: the detectors stay at their gain {.unnumbered}
 
 ::: box-milestone
 **Goal.** MiniDAQ reaches front-end boards through typed registers generated from one
-specification, over a memory-mapped bus or a simulated board; a slow control keeps every board's
-overvoltage constant as its temperature changes and latches faults with the bias off; the service
+specification, over a memory-mapped bus or a simulated board. A slow control keeps every board's
+overvoltage constant as its temperature changes, and latches faults with the bias off. The service
 takes no data while a board is not ready or has a fault, and every run records its detectors'
 state.
 **Start:** tag `ch21`. **End:** tag `ch22`.
@@ -541,10 +544,10 @@ state.
 6. Add the service tests with simulated boards and the system test `system.hardware`.
 7. Add Exercises 22.1 to 22.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows every SRS-HW requirement tested; H-10 is closed in the risk file;
-the system test stops a run on a hot board and recovers after an acknowledgment; every starter of
-the chapter fails. Tag `ch22`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows every SRS-HW requirement tested, and H-10 is closed in the risk
+file. The system test stops a run on a hot board and recovers after an acknowledgment. Every
+starter of the chapter fails. Tag `ch22`.
 
 ## Summary {.unnumbered}
 

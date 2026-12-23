@@ -36,7 +36,7 @@ figcaption { font-size: 0.86em; text-align: left; color: #1F2937;
       font-family: "Helvetica Neue", Arial, sans-serif; margin-top: 0.4em; }
 figcaption .figure-number { font-weight: bold; }
 div.box-why, div.box-regulated, div.box-askteam, div.box-mistakes, div.box-note, div.box-milestone,
-div.box-exercise, div.box-objectives, div.box-prereq, div.box-check, div.box-summary {
+div.box-exercise, div.box-objectives, div.box-prereq, div.box-check, div.box-summary, div.box-steps {
   border: 1px solid #CBD5E1; border-radius: 0; padding: 0.3em 0.8em; margin: 1em 0; }
 div.box-title p { margin: 0.2em 0; font-family: "Helvetica Neue", Arial, sans-serif; }
 .sourceCode .kw { color: #0033b3; font-weight: bold; }

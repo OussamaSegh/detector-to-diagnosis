@@ -10,8 +10,8 @@ privilege, and a signed two-slot updater.
 :::
 
 **Before you start.** Chapter 4 (real-time profiles and their privileges), Chapter 7 (SBOM and
-SOUP), Chapter 14 (maintenance and configuration management in IEC 62304), Chapter 17 (threat model,
-TLS, tokens), Chapter 21 (crash reports) and Chapter 22 (device permissions). The units need a
+SOUP) and Chapter 14 (maintenance and configuration management in IEC 62304). Chapter 17 (threat
+model, TLS, tokens), Chapter 21 (crash reports) and Chapter 22 (device permissions). The units need a
 machine with systemd; a container runs only the tests. Reading: about 3 hours. Exercises: 3 to 4
 hours. Milestone: 5 hours. If time is short, do Exercises 25.1 and 25.3.
 
@@ -31,8 +31,8 @@ verification. Figure [](#fig-ch25-stack) draws the two halves.
 ### Two ways to a controlled platform
 
 - **A distribution with pinned versions.** Start from a long-term release (MiniDAQ uses Ubuntu 26.04
-  LTS), install exactly the verified versions, turn off automatic updates, and capture an image: its
-  security team and backported fixes, with its size and rhythm.
+  LTS), install exactly the verified versions, turn off automatic updates, and capture an image. You get the
+  distribution's security team and backported fixes, with its size and rhythm.
 - **An image built from source** with the Yocto Project or Buildroot: a small, fully known root file
   system with an SBOM from the build. You follow security fixes yourself, or buy that work.
 
@@ -151,7 +151,7 @@ Three loops beat:
 - with hardware, the slow control, every 100 ms by default, at most 3 s.
 
 The limits are many periods long on purpose: killing a busy server during a scan does more harm
-than the hang. The longest legitimate pause decides each limit (assumption: confirm with team,
+than the hang. The longest legitimate pause decides each limit (ask your team, and measure it
 against the slowest command and the slowest board operation).
 
 ### The watchdog thread
@@ -180,7 +180,7 @@ minute. The server ran under a stand-in for systemd with `WatchdogSec=10s`:
 
 A healthy server pinged every 5.00 s for 32 s. The bound is the interval plus the longest silence
 limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start
-(assumption: confirm with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
+(ask your team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
 
 ```{.figure #fig-ch25-watchdog src="book/figures/tikz/ch25/watchdog.tex" caption="The measured run with the hung_bus fault. The slow control never beats; the first check after its 3 s limit withholds the ping, and systemd acts 10 s after the last ping it received." alt="Time line from 0 to 16 seconds. The slow-control row is hung from the start. A dashed line at 3 s marks it unhealthy. The watchdog thread pings at 0.01 s, and at 5.01 s it sends an unhealthy status and no ping. A line at 10.01 s marks systemd acting. Arrows show WatchdogSec as 10 s and the worst case for any hang as 15 s." width="95%"}
 ```
@@ -197,7 +197,7 @@ Figure [](#fig-ch25-service) shows the whole life cycle.
 
 A hung kernel needs the PC's hardware watchdog (`RuntimeWatchdogSec=` in `system.conf`), which
 resets the machine; whether a reset suits a scan is a platform decision
-(assumption: confirm with team).
+(ask your team).
 
 ## Least privilege for a service
 
@@ -257,7 +257,7 @@ Each way an update can fail must still leave a scanner that acquires:
 | The bundle is an older version | it is refused unless a person asks for a downgrade |
 | Two updates run at once | the second one is refused |
 
-Copying over the running version fails most of these. Package managers fail a power cut halfway
+Copying over the running version fails most of these. Package managers fail on a power cut halfway through
 and a return without a person. MiniDAQ's updater handles MiniDAQ's files; the platform is updated
 as an image (ADR 0020).
 
@@ -289,7 +289,7 @@ key in `/etc/minidaq/update-keys/`:
 
 Then product, platform, version (Semantic Versioning, Exercise 25.2), size and digest are checked;
 only then is anything written. Several keys allow rotation. The private key stays in a hardware
-security module or on an offline machine (assumption: confirm with team how the key is held and who
+security module or on an offline machine (ask your team how the key is held and who
 may sign). Figure [](#fig-ch25-bundle) shows the order.
 
 ```{.figure #fig-ch25-bundle src="book/figures/tikz/ch25/bundle.tex" caption="The checks a bundle passes, in order. The signature is checked before any byte of the manifest is parsed, nothing is written before the archive's digest matches, and every refusal leaves the installed system as it was." alt="Five boxes in a row: the Ed25519 signature, product and platform id, a version newer than the confirmed one, archive size and SHA-256, then extraction checked against MANIFEST.sha256. Under each, a red arrow names what it refuses: an unknown key, another product or platform, an older version, damage in transit, and missing, extra or altered files." width="95%"}
@@ -326,7 +326,7 @@ The unit does the rest. `ExecStartPost=+/usr/lib/minidaq/minidaq_update confirm`
 `READY=1`; a version that fails three times makes `OnFailure=` start `minidaq-rollback.service`. If
 the failing version is the confirmed one, `rollback` exits with 3 (SRS-PLT-010) and waits for a
 person. The updater lives outside the slots, so no update can break the way back. "Comes up" is a
-weak "works"; confirming after a daily QC scan is open in ADR 0020.
+weak "works"; confirming after a daily QC scan is an open question in ADR 0020.
 
 Installing three programs (0.7 MB, 1.7 MB unpacked) took 46 to 62 ms, a rollback 5 ms and a
 confirmation 4 ms. Figure [](#fig-ch25-measured) shows them next to the exposure score.
@@ -337,14 +337,17 @@ confirmation 4 ms. Figure [](#fig-ch25-measured) shows them next to the exposure
 ### Surviving a power cut
 
 The order of the writes is the design. After every write a checked version must start, and the
-next start must know what was interrupted:
+next start must know what was interrupted. The box gives the order for each command.
 
-- **Install: verify, extract, check, record, switch.** A cut before the record leaves a slot that
-  nothing points to. A cut between the record and the switch leaves a recorded trial that is not
-  current; the next start discards it, and the old version runs.
-- **Rollback: switch, then record.** A cut between leaves a trial that is not current, which the
-  next start discards. The other order could leave the failed version running, unmarked.
-- **Confirm: one atomic write** of the state file, written to a temporary name, synced and renamed.
+::: {.box-steps #steps-ch25 title="On the job: order the writes of an update"}
+1. **Install: verify, extract, check, record, switch.** A cut before the record leaves a slot that
+   nothing points to. A cut between the record and the switch leaves a recorded trial that is not
+   current; the next start discards it, and the old version runs.
+2. **Roll back: switch, then record.** A cut between the two leaves a trial that is not current, which the
+   next start discards. The other order could leave the failed version running, unmarked.
+3. **Confirm with one atomic write** of the state file: write it to a temporary name, sync it and
+   rename it.
+:::
 
 `open()`, which every command runs first, does that repair:
 
@@ -374,10 +377,10 @@ Exercise 25.4).
 
 ### Image updates and their frameworks
 
-Updating the platform is the same problem at scale: RAUC, SWUpdate and Mender install root file
-systems into A/B partitions with bootloader fallback, OSTree switches versioned trees at boot, all
-signing bundles and all platform SOUP, and secure boot moves the check into the hardware's root of
-trust. The choice is the platform team's (assumption: confirm with team); MiniDAQ's updater only
+Updating the platform is the same problem at scale. RAUC, SWUpdate and Mender install root file
+systems into A/B partitions with bootloader fallback, and OSTree switches versioned trees at boot.
+All of them sign bundles, and all of them are platform SOUP. Secure boot moves the check into the
+hardware's root of trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
 touches `/opt/minidaq`. Figure [](#fig-ch25-images) shows both kinds of update.
 
 ```{.figure #fig-ch25-images src="book/figures/tikz/ch25/images.tex" caption="Updating the platform and updating MiniDAQ. A secure-boot chain verifies each stage before it runs the next; an image framework writes the root file system that is not running and the bootloader falls back if it fails. MiniDAQ's updater touches only its own two slots under /opt/minidaq. A generic drawing, not any framework's layout." alt="Left: four stacked boxes, firmware as the root of trust, bootloader, kernel and root file system, each verifying the next. Right: a disk with a boot partition holding the bootloader and its state, two root file systems, root A running and root B holding the update, with arrows from the boot partition: boot the update to root B and, dashed, fall back if it fails to root A. Below them, /opt/minidaq with MiniDAQ's own slots a and b. A note says an image framework such as RAUC, SWUpdate, Mender or OSTree writes root A or B, while MiniDAQ's updater writes only its slots." width="95%"}
@@ -461,8 +464,8 @@ unsigned one (SRS-CAL-008). The QC tool refuses a run it cannot verify (`minidaq
 signs its report (`--sign`). All of it is off until the site installs keys.
 
 Two limits remain. The run key is readable by the server's account, so a signature shows that the
-account wrote the run, not that nobody misused it (assumption: confirm with team how keys are
-held). And a crash between record and signature leaves a run that does not verify: loud, but
+account wrote the run, not that nobody misused it (ask your team how keys are
+held). And a crash between the record and the signature leaves a run that does not verify: loud, but
 someone must decide what to do with it.
 
 ## Exercises {.unnumbered}
@@ -488,15 +491,15 @@ leave the tree. *Time:* 60 minutes. Files:
 
 ::: box-milestone
 **Goal.** MiniDAQ runs on a defined platform as a hardened systemd service whose watchdog sees a
-hung loop, and new versions arrive as signed bundles that install into a second slot as a trial,
+hung loop. New versions arrive as signed bundles that install into a second slot as a trial. They
 roll back by themselves when they do not start, and survive a power cut at any step. **Start:** tag
 `ch24`. **End:** tag `ch25`.
 :::
 
-1. Write change request CR-0011 and ADR 0020; add SRS-PLT-001 to SRS-PLT-011 (SRS version 14), risk
-   controls RC-32 and RC-33 (H-05) and RC-34 (H-08), and the update elements and threats T-39 to
-   T-53 to the threat model (version 3); update the architecture description (version 11), the SOUP
-   list (version 8) and the tool list.
+1. Write the change request (CR-0011) and its design record. Add eleven platform requirements (SRS
+   version 14), and three risk controls for an interrupted acquisition and an unauthorized party.
+   Add the update elements and threats T-39 to T-53 to the threat model (version 3). Update the
+   architecture description (version 11), the SOUP list (version 8) and the tool list.
 2. Add `rt::Heartbeat` and `rt::HealthMonitor`, beat in the acquisition service's monitor, the
    control server and the slow control, and give `FakeBoard` the fault `hung_bus`.
 3. Add `control::ServiceManagerLink` and `control::Watchdog`, and in `minidaq_server` the watch
@@ -507,10 +510,10 @@ roll back by themselves when they do not start, and survive a power cut at any s
    check `tools/check_units.py`, and the installation document `docs/platform/installation.md`.
 6. Add the measurement `measurements/ch25/service_and_update.py` and Exercises 25.1 to 25.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified;
-`systemd-analyze security --offline=true` rates the unit "OK"; the system-call filter refuses
-nothing the measurement's run made; every starter of the chapter fails. Tag `ch25`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified, and
+`systemd-analyze security --offline=true` rates the unit "OK". The system-call filter refuses
+nothing the measurement's run made, and every starter of the chapter fails. Tag `ch25`.
 
 ## Summary {.unnumbered}
 

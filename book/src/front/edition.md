@@ -31,5 +31,5 @@ Every code listing in this book is included from that repository at build time, 
 is compiled and tested.
 
 Hardware numbers in this book are typical values for a brain PET scanner and are marked
-*assumption: confirm with team*. The copyright page says what the book is not a substitute
+"ask your team". The copyright page says what the book is not a substitute
 for.

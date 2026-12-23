@@ -3,20 +3,20 @@
 ::: box-why
 A coincidence compares time stamps from two boards, and time of flight reads meaning into a few
 hundred picoseconds. After a mains dip, one of the scanner's 72 boards lost PLL lock for a few
-microseconds and relocked 400 ps away: coincidences were unchanged, but time of flight moved that
+microseconds and relocked 400 ps away. Coincidences were unchanged, but time of flight moved that
 block's annihilations by 6 cm. The software read registers every 100 ms; the lock status was not one
 of them. This chapter follows the clock to the time stamp and makes MiniDAQ watch its own time base
 during every run.
 :::
 
-**Before you start.** Chapter 8 (coincidences and time of flight), Chapter 10 (the sorter and its
-delayed window), Chapter 22 and Chapter 24 (the boards, their registers and the interface control
-document) and Chapter 26 (the timing calibration and its least squares). Reading: about 3 hours.
+**Before you start.** Chapter 8 (coincidences and time of flight) and Chapter 10 (the sorter and
+its delayed window). Chapters 22 and 24 (the boards, their registers and the interface control
+document). Chapter 26 (the timing calibration and its least squares). Reading: about 3 hours.
 Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 38.3.
 
 ## One time base for many boards
 
-A time stamp is a count of picoseconds on one board's clock: a counter driven by the sampling clock
+A time stamp is a count of picoseconds on one board's clock. A counter driven by the sampling clock
 gives the coarse time, and a fine time measurement inside one period gives the rest. For two boards'
 stamps to be comparable, three things must hold:
 
@@ -34,9 +34,9 @@ coincidence time resolution (Chapter 8). **Wander** is slow variation, mostly fr
 **Offset** is a constant difference of phase, and **skew** the difference of offsets between two
 places in a distribution. Jitter blurs; an offset that changes during a run moves.
 
-A moved time base harms time of flight most: at 15 mm per 100 ps (Chapter 8), a block's clock off by
-400 ps moves every event on its lines by 60 mm, while MiniDAQ's 4 ns window, which holds trues
-within about 1.3 ns, loses few coincidences. Every later calibration made from such a run inherits
+A moved time base harms time of flight most. At 15 mm per 100 ps (Chapter 8), a block's clock off by
+400 ps moves every event on its lines by 60 mm. MiniDAQ's 4 ns window, which holds trues within
+about 1.3 ns, loses few coincidences. Every later calibration made from such a run inherits
 the error. A clock that steps backward far enough is caught: the sorter counts singles out of order
 and the run faults (RC-06 and RC-07 of hazard H-02). A step forward, a drift or a small step
 backward is caught by nothing.
@@ -46,16 +46,15 @@ backward is caught by nothing.
 Most scanners give every board the same clock by wire. A reference oscillator of 10 to 100 MHz
 feeds a tree of fan-out buffers and a cable to each board, where a phase-locked loop (PLL)
 multiplies it into the sampling clock. A start pulse travels the same tree, so all counters clear on
-the same reference edge (assumption: confirm with team how the product's boards are clocked and
+the same reference edge (ask your team how the product's boards are clocked and
 started). Figure [](#fig-ch38-tree) shows the tree.
 
 ```{.figure #fig-ch38-tree src="book/figures/tikz/ch38/tree.tex" caption="How a scanner shares one time base. The reference and the start pulse reach every board through a fan-out; each board's phase-locked loop multiplies the reference into the sampling clock its counter and fine time measurement count. A loop that loses lock and locks again can come back elsewhere." alt="Block diagram: a reference oscillator and a start pulse enter fan-out buffers; cables lead from the fan-out to boards 1, 2 and 72, each with a PLL times N, then a counter with fine time, then time stamps. A note under the fan-out says cables of matched lengths, or delays measured once. A note under the last PLL, in the alarm color, says lock lost, relocked elsewhere: the board's times move." width="95%"}
 ```
 
-A PLL steers an oscillator until its divided output agrees in phase with the reference; while it
+A PLL steers an oscillator until its divided output agrees in phase with the reference. While it
 does, it is **locked**, and a lock detector says so. When the reference jumps, the loop loses lock
-and later locks again, possibly a whole period away, or a fraction of one (assumption: confirm with
-team what the product's boards do after a relock). The board's time stamps then move by an amount
+and later locks again, possibly a whole period away, or a fraction of one (ask your team what the product's boards do after a relock). The board's time stamps then move by an amount
 nothing in its data stream records.
 
 The tree gives every board the reference's frequency and fixed cable delays that a calibration
@@ -65,8 +64,8 @@ Only the PLL's lock detector and the data know.
 ### When there is no clock cable: synchronizing over a network
 
 Systems without a clock cable to every node synchronize over their network. In the **Precision
-Time Protocol** (PTP, IEEE 1588), a master sends Sync at t1, received at t2 on the slave's clock;
-the slave sends Delay_Req at t3, received at t4. If the path takes d each way and the slave is ahead
+Time Protocol** (PTP, IEEE 1588), a master sends Sync at t1, received at t2 on the slave's clock.
+The slave sends Delay_Req at t3, received at t4. If the path takes d each way and the slave is ahead
 by θ, then t2 - t1 = d + θ and t4 - t3 = d - θ (Figure [](#fig-ch38-ptp)):
 
 ```{.figure #fig-ch38-ptp src="book/figures/tikz/ch38/ptp.tex" caption="One exchange of the Precision Time Protocol. Two time stamps on each clock give the offset and the delay, provided the path takes as long in both directions; the slave's turnaround time cancels." alt="Timeline diagram with the master's time line on the left and the slave's on the right. Sync goes from the master at t1 to the slave at t2; Delay_Req goes from the slave at t3 to the master at t4. Beside it: t2 minus t1 equals d plus theta, t4 minus t3 equals d minus theta, theta is half the difference and d half the sum. A note: a path slower one way by a errs by a over 2." width="90%"}
@@ -83,14 +82,14 @@ equal directions and exact stamps:
 - **Filtering.** Queueing only adds delay, so a client keeps the exchanges with the shortest round
   trip (Exercise 38.1).
 
-The slave steers its clock with a proportional-integral servo: the integral term learns the
-frequency error, an offset too large to slew is stepped, and the integral must not wind up while
+The slave steers its clock with a proportional-integral servo. The integral term learns the
+frequency error, and an offset too large to slew is stepped. The integral must not wind up while
 the answer is at its limit (Exercise 38.2). Linux's `ptp4l` works this way.
 
 PTP with hardware stamps reaches tens of nanoseconds: enough to tie a scanner's time to the
 hospital's, far from enough for a coincidence. **White Rabbit**, from CERN and now the high accuracy
 profile of IEEE 1588-2019, also recovers the frequency from the Ethernet signal (synchronous
-Ethernet) and measures its phase to picoseconds, giving sub-nanosecond time over kilometers of
+Ethernet). It measures its phase to picoseconds, which gives sub-nanosecond time over kilometers of
 fiber. Either way, the board ends up as in Figure [](#fig-ch38-tree): an oscillator steered to a
 reference, with a lock that can be lost.
 
@@ -106,7 +105,7 @@ which adds one read-only register (`hw/feb.toml`, ICD-FEB version 5):
 
 A flag alone would miss a loop that relocks between two slow-control reads, 100 ms apart, so the
 firmware counts losses in the loop's own clock domain. Like `datagrams_sent` of Chapter 24, the count
-restarts at every trigger enable (assumption: confirm with team that the firmware counts a loss that
+restarts at every trigger enable (ask your team to confirm that the firmware counts a loss that
 ends before the next read). The slow control reads it in every cycle, after switching the triggers:
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="clock-status"}
@@ -114,7 +113,7 @@ ends before the next read). The slow control reads it in every cycle, after swit
 
 A board without a locked clock keeps a run from starting: `not_ready()` says "board 3 (slot 7) has
 no locked clock". A loss of lock during a run is a fault of the data, not of the board, so the bias
-stays on; the service records an audit event the moment the count grows, and the integrity verdict
+stays on. The service records an audit event the moment the count grows, and the integrity verdict
 counts the losses:
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="clock-audit"}
@@ -137,16 +136,19 @@ their clocks, measured for free.
 
 Three details turn the idea into a measurement:
 
-- **Trues, not prompts.** Randoms dilute a shift by the randoms fraction: with 30% randoms, a step
-  of 300 ps looks like 210. Subtracting the delayed window's sums (Chapter 10) leaves the trues.
-- **Only near the middle.** A random's noise grows with the square of its time difference, so the
-  monitor uses only differences within ±2 ns. The trues of a 300 mm scanner are within about
-  ±1 ns plus the resolution.
-- **A reference per pair, not zero.** A pair's mean depends on where the activity is. The first
-  intervals give each pair its reference r_ab, and later ones the shift s_ab = m_ab - r_ab. A
-  constant offset from the start is the timing calibration's business.
+::: {.box-steps #steps-ch38 title="On the job: measure clock shifts from the coincidences"}
+1. **Use trues, not prompts.** Randoms dilute a shift by the randoms fraction: with 30% randoms, a
+   step of 300 ps looks like 210. Subtracting the delayed window's sums (Chapter 10) leaves the
+   trues.
+2. **Use only the middle.** A random's noise grows with the square of its time difference, so the
+   monitor uses only differences within ±2 ns. The trues of a 300 mm scanner are within about
+   ±1 ns plus the resolution.
+3. **Give each pair a reference, not zero.** A pair's mean depends on where the activity is. The
+   first intervals give each pair its reference r_ab, and later ones the shift s_ab = m_ab - r_ab. A
+   constant offset from the start is the timing calibration's business.
+:::
 
-The monitor sits in the pipeline's pair stage. Per coincidence it does two block numbers, a pair
+The monitor sits in the pipeline's pair stage. Per coincidence it computes two block numbers and does a pair
 lookup and three additions:
 
 ```{.cpp include="minidaq/src/processing/timing_monitor.cpp" from="const std::uint32_t a = ScannerGeometry::block_of" to="s.sq[k] += d * d;"}
@@ -170,9 +172,9 @@ One offset per block explains them: s_ab = o_b - o_a. That is Chapter 26's cryst
 the scale of blocks, solved by the same weighted least squares: minimize the sum over pairs of
 (s_ab - (o_b - o_a))² / var_ab.
 
-Two properties matter more than the solver. A shift common to all blocks changes no pair, so the
+Two properties matter more than the solver. A shift common to all blocks changes no pair. So the
 normal equations L o = r, with L the Laplacian of the graph of pairs, are singular once per
-connected group; the monitor fixes each group's mean at zero. And hundreds of shifts fix 72
+connected group, and the monitor fixes each group's mean at zero. And hundreds of shifts fix 72
 offsets, so whether they agree is a test. Around any loop of pairs, block clock shifts sum to zero;
 two swapped cables or a changed geometry do not (Figure [](#fig-ch38-closure)).
 
@@ -187,8 +189,8 @@ chi-square:
 ```{.cpp include="minidaq/include/minidaq/processing/timing_monitor.hpp" from="struct BlockOffsets {" to="std::span<const PairShift> pairs);"}
 ```
 
-It adds J / n over each group (J a block of ones) to the 72 by 72 normal matrix and inverts it by
-Gauss-Jordan elimination, in 0.3 ms per interval; the covariance is the inverse less J / n.
+It adds J / n over each group (J a block of ones) to the 72 by 72 normal matrix. It inverts it by
+Gauss-Jordan elimination, in 0.3 ms per interval, and the covariance is the inverse less J / n.
 Chapter 26's 18,432 crystals needed conjugate gradients; 72 blocks can afford the covariance, which
 turns an offset into a decision.
 The whole file is `minidaq/include/minidaq/processing/timing_monitor.hpp`.
@@ -203,9 +205,9 @@ harmless 20 ps at high counts. The monitor asks for both:
 ```
 
 A block is at alarm above 250 ps and 5 standard deviations, at warning above 100 ps with the same
-significance. These limits suit a scanner without time of flight: 250 ps moves a time-of-flight
-position by 37 mm, so a time-of-flight scanner needs tighter limits and more counts (assumption:
-confirm with team the limits for the product).
+significance. These limits suit a scanner without time of flight. 250 ps moves a time-of-flight
+position by 37 mm, so a time-of-flight scanner needs tighter limits and more counts (ask
+your team for the limits for the product).
 
 The status reports each block's level, offset and standard deviation, and for the scanner the worst
 level, chi-square per degree of freedom and the intervals at alarm. The integrity verdict counts
@@ -229,7 +231,7 @@ single's time stamp as a real board would.
 | drift of 0.1 ppb (100 ps/s) from the start | alarm | 327 ± 26 | 3.5 | 100 | 1.08 |
 
 The offsets are within one standard deviation of the steps (Figure [](#fig-ch38-steps)). A step of
-300 ps or more at 2.0 s is at alarm at 2.5 s, the end of the next interval; the drift, whose
+300 ps or more at 2.0 s is at alarm at 2.5 s, the end of the next interval. The drift, whose
 reference already holds 50 ps of it, reaches the alarm limit at 3.5 s. No other block reaches a
 warning, and chi-square per degree of freedom stays near 1 (all runs use one seed).
 
@@ -239,14 +241,14 @@ warning, and chi-square per degree of freedom stays near 1 (all runs use one see
 Ten healthy runs of 4 s, each with its own seed, gave 4,320 block intervals (60 intervals of 72
 blocks) and no alarm. The largest offset, 115 ps, was above the warning limit but below 5 standard
 deviations; chi-square per degree of freedom was between 0.99 and 1.28. Ten runs bound the false
-alarm rate only loosely, below about 1 in 1,400 block intervals with 95% confidence; the margin of
+alarm rate only loosely, below about 1 in 1,400 block intervals with 95% confidence. The margin of
 25 ps noise against a 250 ps limit says more.
 
 An offset's standard deviation falls as one over the square root of its pairs' trues, so a clinical
 rate allows shorter intervals, and the interval is also the alarm's delay. Pairs with fewer than 10
 trues in an interval are left out.
 
-The system tests check both directions through the whole server: a 600 ps step in block 29 names
+The system tests check both directions through the whole server. A 600 ps step in block 29 names
 that block alone and makes the run incomplete, and a healthy run raises no alarm:
 
 ```{.python include="minidaq/tests/system/test_readout_system.py" from="def test_a_block_whose_clock_steps" to='self.assertIn("/timing/alarm_intervals"'}
@@ -267,9 +269,9 @@ What it cannot see is part of its specification, and H-02's residual risk says s
   outside world notices.
 - **A shift below the limits.** The monitor reports and does not repair: a run whose times moved is
   better repeated than mended.
-- **A source that moves.** A moving bed or a redistributing tracer changes the pairs' means;
-  chi-square shows it as unexplained, a reason to look, not proof (assumption: confirm with team;
-  MiniDAQ has no reference per bed position, and its measurements use a static source).
+- **A source that moves.** A moving bed or a redistributing tracer changes the pairs' means.
+  Chi-square shows it as unexplained, a reason to look, not proof (ask your team). MiniDAQ has no
+  reference per bed position, and its measurements use a static source.
 
 RC-53, the monitor, and RC-54, the lock status, each cover what the other misses: the lock status
 within a slow-control cycle, the monitor within an interval for any cause. A false alarm stores a
@@ -323,17 +325,17 @@ offset and the path delay from one PTP exchange, and estimate the offset from ma
 delays include queueing. *Time:* 1 hour. Files:
 `exercises/ch38/e1_ptp_offset/`.
 
-**Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* a proportional-integral servo
+**Exercise 38.2 (M): The servo that keeps a clock on time.** *Goal:* write a proportional-integral servo
 that brings a clock's offset to zero, steps an offset too large to slew, and does not wind up at its
 limit. *Time:* 2 hours. Files:
 `exercises/ch38/e2_clock_servo/`.
 
-**Exercise 38.3 (H): Block offsets with closure.** *Goal:* one clock offset per block from the
+**Exercise 38.3 (H): Block offsets with closure.** *Goal:* fit one clock offset per block from the
 shifts of pairs, with uncertainties, groups and chi-square, as MiniDAQ's `solve_block_offsets` does.
 *Time:* 3 hours. Files:
 `exercises/ch38/e3_closure/`.
 
-**Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* the overlapping Allan
+**Exercise 38.4 (M): Jitter, wander and the Allan deviation.** *Goal:* compute the overlapping Allan
 deviation of a clock from its time error, checked on clocks whose answer is known. *Time:* 1 hour.
 Files: `exercises/ch38/e4_allan/`.
 
@@ -341,11 +343,11 @@ Files: `exercises/ch38/e4_allan/`.
 
 ::: box-milestone
 **Goal.** Every run reports each block's clock offset with its uncertainty and each board's clock
-lock; a run whose time base moved is stored as incomplete and named in the audit trail.
+lock. A run whose time base moved is stored as incomplete and named in the audit trail.
 **Start:** tag `ch37`. **End:** tag `ch38`.
 :::
 
-1. Write change request CR-0031 and ADR 0037; add SRS-TIM-001 to SRS-TIM-006 and SRS-CFG-016 (SRS
+1. Write change request CR-0031 and ADR 0037. Add SRS-TIM-001 to SRS-TIM-006 and SRS-CFG-016 (SRS
    version 34), and RC-53 and RC-54 to H-02.
 2. Add the time base monitor (`processing/timing_monitor`) and its tests; record every batch of
    the pair stage in it and flush it at the end of the run.
@@ -353,14 +355,14 @@ lock; a run whose time base moved is stored as incomplete and named in the audit
    3.1); count the intervals at alarm in the integrity verdict.
 4. Give the simulator a clock per block and `minidaq_send --block-clock`; add the two system tests.
 5. Add `clock_status` to `hw/feb.toml` (register map 1.3), regenerate the header and the table, and
-   update ICD-FEB; read it in the slow control, refuse a start without lock, and record a loss
+   update ICD-FEB. Read it in the slow control, refuse a start without lock, and record a loss
    during a run.
 6. Measure (`measurements/ch38/`), check the pipeline benchmark against the performance gate, and
    add Exercises 38.1 to 38.4.
 
-**Definition of done.** The unit and system tests pass, including the two of the time base;
-`docs.srs`, `docs.trace`, `docs.baseline`, `docs.changes`, `docs.risk` and `docs.regmap` pass; the
-performance gate passes; every starter of the chapter fails. Tag `ch38`.
+**Definition of done.** The unit and system tests pass, including the two of the time base.
+`docs.srs`, `docs.trace`, `docs.baseline`, `docs.changes`, `docs.risk` and `docs.regmap` pass. The
+performance gate passes, and every starter of the chapter fails. Tag `ch38`.
 
 ## Summary {.unnumbered}
 

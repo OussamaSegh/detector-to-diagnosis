@@ -4,7 +4,7 @@ Part XII takes the reconstruction tool of Chapters 28, 29 and 39 from one core t
 CPU to a graphics processor. It never touches the acquisition product. The acquisition stays on the
 CPU: its deadlines are microseconds, its losses are explained packet by packet, and a GPU adds a
 driver, a second memory and a stack the team cannot validate. A reconstruction is the opposite case:
-throughput, after the data are safe on disk, and computable twice for comparison.
+it needs throughput, runs after the data are safe on disk, and can be computed twice for comparison.
 
 Everything here is optional (CR-0040). The default build and CI need no OpenMP, no CUDA, no GPU and
 no PyTorch. Each GPU kernel has a CPU path that is its test oracle, and tests that need a device are

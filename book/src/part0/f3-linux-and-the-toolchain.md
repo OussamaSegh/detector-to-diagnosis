@@ -20,8 +20,6 @@ and Chapter F1's compilation model. Reading: about 4 hours, best done at a termi
 
 ## The shell
 
-### The intuition
-
 The shell reads a line, splits it into words, expands what it finds in them, and runs the result.
 Every beginner's surprise comes from that middle step: the line you typed is not the command that
 runs.
@@ -107,6 +105,8 @@ boards dropped the most packets in tonight's log? Among thousands of other lines
 2026-11-27T02:14:07 link board=12 dropped=3 reason=sequence_gap
 2026-11-27T02:14:09 link board=4 dropped=1 reason=sequence_gap
 ```
+
+Each stage of the pipeline below adds one step, numbered in its comment:
 
 ```text
 $ grep ' dropped=' run.log | head -n 2            # 1. only the lines that matter
@@ -217,9 +217,9 @@ judges a pipeline by its last command. Every script in this book starts by chang
 ```
 
 `set -e` stops at the first failed command, `set -u` makes an unset variable an error, and
-`set -o pipefail` fails a pipeline when any command in it fails. `set -e` has exemptions: a
-failure in an `if` or `while` condition, before `&&` or `||`, after `!`, or in a function called
-from such a place does not stop the script, so still check the commands that matter. Beyond
+`set -o pipefail` fails a pipeline when any command in it fails. `set -e` has exemptions. A failure
+in an `if` or `while` condition, before `&&` or `||`, after `!`, or in a function called from such a
+place does not stop the script. So still check the commands that matter. Beyond
 those, check the arguments, send messages to standard error and results to standard output, exit
 non-zero on any failure, and never parse `ls` (`find -print0` with `read -d ''` handles every
 name). Run `shellcheck` on every script.
@@ -340,6 +340,8 @@ function defined elsewhere:
 double calibrated(int channel, double raw) { return raw * gain_for(channel) / NOMINAL; }
 ```
 
+Run the four steps by hand, one command each:
+
 ```text
 $ g++ -std=c++23 -E -P gain.cpp                 # 1. preprocess: includes pasted, macros replaced
 double gain_for(int channel);
@@ -410,6 +412,8 @@ external linkage is visible, and everything visible becomes interface: someone w
 
 ```{.cmake include="exercises/f3/e2_shared_library/solution/CMakeLists.txt" snippet="lib"}
 ```
+
+Only the marked function is left in the library's dynamic symbol table:
 
 ```text
 $ nm -DC --defined-only libcalib.so
@@ -512,18 +516,21 @@ keys: on a medical device it is sensitive data, with a retention rule.
 
 ## Worked example: the service that does not start
 
-A colleague installs a new build on a bench, and the service fails. Ask these questions in order:
+A colleague installs a new build on a bench, and the service fails. Ask the questions in the box,
+in order.
 
-1. *Did it start at all, and how did it end?* `systemctl status minidaq` shows `failed`, the exit
-   status `1/FAILURE` and the last log lines.
+::: {.box-steps #steps-f3 title="On the job: find why a service does not start"}
+1. *Did it start at all, and how did it end?* Run `systemctl status minidaq`. It shows `failed`,
+   the exit status `1/FAILURE` and the last log lines.
 2. *What did it say?* `journalctl -u minidaq -b -n 50` shows
    `minidaq_server: error while loading shared libraries: libssl.so.3: cannot open shared object file`.
    The program never ran: the loader failed.
 3. *Which library, and where was it looked for?* `ldd /opt/minidaq/current/bin/minidaq_server`
    shows `libssl.so.3 => not found`.
 4. *Which package provides it?* `apt-file search libssl.so.3` (or `dpkg -S` on a machine that has
-   it) names `libssl3t64`. The bench's image lacked the package; the build's SBOM (Chapter 7)
+   it) names `libssl3t64`. The bench's image lacked the package. The build's SBOM (Chapter 7)
    lists it as a dependency, and the installation check should have caught it.
+:::
 
 Had the program itself failed, the next step is `strace -f -o trace.txt` on a manual start. Search
 the trace for `= -1 E`, each failed system call with its error: `ENOENT` a missing file, `EACCES`
@@ -532,9 +539,9 @@ a permission, `EADDRINUSE` a port in use. Most "it does not start" problems end 
 ## Exercises {.unnumbered}
 
 **Exercise F3.1 (E): The run with the most dropped blocks.** *Goal:* turn a one-liner that works on
-its author's directory into a script that works on every directory: names with spaces, summaries
-without the line, numbers compared as numbers, an empty directory and a missing argument reported
-with an exit status. *Time:* 45 minutes. Files:
+its author's directory into a script that works on every directory. It must handle names with spaces
+and summaries without the line, and compare numbers as numbers. It must report an empty directory
+and a missing argument with an exit status. *Time:* 45 minutes. Files:
 `exercises/f3/e1_most_drops/`.
 
 **Exercise F3.2 (M): A shared library, built, loaded and fixed.** *Goal:* fix the link error of a
@@ -562,9 +569,10 @@ the script. *Time:* 45 minutes. Files:
 2. **`CMakePresets.json`.** List the configure presets and, for each, the compiler, the build
    type and the options it adds. Which preset builds what ships? Which preset would you use to
    find a data race, and which to find a use after free?
-3. **`packaging/`.** Follow one installed file from the repository to the machine: the
-   `sysusers` file creates the user, the `udev` rule gives its group the devices, the `sysctl`
-   file sets the kernel's limits, and `minidaq.env` holds the site settings the unit reads. What
+3. **`packaging/`.** Follow one installed file from the repository to the machine. The
+   `sysusers` file creates the user, and the `udev` rule gives its group the devices. The
+   `sysctl` file sets the kernel's limits, and `minidaq.env` holds the site settings the unit
+   reads. What
    would break if the `sysusers` file were missing?
 
 Then read Chapter 4's introduction on scheduling, and Chapter 21's section on core dumps.

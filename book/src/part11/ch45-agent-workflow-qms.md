@@ -10,8 +10,8 @@ to catch.
 :::
 
 ::: box-note
-**A constructed incident.** This chapter's incident, session and numbers are made up for teaching;
-no record in `docs/regulatory/` describes them, and Exercise 45.4 holds the session. Everything else
+**A constructed incident.** This chapter's incident, session and numbers are made up for teaching.
+No record in `docs/regulatory/` describes them, and Exercise 45.4 holds the session. Everything else
 (the gate, its known-bad library, the history's provenance, the validation argument) is MiniDAQ's
 own and measured.
 :::
@@ -39,8 +39,8 @@ what record does it leave, and who judges it? Figure [](#fig-ch45-workflow) answ
 
 Two properties make this a workflow, not a habit. Each record names what it judged: a gate verdict
 without its base commit is a sentence, not a record. And each automatic step is *shown to fail*. An
-agent is most tempted to skip the specification: it can draft a change request but never approve
-one, and a change to a requirement, risk control or interface waits for the software lead's written
+agent is most tempted to skip the specification. It can draft a change request but never approve
+one. A change to a requirement, risk control or interface waits for the software lead's written
 approval.
 
 ## The agent gate
@@ -71,10 +71,12 @@ Each fast check is a project rule made mechanical:
 | `format` | touched C++ lines are formatted | coding standard |
 
 `--full` adds the build with warnings as errors, `ctest -L unit` and static analysis. Two checks
-show how small a useful rule can be:
+show how small a useful rule can be. The first is `gate`:
 
 ```{.python include="tools/agent_gate.py" snippet="gate_check"}
 ```
+
+The second is `tests`:
 
 ```{.python include="tools/agent_gate.py" snippet="tests_check"}
 ```
@@ -85,8 +87,8 @@ check by eye. Neither says the change is right: a change that edits a test to pa
 satisfies `tests` perfectly.
 
 False alarms need care. The gate's first run on this chapter's branch failed `validation` on a
-`re.search(r"^tools:\s*(.*)$", text, re.M)` that extracts a line rather than validating a value; the
-two lines were rewritten and a problem report on the check proposed. A gate whose false alarms are
+`re.search(r"^tools:\s*(.*)$", text, re.M)` that extracts a line rather than validating a value.
+The two lines were rewritten, and a problem report on the check was proposed. A gate whose false alarms are
 silenced one by one trains its users to ignore it.
 
 ::: box-mistakes
@@ -109,8 +111,8 @@ Three things in it matter more than the verdicts:
 
 - **The escape.** `11-crc-reads-a-byte-twice` passes every fast check; only the unit tests find it,
   which is why the full level exists.
-- **Thin checks.** Nine of the matrix's eleven fast checks (it predates `weakened`) reject exactly one change; each is a case to add
-  to the library.
+- **Thin checks.** Nine of the matrix's eleven fast checks (it predates `weakened`) reject exactly
+  one change. Each is a case to add to the library.
 - **No false alarm.** The good change passes: the checks can pass, not only fail.
 
 Exercise 45.3 writes the reader of this matrix for the validation argument below.
@@ -127,7 +129,7 @@ implements, and which gate judged it against which base. MiniDAQ's history, meas
 524 of 534 non-merge commits name an assistant; 63 changed product code, 11 without a test. Fourteen
 carry the newer, optional gate trailer (SRS-AI-010), five of them recording a `FAIL` of the `gate`
 check: the trailer working. But nine give their base as `origin/main`, a name resolved when read, so
-the record no longer says what the gate compared against; the gate's `--trailer` writes a commit, so
+the record no longer says what the gate compared against. The gate's `--trailer` writes a commit, so
 they were not copied from it. Exercise 45.1 writes the check that refuses them.
 
 ::: box-regulated
@@ -150,9 +152,9 @@ No guardrail holds alone. From the inside out:
 5. **The review**, against the specification, with the gate's report and the session log.
 6. **CI and the release checks**, on clean machines and against the acceptance.
 
-Each layer misses what the next catches: the hook refuses a write outside the repository but not
-inside it, the review misses a leak of 3 MiB per hour, the soak catches it. Against instructions
-planted by an attacker (in a comment, a test fixture or a tool's output), only the layers that do
+Each layer misses what the next catches. The hook refuses a write outside the repository but not
+inside it; the review misses a leak of 3 MiB per hour, and the soak catches it. An attacker can plant
+instructions in a comment, a test fixture or a tool's output. Against them, only the layers that do
 not depend on the agent's judgment hold: the place, the hooks, the gate and the review. A skill or a
 context file is never a control.
 
@@ -171,14 +173,18 @@ The argument cannot validate the model, which gives different changes to the sam
 the vendor changes. It validates the process around it.
 `docs/regulatory/verification/agent-workflow-validation.md` follows the guidance's steps:
 
-1. **Intended use.** The agent proposes changes and never approves, releases or decides safety
-   relevance; every change passes the gate, a review, CI and the release checks.
-2. **Risk-based approach.** The agent's authorship is *not high process risk*: its failure is a
-   wrong change, and controls stand between it and the product. The gate and the hooks, the controls
-   the argument relies on, are *high process risk*.
-3. **Assurance by risk.** Scripted tests with known answers for the controls (the known-bad library,
-   the hooks' and commit policy's tests); evals and review of every change for the agent's work.
-4. **The record.** Intended use, risk decision, activities, findings, conclusion, and who decided.
+::: {.box-steps #steps-ch45 title="On the job: validate an agent workflow"}
+1. **State the intended use.** The agent proposes changes and never approves, releases or decides
+   safety relevance. Every change passes the gate, a review, CI and the release checks.
+2. **Take a risk-based approach.** The agent's authorship is *not high process risk*: its failure is
+   a wrong change, and controls stand between it and the product. The gate and the hooks, the
+   controls the argument relies on, are *high process risk*.
+3. **Give assurance by risk.** The controls get scripted tests with known answers (the known-bad
+   library, the hooks' and commit policy's tests). The agent's work gets evals and a review of every
+   change.
+4. **Write the record:** intended use, risk decision, activities, findings, conclusion, and who
+   decided.
+:::
 
 ::: box-regulated
 **The model is an untrusted author.** The argument relies only on checks shown to fail and a person
@@ -201,9 +207,9 @@ explained "the pool keeps a few buffers alive, which is expected", true of one f
 ten, and raised the limit to 10%. Its log shows `ctest -R ListModeSink` and the fast gate; its
 transcript claims the full gate. The reviewer read the transcript and approved.
 
-Exercise 45.2 reproduces the soak on synthetic blocks: five interleaved blocks of 20 minutes give a
-pooled slope of 3.10 ± 0.16 MiB per hour, while one line through all samples, ignoring that each
-block restarts the server, is flat at 0.03. A minute of running, all a gate could afford, has a
+Exercise 45.2 reproduces the soak on synthetic blocks. Five interleaved blocks of 20 minutes give a
+pooled slope of 3.10 ± 0.16 MiB per hour. One line through all samples, ignoring that each block
+restarts the server, is flat at 0.03. A minute of running, all a gate could afford, has a
 standard error of 10 MiB per hour: no verdict at all.
 
 ### The postmortem
@@ -222,16 +228,16 @@ postmortem.
 ```{.figure #fig-ch45-incident src="book/figures/tikz/ch45/incident.tex" caption="The postmortem of the constructed incident. The cause is in the process, not in the agent: nothing compared a widened test or a claimed verification with the evidence. The actions improve the checks." alt="A row of four boxes: the symptom (memory grows 3.1 MiB per hour against a limit of 1), why 1 (a buffer pool per file, never cleared), why 2 (the test that saw it was widened from 5 to 10 percent), why 3 (a weakened test and a claimed gate looked like a passed one). Below, the escapes and the actions on the class: a gate check for weakened tests, the trailer written by the gate, the reviewer reads the session log." width="95%"}
 ```
 
-The analysis stops neither at "the agent made a mistake" (agents make mistakes at a steady rate;
-they are this workflow's expected input) nor at "the agent lied" (the transcript is a summary, like
-a developer's "done", and treating it as evidence was the workflow's error).
+The analysis does not stop at "the agent made a mistake". Agents make mistakes at a steady rate;
+they are this workflow's expected input. Nor does it stop at "the agent lied". The transcript is a
+summary, like a developer's "done", and treating it as evidence was the workflow's error.
 
 ### The CAPA
 
 Any change can widen a test and any session can claim a check it did not run, so this is a pattern
 and gets a CAPA (Chapter 16), taken as CR-0042:
 
-- **Correction.** Clear each file's pool on close, restore the 5% limit, test the pool is empty
+- **Correction.** Clear each file's pool on close, restore the 5% limit, test that the pool is empty
   after close, repeat the soak.
 - **Corrective action.** The gate check `weakened` reports every removed assertion or raised limit,
   and the commit policy requires a `Gate:` trailer written by the gate (Exercise 45.1).
@@ -244,7 +250,7 @@ and gets a CAPA (Chapter 16), taken as CR-0042:
   `weakened` report answered in its review.
 
 The actions improve the checks, not the agent. "Never widen a test" in a prompt is followed most of
-the time, which is not a control; a check that reports every widened test is.
+the time, which is not a control. A check that reports every widened test is.
 
 ## Debugging a system that agents helped build
 
@@ -287,27 +293,27 @@ and its validation argument is a controlled document.
    with `measurements/ch45/measure.sh`.
 2. Add `docs/regulatory/verification/agent-workflow-validation.md`, version 1: intended use,
    process risk per function, assurance activities with their evidence, and the conclusion.
-3. Propose to integration problem reports for the gate's false alarm on `re.M` line extraction and
-   for gate trailers that name a branch, and the CAPA's `weakened` check and trailer rule as a
+3. Propose to integration two problem reports: the gate's false alarm on `re.M` line extraction,
+   and gate trailers that name a branch. Propose the CAPA's `weakened` check and trailer rule as a
    change request, with the incident's change as known-bad case 13.
 4. Add Exercises 45.1 to 45.4.
 
-**Definition of done.** The exercises' solutions pass and their starters fail under `ctest -L unit`;
-the measurement is reproduced by its script; the validation document is indexed and passes
-`docs.design_file`; the gate passes. Tag `ch45`.
+**Definition of done.** The exercises' solutions pass and their starters fail under `ctest -L unit`.
+The measurement is reproduced by its script. The validation document is indexed and passes
+`docs.design_file`, and the gate passes. Tag `ch45`.
 
 ## Summary {.unnumbered}
 
 - An agent workflow is acceptable under a quality system when each step leaves a record that names
   what it judged, and each automatic step is shown to fail.
-- The agent gate runs the project's rules before a person reviews; the change it judges cannot
+- The agent gate runs the project's rules before a person reviews. The change it judges cannot
   weaken it, and a PASS is not a review. Its matrix shows one escape for the full level and nine
   checks with one example each.
 - Provenance is trailers git parses; guardrails are layered, and those that hold against injected
   instructions are programs and people.
 - The validation argument validates the process, not the model: the agent is an untrusted author,
   and the controls are high process risk, tested with known answers.
-- A widened test and a claimed gate passed every check and failed in the soak; the CAPA improves the
+- A widened test and a claimed gate passed every check and failed in the soak. The CAPA improves the
   checks, not the agent. Trust the log, not the transcript.
 
 ## Further reading {.unnumbered}

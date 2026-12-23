@@ -2,7 +2,7 @@
 
 ::: box-why
 Where a specification says nothing, an agent implements its guess and tests that. A multi-PC merge's
-first requirement was one sentence; at 5 million singles per second, two nodes showed a sensitivity
+first requirement was one sentence. At 5 million singles per second, two nodes showed a sensitivity
 a few parts per million low, with no loss recorded: "reached its time" had been read as "at or
 after". The cure is a specification in which every word that changes the result has one meaning,
 with an acceptance test the person writes. This chapter teaches it on a scanner read out by several
@@ -11,7 +11,7 @@ PCs.
 
 **Before you start.** Chapters 6 (architecture decisions), 10 (the sorter), 12 (the list-mode
 format), 14 (testable requirements), 18 (property-based tests) and 37 (an assistant in the
-repository); Python as in Part VII. Reading: about 3 hours. Exercises: 7 hours. Milestone: 3 hours.
+repository). Python as in Part VII. Reading: about 3 hours. Exercises: 7 hours. Milestone: 3 hours.
 If time is short, do Exercises 41.2 and 41.4.
 
 ## The scanner as several readout nodes
@@ -64,15 +64,15 @@ within one half: the edge of the field of view, and scatter.
 
 **By time.** Each worker could search all blocks' singles in a slice of the run's time. A
 coincidence's singles lie within one window of each other, so the only dependency left is at the
-boundaries: a window that opens near the end of one slice holds singles from the next.
+boundaries. A window that opens near the end of one slice holds singles from the next.
 
 MiniDAQ does neither, for now. It **merges** the nodes' streams into one time-ordered stream for the
-sorter it already had. The merge is cheap next to the search (a heap of eight heads), the sorter is
-the product's most tested code, and the division by node happens where it costs nothing, in reading
-the blocks. A faster search would next need the division by time (Exercise 41.3).
+sorter it already had. The merge is cheap next to the search (a heap of eight heads), and the
+sorter is the product's most tested code. The division by node happens where it costs nothing, in
+reading the blocks. A faster search would next need the division by time (Exercise 41.3).
 
 Both choices are correct only under a condition the division does not show. The merge must never
-release a single that another node can still precede; the time slices must have boundaries no window
+release a single that another node can still precede. The time slices must have boundaries no window
 can cross. Each condition is a requirement, and exactly the kind an implementer fills in by
 guessing.
 
@@ -81,8 +81,8 @@ guessing.
 The node merge subtracts each node's clock offset and releases singles in time order. It cannot
 release a single just because it is the earliest it holds: a silent node may still send something
 earlier. It may release a single at time *t* only when every node has shown it will send nothing
-earlier than *t*, with a single or a **time marker**, a word carrying only a time (MDQ-P1's time
-marker, Chapter 24). The smallest of the nodes' promised times is the **watermark**: everything
+earlier than *t*. A node shows it with a single or a **time marker**, a word carrying only a time
+(MDQ-P1's time marker, Chapter 24). The smallest of the nodes' promised times is the **watermark**: everything
 earlier can be released.
 
 The first draft of the requirement, the one in the opening, was:
@@ -102,7 +102,7 @@ implementer who does not ask picks one:
 
 The first two answers together are the opening's defect. The first (`<=`) is a plausible
 reading of "reached". The draft is silent on late singles, so the agent derived the second from the
-first: if a single at *t* is released only once every node has passed *t*, a later single at *t* can
+first. If a single at *t* is released only once every node has passed *t*, a later single at *t* can
 only be a duplicate. One wrong reading made a second wrong decision look safe, and the second hid
 the first: a lost single was skipped as a repeat, and no counter moved.
 
@@ -139,10 +139,10 @@ watermark:
 
 The whole file is `minidaq/src/processing/stream_merger.cpp`.
 
-The test the agent lacked takes four lines: two nodes, a single at 100 ps from each, the first
-node's marker at 100 ps, and nothing released until the second node says something later. Exercise
-41.2 builds the merge with that test among its acceptance tests; Exercise 41.4 audits the agent's
-version.
+The test the agent lacked takes four lines. It has two nodes, a single at 100 ps from each, and the
+first node's marker at 100 ps; nothing is released until the second node says something later.
+Exercise 41.2 builds the merge with that test among its acceptance tests, and Exercise 41.4 audits
+the agent's version.
 
 ## What makes a requirement hard to misread
 
@@ -184,9 +184,9 @@ process the same singles, as one stream through Chapter 10's sorter. That is the
 > coincidences of the merged run shall equal, coincidence for coincidence, those of the same
 > singles sorted as one stream.
 
-The test generates a run, divides its blocks among one to eight nodes at random (contiguous ranges
-or any assignment), gives each node a random clock offset within the bound, and cuts each stream
-into random chunks with random markers. Then it merges them and compares the coincidences with the
+The test generates a run and divides its blocks among one to eight nodes at random (contiguous
+ranges or any assignment). It gives each node a random clock offset within the bound, and cuts each
+stream into random chunks with random markers. Then it merges them and compares the coincidences with the
 undivided run's:
 
 ```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" from="for (int c = 0; c < 60; ++c) {" to="EXPECT_EQ(coincidences(out), want);"}
@@ -197,13 +197,13 @@ The whole file is `minidaq/tests/unit/test_readout_nodes.cpp`.
 Four decisions make a wrong merge fail it:
 
 - **It compares coincidences, not singles.** Two merges can release equal times in a different
-  order, which changes which single opens a window and so which pairs form; the coincidences are
+  order, which changes which single opens a window and so which pairs form. The coincidences are
   what the product delivers.
 - **It compares with the undivided run, not a sorted copy of the merged output,** which would pass a
   merge that reorders nothing and drops a single.
-- **Its inputs are drawn where the defects are.** Rates from 5 to 44 million singles per second, so
-  times tie; offsets up to the bound, so corrected times interleave; chunks cut anywhere, so a tie
-  can fall across two pushes.
+- **Its inputs are drawn where the defects are.** Rates run from 5 to 44 million singles per
+  second, so times tie. Offsets go up to the bound, so corrected times interleave. Chunks are cut
+  anywhere, so a tie can fall across two pushes.
 - **It requires that nothing was counted late or out of order,** or a merge that drops and counts
   would pass.
 
@@ -216,24 +216,24 @@ MiniDAQ's acquisition does not divide by time, but a reconstruction tool or a fa
 That shows the other half of the skill: a requirement stating where a partition's boundary may lie.
 
 The search opens a window at a single no earlier window holds, and the window holds every single up
-to `window_ps` later (Chapter 10). A slice that ends while a window is open cuts it in two: one
+to `window_ps` later (Chapter 10). A slice that ends while a window is open cuts it in two. One
 slice sees a window missing its last singles, and the next opens a window at a single that belonged
 to the previous one. With the delayed window for randoms, the dependency reaches `window_ps +
-delay_ps` past the opener: 104 ns with MiniDAQ's defaults, the quantity whose neglect was
-MDQ-PR-007, a sorter that held its last 104 ns of singles.
+delay_ps` past the opener: 104 ns with MiniDAQ's defaults. Neglecting it gave the sorter that held
+its last 104 ns of singles (MDQ-PR-007).
 
 There are two obvious ways to state the division, and only one is correct:
 
 - **Overlap.** Each slice reads a margin of the next slice's singles, at least the window plus the
   delay, and reports only coincidences whose opener lies in its own slice. This repairs a slice's
-  end, not its start: the next slice starts fresh at its first single, which may belong to the
-  previous slice's open window, keeps the window it opens there, and later windows can shift until
-  the next gap. A backward margin does not help either: which single opens a window at the boundary
-  depends on every window back to the last gap longer than the window, so no fixed margin suffices
-  on a dense run.
+  end, not its start. The next slice starts fresh at its first single, which may belong to the
+  previous slice's open window. It keeps the window it opens there, and later windows can shift
+  until the next gap. A backward margin does not help either. Which single opens a window at the
+  boundary depends on every window back to the last gap longer than the window, so no fixed margin
+  suffices on a dense run.
 - **Boundaries at gaps.** A slice begins at the first single after the nominal boundary that follows
   a gap longer than the window (and the delay, if there is a delayed window). No window can cross
-  such a gap, so the slices' searches are independent; the requirement names the gap.
+  such a gap, so the slices' searches are independent. The requirement names the gap.
 
 Exercise 41.3 takes the second. It can be checked without the search's internals: the slices'
 coincidences together must equal the whole run's, the merge's oracle again. A test that cuts at
@@ -246,13 +246,13 @@ cut.
 ## The format names the node
 
 The sorter needs only the merged stream, but the run's readers need each single's node. A run that
-lost a node (Chapter 42) is incomplete after a time, and only in that node's blocks; a reader that
-cannot tell which coincidences involved those blocks cannot use the run in part, and a verifier
-cannot check the merge's assignment.
+lost a node (Chapter 42) is incomplete after a time, and only in that node's blocks. A reader that
+cannot tell which coincidences involved those blocks cannot use the run in part. A verifier cannot
+check the merge's assignment either.
 
-So the list-mode format changed (CR-0046, ADR 0049). An MDQ-L2 record is 20 bytes: the 16 bytes of
-Chapter 12's MDQ-L1 record, then `node_a` and `node_b`, the readout nodes of its two singles, and a
-reserved 16-bit word; the major version is 2. Each single's node is the node that reads its crystal
+So the list-mode format changed (CR-0046, ADR 0049). An MDQ-L2 record is 20 bytes. It holds the 16
+bytes of Chapter 12's MDQ-L1 record, then `node_a` and `node_b`, the readout nodes of its two
+singles, and a reserved 16-bit word. The major version is 2. Each single's node is the node that reads its crystal
 in the run's topology (SRS-LMF-010). The metadata states the topology, so `minidaq_listmode verify`
 can check a file on its own: it reads the topology as untrusted input and counts every record whose
 nodes do not read its crystals (SRS-LMF-011).
@@ -263,16 +263,16 @@ A format change is Chapter 43's kind of interface decision, but two of its choic
   version 1 and 20 for version 2, and refuses a file whose stated size is not its version's
   (SRS-LMF-003, SRS-LMF-009). Trusting the header alone would read a damaged header's records at the
   wrong stride, as garbage that looks like data.
-- **An old file's nodes are unknown, not zero.** MDQ-L1 records are read with both nodes `0xFF`;
-  node 0 would be a guess that looks like a fact, and put every single of an old run in the first
-  node.
+- **An old file's nodes are unknown, not zero.** MDQ-L1 records are read with both nodes `0xFF`.
+  Node 0 would be a guess that looks like a fact, and would put every single of an old run in the
+  first node.
 
 ## The configuration refuses what it cannot be sure of
 
 The topology is required, and a 2.x file is refused. ADR 0048 records the option not taken: an
 optional topology, defaulting to one node that reads every block. It would have read every old file
-as before, and also a new file whose author forgot the topology as a one-PC run, without a word, on
-a scanner with two PCs: Chapter 42's partial scan, caused by a default.
+as before. It would also have read a new file whose author forgot the topology as a one-PC run,
+without a word, on a scanner with two PCs. That is Chapter 42's partial scan, caused by a default.
 
 The refusal names the migration note, and the tool converts the file and says what it changed:
 
@@ -281,14 +281,14 @@ tools/migrate_config.py old.json -o new.json
 tools/migrate_config.py new.json --check
 ```
 
-A 2.x file for one PC becomes one node reading every block; a 2.2 file with `source.nodes` becomes
+A 2.x file for one PC becomes one node reading every block. A 2.2 file with `source.nodes` becomes
 that many named nodes, with the blocks and offsets 2.2 gave them. Every other key keeps its name,
 place and meaning, so a converted file gives the same run. `docs/migration-3.0.md` lists every
 change and its reason.
 
-The topology's own check is a small specification exercise (Exercise 41.1): every block read by
-exactly one node, names of the allowed form, matched whole (coding standard rule 3.6), and unique,
-each problem reported at its JSON Pointer. The rule easiest to leave out is the one the reader most
+The topology's own check is a small specification exercise (Exercise 41.1). Every block is read by
+exactly one node, and names are of the allowed form, matched whole (coding standard rule 3.6), and
+unique. Each problem is reported at its JSON Pointer. The rule easiest to leave out is the one the reader most
 needs: every block is read by some node. A check of what is listed cannot see what is missing.
 
 ## Giving the specification to an agent
@@ -296,25 +296,27 @@ needs: every block is read by some node. A check of what is listed cannot see wh
 With the requirement and acceptance tests in place, an agent can implement, and its result can be
 judged without trusting its account. The order of the work is the point:
 
-1. **The person writes the requirement and the acceptance tests first,** and commits them, failing.
-   For the merge: the oracle property test and the checklist's directed tests (the boundary, a
+::: {.box-steps #steps-ch41 title="On the job: give a specification to an agent"}
+1. **Write the requirement and the acceptance tests first,** and commit them, failing. For the
+   merge, they are the oracle property test and the checklist's directed tests (the boundary, a
    silent node, a late single, ties).
-2. **The task names the files the agent may change** and the tests it must not change: a test the
+2. **Name in the task the files the agent may change** and the tests it must not change: a test the
    agent may edit is one it may weaken (Chapter 37).
-3. **The agent is asked first for the questions the specification leaves open.** Each answer from
-   the person changes the requirement and adds a test, before any code.
-4. **The agent implements, and adds its own tests,** welcome but not evidence: they encode its
-   reading.
-5. **The review starts with the tests' diff,** then the acceptance tests' result, then the code. A
+3. **Ask the agent first for the questions the specification leaves open.** Each answer from the
+   person changes the requirement and adds a test, before any code.
+4. **Let the agent implement and add its own tests.** They are welcome but not evidence: they encode
+   its reading.
+5. **Start the review with the tests' diff,** then the acceptance tests' result, then the code. A
    change that touches a test it was told not to touch goes back unread.
+:::
 
-Exercise 41.4's recorded session gives the first draft to an agent without steps 1 and 3; its code
+Exercise 41.4's recorded session gives the first draft to an agent without steps 1 and 3. Its code
 and tests agree, and both disagree with what the product needed. The audit generates inputs where
 the specification was silent (equal times, a late single), and compares the agent's merge and one
 written from the second draft with the oracle.
 
 This Part's recorded sessions were written for the book to show a pattern clearly, not logged from a
-particular agent or model; Chapter 45 shows how the workflow records real sessions.
+particular agent or model. Chapter 45 shows how the workflow records real sessions.
 
 ::: box-mistakes
 - **Random inputs that never repeat.** Times from a continuous distribution never tie, and a merge's
@@ -371,9 +373,9 @@ does wrong and write the second draft. *Time:* 2 hours. Files: `exercises/ch41/e
 ## MiniDAQ milestone: a scanner read by several PCs, specified {.unnumbered}
 
 ::: box-milestone
-**Goal.** The readout nodes are part of what a run is: a required topology, a merge whose release
-rule, ties and late singles are specified and tested against the single-node oracle, and records
-that name each single's node.
+**Goal.** The readout nodes are part of what a run is. The run has a required topology, a merge
+whose release rule, ties and late singles are specified and tested against the single-node oracle,
+and records that name each single's node.
 **Start:** tag `ch40`. **End:** tag `ch41`.
 :::
 
@@ -388,9 +390,9 @@ that name each single's node.
 5. Write `docs/migration-3.0.md` and add Exercises 41.1 to 41.4.
 
 **Definition of done.** The oracle test, the codec's and the configuration's tests and
-`tools.migrate_config` pass; a 2.x file is refused with the migration note and converted by the
-tool; an MDQ-L1 file is still read; every starter of the chapter fails; the trace matrix lists the
-new requirements; the gate passes. Tag `ch41`.
+`tools.migrate_config` pass. A 2.x file is refused with the migration note and converted by the
+tool, and an MDQ-L1 file is still read. Every starter of the chapter fails, the trace matrix lists
+the new requirements, and the gate passes. Tag `ch41`.
 
 ## Summary {.unnumbered}
 
@@ -399,8 +401,8 @@ new requirements; the gate passes. Tag `ch41`.
 - MiniDAQ merges the nodes' streams into one sorter, releasing a single only when every node has
   delivered a later time or ended, counting late singles and ordering ties by node.
 - Each word that changes the result names its boundary, unit and clock, silent and late cases, ties,
-  counter and oracle; the single-node sorter is the oracle of every division.
-- A partition is specified by its boundary: a slice begins after a gap longer than the window plus
+  counter and oracle. The single-node sorter is the oracle of every division.
+- A partition is specified by its boundary. A slice begins after a gap longer than the window plus
   the delay; an overlap margin fixes a slice's end, not its start.
 - The person writes the requirement and acceptance tests first; the agent's tests are its reading,
   not evidence. Clock drift during a run (Chapter 38), retransmission (Chapter 23), load balancing,

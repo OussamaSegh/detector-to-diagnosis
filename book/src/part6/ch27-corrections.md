@@ -9,8 +9,8 @@ corrections tool against the simulator's truth: an estimator 31% wrong, a scatte
 truth, and a normalization check.
 :::
 
-**Before you start.** Chapter 8 (PET physics: annihilation, Compton scatter, attenuation), Chapter
-10 (the coincidence sorter, its windows and the kill-all rule), Chapter 11 (count rates and dead
+**Before you start.** Chapter 8 (PET physics: annihilation, Compton scatter, attenuation) and Chapter
+10 (the coincidence sorter, its windows and the kill-all rule). Chapter 11 (count rates and dead
 time), Chapter 12 (the list-mode file, its run record and the sinogram) and Chapter 26
 (calibration). You need Python 3 with numpy. Reading: about 3 hours. Exercises: 5 hours. Milestone:
 6 hours. If time is short, do Exercises 27.1 and 27.2.
@@ -30,7 +30,7 @@ where T is the trues a perfect scanner would record, and
 - A is the attenuation: the probability that both photons leave the body, exp(-mu d) for a chord d
   through a uniform medium;
 - L is the live fraction, the same for trues and scatters;
-- S is the scatter, before the normalization (assumption: confirm with team whether your scanner's
+- S is the scatter, before the normalization (ask your team whether your scanner's
   scatter model includes the normalization or not; MiniDAQ's tool divides by n before subtracting
   S);
 - R is the randoms, already counts of the scanner's own crystals.
@@ -83,6 +83,8 @@ the run the service writes the counts and the sorter's settings:
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="corrections-record"}
 ```
 
+The record object itself is built here:
+
 ```{.cpp include="minidaq/src/control/corrections_record.cpp" from="nlohmann::json corrections_record" to="}  // namespace"}
 ```
 
@@ -122,8 +124,9 @@ slice.
 With `--truth-sino PREFIX`, `minidaq_sim` writes prompts, delayeds, trues, scatters and randoms as
 separate sinograms, and the truth file gains each crystal's efficiency (`--efficiency-spread`,
 SRS-SIM-023). `measurements/ch27/corrections.py` simulates a scanner with a 5% efficiency spread, a
-normalization scan of a cylinder in air, and a head-like phantom (an active cylinder of radius
-80 mm in water of radius 90 mm, 20 MBq for 5 s), and compares each correction with the truth.
+normalization scan of a cylinder in air, and a head-like phantom. The phantom is an active cylinder
+of radius 80 mm in water of radius 90 mm, at 20 MBq for 5 s. The script compares each correction
+with the truth.
 
 ## Randoms
 
@@ -138,7 +141,7 @@ The factor 2 is the commonest mistake: the other single may come first. Two esti
 
 - **The delayed window** of Chapter 10, shifted by 100 ns: nothing true falls in it.
 - **The singles rates:** `2 tau S_a S_b / t` per pair, with S each crystal's singles and t the run's
-  length. No noise of its own, since each crystal has thousands of singles.
+  length. It has no noise of its own, since each crystal has thousands of singles.
 
 ### The singles that were already paired
 
@@ -191,13 +194,15 @@ Exercise 27.1 builds the general form for a source not every crystal sees alike.
 
 ### How many counts
 
+The measurement's normalization scan gave:
+
 ```{.text include="measurements/ch27/corrections.txt" from="6 runs:" to="## 2."}
 ```
 
 The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
-averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
+averaged over ring pairs, 1.4%. For 1% per crystal it takes 10,000 counts each: 92 million coincidences,
 about 290 s at 10 MBq simulated. A real normalization scan takes hours
-(assumption: confirm with team how long yours is and how often it is repeated).
+(ask your team how long yours is and how often it is repeated).
 
 ### A normalization belongs to its settings
 
@@ -231,11 +236,11 @@ The tool models a water cylinder, averaged over each slice's oblique ring pairs:
 
 ### The outline is a model
 
-A scanner with a CT converts its image to coefficients at 511 keV; one without models the head from
-emission or MR data as water plus, at best, a skull (assumption: confirm with team which attenuation
+A scanner with a CT converts its image to coefficients at 511 keV. One without models the head from
+emission or MR data as water plus, at best, a skull (ask your team which attenuation
 correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a central line:
 exp(0.096) = 1.10, 10% too many counts (Exercise 27.3). No software test can tell whether the
-outline is the patient's: part of H-12's residual risk.
+outline is the patient's: that is part of H-12's residual risk.
 
 ## Scatter
 
@@ -249,9 +254,9 @@ object. The classic Gaussian in s failed:
 ```
 
 The 33 mm Gaussian gave 2.4 times the true scatter, almost 4 times at the center. The tails are
-short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls off within about 15
+short (water ends at 90 mm, the field of view at 113 mm). Windowed scatter falls off within about 15
 mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come from a
-model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with team
+model of the object, a single scatter simulation or a Monte Carlo (ask your team
 which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
 perfect scanner, averaged over views, scaled to the tails. The end of `tail_fit_scatter` in
 `tools/recon/corrections.py` does the scaling:
@@ -273,7 +278,7 @@ Two limits remain. The tails hold nearly six randoms per scatter count (23,976 a
 randoms estimate is 2.3% low there, and those 544 counts become scatter: 1.14 times the truth, 1.01
 with the true randoms. And one slice's tails hold about 66 scatters among 431 prompts, so a scale
 per slice is 42% noisy, one for all slices 14%. A patient's tails are also cut by the bed and
-shoulders; model and scale need validation with phantoms (Chapter 30). Figure [](#fig-ch27-scatter)
+shoulders; the model and the scale need validation with phantoms (Chapter 30). Figure [](#fig-ch27-scatter)
 plots the four estimates.
 
 ```{.figure #fig-ch27-scatter src="book/figures/plots/ch27/scatter.py" caption="Scatter estimates by tail fitting over the true scatter, at five positions across the projection. The Gaussian is fitted where the tails are and is wrong everywhere else; the model's shape is right, and its remaining 14% comes from the randoms left in the tails." alt="Ratio of estimate to true scatter on a log scale against s from 0 to 95 mm. The Gaussian runs from 3.8 at the center down to 0.76 at 80 mm. The model with a scale per slice and with one scale stay near 1.15. The model with the true randoms subtracted stays near 1.0. The tail region near 95 mm is shaded." width="85%" inputs="measurements/ch27/corrections.txt"}
@@ -297,7 +302,7 @@ the estimated live fraction with the trues dead time actually cost:
 ```
 
 At 109 kHz per block a single is live 97.8% of the time and a coincidence 95.7%. The estimate agrees
-to 0.03%, inside the 0.37% counting error; the easy case, since it uses the simulator's own model.
+to 0.03%, inside the 0.37% counting error, but this is the easy case, since it uses the simulator's own model.
 Figure [](#fig-ch27-factors) draws the live fractions and the decay factor.
 
 ```{.figure #fig-ch27-factors src="book/figures/plots/ch27/factors.py" caption="Two multiplicative factors. Left, the decay factor of a 10-minute fluorine-18 frame, exact and to the frame's start only. Right, the live fractions for a 200 ns non-paralyzable dead time, with the measured point; a coincidence needs both blocks live." alt="Left: decay factor against frame start from 0 to 120 minutes, two rising curves; at 60 minutes the exact one gives 1.5072 and the frame-start one 1.4606, 3.1% low. Right: live fraction against recorded singles per block from 0 to 1000 kHz, a straight line for a block and a steeper curve for a coincidence, with the measured point at 109 kHz at 0.978 and 0.957." width="100%" inputs="measurements/ch27/corrections.txt"}
@@ -309,8 +314,8 @@ dynamic study needs per-frame singles not yet recorded (ADR 0022).
 
 ### Decay
 
-A frame's counts are scaled to a reference time. For a frame from t0 to t0 + T and decay constant
-lambda = ln 2 / half-life, the factor is exp(lambda t0) times lambda T / (1 - exp(-lambda T)) for
+A frame's counts are scaled to a reference time. Take a frame from t0 to t0 + T and the decay constant
+lambda = ln 2 / half-life. The factor is exp(lambda t0) times lambda T / (1 - exp(-lambda T)) for
 the decay during the frame:
 
 ```{.python include="tools/recon/corrections.py" snippet="decay"}
@@ -322,8 +327,18 @@ the digits for short frames.
 
 ## Everything together
 
-The measurement applies the corrections in turn and shows the central slices' radial profile, which
-must end flat inside the source:
+The box gives the corrections in the order the measurement applies them.
+
+::: {.box-steps #steps-ch27 title="On the job: correct a run's counts"}
+1. **Subtract the randoms**, estimated from the singles or the delayed window ("Randoms").
+2. **Normalize** with efficiencies from a scan made with the run's settings ("Normalization").
+3. **Subtract the scatter**, scaled to the tails ("Scatter").
+4. **Correct for attenuation** along each line ("Attenuation").
+5. **Correct for dead time and decay** to the reference time ("Dead time and decay").
+:::
+
+The measurement shows the central slices' radial profile after each step, which must end flat
+inside the source:
 
 ```{.text include="measurements/ch27/corrections.txt" from="| Step |" to="Outside the source"}
 ```
@@ -351,7 +366,7 @@ patient is the validation of the image chain (Chapter 30).
 - **The corrections tool makes part of the image.** It is a class T3 tool (TL-30), like the
   calibration procedure, with its tests, the bin-for-bin comparison and the measurement as evidence.
   In many products the corrections are a software item of the reconstruction; where the line runs
-  is a decision to record (assumption: confirm with team).
+  is a decision to record (ask your team).
 - **Corrections from the wrong inputs are a hazard.** H-12 (corrections computed from inputs that
   do not belong to the data) refines the preliminary hazard of wrong quantitative values. Its
   controls are the run record's inputs (RC-39) and the tool's refusal of a normalization with other
@@ -412,13 +427,13 @@ for the true rate. *Time:* 60 minutes. Files:
 ## MiniDAQ milestone: the corrections and their inputs {.unnumbered}
 
 ::: box-milestone
-**Goal.** Every run record carries what the corrections need from the acquisition, and a
+**Goal.** Every run record carries what the corrections need from the acquisition. A
 corrections tool computes normalization, randoms, attenuation, scatter, dead time and decay from
-the list mode and the record, refuses a normalization with other settings, and is measured
+the list mode and the record. It refuses a normalization with other settings, and is measured
 against the simulator's truth. **Start:** tag `ch26`. **End:** tag `ch27`.
 :::
 
-1. Write change request CR-0013 and ADR 0022; add SRS-COR-001 to SRS-COR-003 and SRS-SIM-023 (SRS
+1. Write change request CR-0013 and ADR 0022. Add SRS-COR-001 to SRS-COR-003 and SRS-SIM-023 (SRS
    version 16), hazard H-12 with RC-39 and RC-40, and tool TL-30; update the MDQ-L1 specification
    (version 3) and the architecture description (version 13).
 2. Add `processing/singles_counter` and its tests, count in the decode stage, and measure the cost
@@ -430,10 +445,10 @@ against the simulator's truth. **Start:** tag `ch26`. **End:** tag `ch27`.
 5. Add `tools/recon` with its tests, including the binning against `minidaq_listmode sino` bin for
    bin, the measurement `measurements/ch27/corrections.py`, and Exercises 27.1 to 27.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-COR-001 to SRS-COR-003 verified; the measurement's randoms
-estimate is within 3% of the truth, the corrected profile of the phantom is flat within 2% rms,
-and the tool refuses a normalization from another energy window; every starter of the chapter
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-COR-001 to SRS-COR-003 verified. The measurement's randoms
+estimate is within 3% of the truth, and the corrected profile of the phantom is flat within 2% rms.
+The tool refuses a normalization from another energy window, and every starter of the chapter
 fails. Tag `ch27`.
 
 ## Summary {.unnumbered}

@@ -2,10 +2,10 @@
 
 ::: box-why
 As DAQ lead, the structure is yours: which parts depend on which, how an operator controls it, what
-it records, how it changes over ten years of boards and developers. A new link
-protocol should be a new adapter behind `DetectorPort`; an operator's laptop going to sleep should
-cost one audit line, not a scan; QA's "which configuration did Thursday's phantom run use?" should
-be answered by the audit trail's record of every `configure`. In a regulated product the structure
+it records, how it changes over ten years of boards and developers. A new link protocol should be a
+new adapter behind `DetectorPort`. An operator's laptop going to sleep should cost one audit line,
+not a scan. QA's "which configuration did Thursday's phantom run use?" should be answered by the
+audit trail's record of every `configure`. In a regulated product the structure
 is a deliverable an auditor reads first.
 :::
 
@@ -22,11 +22,9 @@ TCP control API, used by `minidaq_server` and the command-line client `minidaq_c
 
 ## Layers, ports and adapters
 
-### The intuition
-
 Architecture is the set of decisions that are expensive to change later, and for a DAQ they are
 about *dependencies*. If the sorter calls the network receiver, you cannot test it without a
-network; if the acquisition loop reads command-line flags, a GUI cannot reconfigure it. So group
+network. If the acquisition loop reads command-line flags, a GUI cannot reconfigure it. So group
 code by its reason to change, give each group a stable interface, and let dependencies point from
 the outside world towards the policy. Chapter F6 teaches the pattern, *ports and adapters*; Appendix
 A records why MiniDAQ chose it.
@@ -67,8 +65,8 @@ control::ServiceOptions opt = control::with_default_adapters({}, run_key);  // m
 ```
 
 (the run key signs each run's record, Chapters 12 and 25), and a test chooses its own. `read()`
-returns 0 at once when nothing is available, so the source thread notices a stop request; a monitor
-thread, never the hot path, polls `fault()`; and the factories run at every `start`, so each run
+returns 0 at once when nothing is available, so the source thread notices a stop request. A monitor
+thread, never the hot path, polls `fault()`. And the factories run at every `start`, so each run
 gets a fresh detector.
 
 Why virtual functions, after Chapter 5 removed an indirect call from the sort? The cost is paid
@@ -118,11 +116,9 @@ rules nobody checks are usually already broken.
 
 ## The acquisition state machine
 
-### The intuition
-
 The most dangerous control bugs are commands accepted in the wrong state: a reconfiguration while
 data flows, a second start that leaks threads, a reset that hides a fault. Booleans such as
-`running_` and `configured_` allow nonsense combinations and spread the rules over every handler; an
+`running_` and `configured_` allow nonsense combinations and spread the rules over every handler. An
 explicit state machine puts them in one place. Chapter F6 compares a table with the State pattern;
 Appendix A records the decision (ADR 0005).
 
@@ -130,6 +126,8 @@ Appendix A records the decision (ADR 0005).
 
 ```{.dot include="docs/architecture/states.dot" caption="The acquisition state machine. Operators send configure, start, stop and reset; the system sends drained (all stages finished) and error (a device or the pipeline reported a fault)." width="100%"}
 ```
+
+In code, the diagram is one table of transitions:
 
 ```{.cpp include="minidaq/include/minidaq/control/acquisition_state.hpp" snippet="table"}
 ```
@@ -150,8 +148,8 @@ fails if it differs from the code, and Exercise 6.1's test if the drawing differ
 
 ### Thread safety, and a deadlock ThreadSanitizer found
 
-Commands arrive on the control server's thread and system events on the monitor thread, so the
-machine must be thread-safe, and listener calls (which write the audit trail) must arrive in
+Commands arrive on the control server's thread and system events on the monitor thread. So the
+machine must be thread-safe, and listener calls, which write the audit trail, must arrive in
 transition order. MiniDAQ's first machine held the state mutex while taking a second mutex that
 serialized listener calls, and the listener read the state. The tests passed, but ThreadSanitizer
 reported a *lock-order inversion*: at the wrong moment, two threads would have deadlocked the
@@ -192,8 +190,6 @@ configured comes later, from the monitor.
 :::
 
 ## Configuration you can trust
-
-### The intuition
 
 A configuration file's client is a person with a text editor at the end of a long day. A misspelled
 key (`pair_fracton`) silently ignored means the default applies, unnoticed; a newer file read by an
@@ -263,8 +259,6 @@ stores it at every `configure`. That answers quality assurance's question.
 
 ## A control API that lasts
 
-### The intuition
-
 The control API is the contract with everything that drives MiniDAQ: the console, scripts, the test
 harness, systems you have not met yet. Its design is mostly about *change*.
 
@@ -323,9 +317,9 @@ The compatibility rules are few and strict:
 - Every error has a documented `code` that programs branch on and a `message` that people read.
   Codes are part of the contract; messages are not.
 
-Unknown keys are errors in a configuration file but ignored in a request: versioned, tested code
-writes requests, and tolerance lets clients and servers upgrade independently; a person writes a
-configuration, and tolerance hides mistakes.
+Unknown keys are errors in a configuration file but ignored in a request. Versioned, tested code
+writes requests, and tolerance lets clients and servers upgrade independently. A person writes a
+configuration, and there tolerance hides mistakes.
 
 ### Framing and the server
 
@@ -370,8 +364,6 @@ Figure [](#fig-ch06-session) traces the default behavior.
 
 ## Logging, telemetry and audit without touching the hot path
 
-### The intuition
-
 A DAQ needs three kinds of output: *telemetry* ("how is it doing now?") for dashboards and alarms,
 *diagnostic logs* ("what happened before it broke?") for developers, and an *audit trail* ("who did
 what, when, with what result?") for quality assurance and investigations. None may slow the stages.
@@ -404,6 +396,8 @@ who writes and who reads.
 ```{.figure #fig-ch06-telemetry src="book/figures/tikz/ch06/telemetry.tex" caption="Telemetry off the hot path. Stages only bump counters and record into histograms; the monitor thread turns them into status, events and audit records." alt="Five pipeline stages, each with a small counters-and-histogram box beneath it. Dashed arrows run from every box to a monitor thread polling every 20 ms, which feeds the status reply, error and drained events, and the audit file." width="95%"}
 ```
 
+The monitor subtracts the two snapshots bucket by bucket:
+
 ```{.cpp include="minidaq/include/minidaq/metrics/histogram_interval.hpp" from="inline LatencySummary interval_summary(" to="s.count = n;"}
 ```
 
@@ -432,7 +426,7 @@ it succeeded. The session above produced this trail:
 ```
 
 Rejected commands are recorded too, because they help reconstruct an incident. Each record is
-flushed as written; the `sync` option also calls `fsync`. "Who" is only a TCP address here; an
+flushed as written, and the `sync` option also calls `fsync`. "Who" is only a TCP address here. An
 authenticated user, a protected file and a retention rule come in Chapters 17 and 16.
 
 ::: box-mistakes
@@ -445,9 +439,8 @@ authenticated user, a protected file and a retention rule come in Chapters 17 an
 ### Architecture decision records
 
 An *architecture decision record* (ADR), proposed by Michael Nygard, is a short file per
-decision: context, options, decision and consequences, numbered and never rewritten. A changed
-decision gets a new record that supersedes it. This chapter wrote MiniDAQ's first seven, in
-`docs/adr/` (Appendix A indexes all of them):
+decision. This chapter wrote MiniDAQ's first seven, in `docs/adr/` (Appendix A indexes all of
+them):
 
 | Number | Decision | Status |
 |---|---|---|
@@ -459,11 +452,22 @@ decision gets a new record that supersedes it. This chapter wrote MiniDAQ's firs
 | 0006 | C++20 with a `std::expected` shim (Chapter 1) | Accepted (superseded by 0035 in 2.0) |
 | 0007 | List-mode file format | Proposed |
 
-The most valuable section is *Options*: a record with one option is a description, not a decision;
-*Negative consequences* is second. ADR 0006 shows the life cycle: it said when to look again, ADR
-0035 superseded it when C++23 became the baseline, and ADR 0046 retired the shim (Chapter 1). Record
-0007 is *Proposed* on purpose, so that whoever writes the first file writer does not decide an open
-question. Exercise 6.3 writes a linter that MiniDAQ's records pass in every CI run.
+The box gives the steps of writing one.
+
+::: {.box-steps #steps-ch06 title="On the job: record an architecture decision"}
+1. Write one short, numbered file per decision in `docs/adr/`: context, options, decision and
+   consequences.
+2. Fill in *Options* first. It is the most valuable section: a record with one option is a
+   description, not a decision.
+3. Write the *Negative consequences*, the second most valuable section.
+4. Leave the record *Proposed* while the question is open. Record 0007 is *Proposed* on purpose,
+   so that whoever writes the first file writer does not decide an open question.
+5. Never rewrite an accepted record. A changed decision gets a new record that supersedes it.
+:::
+
+ADR 0006 shows the life cycle. It said when to look again, ADR 0035 superseded it when C++23
+became the baseline, and ADR 0046 retired the shim (Chapter 1). Exercise 6.3 writes a linter that
+MiniDAQ's records pass in every CI run.
 Figure [](#fig-ch06-adr) shows the life cycle.
 
 ```{.figure #fig-ch06-adr src="book/figures/tikz/ch06/adr.tex" caption="The life of an architecture decision record. A record is never rewritten; a changed decision gets a new record that supersedes it." alt="State diagram: Proposed leads to Accepted by review or down to Rejected; Accepted leads to Superseded when the context changes. A side box lists what each record contains: context, options, decision and negative consequences." width="90%"}
@@ -555,14 +559,14 @@ time linear in the bytes received. *Time:* 2 hours. Files: `exercises/ch06/e4_fr
 
 **Exercise 6.5 (H, extra): Inject faults through the detector port.** *Goal:* an adapter that wraps
 any `DetectorPort` and makes it fail like real readout (link down, corrupted words, a stall,
-out-of-order data), and end-to-end tests of MiniDAQ's reaction with the real service. *Time:* 3
+out-of-order data). Add end-to-end tests of MiniDAQ's reaction with the real service. *Time:* 3
 hours. Files: `exercises/ch06/e5_fault_injection/`.
 
 ## MiniDAQ milestone: control API, state machine and architecture document v1 {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ is controlled through a versioned API by a service that owns the acquisition,
-follows an explicit state machine, validates its configuration, records an audit trail and
+**Goal.** MiniDAQ is controlled through a versioned API by a service that owns the acquisition. The
+service follows an explicit state machine, validates its configuration, records an audit trail and
 reports counters and latencies while it runs. Its architecture is described, its decisions are
 recorded, and its layering is checked by a test. **Start:** tag `ch05`. **End:** tag `ch06`.
 :::
@@ -602,7 +606,7 @@ passes the Exercise 6.3 linter. Tag `ch06`.
 - Architecture is about dependencies: four layers, dependencies inwards, ports owned by the
   application, and a test that fails when an include breaks the rule.
 - Acquisition control is one table of 12 transitions over 5 states and 6 events. Faults need an
-  explicit reset; listeners run outside the state lock, in ticket order.
+  explicit reset. Listeners run outside the state lock, in ticket order.
 - Validate configurations completely, report every error with its path, reject unknown keys,
   version the format, and record the effective configuration.
 - The control API is versioned, with error codes, and the service, not the session, owns the run.

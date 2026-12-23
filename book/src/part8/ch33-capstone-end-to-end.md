@@ -4,23 +4,23 @@
 A week before a release, the software lead asks how we know the whole thing works. The answers come
 stage by stage, down to the 34 system test cases. Then a physicist asks whether a phantom's singles
 reach the image, and nobody can answer: no test had put the stages in a row. This chapter runs the
-shipped programs from simulated decays to an image, checks every count between stages against an
-independent computation, and writes down, in a form a tool can check, what MiniDAQ must show before
-1.0.
+shipped programs from simulated decays to an image. It checks every count between stages against an
+independent computation. And it writes down, in a form a tool can check, what MiniDAQ must show
+before 1.0.
 :::
 
-**Before you start.** Chapter 9 (the readout link and its fault injection), Chapter 10 (the
-coincidence sorter and its counters), Chapter 12 (the list mode), Chapter 19 (the system tests and
-the soak), Chapter 20 (the release checks), Chapters 26 to 28 (calibration, corrections,
-reconstruction) and Chapter 31 (the QC report). Reading: about 3 hours. Exercises: 6 hours.
+**Before you start.** This chapter uses most of the book. Read Chapters 9, 10 and 12 for the link,
+the sorter and the list mode, and Chapters 19 and 20 for the system tests, the soak and the release
+checks. Chapters 26 to 28 give calibration, corrections and reconstruction, and Chapter 31 the QC
+report. Reading: about 3 hours. Exercises: 6 hours.
 Milestone: 6 hours. If time is short, do Exercise 33.2.
 
 ## What the stages' tests leave between them
 
-Each stage's tests feed it made-up input: the link's tests encode and decode singles, the sorter's
-(Chapter 10) push made-up singles, the system tests (Chapter 19) acquire from the server's synthetic
-source, which has no link, and the reconstruction (Chapter 28) reads files `minidaq_sim` writes
-directly. Each stops where one stage hands over to the next:
+Each stage's tests feed it made-up input. The link's tests encode and decode singles. The sorter's
+tests (Chapter 10) push made-up singles. The system tests (Chapter 19) acquire from the server's
+synthetic source, which has no link. The reconstruction (Chapter 28) reads files that `minidaq_sim`
+writes directly. Each stops where one stage hands over to the next:
 
 - **Units and quantization.** The simulator computes in double precision; the link carries time in
   units of 5 ps and energy in units of 0.5 keV.
@@ -36,10 +36,10 @@ stages.
 
 ## An offline reference of the same singles
 
-A chain test needs something to compare the output with. Of Chapter 19's two kinds, plausibility
-(the statistical golden test) misses a stage that loses one coincidence in ten thousand or shifts a
-time by 5 ps, and a stored golden file records whatever the chain did that day, defects included,
-and must be regenerated after every intended change.
+A chain test needs something to compare the output with. Chapter 19 had two kinds, and neither is
+enough. Plausibility, the statistical golden test, misses a stage that loses one coincidence in ten
+thousand or shifts a time by 5 ps. A stored golden file records whatever the chain did that day,
+defects included, and must be regenerated after every intended change.
 
 The third kind is an offline reference, computed independently from the same input. `minidaq_sim`
 can sort its own singles with the server's `CoincidenceSorter`, and `minidaq_send`, given the same
@@ -56,10 +56,10 @@ A tolerance would throw the comparison's value away. Instead the reference model
 ```{.cpp include="minidaq/include/minidaq/sim/readout_link.hpp" snippet="as_on_link"}
 ```
 
-It encodes each single into its MDQ-P1 word and decodes it with the server's own `StreamDecoder`, so
-the reference gets the link's rounding, its 5 ps time and the 38-bit counter's wrap every 1.374 s by
-construction, with no second implementation to get wrong. The unit tests (SRS-SIM-024) check a wrap,
-the truth fields and the refusal of a crystal outside the scanner.
+It encodes each single into its MDQ-P1 word and decodes it with the server's own `StreamDecoder`.
+So the reference gets the link's rounding, its 5 ps time and the 38-bit counter's wrap every 1.374
+s by construction, with no second implementation to get wrong. The unit tests check a wrap, the
+truth fields and the refusal of a crystal outside the scanner.
 
 With the link modeled, the records are identical in every run of the chapter, with equal SHA-256
 digests:
@@ -73,22 +73,22 @@ Figure [](#fig-ch33-chain) shows the two paths and where they meet.
 ```{.figure #fig-ch33-chain src="book/figures/tikz/ch33/chain.tex" caption="The end-to-end run. The simulator's singles go through the link and the server, and separately through an offline reference of the same stages; the records must be equal, and every count must balance between each pair of stages." alt="A row of boxes: minidaq_sim, the UDP link with optional damage, minidaq_server decoding, sorting and writing, list-mode files and run record, then sinograms with an OSEM image and the daily QC report. Sigma equals sigma marks between the stages. Below, an offline reference of the same stages fed by the simulator, joined to the files by an arrow labelled SHA-256 of the records equal." width="100%"}
 ```
 
-The reference has one weakness, stated in ADR 0028: both sides use the same sorter class, so a
-defect in `CoincidenceSorter` is invisible to it. That is acceptable only because the sorter has
+The reference has one weakness, which the chapter's decision record states: both sides use the same
+sorter class, so a defect in `CoincidenceSorter` is invisible to it. That is acceptable only because the sorter has
 independent checks (Chapter 10).
 
 ## Every count, between every pair of stages
 
 Equality with the reference does not locate a difference, and a damaged link has no reference. So
 the chain test's second part is accounting: equations between the counters the stages already report
-(SRS-SYS-007). Three of them, from `accounting` in `tools/e2e.py`, which holds all eleven:
+(SRS-SYS-007). Three of them follow, from `accounting` in `tools/e2e.py`, which holds all eleven:
 
 ```{.python include="tools/e2e.py" from="out.append(check(\"decoder: every word delivered" to="\"prompts + geometry rejected = pair windows\"))"}
 ```
 
 A **hand-over** equation says two stages agree, such as the sorter's singles in against the
 decoder's words delivered, less invalid ones. A **partition** equation says a stage lost nothing
-inside itself: every single entering the sorter is in Chapter 10's partition, and every record the
+inside itself. Every single entering the sorter is in Chapter 10's partition. Every record the
 binning read was binned or set aside for a named reason. Together they close the account from the
 first packet sent to the last record binned.
 
@@ -108,23 +108,23 @@ counter no equation can pin down.
 The first end-to-end run failed one check: `minidaq_sim` printed "445,867 recorded singles" for a
 run of which `minidaq_send`, from the same seed, sent 445,866. The simulator keeps the first single
 at or after the run's end for the next call, and the line counted it. Only a second program's count
-beside it showed the line named one quantity and printed another (MDQ-PR-055). A number under the
+beside it showed that the line named one quantity and printed another (MDQ-PR-055). A number under the
 wrong name is a defect even when no data is wrong, because people read summary lines.
 
 ### A damaged link
 
 With `--loss`, `--reorder` and `--duplicate`, `minidaq_send` damages the stream like Chapter 9's
-fault injection. The reference comparison is then skipped: losing one single of a three-single
-multiple, which `kill_all` discards, leaves a pair.
+fault injection. The reference comparison is then skipped. A three-single multiple, which `kill_all` discards,
+becomes a pair when one of its singles is lost.
 
-A damaged run must still balance, every packet delivered or counted lost, and be marked incomplete
-with the loss named (the control of hazard H-01, Chapter 15). In the measured damaged run (0.2% of packets lost,
+A damaged run must still balance: every packet is delivered or counted as lost. The run must also be
+marked incomplete, with the loss named, as the control of the silent-loss hazard asks (Chapter 15). In the measured damaged run (0.2% of packets lost,
 0.2% reordered, 0.2% duplicated), 909,591 of the QC acquisition's 912,139 singles reached the
 sorter, every one accounted for, and both runs reported themselves incomplete.
 
 ## The run, from decays to an image
 
-`tools/e2e.py` (TL-40) runs two acquisitions:
+`tools/e2e.py` runs two acquisitions:
 
 - the daily QC acquisition, a point source of 1 MBq for 2 s, whose list mode goes to Chapter 31's
   QC report;
@@ -150,11 +150,13 @@ The phantom's sinograms go through Part VI's corrections and OSEM with 4 iterati
 ```{.figure #fig-ch33-image src="book/figures/plots/ch33/image.py" caption="The image at the end of the chain, from the run's own image.npy: the phantom reconstructed with the C++ projector, and its profiles through the center. The edge is where it should be and the inside is flat within the noise." alt="Left, a reconstructed disc of about 80 mm radius, grainy, with a dotted circle at 80 mm. Right, horizontal and vertical profiles through the center over 8 mm bands, scaled to the mean inside 60 mm: both rise at minus 80 mm, stay around 1 with noise up to about 2, and fall at plus 80 mm." width="100%" inputs="measurements/ch33/e2e/image.npy"}
 ```
 
+The measurement takes the plateau inside the active radius and the radius at half level:
+
 ```{.python include="tools/e2e.py" from="plateau = img[radius < 0.6 * ACTIVE_RADIUS_MM]" to="ratio = float("}
 ```
 
 An image check should neither compare pixels with a stored image nor measure the noise, which
-depends on counts more than on the chain. The two checks (SRS-SYS-008, by demonstration) ask whether
+depends on counts more than on the chain. The two checks are verified by demonstration. They ask whether
 the image shows what was put in the scanner:
 
 - **Size.** The radius at half level is within 2 mm of 80 mm. Measured: 80.25 mm. Any geometry
@@ -167,8 +169,8 @@ a 2 s acquisition has few counts per pixel. A check must measure the property it
 stays in the result for information (`block_cv`, 0.20 for 8 mm blocks).
 
 Before choosing the limits, `measurements/ch33/flatness.py` reconstructed five seeds with and
-without the correction: with it the radius ranges from 80.18 to 80.48 mm and the ratio from 0.937 to
-1.042, without it 82.64 to 82.76 mm and 0.756 to 0.861. The limits sit between the two populations;
+without the correction. With it, the radius ranges from 80.18 to 80.48 mm and the ratio from 0.937
+to 1.042. Without it, they range from 82.64 to 82.76 mm and from 0.756 to 0.861. The limits sit between the two populations;
 a limit from one run is a guess. The run uses one fixed seed, so a change in its numbers is a change
 in the code. Figure [](#fig-ch33-flatness) shows the populations and the limits.
 
@@ -210,9 +212,10 @@ it, and the rule that reads it:
 | ACC-09 | trace, risk, anomalies, freeze | (process) | the four checks pass on the candidate |
 | ACC-10 | latency against the previous release | SRS-PERF-022 | not more slow intervals, Fisher's test |
 
-ACC-04 needed a requirement: the soak had measured latency since Chapter 19, but a target without a
-requirement is a number someone liked. SRS-PERF-022 states it: at most 10 ms for the 99th percentile
-of every 10 s interval at 1 M singles/s, about twice the 4.42 ms measured at 0.7.0. The rule then
+The latency criterion (ACC-04) needed a requirement. The soak had measured latency since Chapter 19,
+but a target without a requirement is a number someone liked. The new requirement asks for at most
+10 ms at the 99th percentile of every 10 s interval at 1 M singles/s. That is about twice the 4.42
+ms measured at 0.7.0. The rule then
 changed three times, each through change control:
 
 - **Every interval became 99% of them, before 1.0.0.** Releases 0.8.0 and 0.9.0 had intervals above
@@ -229,21 +232,21 @@ changed three times, each through change control:
 Records: CR-0020, CR-0025, CR-0035, MDQ-PR-096, CR-0038.
 
 So the soak now runs the previous release's programs and the candidate's in turn, in blocks of 20
-minutes (A B, B A, A B, ...), as Chapter 20's regression gate does, and a slow spell of the host
-falls on both. ACC-04 stays absolute, against SRS-PERF-022; ACC-10 asks only whether the candidate
-has more slow intervals than the previous release, by Fisher's exact test, one-sided at 5%. The
-first such soak gave 2.2.0's programs 2 of 600 and the candidate 5 (`measurements/cr-0038/`); at so
-low a rate the test had a 9% chance of finding a candidate twice as slow, and the record states that
-power.
+minutes (A B, B A, A B, ...), as Chapter 20's regression gate does. A slow spell of the host then
+falls on both. The latency criterion stays absolute. A new criterion (ACC-10) asks only whether the
+candidate has more slow intervals than the previous release, by Fisher's exact test, one-sided at
+5%. The first such soak gave 2.2.0's programs 2 of 600 and the candidate 5 (`measurements/cr-0038/`).
+At so low a rate, the test had a 9% chance of finding a candidate twice as slow, and the record
+states that power.
 
 The 2.3.0 release soak showed another limit: the candidate had 8 slow intervals and 2.2.0's programs
 10 (p = 0.76, power 51%), but five of the eight fell in its first block. Slow intervals come in
 spells, so the power is an upper bound; read the counts block by block (5 against 2, 0 against 2, 1
 against 3, 2 against 1, 0 against 2).
 
-`tools/acceptance.py` (TL-41) evaluates the specification from one output directory of the release
-checks; each rule reads one kind of evidence and returns whether the target is met and what was
-found. The nine rules are in `RULES` in that file; the one for ACC-04 is:
+`tools/acceptance.py` evaluates the specification from one output directory of the release checks.
+Each rule reads one kind of evidence and returns whether the target is met and what was found. The
+nine rules are in `RULES` in that file. The one for the latency criterion is:
 
 ```{.python include="tools/acceptance.py" from="def soak_latency(text, c):" to="highest {highest:g} ms\")"}
 ```
@@ -273,7 +276,7 @@ The tool's first run, on release 0.7.0's evidence (`measurements/ch33/acceptance
 six passes, the chain's two MISSING and the repository criterion STALE: the right answer.
 
 The targets are book-level numbers; a manufacturer's come from the system requirements and design
-validation (assumption: confirm with team). The software team owns the mechanism: written criteria,
+validation (ask your team). The software team owns the mechanism: written criteria,
 read the same way every time, with nothing passing by being absent.
 
 Figure [](#fig-ch33-acceptance) shows the specification's verdicts from the first candidate to
@@ -301,31 +304,41 @@ changes nothing and changing a word does. Version control keeps the old text.
 ```
 
 Every requirement added, changed or removed since the baseline must be named by an approved or
-implemented change request; `docs.baseline` runs the check on every change. This chapter's five new
-requirements (SRS version 22) pass because CR-0020 names them.
+implemented change request. `docs.baseline` runs the check on every change. This chapter's five new
+requirements (SRS version 22) pass because the chapter's change request names them.
 
-A request "names" a requirement when its ID appears in its text, so "SRS-SYS-001 does not change"
-names SRS-SYS-001 (Exercise 33.3); MiniDAQ keeps the simple rule and relies on the change control
+A request "names" a requirement when its ID appears in its text. So "SRS-SYS-001 does not change"
+names SRS-SYS-001 (Exercise 33.3). MiniDAQ keeps the simple rule and relies on the change control
 review.
 
-The release of 1.0.0 found a second hole (MDQ-PR-063): CR-0020 named SRS-PERF-022 when it added it,
-so when CR-0025 later changed its text, the check passed while CR-0025 was only proposed. A baseline
-now lists the requests already accepted when it was taken.
+The release of 1.0.0 found a second hole (MDQ-PR-063). The chapter's request named the latency
+requirement when it added it. So when a later request changed that text, the check passed while the
+later request was only proposed. A baseline now lists the requests already accepted when it was
+taken.
 
-A person retakes the baseline at a release, after reviewing every difference
-(`tools/req_baseline.py --write NAME`); a tool that retook it on failure would freeze nothing.
+A person retakes the baseline at a release, after reviewing every difference. A tool that retook it
+on failure would freeze nothing. The box puts the whole path of a change in order.
+
+::: {.box-steps #steps-ch33 title="On the job: change a verified requirement"}
+1. **Write the change request**, with its impact analysis, and name the requirement's ID in it.
+2. **Get it approved** before you edit the SRS; `docs.baseline` fails for a change that no
+   approved or implemented request names.
+3. **Change the text, the item or the method**, and the tests that verify it.
+4. **At the release, review every difference** from the baseline, then retake it with
+   `tools/req_baseline.py --write NAME`.
+:::
 
 ## The release record gains a report
 
 `release_checks.sh` now writes every result into `release-checks.txt` as it runs, one section per
-part (`## part 3`), ending with "all release checks passed (part 3)" or the failures; until 0.7.0
-that file was collated by hand. ACC-08's rule reads each part's last section, so a rerun that passes
+part (`## part 3`). Each section ends with "all release checks passed (part 3)" or the failures.
+Until 0.7.0, that file was collated by hand. ACC-08's rule reads each part's last section, so a rerun that passes
 counts. The last part's last line says to run `tools/acceptance.py OUT` and keep its report as item 7 of
 the release record (SDP version 12, section 8).
 
 ::: box-regulated
 - **System testing.** IEC 62304 expects software system testing against the requirements, with
-  results recorded and anomalies evaluated (clause 5.7; assumption: confirm with team how yours are
+  results recorded and anomalies evaluated (clause 5.7; ask your team how yours are
   recorded). The end-to-end run is MiniDAQ's system test of the whole chain, kept as release
   evidence.
 - **Release.** Verification complete and evaluated, residual anomalies documented, the version
@@ -335,11 +348,11 @@ the release record (SDP version 12, section 8).
   that.
 - **Acceptance criteria are not the team's choice.** The targets in `acceptance.json` are
   book-level; a manufacturer derives them from the system requirements and design validation
-  (assumption: confirm with team), and changes them through change control.
+  (ask your team), and changes them through change control.
 - **Records.** CR-0020 (the change), ADR 0028 (the decisions and the options not taken), MDQ-PR-055
-  (the defect the chain found), TL-40 to TL-42 (the new tools), the SRS version 22, the
-  development plan version 12, the threat model version 8 (reviewed: no new element of the running
-  system).
+  (the defect the chain found) and TL-40 to TL-42 (the new tools). Also the SRS version 22, the
+  development plan version 12, and the threat model version 8 (reviewed: no new element of the
+  running system).
 :::
 
 ::: box-askteam
@@ -377,53 +390,59 @@ soak was too short to tell. *Time:* 1 hour. Files:
 `exercises/ch33/e4_soak_verdict/`.
 
 **Exercise 33.5 (A): Audit an agent's count checks.** *Goal:* an agent wrote the two checks that
-make the end-to-end run's counts add up, the singles recorded and the sorter's partition of them;
-its tests pass, and both checks pass on this chapter's three runs. Decide whether a damaged run
+make the end-to-end run's counts add up: the singles recorded, and the sorter's partition of them.
+Its tests pass, and both checks pass on this chapter's three runs. Decide whether a damaged run
 could pass them, or a good run fail them. *Time:* 45 minutes. Files:
 `exercises/ch33/audit-run-counts/`.
 
 ## MiniDAQ milestone: MiniDAQ 1.0, end to end {.unnumbered}
 
 ::: box-milestone
-**Goal.** The chain runs end to end on every change and at every release; the server's records
-equal the offline reference's over a clean link; every count balances between the stages; the
-acceptance of a release is a report that a tool computes from its evidence; and the requirements
-are frozen against a baseline. **Start:** tag `ch32`. **End:** tag `ch33`.
+**Goal.** The chain runs end to end on every change and at every release. The server's records
+equal the offline reference's over a clean link, and every count balances between the stages. The
+acceptance of a release is a report that a tool computes from its evidence. The requirements are
+frozen against a baseline. **Start:** tag `ch32`. **End:** tag `ch33`.
 :::
 
-1. Write change request CR-0020 and ADR 0028; add SRS-SIM-024, SRS-SYS-006 to SRS-SYS-008 and
-   SRS-PERF-022 (SRS version 22); add TL-40 to TL-42 to the tool list; update the development plan
-   (version 12: the end-to-end run and the requirements freeze in section 6, the acceptance report
-   in section 8) and review the threat model (version 8).
+1. Write the change request and the decision record. Add the five requirements (SRS version 22) and
+   the three tools to the tool list. Update the development plan to version 12: the end-to-end run
+   and the requirements freeze go in section 6, the acceptance report in section 8. Review the
+   threat model (version 8).
 2. Add `quantize_as_on_link` to the item `sim`, the option `--link` to `minidaq_sim` and its unit
-   tests; fix MDQ-PR-055 and record it.
-3. Add `tools/e2e.py` and `tools/test_e2e.py` (the test `system.e2e`); run it on the release build
-   with a clean and a damaged link, and keep the results in `measurements/ch33/`, with the image
-   checks over five seeds.
-4. Add `docs/regulatory/verification/acceptance.json`, `tools/acceptance.py` and its tests; make
-   `release_checks.sh` write `release-checks.txt` and run the end-to-end run in part 3; evaluate
-   the specification against the evidence of release 0.7.0.
+   tests. Fix the simulator's miscount and record it.
+3. Add `tools/e2e.py` and `tools/test_e2e.py` (the test `system.e2e`). Run it on the release build
+   with a clean and a damaged link. Keep the results in `measurements/ch33/`, with the image checks
+   over five seeds.
+4. Add `docs/regulatory/verification/acceptance.json`, `tools/acceptance.py` and its tests. Make
+   `release_checks.sh` write `release-checks.txt` and run the end-to-end run in part 3. Evaluate the
+   specification against the evidence of release 0.7.0.
 5. Add `docs/regulatory/srs-baseline.json` from SRS version 21, `tools/req_baseline.py`, its tests
    and the test `docs.baseline`.
 6. Add Exercises 33.1 to 33.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; `system.e2e`,
-`tools.acceptance`, `tools.req_baseline` and `docs.baseline` pass; `tools/e2e.py` passes on the
-release build with both links; the trace matrix shows the five new requirements verified; the
-acceptance report of 0.7.0's evidence gives six passes, two missing and one stale; every starter of
-the chapter fails. Tag `ch33`.
+**Definition of done.**
+
+- `ci/run_all.sh` is green on all six presets.
+- `system.e2e`, `tools.acceptance`, `tools.req_baseline` and `docs.baseline` pass.
+- `tools/e2e.py` passes on the release build with both links.
+- The trace matrix shows the five new requirements verified.
+- The acceptance report of 0.7.0's evidence gives six passes, two missing and one stale.
+- Every starter of the chapter fails.
+
+Tag `ch33`.
 
 ## Summary {.unnumbered}
 
-- A chain test runs the shipped programs in order and finds the defects between stages.
-- The server's records equal an offline reference that models the link with the server's own
+- A chain test runs the shipped programs in order and finds the defects between stages. The
+  server's records equal an offline reference that models the link with the server's own
   decoder; a damaged link is checked by accounting instead.
 - Equations over existing counters close the account, and every counter off by one fails one.
 - The image is checked for size and flatness, with limits between runs that should pass and fail.
 - A release is accepted only when every criterion is PASS on this commit's evidence, against
-  requirements frozen by a baseline of digests. A chain test on a simulator is not a test of a
-  scanner: system verification uses real hardware with NEMA NU 2 phantoms, and adding one of Chapter
-  30's image quality measures as a criterion is a change of the specification.
+  requirements frozen by a baseline of digests.
+- A chain test on a simulator is not a test of a scanner. System verification uses real hardware
+  with NEMA NU 2 phantoms. Adding one of Chapter 30's image quality measures as a criterion is a
+  change of the specification.
 
 ## Further reading {.unnumbered}
 

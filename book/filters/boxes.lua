@@ -3,7 +3,7 @@
 --   ::: {.box-regulated title="In a regulated product"}
 --   ...
 --   :::
--- Box classes: box-why, box-regulated, box-askteam, box-mistakes, box-note, box-milestone,
+-- Box classes: box-why, box-regulated, box-askteam, box-mistakes, box-note, box-milestone, box-steps,
 -- and from design.lua box-exercise, box-objectives, box-prereq, box-check, box-summary.
 -- In LaTeX they become tcolorbox environments defined in templates/book-header.tex;
 -- in EPUB they stay <div class="box-..."> styled by templates/epub.css with a heading.
@@ -18,6 +18,9 @@ local box_titles = {
   ["box-mistakes"] = "Common mistakes",
   ["box-note"] = "Note",
   ["box-milestone"] = "MiniDAQ milestone",
+  -- A chapter's main procedure as numbered steps to follow at work, under its own title
+  -- ("On the job: read a core dump"); Find it fast links to it by its id.
+  ["box-steps"] = "On the job",
   -- Added by design.lua: an exercise (titled by its own heading) and untitled cards.
   ["box-exercise"] = "Exercise",
   ["box-objectives"] = "",
@@ -51,7 +54,13 @@ function Div(el)
       local title = el.attributes["title"] or default_title
       if FORMAT:match("latex") then
         local env = cls:gsub("%-", "")
-        local blocks = { pandoc.RawBlock("latex", "\\begin{" .. env .. "}{" .. latex_escape(title) .. "}") }
+        local blocks = {}
+        if el.identifier ~= "" then
+          -- A link to the box (Find it fast) lands on its first line, in either form pandoc writes.
+          table.insert(blocks, pandoc.RawBlock("latex", "\\phantomsection\\label{" .. el.identifier
+            .. "}\\hypertarget{" .. el.identifier .. "}{}"))
+        end
+        table.insert(blocks, pandoc.RawBlock("latex", "\\begin{" .. env .. "}{" .. latex_escape(title) .. "}"))
         for _, b in ipairs(el.content) do table.insert(blocks, b) end
         table.insert(blocks, pandoc.RawBlock("latex", "\\end{" .. env .. "}"))
         return blocks

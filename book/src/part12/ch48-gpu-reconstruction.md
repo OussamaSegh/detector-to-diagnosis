@@ -2,8 +2,8 @@
 
 ::: box-why
 OSEM spends nearly all its time in projections: the textbook case for a GPU. A team ported its
-backprojector with atomic additions; it was twenty times faster, the regression hash failed with a
-new value every run, and the team relaxed the test to 0.1%. A month later two reconstructions of the
+backprojector with atomic additions, and it was twenty times faster. The regression hash failed with
+a new value every run, and the team relaxed the test to 0.1%. A month later two reconstructions of the
 same data gave lesion uptakes that differed in the fourth digit. The team decides before the port
 how close is close enough, and tests against the CPU code, its oracle, on every change.
 :::
@@ -14,8 +14,8 @@ Exercises: 6 hours. Milestone: 3 hours. If time is short, do Exercises 48.1 and 
 ## Two ways to parallelize a projection
 
 Joseph's forward projection (Chapter 29) walks each line through the image, adding the two pixels it
-passes between at each step; the backprojection walks the same lines with the same weights, its
-exact transpose.
+passes between at each step. The backprojection walks the same lines with the same weights: it is
+the exact transpose.
 
 On a GPU the forward projection is one thread per line, each writing its own sinogram element: a
 *ray-driven* kernel (Exercise 48.1). Written the same way, the backprojection is a *scatter*:
@@ -88,12 +88,12 @@ The whole file is `recon/cuda/gpu_projector.cu`.
 A line's walk crosses a pixel at exactly one step. There it computes *f* = `crossing(line, step)`
 and gives weights 1 − (*f* − ⌊*f*⌋) and *f* − ⌊*f*⌋ to the two pixels. The gather computes *f* with
 the same function and gives the same weight. A formula equal on paper, such as the distance from
-the pixel's center to the line, differs in the last bits, and a pixel at a boundary then takes a
-weight the walk gave its neighbor.
+the pixel's center to the line, differs in the last bits. A pixel at a boundary then takes a weight
+the walk gave its neighbor.
 
-To find the few lines without testing all of them, the projector groups each view's lines into
-*families* of one angle, sorted by distance, since MiniDAQ's sinogram is *interleaved* (Chapter 28)
-with uneven bins:
+MiniDAQ's sinogram is *interleaved* (Chapter 28), with uneven bins. To find the few lines without
+testing all of them, the projector groups each view's lines into *families* of one angle, sorted by
+distance:
 
 ```{.cpp include="recon/src/gpu_geometry.hpp" snippet="families"}
 ```
@@ -112,8 +112,8 @@ The whole file is `recon/include/recon/kernels.hpp`.
 
 The check is the *dot-product test*: ⟨*Ax*, *y*⟩ = ⟨*x*, *A*^T^*y*⟩ for any *x* and *y*. For
 Exercise 48.2's geometry, the gather's two sides agreed to 1.4 × 10^−9^ relative in single
-precision; the starter's pixel-driven backprojector was off by 2.2 × 10^−4^
-(`measurements/part12/ch48/counts.txt`). A mutation tests the margin: halved, it fails both the
+precision. The starter's pixel-driven backprojector was off by 2.2 × 10^−4^
+(`measurements/part12/ch48/counts.txt`). A mutation tests the margin: with the margin halved, the projector fails both the
 backprojection test and the OSEM test.
 
 ## Behind the projector's interface
@@ -131,7 +131,7 @@ It holds three decisions:
 - **The device is chosen at run time.** A CUDA build still runs on the CPU when asked or when no GPU
   exists.
 - **No silent fallback.** A request for `Device::cuda` that cannot be met throws with the reason
-  from `cuda_status()`; a user who asked for the GPU and got the CPU would record the wrong
+  from `cuda_status()`. A user who asked for the GPU and got the CPU would record the wrong
   configuration.
 - **Precision is a parameter.** Single by default, as a GPU computes; double for tests.
 
@@ -164,8 +164,8 @@ Five requirements (CR-0040) state what they check:
 The tolerances come from counting the arithmetic. A line across MiniDAQ's 128-pixel image is a
 single-precision sum of 256 roundings of about 6 × 10^−8^ each. If all go the same way, the sum is
 within 256 × 6 × 10^−8^ ≈ 1.5 × 10^−5^, which is 2n × 2^−24^. Roundings of either sign add like a
-random walk, to about 10^−6^, which is what was measured: 1.02 × 10^−6^ forward and
-1.71 × 10^−6^ back in single, about 4 × 10^−15^ in double
+random walk, to about 10^−6^, which is what was measured. It was 1.02 × 10^−6^ forward and
+1.71 × 10^−6^ back in single, and about 4 × 10^−15^ in double
 (`measurements/part12/ch48/cpu_path.txt`).
 
 That count is a test's tolerance, not a worst case: it covers the additions, not the rounding of
@@ -203,8 +203,8 @@ On the book's machine, MiniDAQ's sinogram (`cpu_path.txt`, median of 7 runs, OSE
 | GPU kernels on the CPU, single | 4 | 14.9 | 90.1 | 0.714 |
 
 On one CPU thread the gather is ten times slower than the scatter: a binary search per pixel costs
-more than walking each line once. On a CPU the scatter with an image per thread wins (Chapter 46);
-on a GPU an image per thread is impossible, and the gather's extra arithmetic buys the absence of
+more than walking each line once. On a CPU the scatter with an image per thread wins (Chapter 46).
+On a GPU an image per thread is impossible, and the gather's extra arithmetic buys the absence of
 atomics. To time the kernels on a GPU, run `recon_gpu_tests` with `MINIDAQ_RECON_CUDA_DEVICE=cuda`,
 check the results against the CPU path first, and record the device and driver with the times.
 
@@ -212,12 +212,15 @@ check the results against the CPU path first, and record the device and driver w
 
 Debug from the cheapest place outward:
 
-1. **The CPU path.** If the kernels are wrong there, the debugger and sanitizers of Chapter 21 find
-   it.
-2. **A smaller problem.** Shrink until one line or pixel shows the difference, and print its
+::: {.box-steps #steps-ch48 title="On the job: debug a GPU result that disagrees"}
+1. **Try the CPU path.** If the kernels are wrong there, the debugger and sanitizers of Chapter 21
+   find it.
+2. **Make the problem smaller.** Shrink until one line or pixel shows the difference, and print its
    `crossing()` values.
-3. **The precision.** If double agrees and single does not, question the tolerance, not the logic.
-4. **The device**, with `compute-sanitizer` on the device tests.
+3. **Check the precision.** If double agrees and single does not, question the tolerance, not the
+   logic.
+4. **Go to the device**, with `compute-sanitizer` on the device tests.
+:::
 
 ## OSEM on the device
 
@@ -234,13 +237,14 @@ device arrays would be a later change with its own requirement.
 ## List mode and time of flight
 
 A list-mode reconstruction with time of flight (Chapter 39) backprojects millions of events, too
-many for a gather; the kernel is a scatter with atomics. Exercise 48.4 has two defects in an agent's
+many for a gather. The kernel is a scatter with atomics. Exercise 48.4 has two defects in an agent's
 version:
 
-- **Not reproducible.** Floating-point atomics made all 10 runs differ. The remedy is fixed point:
-  scale each weight by 2^32^, add as 64-bit integer atomics, whose result does not depend on order,
-  and convert once at the end. It was also more accurate: the agent's version, with both defects, had 852 pixels off by
-  more than 10^−5^ (115 of them in the first or last column); the corrected one, none.
+- **Not reproducible.** Floating-point atomics made all 10 runs differ. The remedy is fixed point.
+  Scale each weight by 2^32^, add as 64-bit integer atomics, whose result does not depend on order,
+  and convert once at the end. It was also more accurate. The agent's version, with both defects,
+  had 852 pixels off by more than 10^−5^ (115 of them in the first or last column); the corrected
+  one had none. The corrected walk adds each scaled weight as an integer:
 
   ```{.cpp include="exercises/ch48/e4_audit_listmode/solution/backproject.cpp" from="const Walk w = walk(" to="std::llround("}
   ```
@@ -309,9 +313,9 @@ its test, and correct it. *Time:* 2 hours. Files:
 ## MiniDAQ milestone: the GPU projector, with the CPU as its oracle {.unnumbered}
 
 ::: box-milestone
-**Goal.** The reconstruction tool has a GPU projector behind `JosephProjector`'s interface, whose
-kernels run on the CPU in every build and on a CUDA device in a build with `MINIDAQ_BUILD_CUDA=ON`,
-tested against the C++ projector. **Start:** tag `ch47`. **End:** tag `ch48`.
+**Goal.** The reconstruction tool has a GPU projector behind `JosephProjector`'s interface, tested
+against the C++ projector. Its kernels run on the CPU in every build, and on a CUDA device in a build
+with `MINIDAQ_BUILD_CUDA=ON`. **Start:** tag `ch47`. **End:** tag `ch48`.
 :::
 
 1. Under CR-0040, add `recon/include/recon/kernels.hpp`: the geometry as `kernels::Lines`,
@@ -325,10 +329,10 @@ tested against the C++ projector. **Start:** tag `ch47`. **End:** tag `ch48`.
    the label `gpu`, and the test `recon.cuda_module`.
 5. Run `measurements/part12/ch48/run.sh`, and add Exercises 48.1 to 48.4.
 
-**Definition of done.** `recon_tests` and `recon.cuda_module` pass in the default build; the `cuda`
-workflow builds the CUDA path, runs the tests and records the device tests as skipped; narrowing the
-gather's window fails the backprojection and OSEM tests; the requirements are in the SRS under
-CR-0040; every starter fails. Tag `ch48`.
+**Definition of done.** `recon_tests` and `recon.cuda_module` pass in the default build. The `cuda`
+workflow builds the CUDA path, runs the tests and records the device tests as skipped. Narrowing the
+gather's window fails the backprojection and OSEM tests. The requirements are in the SRS under
+CR-0040, and every starter fails. Tag `ch48`.
 
 ## Summary {.unnumbered}
 
@@ -336,16 +340,16 @@ CR-0040; every starter fails. Tag `ch48`.
   voxel-driven gather, one thread per pixel, without atomics. It is the exact adjoint because it
   computes each weight with the forward walk's own `crossing()`.
 - The kernels are written once and run on the CPU in every build, with the C++ projector as their
-  oracle; `recon::GpuProjector` chooses the device at run time and refuses one it does not have.
-- SRS-REC-011 to SRS-REC-015 give tolerances from the rounding (2n × 2^−24^ single, a test's
-  tolerance and not a worst case; 10^−12^ double) and require the same bits in every run; the CPU
-  path met them with 1.0 × 10^−6^ and 1.7 × 10^−6^.
+  oracle. `recon::GpuProjector` chooses the device at run time and refuses one it does not have.
+- SRS-REC-011 to SRS-REC-015 give tolerances from the rounding and require the same bits in every
+  run. The tolerance is 2n × 2^−24^ in single, a test's tolerance and not a worst case, and 10^−12^
+  in double. The CPU path met them with 1.0 × 10^−6^ and 1.7 × 10^−6^.
 - On the CPU the gather was ten times slower than the scatter, and the book reports no GPU times.
   Keeping OSEM's arrays on the device cut the copies 35 times; fixed-point integer atomics make a
   list-mode scatter reproducible and more accurate.
 - A GPU in a product is an architecture decision: need, validation, SOUP, supply and failure. Three
   dimensions, Siddon's and distance-driven projectors, texture memory, several GPUs and cuBLAS are
-  left out; the further reading covers Siddon's and distance-driven projectors.
+  left out. The further reading covers Siddon's and distance-driven projectors.
 
 ## Further reading {.unnumbered}
 

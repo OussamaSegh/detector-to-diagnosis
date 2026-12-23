@@ -2,8 +2,8 @@
 
 ::: box-why
 A message's shape, the order clients rely on and the lock order outlive any function body. Asked for
-pushed events, an agent wrote good code that published under whatever lock was held, let a slow
-client stall the publisher, and raced the `running` event against the response to `start`; none of
+pushed events, an agent wrote good code that published under whatever lock was held. It let a slow
+client stall the publisher, and raced the `running` event against the response to `start`. None of
 it showed in the diff. After an ADR, the second change was shorter. This chapter adds pushed events
 to MiniDAQ's control API: what a person decides first, how old clients stay safe, and how
 compatibility is checked.
@@ -21,11 +21,11 @@ three, each built on by code its author does not see:
 - **A message's schema.** Every client reading `status.nodes[1].t_last_ps` breaks when it is
   renamed: scripts in other repositories, a hospital's integration, a dashboard.
 - **An ordering guarantee.** A client that reads the response to `start` and then waits for the
-  `running` event hangs if the event came first; one that assumes the event comes first acts on an
+  `running` event hangs if the event came first. One that assumes the event comes first acts on an
   unannounced state if it comes second. Whatever the server does on the day a client is written
   becomes that client's contract.
-- **A lock order.** Every later change that takes two locks must take them in the same order, or two
-  threads can each hold one and wait for the other, at a timing that may come once a month under
+- **A lock order.** Every later change that takes two locks must take them in the same order. Otherwise
+  two threads can each hold one and wait for the other, at a timing that may come once a month under
   load.
 
 No single change shows these. Undecided, the first implementation decides them by accident, and an
@@ -158,12 +158,12 @@ bell**:
 
 The bell's listener sets a flag under the monitor's wait mutex and notifies the monitor's condition
 variable. The monitor never holds that mutex while calling a port, so a port may ring under its own
-lock, and the fault path runs on the monitor's thread, in the declared order, without the poll's
+lock. The fault path runs on the monitor's thread, in the declared order, without the poll's
 delay.
 The whole file is `minidaq/include/minidaq/control/ports.hpp`.
 
 The test of MDQ-PR-006's closure sets the monitor's period to 10 seconds, so only the bell can stop
-the run in time. It rings a thousand times and requires the 99th percentile of the reaction under 5
+the run in time. It rings a thousand times and requires the 99th percentile of the reaction to be under 5
 ms (SRS-CTL-011), and records the percentile and the maximum with its result.
 
 MiniDAQ checks a lock order three ways:
@@ -171,15 +171,15 @@ MiniDAQ checks a lock order three ways:
 - ThreadSanitizer, in the `tsan` preset, reports a lock-order inversion it observes in a test run,
   even when no deadlock happened.
 - A review checks each function that takes two locks against the order.
-- A program checks a recorded trace of lock operations against the order (Exercise 43.3), finding
-  pairs taken out of order and cycles across threads that can deadlock even where no single thread
+- A program checks a recorded trace of lock operations against the order (Exercise 43.3). It finds
+  pairs taken out of order, and cycles across threads that can deadlock even where no single thread
   breaks the order.
 
 ## A new major version, and the refusal
 
-An incompatible change gets a new major version, and its most important behaviour is how it treats
-an old client: answers in the 4.0 form may be misread, while a clear refusal with the way out costs
-its maintainer five minutes.
+An incompatible change gets a new major version. Its most important behaviour is how it treats an
+old client: answers in the 4.0 form may be misread, while a clear refusal with the way out costs its
+maintainer five minutes.
 
 Every request names its API (since API 3.0, Chapter 6). The rule (SRS-CTL-022): a request with no
 API version, or a major version other than 4, is refused with the code `unsupported_api` and a
@@ -189,8 +189,8 @@ message naming `docs/migration-3.0.md`. Newer minor versions and unknown fields 
 and the number `4.0` are not versions of API 4. Exercise 43.2 writes the check and its tests.
 
 The **migration note** is the refusal's other half, written for a client's maintainer: what changed,
-what to change and why, without reading the code. Its API 4.0 section is short by design: every
-command, parameter, error code and status field of 3.1 keeps its name and meaning, so a 3.x client
+what to change and why, without reading the code. Its API 4.0 section is short by design. Every
+command, parameter, error code and status field of 3.1 keeps its name and meaning. So a 3.x client
 changes its version string and nothing else, and what is new is additive. The notes for Chapter 41's
 schema and list-mode format are in the same document.
 
@@ -204,14 +204,16 @@ changes. MiniDAQ stated that rule early (ADR 0003) and learned to check it after
 (MDQ-PR-012: four groups of status fields added while every response still said API 1.0). A program
 checks it better than a reviewer:
 
-- list every field of every message before and after the change, as paths
-  (`status.nodes.t_last_ps`, `event.node.complete_until_ps`);
-- classify each difference as added, removed or changed in type;
-- apply the version rule: anything but an addition needs a higher major version and an approved
-  change request; an addition needs a higher minor version.
+::: {.box-steps #steps-ch43 title="On the job: check that an interface change is compatible"}
+1. List every field of every message before and after the change, as paths
+   (`status.nodes.t_last_ps`, `event.node.complete_until_ps`).
+2. Classify each difference as added, removed or changed in type.
+3. Apply the version rule. Anything but an addition needs a higher major version and an approved
+   change request; an addition needs a higher minor version.
+:::
 
-A rename is a removal and an addition, likely from an agent, because a better name looks like an
-improvement, and unlikely to be seen in review, because the diff reads as a tidy-up.
+A rename is a removal and an addition. It is likely from an agent, because a better name looks like
+an improvement, and unlikely to be seen in review, because the diff reads as a tidy-up.
 
 Exercise 43.4 audits exactly that. An agent asked to add one field to `status.nodes` and the `node`
 event also renames `t_last_ps` to `last_ps` in the event, because the name "reads oddly", and calls
@@ -257,7 +259,7 @@ The record does not make an agent's change correct; it makes it checkable.
 - **Problem reports.** MDQ-PR-006, a fault noticed up to 20 ms late, is closed by the bell and its
   test of the 99th percentile.
 - **Risk.** A deadlock of the fault path would leave a run going after a fault; the lock order is
-  the design measure, ThreadSanitizer and the trace check the verification.
+  the design measure, and ThreadSanitizer and the trace check are the verification.
 - **Records of this chapter.** `docs/regulatory/changes/CR-0044-control-api-4-pushed-events.md`,
   `docs/adr/0047-pushed-events-their-order-and-the-lock-order.md`, `docs/formats/control-api.md`,
   `docs/migration-3.0.md`.
@@ -289,37 +291,37 @@ operations against the declared order and find the cycles across threads that ca
 2 hours. Files: `exercises/ch43/e3_lock_order/`.
 
 **Exercise 43.4 (A): A compatible change that is not.** *Goal:* audit a recorded agent change to API
-4.0 that claims to be compatible and to keep the lock order: compare the interface before and after,
+4.0 that claims to be compatible and to keep the lock order. Compare the interface before and after,
 apply the version rule, and run the changed code under recording locks. *Time:* 2 hours. Files: `exercises/ch43/e4_audit_api_change/`.
 
 ## MiniDAQ milestone: pushed events on a decided interface {.unnumbered}
 
 ::: box-milestone
-**Goal.** Clients learn of every change by an event, in an order they can rely on, the ports signal
-their faults without a poll, and an old client is refused with the way to migrate; every guarantee
+**Goal.** Clients learn of every change by an event, in an order they can rely on. The ports signal
+their faults without a poll, and an old client is refused with the way to migrate. Every guarantee
 and the lock order were decided in an ADR before the code.
 **Start:** tag `ch42`. **End:** tag `ch43`.
 :::
 
 1. Write ADR 0047 with the event schema, the six guarantees and the lock order, and CR-0044 with
-   every impact section; have both approved before the code.
+   every impact section. Have both approved before the code.
 2. Add the event bus with bounded queues, `subscribe` and `unsubscribe`, the event lines and the
-   responses after their events; the bell for the ports; `minidaq_ctl wait` and `events`.
+   responses after their events. Add the bell for the ports, and `minidaq_ctl wait` and `events`.
 3. Refuse every request whose major version is not 4 with `unsupported_api` and the migration note;
    write `docs/migration-3.0.md`'s section for control clients.
 4. Add a test for each guarantee, the test of the bell's reaction time, and run the `tsan` preset.
 5. Close MDQ-PR-006, and add Exercises 43.1 to 43.4.
 
 **Definition of done.** `EventBus.*`, the server's event tests, the service's signalled-fault test
-and the protocol's version tests pass, also under ThreadSanitizer; a 3.x request is refused with the
-migration note; MDQ-PR-006 is closed with its evidence; every starter of the chapter fails; the gate
-passes. Tag `ch43`.
+and the protocol's version tests pass, also under ThreadSanitizer. A 3.x request is refused with the
+migration note, and MDQ-PR-006 is closed with its evidence. Every starter of the chapter fails, and
+the gate passes. Tag `ch43`.
 
 ## Summary {.unnumbered}
 
-- A schema, an ordering guarantee and a lock order are built on by code their author never sees; the
+- A schema, an ordering guarantee and a lock order are built on by code their author never sees. The
   person writes them in an ADR and an interface document before any agent codes against them.
-- API 4.0 pushes events from a bus with bounded queues under six numbered, tested guarantees; a slow
+- API 4.0 pushes events from a bus with bounded queues under six numbered, tested guarantees. A slow
   client loses events, is told, and never slows the acquisition.
 - Lock order: service, state machine, bus, subscription. Ports ring a bell instead of calling in.
 - A new major version refuses old clients with a code and the migration note; versions are matched

@@ -4,9 +4,9 @@
 Compared with a CT of the same phantom, hot rods near the edge sit about 3 mm too close to the
 center: lines were drawn between crystal front faces, but photons are absorbed millimeters inside.
 You will not write the product's reconstruction, but you will review, feed, test and release it.
-This chapter builds a small iterative one in 2D Python with Chapter 27's corrections: an image 3.6%
-too small from a wrong radius, a backprojector that was not its projector's transpose, and noise
-that grows after contrast stops improving.
+This chapter builds a small iterative one in 2D Python with Chapter 27's corrections. On the way it
+meets an image 3.6% too small from a wrong radius, a backprojector that was not its projector's
+transpose, and noise that grows after contrast stops improving.
 :::
 
 **Before you start.** Chapter 8 (PET physics: lines of response, attenuation), Chapter 12 (the
@@ -75,15 +75,15 @@ R is not the front face's 150 mm: a 511 keV photon interacts millimeters inside 
 
 At the front faces the point is 3.6% too close to the axis; at 156 mm, which the chapter uses,
 within 0.3%. A real scanner's effective radius is measured the same way
-(assumption: confirm with team how your scanner's geometry is calibrated, and whether the
+(ask your team how your scanner's geometry is calibrated, and whether the
 reconstruction models the depth of interaction).
 
 ## A projector and its adjoint
 
 ### Joseph's method
 
-For 192 views of 227 bins and a 128 x 128 image, A has 43,584 rows and 16,384 columns, almost all
-0. A projector computes `A x` without storing A. Siddon's method (1985) uses each line's exact
+For 192 views of 227 bins and a 128 x 128 image, A has 43,584 rows and 16,384 columns, almost
+all of them 0. A projector computes `A x` without storing A. Siddon's method (1985) uses each line's exact
 length in every pixel. Joseph's method (1982), used here, steps one column (or row) at a time,
 interpolating between the two nearest pixels. The core of `_weights` in `tools/recon/project.py`:
 
@@ -91,7 +91,7 @@ interpolating between the two nearest pixels. The core of `_weights` in `tools/r
 ```
 
 The weights are computed once per view: 89 MB, built in 0.5 s. A forward projection then takes
-57 ms and a backprojection 49 ms (`measurements/ch29/projector.txt`). Fine in 2D, far too slow in 3D; Chapter 29 moves the projector to
+57 ms and a backprojection 49 ms (`measurements/ch29/projector.txt`). That is fine in 2D but far too slow in 3D; Chapter 29 moves the projector to
 C++. Figure [](#fig-ch28-joseph) shows the steps.
 
 ```{.figure #fig-ch28-joseph src="book/figures/tikz/ch28/joseph.tex" caption="Joseph's method on a small grid. The line takes one step per column; at each step it reads the image between the two nearest pixel centers of that column and weights it by the step's length." alt="A grid of 7 by 5 pixels with their centers as dots. A rising line crosses it; in each column a dot marks where the line passes, joined by a dotted segment to the two nearest pixel centers above and below. Notes say each step takes the interpolated image times the step length, and that back() uses the same weights in reverse." width="75%"}
@@ -129,10 +129,20 @@ divides by the sensitivity, the backprojection of `m`:
 $$x_j \leftarrow \frac{x_j}{s_j} \sum_i m_i \, a_{ij} \, \frac{y_i}{\bar y_i}, \qquad s_j = \sum_i
 m_i \, a_{ij}$$
 
-Pixels on lines with too few expected counts grow, the others shrink, until the backprojected ratio
-equals the sensitivity. Testable properties: a non-negative image stays non-negative; the
-likelihood never decreases (Lange and Carson); and without `b` the expected total equals the
-measured total after every iteration.
+Pixels on lines with too few expected counts grow, and the others shrink, until the backprojected
+ratio equals the sensitivity. The box collects the properties a reviewer can test, with the
+projector's tests above and the corrections' test below.
+
+::: {.box-steps #steps-ch28 title="On the job: test a reconstruction"}
+1. **Run the dot-product test** on the projector and its backprojection, on every build ("The
+   adjoint and the dot-product test").
+2. **Pin the geometry:** a disc projects to its chords, and an off-center object lies on its
+   sinusoid in every view.
+3. **Check MLEM's properties:** a non-negative image stays non-negative, the likelihood never
+   decreases (Lange and Carson), and without `b` the expected total equals the measured total
+   after every iteration.
+4. **Check that unmeasured bins take no part** ("The corrections in the model").
+:::
 
 The sensitivity is not a constant: edge pixels and pixels on gap lines reach fewer measured bins.
 In Exercise 28.1 a corner pixel keeps 27.8 of its 36 views' weight; dividing by 36 takes it to 0.77
@@ -158,10 +168,10 @@ Figure [](#fig-ch28-loop) shows where each correction enters.
 
 Exercise 28.2 also runs plain MLEM on pre-corrected data, `(y - b) / m`, and finds two failures. At
 low counts (at most 1.3 trues and 2 randoms per bin) `y - b` is often negative, and clipping to 0
-made the sum 1.70 times the unclipped one: over 20 realizations the excess went outside the object,
-at 2.3 times the model-based background, and the object came out 7% low, where the model-based mean
+made the sum 1.70 times the unclipped one. Over 20 realizations the excess went outside the object,
+at 2.3 times the model-based background. The object came out 7% low, where the model-based mean
 was within 0.7%. And a gap bin can only be set to 0, which MLEM reads as a measurement: with every
-sixth radial bin unmeasured the disc came out in stripes, standard deviation 1.08 against 0.023.
+sixth radial bin unmeasured the disc came out in stripes, with a standard deviation of 1.08 against 0.023.
 
 ## OSEM
 
@@ -185,8 +195,8 @@ One OSEM iteration of 8 subsets reaches 8 MLEM iterations at the cost of one.
 A fair subset spans the half turn: each of MiniDAQ's 8 holds every eighth view, 7.5 degrees apart
 (`mlem.subsets`), with its own sensitivity, since attenuation and gaps make `m` vary by view. In
 Exercise 28.3 (36 views, 5 subsets), interleaved subsets with their own sensitivities came within
-0.39% rms of 20 MLEM iterations in 4; contiguous blocks or the full sensitivity over 5 each put it
-more than 3% away, both together 21%.
+0.39% rms of 20 MLEM iterations in 4. Contiguous blocks or the full sensitivity over 5 each put it
+more than 3% away, and both together 21%.
 
 OSEM's likelihood can fall between iterations, and with noisy data it need not converge to the
 maximum-likelihood image. So the number of subsets is a setting validated like the iterations.
@@ -211,18 +221,18 @@ Why not one subset per view? The measurement ran the next section's phantom with
 | 32 | 6 | 64 | 2 | 4,571 | 35.1% | 1.19 | 0.94 |
 | 64 | 3 | 64 | 1 | 3,630 | 39.2% | 1.29 | 0.94 |
 
-: OSEM with k interleaved subsets after the same number of image updates; the log-likelihood
-relative to the first iteration of 8 subsets, the background noise (CoV), and the CRC of two rods
-(`measurements/ch28/reconstruct.txt`, section 6, which also has 2 and 4 subsets and the tables at
-equal iterations and at equal noise).
+: OSEM with k interleaved subsets after the same number of image updates. The columns are the
+log-likelihood relative to the first iteration of 8 subsets, the background noise (CoV), and the
+CRC of two rods. Section 6 of `measurements/ch28/reconstruct.txt` also has 2 and 4 subsets and the
+tables at equal iterations and at equal noise.
 
-Up to 16 subsets the image depends only on the number of updates: after 32, every row has 19.5 to
+Up to 16 subsets the image depends only on the number of updates. After 32 updates, every row has 19.5 to
 19.7% noise and a CRC of 1.23 to 1.24, and the likelihoods differ by 6 of the 4,000 gained. At 32
 subsets of 6 views the rows part. At 64 subsets of 3 views, one pass is 984 below MLEM with 5
 points more noise.
 
-At equal noise (the 19.5% of 4 iterations of 8 subsets), every k up to 32 gives a CRC of 1.22 to
-1.24 for the 12 mm rod and 0.87 to 0.90 for the 5 mm rod. Subsets buy time (32 updates took 32
+Take equal noise, the 19.5% of 4 iterations of 8 subsets. Every k up to 32 then gives a CRC of 1.22
+to 1.24 for the 12 mm rod and 0.87 to 0.90 for the 5 mm rod. Subsets buy time (32 updates took 32
 passes as MLEM, 4 with 8 subsets, 2 with 16) and cost granularity: with 64 the first stop is at 39%
 noise. MiniDAQ's 8 subsets can stop at 4 iterations; Exercise 28.4 chooses from a noise target.
 
@@ -231,7 +241,7 @@ noise. MiniDAQ's 8 subsets can stop at 4 iterations; Exercise 28.4 chooses from 
 ### The data
 
 `measurements/ch28` uses Chapter 27's phantom (an active cylinder of radius 80 mm in water of
-radius 90 mm, 20 MBq for 5 s) with three hot rods of radius 12, 8 and 5 mm at four times the
+radius 90 mm, 20 MBq for 5 s). It adds three hot rods of radius 12, 8 and 5 mm at four times the
 background, each simulated as its own run. The 2D sinogram sums slices 20 to 74: 1,044,524 prompts,
 684,140 trues. `b`, 366,418 counts, is the singles randoms plus the tail-scaled scatter; `m` is the
 normalization times the water outline's attenuation.
@@ -296,7 +306,7 @@ mean (flat gives 1.000):
 : The background's profile after 4 iterations of 8 subsets (section 4 of the measurement).
 
 Without attenuation the center is 0.66 and the edge 1.62. Without scatter the center is too high
-and the contrast too low. Without normalization the profile tilts by about 16%. With all, it is
+and the contrast too low. Without normalization the profile tilts by about 16%. With all corrections, it is
 flat within 4% to 70 mm. Figure [](#fig-ch28-model) draws the rows.
 
 ```{.figure #fig-ch28-model src="book/figures/plots/ch28/model.py" caption="The background's profile with a correction left out of the model, from the table above. Without attenuation the center sinks and the edge rises; without scatter the profile tilts the other way and the contrast falls." alt="Ring mean over the mean of the rings at 5, 25, 45 and 65 mm. All corrections stays near 1. No attenuation rises from 0.66 to 1.62. No scatter falls from 1.09 to 0.90. No normalization rises from 0.94 to 1.11. None rises from 0.71 to 1.47. The legend gives the 12 mm rod's contrast recovery for each." width="80%" inputs="measurements/ch28/reconstruct.txt"}
@@ -316,10 +326,10 @@ A Gaussian post-filter trades noise for resolution:
 
 : A Gaussian post-filter (section 5 of the measurement).
 
-A 4 mm filter halves the noise at iteration 4 for 0.12 of the smallest rod's CRC; iteration 32 with
+A 4 mm filter halves the noise at iteration 4 at a cost of 0.12 of the smallest rod's CRC; iteration 32 with
 the same filter keeps 0.86 at 23.4% noise. The right combination depends on the lesions and the
-noise a reader accepts, so iterations, subsets and filter are protocol settings validated with
-Chapter 30's measurements (assumption: confirm with team who owns the reconstruction protocols and
+noise a reader accepts. So iterations, subsets and filter are protocol settings, validated with
+Chapter 30's measurements (ask your team who owns the reconstruction protocols and
 how a change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
 
 ```{.figure #fig-ch28-crc src="book/figures/plots/ch28/crc.py" caption="OSEM on the phantom, iteration by iteration. Left, the likelihood and the noise both keep rising. Right, each rod's contrast against the noise: the contrast stops growing long before the noise does, and a post-filter (hollow markers) moves an image to the left at some cost in contrast." alt="Left: log-likelihood over iteration 1 rising steeply to about 4,000 by iteration 4 and slowly to 5,400 at 32, and background noise rising almost linearly from 7% to 81%. Right: contrast recovery against background noise for the 12, 8 and 5 mm rods; the large rods plateau near 1.23 from about 15% noise, the small rod peaks near 0.96 and falls slightly; hollow markers for filtered images sit at 7 to 23% noise with lower contrast." width="100%" inputs="measurements/ch28/reconstruct.txt"}
@@ -327,13 +337,13 @@ how a change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
 
 ## Limits of this reconstruction: 2D, no TOF, no resolution model
 
-`tools/recon` is 2D numpy, without time of flight or resolution model. Real reconstructions add 3D,
+`tools/recon` is 2D numpy, without time of flight or a resolution model. Real reconstructions add 3D,
 TOF kernels, resolution modeling and compiled projectors on many cores or a GPU (Chapters 29 and
-48). These change the projector and model, not the structure, and the tests carry over.
+48). These change the projector and the model, not the structure, and the tests carry over.
 
 ::: box-regulated
 - **The reconstruction makes the image.** Here it is a class T3 tool (TL-31); in a product it is
-  usually a software item with its own safety class (assumption: confirm with team where your
+  usually a software item with its own safety class (ask your team where your
   reconstruction sits in the architecture and which class it has).
 - **A wrong model gives a plausible image.** Hazard H-13 names the ways: a backprojector that is
   not the adjoint, lines at the wrong radius, pre-corrected data, gaps read as zeros. The controls
@@ -390,8 +400,8 @@ refuse subsets too small to be fair. *Time:* 1 hour. Files: `exercises/ch28/e4_s
 
 ::: box-milestone
 **Goal.** `tools/recon` reconstructs a 2D image from a run with OSEM and the corrections of
-Chapter 27 in its model, its projector is proven the adjoint, its geometry is measured with a
-point source, and its contrast and noise are measured on a phantom. **Start:** tag `ch27`.
+Chapter 27 in its model. Its projector is proven the adjoint, and its geometry is measured with a
+point source. Its contrast and noise are measured on a phantom. **Start:** tag `ch27`.
 **End:** tag `ch28`.
 :::
 
@@ -406,10 +416,10 @@ point source, and its contrast and noise are measured on a phantom. **Start:** t
    `measurements/ch28/reconstruct.py`, which reuses Chapter 27's runs.
 5. Add Exercises 28.1 to 28.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-REC-001 to SRS-REC-003 verified; the point source comes out
-within 1% of its distance from the axis at the measured radius; the phantom's background is flat
-within 5% with all corrections; every starter of the chapter fails. Tag `ch28`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-REC-001 to SRS-REC-003 verified. The point source comes out
+within 1% of its distance from the axis at the measured radius. The phantom's background is flat
+within 5% with all corrections, and every starter of the chapter fails. Tag `ch28`.
 
 ## Summary {.unnumbered}
 

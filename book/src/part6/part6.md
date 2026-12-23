@@ -2,15 +2,15 @@
 
 Part VI (five chapters) follows the data past the acquisition. Until now MiniDAQ's job ended
 with a list-mode file whose coincidences were complete, ordered and checked. Whether they make a
-good image depends on what the detector really measured and on what happens to the data next: the
-energies and times of uncalibrated crystals, the photons absorbed and scattered in the patient,
-the random coincidences, and an algorithm that turns millions of lines of response into an image a
-physician reads.
+good image depends on what the detector really measured and on what happens to the data next.
+Uncalibrated crystals report the wrong energies and times. The patient absorbs and scatters
+photons. Random coincidences add false pairs. And an algorithm must turn millions of lines of
+response into an image a physician reads.
 
 You will not become a reconstruction scientist in five chapters, and the lead of the DAQ software
-does not need to be one. You do need to know what each step assumes about the data you deliver,
-to read the physicists' code and review it, and to put their Python and your C++ in one tested,
-traceable product.
+does not need to be one. You do need to know what each step assumes about the data you deliver.
+You need to read and review the physicists' code. And you need to put their Python and your C++
+into one tested, traceable product.
 
 - **Chapter 26** is calibration: each crystal's energy curve and channel delay, a table the server
   applies to every single, the procedure that makes the table from a calibration acquisition, and

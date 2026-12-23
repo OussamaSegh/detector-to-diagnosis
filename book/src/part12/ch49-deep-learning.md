@@ -3,13 +3,13 @@
 ::: box-why
 Learned methods now denoise short scans and replace parts of reconstruction, and an engineer will be
 asked whether to trust them. A research group's network made a two-minute scan look like a
-ten-minute one, with a higher PSNR on every test image; on a phantom, its two smallest hot spheres
+ten-minute one, with a higher PSNR on every test image. On a phantom, its two smallest hot spheres
 were fainter than in the noisy image. The training data had no small lesions. This chapter builds a
 network, its training and its evaluation in numpy, outside the product, where MiniDAQ keeps it.
 :::
 
-**Before you start.** Chapters 28, 30 and 31; calculus to the chain rule, and matrix products.
-Everything runs in numpy; PyTorch, if installed, is a second oracle in one test. Reading: about 1.5
+**Before you start.** Chapters 28, 30 and 31, calculus to the chain rule, and matrix products.
+Everything runs in numpy. PyTorch, if installed, is a second oracle in one test. Reading: about 1.5
 hours. Exercises: 5 hours. Milestone: 1 hour. If time is short, do Exercises 49.3 and 49.4.
 
 ## What a network computes
@@ -38,8 +38,8 @@ The whole file is `exercises/ch49/e1_backprop/solution/nn.py`.
 
 Training minimizes a *loss*, here the mean squared error (MSE) against the clean image, by *gradient
 descent*: each parameter moves a small step, the *learning rate*, against its gradient. *Stochastic*
-gradient descent estimates the gradient from a random *mini-batch*; an *epoch* is one pass over the
-data; a random seed controls the randomness.
+gradient descent estimates the gradient from a random *mini-batch*. An *epoch* is one pass over the
+data, and a random seed controls the randomness.
 
 Gradients differ by orders of magnitude between layers, so one learning rate does not suit all.
 *Adam* scales each parameter's step by a running mean of its gradient over the square root of a
@@ -48,8 +48,9 @@ running mean of its square, corrected for their start at zero:
 ```{.python include="exercises/ch49/e2_denoiser/solution/denoiser.py" from="for p, g, mp, vp in zip(" to="p[k] = p[k] - lr"}
 ```
 
-On Exercise 49.2's data, 15 epochs of Adam lowered the validation error to 0.27 of the noisy input's;
-plain gradient descent, in the same time, to 0.81 (`measurements/part12/ch49/results.txt` and the solution's `NOTES.md`).
+On Exercise 49.2's data, 15 epochs of Adam lowered the validation error to 0.27 of the noisy input's.
+Plain gradient descent, in the same time, lowered it to 0.81 (`measurements/part12/ch49/results.txt`
+and the solution's `NOTES.md`).
 The whole file is `exercises/ch49/e2_denoiser/solution/denoiser.py`.
 
 ## Backpropagation
@@ -93,7 +94,7 @@ training and validation errors fall, the network learns something general; other
 - **Training falls, validation stops or rises:** overfitting. Stop at the best validation epoch
   (*early stopping*), add data or shrink the network. Here the two ended close (0.0229 and 0.0226).
 - **Loss grows or jumps:** the learning rate is too large.
-- **Loss stays flat:** a gradient defect, a rate far too small, or dead activations; the gradient
+- **Loss stays flat:** a gradient defect, a rate far too small, or dead activations. The gradient
   check and a test that the network fits one batch find these first.
 
 ## Generalization and leakage
@@ -106,8 +107,8 @@ Held-back data must be new the way use will be: in medical imaging, by patient. 
 of one scan are nearly the same image, so a random split of slices puts each validation slice's
 neighbors in training: *leakage*. Exercise 49.3 measures it with a nearest-neighbor model, which
 only recognizes. On 40 subjects of 6 slices each, a random split gave an error of 0.0019, 45 times
-better than doing nothing; a split by subject gave 0.3177, four times worse (`results.txt`): a
-factor of 170.
+better than doing nothing. A split by subject gave 0.3177, four times worse (`results.txt`): a
+factor of 170. The solution's split keeps every slice of a subject in one set:
 
 ```{.python include="exercises/ch49/e3_leakage/solution/split.py" snippet="split"}
 ```
@@ -121,7 +122,8 @@ new, before anything is computed from the data.
 MSE and its logarithmic form, PSNR, average over pixels: a denoiser that erases a lesion improves
 thousands of pixels, spoils a dozen, and the average improves. Judge it by the task (Chapter 30).
 The *contrast recovery* of a lesion is (lesion mean / background mean − 1) / (true ratio − 1): 1
-when it keeps its contrast, 0 when it has vanished.
+when it keeps its contrast, 0 when it has vanished. The exercise's selection keeps only the models
+that pass the task's threshold:
 
 ```{.python include="exercises/ch49/e4_audit_lesion/solution/select_model.py" snippet="select"}
 ```
@@ -144,7 +146,7 @@ comes from a clinical requirement: what the scan must show.
 
 A network can also *invent* a lesion: given an ambiguous input, it produces what its training images
 usually contain, sharpening noise into a lesion-like spot or removing a real lesion as noise. Such
-*hallucinations* do not show in an average error; finding them takes phantoms with lesions of known
+*hallucinations* do not show in an average error. Finding them takes phantoms with lesions of known
 size, contrast and position, and noise realizations without any.
 
 ::: box-mistakes
@@ -157,27 +159,30 @@ size, contrast and position, and noise realizations without any.
 A network is code and data, and both are tested:
 
 - **Each layer:** shapes, known answers and a gradient check (Exercise 49.1).
-- **The network:** it fits one small batch almost exactly; a residual network starts near the
-  identity; the same seed gives the same bits; a short training lowers the loss by a stated factor.
-- **The data pipeline:** the split is by subject, tested (Exercise 49.3); the normalization uses the
-  training set only.
+- **The network:** it fits one small batch almost exactly, and a residual network starts near the
+  identity. The same seed gives the same bits, and a short training lowers the loss by a stated
+  factor.
+- **The data pipeline:** the split is by subject, tested (Exercise 49.3), and the normalization uses
+  the training set only.
 - **The evaluation:** its measures on images with a known answer, such as a contrast recovery of 1
   for clean images (Exercise 49.4). It is the code least often tested.
 
 Whether the network is good enough for its use is the clinical evaluation's question, with data the
 team never trained or tuned on. A review asks for evidence in order:
 
-- **The data.** Which scanners, sites, protocols and patients? Is the split by patient, and tested?
-  Does the test set hold what the device must keep (small, low-contrast lesions) and what it must
-  not invent?
-- **The code and the claim.** Are hand-written layers checked against an oracle, and the framework,
-  its version and the seed recorded? Does the claim say what was measured, on what, against which
-  fairly tuned alternative?
-- **The evaluation.** Which measures come from the task, with thresholds from where? Is the spread
-  over several trainings reported, or the best one?
+::: {.box-steps #steps-ch49 title="On the job: review a learned component"}
+1. **Ask about the data.** Which scanners, sites, protocols and patients? Is the split by patient,
+   and tested? Does the test set hold what the device must keep (small, low-contrast lesions) and
+   what it must not invent?
+2. **Ask about the code and the claim.** Are hand-written layers checked against an oracle, and the
+   framework, its version and the seed recorded? Does the claim say what was measured, on what,
+   against which fairly tuned alternative?
+3. **Ask about the evaluation.** Which measures come from the task, with thresholds from where? Is
+   the spread over several trainings reported, or the best one?
+:::
 
 The same seed should give the same network to the bit on one machine, as Exercise 49.2's test
-requires; GPU frameworks need `torch.use_deterministic_algorithms` for that, at a cost. Different
+requires. GPU frameworks need `torch.use_deterministic_algorithms` for that, at a cost. Different
 seeds still give different images, sometimes where it matters: report the spread over seeds.
 
 ::: box-regulated
@@ -239,12 +244,12 @@ minutes. Files: `exercises/ch49/e4_audit_lesion/`.
 ## MiniDAQ milestone: learned methods as tested research code {.unnumbered}
 
 ::: box-milestone
-**Goal.** The book's learned methods run in numpy with tests that need no framework, PyTorch is an
+**Goal.** The book's learned methods run in numpy with tests that need no framework. PyTorch is an
 optional oracle that the default build never installs, and every number of the chapter comes from a
 script. **Start:** tag `ch48`. **End:** tag `ch49`.
 :::
 
-1. Add Exercises 49.1 to 49.4 with their tests; the test against PyTorch reports itself skipped
+1. Add Exercises 49.1 to 49.4 with their tests. The test against PyTorch reports itself skipped
    where PyTorch is absent.
 2. Under CR-0040, list PyTorch as a test-only, optional package of the analysis environment, outside
    the product, with the reason.
@@ -252,13 +257,13 @@ script. **Start:** tag `ch48`. **End:** tag `ch49`.
 4. Add the review checklist of the section "Testing and reviewing a learned component" to the team's
    review notes.
 
-**Definition of done.** The default build and CI install no framework and every solution passes;
-with PyTorch installed, the oracle test passes too; every starter fails; `results.txt` holds every
-number the chapter quotes. Tag `ch49`.
+**Definition of done.** The default build and CI install no framework, and every solution passes.
+With PyTorch installed, the oracle test passes too. Every starter fails, and `results.txt` holds
+every number the chapter quotes. Tag `ch49`.
 
 ## Summary {.unnumbered}
 
-- A network is layers of weighted sums and nonlinear activations; Adam trained the exercise's
+- A network is layers of weighted sums and nonlinear activations. Adam trained the exercise's
   network to 0.27 of the input's error in 7.0 s. Hand-written gradients are tested against finite
   differences, and optionally against PyTorch.
 - A split by slice leaked: the nearest-neighbor model looked 45 times better than doing nothing, and
@@ -267,7 +272,7 @@ number the chapter quotes. Tag `ch49`.
   lesions' contrast; a task-based constraint picked one that kept 0.857.
 - Networks can remove real structure and invent false structure; data designed to provoke both are
   part of the evaluation.
-- A learned component brings its data, framework and evaluation into the design file; MiniDAQ keeps
+- A learned component brings its data, framework and evaluation into the design file. MiniDAQ keeps
   them outside its product, with PyTorch only an optional test oracle. Networks inside the
   reconstruction (unrolled iterations), learned attenuation and scatter, larger architectures
   (U-Nets, transformers, diffusion models), uncertainty and the frameworks are left out.

@@ -49,6 +49,18 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-23 (PR #58, the author's request "go with all" on eight style ideas): the whole
+book was loosened, with no new content. `book/docs/STYLE.md` has the rules (sentences of 40
+words at most, a record named then cited once, "ask your team" as the one marker, a lead-in
+before every listing, no "The intuition" heading) and the test `book.prose`
+(`book/tools/prose.py check`) enforces them. Each chapter and Appendices A and C has one "On
+the job" box of 3 to 9 steps (`::: {.box-steps #steps-chNN title="On the job: ..."}`), and
+Find it fast must link every one, which the test also checks. A read of the whole book put back
+the words that the shortening rounds had dropped in 145 places. Pages on Ubuntu 26.04: KDP
+paperback 597 + 351 = 948 (was 936), solutions 402; hardcover 252, 351 and 351; screen PDF
+1,070 and 461. Gotchas: a clause chain turned into bullets must not capitalize a symbol (tau
+became Tau); an identifier diet must keep the first citation, since a reader greps for it.
+
 Added 2026-12-23 (the author's request: a deeper design of the covers and the interior; the
 Counts design, book/docs/PLAN-interior-design.md section 11): one simulated PET scan is shown
 after more and more coincidences. The fronts are `cover-front-{events,detector,image,solutions}.jpg`

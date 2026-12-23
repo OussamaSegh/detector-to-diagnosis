@@ -1,9 +1,9 @@
 # Afterword: where to go from here {.unnumbered #afterword}
 
 The book began with one event leaving a decay and ends with a team that specifies, verifies and
-records work that an agent may have written. MiniDAQ went the same way: from an empty repository
-to a system read by several PCs, with its requirements, its risk file, its release records and
-more than a hundred problem reports, each with its evaluation and what was done about it. If you
+records work that an agent may have written. MiniDAQ went the same way, from an empty repository
+to a system read by several PCs. It gathered its requirements, its risk file, its release records
+and more than a hundred problem reports, each with its evaluation and what was done about it. If you
 did the milestones, that file is yours as much as the code is.
 
 **What you can do now.** Appendix B names nine skills and where each was trained. In short:
@@ -21,13 +21,14 @@ None of this depends on who, or what, typed the code.
 the book as a whole, and they are where to study next.
 
 - *Real hardware.* Every detector in this book is simulated, and every hardware number is marked
-  *assumption: confirm with team*. A real front end has noise, drift, firmware errata and
+  "ask your team". A real front end has noise, drift, firmware errata and
   cables. Chapters 9, 22, 24 and 38 give you the questions; the answers are in your scanner's
   interface documents and with the people who built it.
 - *AI inside the device.* Chapter 37 puts an assistant in the development process and Chapter 49
   keeps a learned denoiser outside the product. A device whose own function is learned needs
-  more: its training data under control, its performance shown on patients it has not seen, a
-  plan for how it may change after release, and the rules that regulators have written for it.
+  more. Its training data must be under control, and its performance shown on patients it has not
+  seen. It needs a plan for how it may change after release, and the rules that regulators have
+  written for it.
   Chapters 13, 37 and 49 name the documents to start from; read their current versions.
 - *Many scanners in the field.* MiniDAQ is one scanner on one bench. A manufacturer has an
   installed base: updates rolled out in stages, service logs collected and compared across
@@ -38,14 +39,14 @@ the book as a whole, and they are where to study next.
   clinical evaluation, which is another profession's work and the reason for all of yours.
 
 **More audits.** One chapter of each Part from I to X and of Part XIII has an audit exercise,
-and every chapter of Parts 0, XI and XII has one. You can make your own for any chapter: take a closed problem report
-from `docs/regulatory/problem-reports.json`, put its defect back into the code as it was, and
-write the tests that reject that change and accept the fix. On a real project, do the same with
+and every chapter of Parts 0, XI and XII has one. You can make your own for any chapter. Take a
+closed problem report from `docs/regulatory/problem-reports.json`, and put its defect back into the
+code as it was. Then write the tests that reject that change and accept the fix. On a real project, do the same with
 the last defect that reached a release. It is the cheapest training a team has.
 
-**Errors and change.** Errors that readers find are listed on the download page, with what to read instead, and the
-repository's issue form "Erratum in the book" is how to report one. The standards, the
-guidances and the agent tools the book describes will change; the chapters say "at the time of
+**Errors and change.** Errors that readers find are listed on the download page, with what to read
+instead, and the repository's issue form "Erratum in the book" is how to report one. The standards, the
+guidances and the agent tools the book describes will change. The chapters say "at the time of
 writing" where that matters, and the habit they teach is to check the source.
 
 Whatever changes, the work stays the same: say what must be true, show that it is, and put it

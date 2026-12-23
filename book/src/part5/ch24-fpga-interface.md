@@ -2,21 +2,19 @@
 
 ::: box-why
 The last frame of every dynamic acquisition counts 1.5% fewer events, yet every run record says
-complete. In 10 ms bins the singles rate is flat, then zero for the final 60 ms: the FIFO drains
-after the trigger enable clears, and nobody read the FIFO_EMPTY bit added in firmware 1.2 because
+complete. In 10 ms bins the singles rate is flat, then zero for the final 60 ms. The FIFO drains
+after the trigger enable clears, and nobody read the FIFO_EMPTY bit added in firmware 1.2, because
 nobody had written it down. Most hard DAQ bugs live at the firmware boundary. This chapter teaches
 you to read firmware, write an interface control document, check firmware versions at run time, and
 sequence a run's edges.
 :::
 
-**Before you start.** Chapter 9 (the readout link), Chapter 15 (the fault tree of H-01), Chapter 22
+**Before you start.** Chapter 9 (the readout link), Chapter 15 (the fault tree of silent data loss), Chapter 22
 (registers and the slow control) and Chapter 23 (the receive path). No prior knowledge of hardware
 description languages is needed. Reading: about 3 hours. Exercises: 3 to 4 hours. Milestone: 4
 hours. If time is short, do Exercises 24.3 and 24.4.
 
 ## What an FPGA is, for a software engineer
-
-### The intuition
 
 A field-programmable gate array (FPGA) runs no instructions: it is a grid of small hardware blocks,
 wired when the chip is configured at power-up, all working at once on every clock edge. Firmware
@@ -41,15 +39,17 @@ Figure [](#fig-ch24-fabric) draws these blocks.
 ### From source to bitstream
 
 Firmware is written in a hardware description language (HDL), VHDL or SystemVerilog, and built in
-steps:
+the steps of the box.
 
-1. **Simulation.** A testbench drives the inputs and checks the outputs cycle by cycle; inside the
+::: {.box-steps #steps-ch24 title="On the job: follow firmware from source to bitstream"}
+1. **Simulate.** A testbench drives the inputs and checks the outputs cycle by cycle; inside the
    chip almost nothing can be observed.
-2. **Synthesis** maps the description to LUTs, flip-flops and memories.
-3. **Place and route** puts them on the chip and wires them.
-4. **Timing analysis** checks that every flip-flop-to-flip-flop path settles within one clock
+2. **Synthesize:** map the description to LUTs, flip-flops and memories.
+3. **Place and route:** put them on the chip and wire them.
+4. **Analyze the timing:** check that every flip-flop-to-flip-flop path settles within one clock
    period. A design that fails "timing closure" works in simulation and fails on the chip.
-5. The **bitstream** goes to flash, from which the FPGA loads at power-up.
+5. **Write the bitstream** to flash, from which the FPGA loads at power-up.
+:::
 
 Steps 2 to 4 take minutes to hours, and a one-line change can fail timing. So:
 
@@ -60,8 +60,8 @@ Steps 2 to 4 take minutes to hours, and a one-line change can fail timing. So:
 ### Reading a small module
 
 The listing below is the output FIFO of MiniDAQ's front-end board (`hw/rtl/feb_out_fifo.sv`).
-MiniDAQ does not build it; the test `hw.rtl` simulates it against its testbench with Icarus Verilog
-where installed (tool TL-26).
+MiniDAQ does not build it. Where Icarus Verilog is installed, the test `hw.rtl` simulates it against
+its testbench (tool TL-26).
 
 ```{.verilog include="hw/rtl/feb_out_fifo.sv" snippet="module"}
 ```
@@ -85,7 +85,7 @@ Read it with four rules in mind:
 
 ### A timing diagram
 
-Here is the FIFO with a depth of 2, triggers on: each row shows the inputs before an edge and the
+Here is the FIFO with a depth of 2 and the triggers on: each row shows the inputs before an edge and the
 state after it.
 
 | Edge | `in_valid` (data) | `out_valid` before | `out_ready` | `overflow_clear` | Word taken | `level` after | `overflow` after |
@@ -107,13 +107,13 @@ waveforms.
 ### Checking firmware without the hardware
 
 The testbench `hw/rtl/feb_out_fifo_tb.sv` drives the FIFO with 20,000 cycles of random events and
-link, in four phases of 2,500 cycles, run twice (a slow link, a fast link twice, then the triggers
-off), checks every output against a plain model, and caught both planted defects (a clear that wins
-over a set, a push into a full FIFO). Exercise 24.3 writes the model in C++ for a firmware review.
+link. It runs four phases of 2,500 cycles twice: a slow link, a fast link twice, then the triggers
+off. It checks every output against a plain model, and it caught both planted defects: a clear that
+wins over a set, and a push into a full FIFO. Exercise 24.3 writes the model in C++ for a firmware review.
 
 `FakeBoard` (Chapter 22) does the same for the whole board. Verilator compiles SystemVerilog into
-C++, so MiniDAQ's tests could run against the real RTL; cocotb gives Python testbenches
-(assumption: confirm with team which simulators the firmware team uses and whether a shared
+C++, so MiniDAQ's tests could run against the real RTL. Cocotb gives Python testbenches
+(ask your team which simulators the firmware team uses and whether a shared
 co-simulation is worth setting up).
 
 ## Handshakes and back-pressure
@@ -133,8 +133,8 @@ Rule 4 prevents a deadlock, which looks idle in a trace. Exercise 24.1 checks ru
 ### Back-pressure, and where it must stop
 
 A receiver that lowers `ready` pushes back, upstream, until something can wait. A photon cannot wait
-for a network switch, so the board's output FIFO is where back-pressure becomes loss: it drops
-events and counts them, and everything after it pushes back or counts its own drops (Chapters 3 and
+for a network switch, so the board's output FIFO is where back-pressure becomes loss. It drops
+events and counts them. Everything after it pushes back or counts its own drops (Chapters 3 and
 23).
 
 ## Clock domains
@@ -214,10 +214,10 @@ owns and the firmware lead co-signs:
 | Open items | What is not yet decided, with an owner |
 | Verification | Which test shows each statement |
 
-A useful ICD is **specific** ("sets `fifo_empty` only when the last word has left the board" is
-testable), **lists what is open** (whether `fifo_empty` includes the link's own buffer) and is
-**traced**: section 9 names the test of every statement, and SRS-HW-011 to SRS-HW-015 point back to
-it.
+A useful ICD is **specific**: "sets `fifo_empty` only when the last word has left the board" is
+testable. It **lists what is open**, such as whether `fifo_empty` includes the link's own buffer.
+And it is **traced**: section 9 names the test of every statement, and the five firmware
+requirements point back to it.
 
 ### Three versions
 
@@ -233,9 +233,8 @@ implement map 1.1. MiniDAQ 0.5 accepts 1.2 and later 1.x only.
 
 ### Checking the firmware at run time
 
-The slow control reads `fw_version` from every board in every cycle and latches a fault on
-unsupported firmware before it believes any other register of that board (SRS-HW-011, risk control
-RC-31):
+The slow control reads `fw_version` from every board in every cycle. It latches a fault on
+unsupported firmware before it believes any other register of that board (risk control RC-31):
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="firmware-check"}
 ```
@@ -254,7 +253,7 @@ Release notes name the supported firmware; the status reports each board's.
 - **The ICD is a design output**, controlled like the SRS: IEC 62304 expects the requirements and
   the architecture to identify hardware interfaces.
 - **Firmware is part of the device.** Whether FPGA firmware follows IEC 62304 or the hardware design
-  process decides which records the firmware team keeps (assumption: confirm with team). Either way,
+  process decides which records the firmware team keeps (ask your team). Either way,
   the firmware and software versions verified together are a configuration item, and the software's
   check enforces it.
 - **A refused board is a safe state**: bias and triggers off, the reason shown ("firmware 1.1.3 is
@@ -272,6 +271,8 @@ control owns the registers, so the service asks it.
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="start-sequence"}
 ```
 
+The slow control offers the service two calls for the triggers:
+
 ```{.cpp include="minidaq/include/minidaq/hw/slow_control.hpp" snippet="trigger-api"}
 ```
 
@@ -282,7 +283,7 @@ waits for `triggers_are(true)` and faults the run after the trigger timeout, 2 s
 
 ### Stop: the triggers off, then wait for the boards
 
-At a stop: triggers off, wait until every board has drained, then stop the pipeline.
+At a stop, switch the triggers off, wait until every board has drained, then stop the pipeline.
 
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="stop-sequence"}
 ```
@@ -292,8 +293,8 @@ The monitor, every 20 ms, watches for the drain:
 ```{.cpp include="minidaq/src/control/acquisition_service.cpp" snippet="board-sequence"}
 ```
 
-The subtle part is "drained". A cycle reads every register, then writes, so the cycle that switches
-the triggers off read `fifo_empty` *before* the write; it marks the FIFO unknown, and only a later
+The subtle part is "drained". A cycle reads every register, then writes. So the cycle that switches
+the triggers off read `fifo_empty` *before* the write. It marks the FIFO unknown, and only a later
 cycle can say the board is drained:
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="triggers"}
@@ -334,10 +335,10 @@ ADR 0019 accepts at least one slow-control period per stop.
 
 ### Losses the board reports
 
-Two more losses now count in the integrity verdict (SRS-HW-015, risk control RC-30): each board's
-FIFO overflows since its triggers went on, counted and cleared every cycle, and a drain that ran out
-of time, shown as `/hardware/boards/N/fifo_overflows` and `/hardware/drain_timeouts` next to
-Chapter 23's `socket_drops`. The overflow count is a lower bound: one flagged cycle may stand for
+Two more losses now count in the integrity verdict (risk control RC-30). The first is each board's
+FIFO overflows since its triggers went on, counted and cleared every cycle. The second is a drain
+that ran out of time. They are shown as `/hardware/boards/N/fifo_overflows` and
+`/hardware/drain_timeouts`, next to Chapter 23's `socket_drops`. The overflow count is a lower bound: one flagged cycle may stand for
 one lost event or a thousand.
 
 ### Register map 1.2: time markers and the datagrams sent
@@ -345,7 +346,7 @@ one lost event or a thousand.
 Two gaps share one remedy, because the board knows what the host cannot. A silent detector leaves
 its last coincidences waiting in Chapter 10's sorter until the run ends (MDQ-PR-007), and loss after
 the last datagram leaves no trace on the host (Chapter 23). Firmware 1.3 adds register map 1.2 for
-both (CR-0026, ADR 0033): a bit `control.marker_enable`, a register `marker_interval` in
+both (CR-0026): a bit `control.marker_enable`, a register `marker_interval` in
 microseconds, and a read-only counter `datagrams_sent`, all additions that older boards ignore.
 
 A **time marker** is a word that says no later word of this board has an earlier time. MDQ-P1 has
@@ -364,13 +365,13 @@ verdict counts as a loss:
 
 The first version tested for a marker before the crystal ID, and the release checks of 1.3.0
 measured the decoder 16% slower than in 1.2.0, failing Chapter 20's regression gate (MDQ-PR-070).
-Behind the crystal test it was still more than 10% slower: the compiler assumed a store through
-`out` might write a decoder member (a `Single` holds a `std::uint32_t`, like `num_crystals_`) and
+Behind the crystal test it was still more than 10% slower. The compiler assumed a store through
+`out` might write a decoder member (a `Single` holds a `std::uint32_t`, like `num_crystals_`), so it
 reloaded the state every word. The version above works on local copies, a cost no functional test
 sees.
 
 The marker travels as a field of the batch, never as a single. Calibration moves each single by its
-crystal's offset, so a single stamped after the marker can come out earlier; the sort stage moves
+crystal's offset, so a single stamped after the marker can come out earlier. The sort stage moves
 the marker back by the largest offset and releases the singles below it (SRS-PIPE-013). The pair
 stage then tells the sorter:
 
@@ -391,7 +392,7 @@ to confirm that the marker is inserted after any reordering of the board's words
 
 The slow control switches markers on with the triggers and reads `datagrams_sent`, reset at
 trigger-on, every cycle (SRS-HW-016); the verdict compares the boards' sum with what the link
-delivered or found missing (SRS-HW-017, RC-30):
+delivered or found missing (SRS-HW-017):
 
 ```{.cpp include="minidaq/src/control/run_integrity.cpp" snippet="datagrams-sent"}
 ```
@@ -401,7 +402,7 @@ Two choices are deliberate:
 - It runs only when every board reports a count, so firmware 1.2 keeps the old checks.
 - A tail drop is counted twice, as `socket_drops` and here; the run is incomplete either way.
 
-Each board's status shows `markers` and `datagrams_sent` (control API 2.5), null without map 1.2.
+Each board's status shows `markers` and `datagrams_sent` (control API 2.5), which are null without map 1.2.
 The simulated board counts datagrams from its FIFO model, 182 words each, not from `minidaq_send`'s
 link, so it reports firmware 1.2.0 unless told otherwise (open in ICD-FEB);
 `minidaq_send --marker-interval-us N` puts markers on the simulated link.
@@ -470,29 +471,29 @@ Files: `exercises/ch24/e4_split_counter/`.
 ## MiniDAQ milestone: the boards' firmware under contract {.unnumbered}
 
 ::: box-milestone
-**Goal.** The boards' firmware interface is written down and checked: an ICD, register map 1.1, a
-firmware check every cycle, triggers on after the pipeline starts, a stop that waits for every board
-to drain, and a verdict that counts the boards' losses. **Start:** tag `ch23`. **End:** tag `ch24`.
+**Goal.** The boards' firmware interface is written down and checked. There is an ICD, register map
+1.1 and a firmware check every cycle. The triggers go on after the pipeline starts, a stop waits for
+every board to drain, and the verdict counts the boards' losses. **Start:** tag `ch23`. **End:** tag `ch24`.
 :::
 
-1. Write change request CR-0010 and ADR 0019; add SRS-HW-011 to SRS-HW-015 and extend SRS-HW-004,
-   SRS-HW-007 and SRS-HW-010 (SRS version 13); add risk controls RC-30 (H-01) and RC-31 (H-10);
-   update the architecture description (version 10).
+1. Write the change request (CR-0010) and its design record. Add five firmware requirements and
+   extend three (SRS version 13). Add two risk controls, one for silent data loss and one for the
+   gain's drift with temperature. Update the architecture description (version 10).
 2. Write `docs/hw/icd-feb.md` and add it to the controlled documents of the design file.
 3. Move `hw/feb.toml` to version 1.1 and regenerate the header and the table; give `FakeBoard` a
    firmware version, an output FIFO with its rates and the fault `stalled_link`.
 4. In the slow control: the firmware check, `set_triggers` with a wake-up, `triggers_are`, `drained`
    with the reading after the write, the overflow count, and bias and triggers off in one write on a
    fault.
-5. In the service: the start and stop sequences with their timeouts, triggers off at a fault, at the
-   end of a finite run and at a reset, the new status fields (control API 2.3), the losses in the
-   verdict, and the hardware description 1.1 with the run's timeouts.
+5. In the service: the start and stop sequences with their timeouts, and triggers off at a fault,
+   at the end of a finite run and at a reset. Add the new status fields (control API 2.3), the
+   losses in the verdict, and the hardware description 1.1 with the run's timeouts.
 6. Add the measurement `measurements/ch24/run_sequence.py`, the listing `hw/rtl/` with its
    testbench and the test `hw.rtl`, and Exercises 24.1 to 24.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-HW-011 to SRS-HW-015 tested; the measurement judges every run
-correctly; every starter of the chapter fails. Tag `ch24`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows the five new firmware requirements tested, and the measurement
+judges every run correctly. Every starter of the chapter fails. Tag `ch24`.
 
 ## Summary {.unnumbered}
 

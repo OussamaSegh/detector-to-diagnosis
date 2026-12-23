@@ -2,7 +2,7 @@
 
 ::: box-why
 After a block was replaced, the daily quality-control images have a faint ring. A diff of the 18,432
-rows of two calibration tables shows the new block's gains changed, as they should, but so did every
+rows of two calibration tables shows the new block's gains changed, as they should. But so did every
 crystal's delay, by up to 300 ps: the technician used a point source at the center, not the cylinder
 phantom. Crystal gains differ by 10% and every channel has its own delay. This chapter builds the
 calibration table, its checks, its correction and the procedure that makes it.
@@ -22,7 +22,7 @@ units. MiniDAQ took the energy as code times 0.5 keV and the time as sent, which
 an ideal detector. Real crystals differ in three ways:
 
 - **Gain.** Light yield, light collection, photon detection efficiency and overvoltage (Chapter 22)
-  vary; the code per keV varies by about 10% (assumption: confirm with team for your detectors).
+  vary; the code per keV varies by about 10% (ask your team for your detectors).
 - **Saturation.** A fired SiPM cell cannot fire again within the pulse, so the response bends: of
   N cells and n photons, about N (1 - exp(-n / N)) fire. In energy terms, S(E) = E_sat
   (1 - exp(-E / E_sat)), with E_sat measured on the bench. With E_sat = 1500 keV, 511 keV reads
@@ -75,8 +75,8 @@ The table also records its scanner, id, version, validity, detector temperature 
 
 A lookup table of 2,048 energies per crystal would be exact but 150 MB; three coefficients fit in
 300 kB and make a wrong curve visible. The exact inverse, E = -E_sat ln(1 - S / E_sat), is not a
-quadratic: fitted over 200 to 700 keV it is within 0.44% for every simulated crystal, fitted down to
-100 keV 1.5% off somewhere, so the range of validity is documented (ADR 0021). Applying it costs
+quadratic. Fitted over 200 to 700 keV it is within 0.44% for every simulated crystal. Fitted down to
+100 keV it is 1.5% off somewhere, so the range of validity is documented (ADR 0021). Applying it costs
 three multiplications, two additions and a subtraction:
 
 ```{.cpp include="minidaq/include/minidaq/processing/calibration.hpp" snippet="apply"}
@@ -92,8 +92,8 @@ has all six:
 ```
 
 The limits are loose on purpose: they bound what the server will ever apply, whoever made the table.
-One was wrong at first: the curvature was bounded at 40% of the linear term at the top code, both
-ways, but saturation bends the curve up, and for gain 0.6 and E_sat 1500 keV the quadratic term at
+One was wrong at first. The curvature was bounded at 40% of the linear term at the top code, both
+ways, but saturation bends the curve up. For gain 0.6 and E_sat 1500 keV the quadratic term at
 code 2,047 is 1.15 times the linear one. The server refused the first real table for all 18,432
 crystals. The limit is now 0.4 down and 1.5 up, with a test on each side.
 
@@ -129,7 +129,7 @@ The acquisition configuration names the table and the scanner it must belong to 
                  "scanner_serial": "MDQ-REF-0001", "drift_tolerance_percent": 2.0 }
 ```
 
-The path is relative to the data root, `/var/lib/minidaq`; since release 3.0.0 no file outside it
+The path is relative to the data root, `/var/lib/minidaq`; since release 3.0.0 no file outside it is accepted
 (CR-0048, Chapter 17). The service checks the table at configuration, before the patient is on the
 bed (the signature check before these is in `minidaq/src/control/acquisition_service.cpp`):
 
@@ -174,6 +174,8 @@ Figure [](#fig-ch26-reorder) shows the example.
 ```{.figure #fig-ch26-reorder src="book/figures/tikz/ch26/reorder.tex" caption="A time correction reorders the singles. A arrives first and is corrected to later; B arrives later and is corrected to earlier. The sort stage holds back every single within the offsets' spread of the newest corrected time." alt="Two time axes from 600 to 1400 ps. On the reported axis, A at 1000 ps with offset minus 300 and B at 1100 ps with offset plus 400. Arrows take A to 1300 and B to 700 on the corrected axis. Below, a bar shows the singles older than the newest corrected time minus the spread of the offsets as free to go, and those within the spread as held for the next batch." width="90%"}
 ```
 
+The sort stage holds them back:
+
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" from="// Orders each batch by time." to="const std::int64_t hold_ps"}
 ```
 
@@ -197,7 +199,19 @@ python3 -m tools.calib SINGLES.words --out CAL-0002.json --report report.json \
 and writes the table, or refuses and says why. The source is a uniform cylinder centered in the
 ring, without scatter material: `minidaq_sim --source cylinder --phantom 0` at 20 MBq for 3 s gave
 29 million singles, at least 809 in each photopeak. A real scanner uses a few MBq for minutes. Why
-a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the order of the steps.
+it must be a cylinder is shown under the delays. Figure [](#fig-ch26-procedure) is the order of the steps, and
+the box lists them with their sections.
+
+::: {.box-steps #steps-ch26 title="On the job: calibrate the crystals"}
+1. **Acquire a centered uniform cylinder**
+   (`minidaq_sim --source cylinder --phantom 0` in simulation).
+2. **Fit each crystal's photopeak** with `tools/calib` ("Photopeaks").
+3. **Fit the energy curve** ("The energy curve").
+4. **Solve the delays by least squares** from isolated pairs in the calibrated window, with the
+   outliers trimmed ("Delays by least squares").
+5. **Check every crystal against the acceptance criteria**, and write a table only if all pass
+   ("Acceptance criteria").
+:::
 
 ```{.figure #fig-ch26-procedure src="book/figures/tikz/ch26/procedure.tex" caption="The calibration procedure. The energy comes first, because the pairs for the delays are chosen in the calibrated window; the acceptance criteria decide whether a table is written at all." alt="Flow: acquisition of a centered cylinder at 20 MBq for 3 s, photopeak per crystal, energy curve, isolated pairs in the calibrated window, delays by least squares with outliers trimmed, acceptance criteria per crystal. If all pass, a table with id, version and CRC is written; if one fails, no table, and a report names each crystal. A note lists the criteria: counts, fit, curve error, gain limits, pairs and at least 40 partners." width="65%"}
 ```
@@ -238,15 +252,15 @@ E_sat gives a curve that fits the wrong inverse perfectly (see "What the criteri
 
 A pair seen by crystals i and j has t_i - t_j = (d_i - d_j) + (flight-time difference) + noise.
 For a centered uniform cylinder, activity along each line is symmetric about its midpoint, so the
-flight-time difference averages zero, and the delays are the least-squares solution of
+flight-time difference averages zero. The delays are then the least-squares solution of
 t_i - t_j = d_i - d_j, up to a constant. The pairs are two calibrated singles in the window closer
 than 4 ns, with no third within 4 ns:
 
 ```{.python include="tools/calib/timing.py" snippet="pairs"}
 ```
 
-With 18,432 unknowns, the normal equations are L d = r, where L is the Laplacian of the graph of
-crystals joined by pairs: L_ii counts crystal i's pairs, L_ij is minus the pairs of i with j. L is
+With 18,432 unknowns, the normal equations are L d = r. L is the Laplacian of the graph of
+crystals joined by pairs: L_ii counts crystal i's pairs, and L_ij is minus the pairs of i with j. L is
 sparse, symmetric and positive semi-definite, so conjugate gradients solve it, and L x needs only
 two `bincount`s (the conjugate-gradient loop follows in `tools/calib/timing.py`):
 
@@ -293,9 +307,9 @@ The procedure writes a table only when every crystal passes every criterion. The
 ```{.python include="tools/calib/__main__.py" from="# Distinct crystals each crystal is paired" to="\"max_residual_ps\": 400.0,"}
 ```
 
-Each bounds what one step can get wrong: counts and pairs the statistical errors, width and gain
-a fit that found something else, the curve error the model, the residual what the delays did not
-explain (assumption: confirm with team, against your scanner's specification). Then come the
+Each bounds what one step can get wrong. Counts and pairs bound the statistical errors, and width
+and gain a fit that found something else. The curve error bounds the model, and the residual what
+the delays did not explain (ask your team for the limits, against your scanner's specification). Then come the
 server's own limits, which `server_refusals` in `tools/calib/table.py` applies:
 
 ```{.python include="tools/calib/table.py" from="# The server's own limits" to="\"max_abs_time_offset_ps\": 5000}"}
@@ -324,7 +338,7 @@ graph. Figure [](#fig-ch26-graph) draws the two graphs.
 ```
 
 The criterion counts each crystal's distinct partners: at least 40. The cylinder gave at least
-178, the point source a median of 13 (least 7). A fit's quality says how well the model explains the data, not
+178, the point source a median of 13 (at least 7). A fit's quality says how well the model explains the data, not
 whether the data could determine it. Exercise 26.3 writes the connectivity check.
 
 ### What the criteria cannot see
@@ -338,7 +352,7 @@ Some inputs make a table that passes everything and is wrong:
 - **A detector that changed during the acquisition** gives a table of its average.
 
 So H-11 keeps a residual risk, controlled by daily quality control with a phantom
-(assumption: confirm with team). The source, its holder and its position are part of the procedure,
+(ask your team). The source, its holder and its position are part of the procedure,
 which is versioned and named in the table's `procedure` field.
 
 ## Watching the calibration during a run
@@ -357,7 +371,7 @@ flagged if its mean is further from 511 keV than the tolerance (`calibration_jso
 
 Scatter pulls the window mean down: with a 90 mm water phantom it was 506.5 keV, 0.9% below 511
 (section 5 of the measurement), so a 2% tolerance leaves about 1% for real drift. A flagged block
-is a reason to look, not a fault (assumption: confirm with team how a drift alarm is handled); in
+is a reason to look, not a fault (ask your team how a drift alarm is handled); in
 daily quality control it is a reason to recalibrate.
 
 ::: box-regulated
@@ -374,7 +388,7 @@ daily quality control it is a reason to recalibrate.
 - **The table is a configuration item.** Its id, version, scanner serial and CRC identify it as a
   SOUP item's version identifies the SOUP. A site's tables are records of the device's servicing;
   who may make them, with which procedure version and which source, belongs in the service
-  documentation (assumption: confirm with team).
+  documentation (ask your team).
 - **The acceptance criteria are requirements.** SRS-CAL-007 states them, and tests show that the
   procedure refuses each kind of bad input. Changing a criterion is a change to a requirement, with
   a change request.
@@ -426,15 +440,16 @@ saturation energy from two lines. *Time:* 45 minutes. Files: `exercises/ch26/e4_
 
 ::: box-milestone
 **Goal.** MiniDAQ applies a per-crystal energy and timing calibration to every single without
-breaking the time order, refuses tables that are damaged, foreign or expired, names the table in
-every run, watches the photopeak of every block during a run, and comes with a calibration procedure
-whose acceptance criteria refuse bad acquisitions, including the wrong source. **Start:** tag
+breaking the time order. It refuses tables that are damaged, foreign or expired, names the table in
+every run, and watches the photopeak of every block during a run. It comes with a calibration
+procedure whose acceptance criteria refuse bad acquisitions, including the wrong source. **Start:** tag
 `ch25`. **End:** tag `ch26`.
 :::
 
-1. Write change request CR-0012 and ADR 0021; add SRS-CAL-001 to SRS-CAL-007 and SRS-SIM-022 (SRS
-   version 15), hazard H-11 with RC-35 to RC-38, the calibration table's format specification, and
-   tool TL-29; update the architecture description (version 12).
+1. Write the change request (CR-0012) and ADR 0021. Add SRS-CAL-001 to SRS-CAL-007 and SRS-SIM-022
+   (SRS version 15), and the wrong-table hazard (H-11) with its four risk controls. Add the
+   calibration table's format specification and tool TL-29, and update the architecture
+   description (version 12).
 2. Add `processing/calibration` (the table, its limits, its CRC, the photopeak monitor) and its
    tests.
 3. Apply the table in the pipeline's decode stage, add the hold-back to the sort stage, and test
@@ -446,10 +461,10 @@ whose acceptance criteria refuse bad acquisitions, including the wrong source. *
 6. Add `tools/calib` with its tests, the measurement `measurements/ch26/calibration.py`, and
    Exercises 26.1 to 26.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-CAL-001 to SRS-CAL-007 verified; the measurement's table is
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-CAL-001 to SRS-CAL-007 verified. The measurement's table is
 loaded by `minidaq_server`, its gains are within 0.3% rms and its delays within 25 ps rms of the
-truth, and the point source is refused; every starter of the chapter fails. Tag `ch26`.
+truth, and the point source is refused. Every starter of the chapter fails. Tag `ch26`.
 
 ## Summary {.unnumbered}
 

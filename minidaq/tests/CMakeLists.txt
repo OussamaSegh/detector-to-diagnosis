@@ -185,9 +185,11 @@ if(Python3_Interpreter_FOUND AND EXISTS ${PROJECT_SOURCE_DIR}/book/tools)
   add_test(NAME book.site COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_site.py)
   # The chapters' lookup cards: their data and book/filters/cards.lua (the design of 2026-12-06).
   add_test(NAME book.cards COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/test_cards.py)
+  # The prose limits of book/docs/STYLE.md, and every On the job box linked from Find it fast.
+  add_test(NAME book.prose COMMAND ${Python3_EXECUTABLE} -B ${PROJECT_SOURCE_DIR}/book/tools/prose.py check)
   set_tests_properties(book.index book.xrefs book.xrefs_tool book.errata book.errata_tool book.web_tool
                        book.figure_numbers book.photos_tool book.volumes book.part_design book.epub_navigation
-                       book.site book.cards
+                       book.site book.cards book.prose
                        PROPERTIES LABELS "unit")
 endif()
 

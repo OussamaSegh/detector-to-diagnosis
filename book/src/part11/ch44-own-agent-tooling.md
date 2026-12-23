@@ -3,20 +3,20 @@
 ::: box-why
 A team that works with agents soon wants a reviewer that checks traceability the same way, hard
 guardrails, and records it can query without a shell. Asked which runs a latency defect could have
-touched, an agent wrote a script and answered "22" in two minutes; it matched release folders by
+touched, an agent wrote a script and answered "22" in two minutes. It matched release folders by
 substring, and two weeks later the same question got a different table. Tooling can do harm in
-proportion to what it may do; this chapter treats it as software the team writes, tests, versions
+proportion to what it may do. This chapter treats it as software the team writes, tests, versions
 and reviews.
 :::
 
-**Before you start.** Chapters 6, 16, 18, 20, 36 and 37; Python as in Part VII. Reading: about 2
+**Before you start.** Chapters 6, 16, 18, 20, 36 and 37. Python as in Part VII. Reading: about 2
 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercises 44.1 and 44.4.
 
 ## The kinds of agent tooling
 
 Each kind of tooling changes one thing about an agent: what it reads, what it may decide alone, or
 what its tools can do. Claude Code is the example (its formats checked against its documentation of
-November 2026); the principles apply to any agent, and Appendix C has each kind as a pattern with a
+November 2026). The principles apply to any agent, and Appendix C has each kind as a pattern with a
 template.
 
 | Kind | What it is | Who starts it | MiniDAQ's | Its check |
@@ -32,8 +32,8 @@ template.
 Two facts matter more than any field. The formats change: Claude Code merged commands into skills,
 and the Model Context Protocol's revision of 2026-07-28 removed the earlier handshake. So a check
 reads only the fields it needs, and a change to a field it relies on is a change request (Chapter
-16). And every file is an instruction that is followed, so each is owned like a controlled document:
-`.claude/README.md` registers each file's kind, version and owner, and `tools/check_agent_files.py`
+16). And every file is an instruction that is followed, so each is owned like a controlled document.
+`.claude/README.md` registers each file's kind, version and owner. `tools/check_agent_files.py`
 (TL-52) checks every file against it and against the least-privilege policy in
 `tools/agent_files_policy.json`. Figure [](#fig-ch44-kinds) shows the kinds.
 
@@ -43,40 +43,47 @@ reads only the fields it needs, and a change to a field it relies on is a change
 ## A context file that stays true
 
 The context file is always loaded, so a mistake in it costs the most; Chapter 37 gave its layers.
-MiniDAQ's `CLAUDE.md` is short, points to the plans ("where the plan differs, the plan wins and this
-file is wrong"), and is checked: every path, command and test it names exists (`docs.agent_files`),
-and a change must raise its version. A dropped rule is changed in the commit that makes it wrong.
+MiniDAQ's `CLAUDE.md` is short and points to the plans ("where the plan differs, the plan wins and
+this file is wrong"). It is checked: every path, command and test it names exists
+(`docs.agent_files`), and a change must raise its version. A rule is changed or dropped in the commit that makes it wrong.
 
 ## Guardrails that do not depend on the agent's judgment
 
 Instructions say what an agent should do; permissions and hooks decide what it can do, where its
 reasoning does not reach.
 
-**Permissions.** `.claude/settings.json` lists what an agent may run without asking (the build, the
-tests, the project's tools, read-only git, a commit), what it must ask for (a push), and what is
-refused (a forced push, `sudo`, downloads, installs, `.env` files and `~/.ssh`). The policy forbids
+**Permissions.** `.claude/settings.json` lists what an agent may run without asking: the build, the
+tests, the project's tools, read-only git, a commit. It lists what the agent must ask for (a push),
+and what is refused: a forced push, `sudo`, downloads, installs, `.env` files and `~/.ssh`. The policy forbids
 allowing a bare shell, a push, a write outside the repository or any MCP tool.
 
-**Hooks.** A hook runs before or after a tool call, with the call as JSON on standard input; exit
+**Hooks.** A hook runs before or after a tool call, with the call as JSON on standard input. Exit
 status 2 blocks the call and shows standard error to the agent. MiniDAQ's hook before each shell
-command, `tools/hooks/agent_command.py`, refuses a write outside the repository, a push to a branch
-other than the session's own and `main`, a forced push in any spelling, a remote branch deletion and
-a push of all tags. A guardrail has three properties:
+command is `tools/hooks/agent_command.py`. It refuses:
 
-- **It refuses only what the rules forbid, and names the rule.** A hook that blocks ordinary work
-  gets switched off; one without a reason teaches the agent to rephrase.
-- **It reads the command as the shell does.** Substrings miss `git push -f` and `git -C ../x push`,
-  and refuse a commit message that mentions `--force` (Exercise 44.1).
-- **It fails closed.** Any status other than 2, such as a crash's 1, lets the call run, so the hook
-  catches its own failures and refuses what it cannot read.
+- a write outside the repository;
+- a push to a branch other than the session's own and `main`;
+- a forced push in any spelling, a remote branch deletion and a push of all tags.
+
+A guardrail has three properties:
+
+::: {.box-steps #steps-ch44 title="On the job: write a guardrail hook"}
+1. **Refuse only what the rules forbid, and name the rule.** A hook that blocks ordinary work gets
+   switched off; one without a reason teaches the agent to rephrase.
+2. **Read the command as the shell does.** Substrings miss `git push -f` and `git -C ../x push`, and
+   refuse a commit message that mentions `--force` (Exercise 44.1).
+3. **Fail closed.** Any status other than 2, such as a crash's 1, lets the call run, so the hook
+   catches its own failures and refuses what it cannot read.
+:::
 
 A hook guards against mistakes; it is not a sandbox and cannot see a command built at run time.
 Permissions, isolation (Chapter 37) and review remain the controls.
 
 ## A subagent with one job
 
-A subagent starts with an empty context and its own instructions, and returns only its report: the
-right shape for a review done the same way each time, by an agent that did not write the change.
+A subagent starts with an empty context and its own instructions, and returns only its report. That
+is the right shape for a review done the same way each time, by an agent that did not write the
+change.
 MiniDAQ's traceability reviewer:
 
 ```{.text include=".claude/agents/trace-review.md" lines="1-7"}
@@ -87,20 +94,20 @@ reviewer that can edit is an author nobody reviewed. The policy forbids `permiss
 subagent never has more freedom than its caller. The body names what to read and the four findings
 to report: numbered, most serious first, one sentence of evidence each, "No findings" when none.
 
-The form is part of the job. The subagent's first eval scored five of six cases; the sixth had the
+The form is part of the job. The subagent's first eval scored five of six cases. The sixth had the
 right verdict, no findings, but numbered its reasons 1 to 4, which a person and the scorer read as
 four findings. Version 2 says "Number only findings", with a history row that names the eval.
 
 ## A skill: the procedure the team already trusts
 
-A skill is a written procedure, `SKILL.md`, whose description says when it applies; it suits work
+A skill is a written procedure, `SKILL.md`, whose description says when it applies. It suits work
 with a known procedure and a judgment at each step. MiniDAQ's release-check skill
 (`.claude/skills/release-checks/SKILL.md`) runs Chapter 33's release checks on one clean commit,
 applies the rerun rule of SDP section 8, and drafts the record. Its three rules:
 
 - **Every step is a command a person could run**, such as `tools/release_checks.sh OUT 600 resume`,
   so the skill is also the procedure without an agent.
-- **The judgments are written as rules.** A part stopped by the two-hour limit runs again; a failed
+- **The judgments are written as rules.** A part stopped by the two-hour limit runs again. A failed
   part runs again only after its investigation is recorded, at most once.
 - **It ends at the hand-over.** It does not tag, push or package.
 
@@ -110,9 +117,9 @@ nobody reviews: Exercise 44.3 checks both directions, and finds `Bash(tail *)` a
 ## Commands: thin wrappers over tested tools
 
 A command is a prompt a person starts by name: `/problem-report The sorter drops a pair at the
-wrap`. MiniDAQ's three, `/change-request`, `/problem-report` and `/post-release`, are thin: the
+wrap`. MiniDAQ has three, `/change-request`, `/problem-report` and `/post-release`, and they are thin. The
 mechanical part (the next free number, the template, the date, appending without reformatting) is a
-tested tool, `tools/new_record.py`:
+tested tool, `tools/new_record.py`. Its function for a change request finds the next free number:
 
 ```{.python include="tools/new_record.py" snippet="next_cr"}
 ```
@@ -131,13 +138,13 @@ fix the process.
 ## A tool server that gives data, not a shell
 
 The opening's question is a query. An agent with a shell answers it with a different program each
-time, and can do anything else on the way; a tool server answers it with a program written, tested
+time, and can do anything else on the way. A tool server answers it with a program written, tested
 and reviewed once, and can do nothing else.
 
 **The protocol.** Agents talk to tool servers in the Model Context Protocol (MCP): JSON-RPC 2.0
 messages, one per line on standard input and output, with logs on standard error. A client lists the
 tools (`tools/list`), each with a JSON Schema of its arguments, and calls one (`tools/call`). An
-unknown method or tool is a JSON-RPC error for the client program (-32601, -32602); a call the tool
+unknown method or tool is a JSON-RPC error for the client program (-32601, -32602). A call the tool
 cannot satisfy is a result with `isError`, for the agent to read. The revision of 2026-07-28 uses
 `server/discover` instead of the older `initialize` handshake; MiniDAQ's server speaks both.
 
@@ -155,9 +162,9 @@ the index is refused before anything is opened:
 ```{.python include="tools/run_records_server.py" snippet="read"}
 ```
 
-Its 19 tests run it as a subprocess, as an agent does: `../secret.txt` and absolute paths are
-refused without showing anything, and calling every tool plus an unknown `write_file` leaves the
-tree unchanged.
+Its 19 tests run it as a subprocess, as an agent does. `../secret.txt` and absolute paths are
+refused without showing anything. Calling every tool plus an unknown `write_file` leaves the tree
+unchanged.
 
 **An independent reading.** `run_integrity` returns the record's own verdict and one recomputed from
 its loss counters by `run_integrity.cpp`'s rule, written again in Python, so a record whose verdict
@@ -173,7 +180,7 @@ the report lists, and lists apart the four runs of Chapter 33, which belong to n
 ```
 
 The answer is a join, and its docstring says which: a run belongs to the release whose folder holds
-it. Whether the defect touched a given run is still a judgment; a tool server makes a query
+it. Whether the defect touched a given run is still a judgment. A tool server makes a query
 repeatable and its method visible, without interpreting the question.
 
 **Registering it.** A project registers a server in `.mcp.json`:
@@ -189,10 +196,10 @@ repeatable and its method visible, without interpreting the question.
 }
 ```
 
-Claude Code asks a person before using a server a project names; allowing its tools
+Claude Code asks a person before using a server a project names. Allowing its tools
 (`mcp__minidaq-run-records__list_runs` and so on) without asking changes the agent files and the
-policy. The official MCP SDKs write the protocol for you (the Python SDK's `FastMCP`), but the
-design stays: read-only tools, ids that are keys, and tests that run the server as an agent does.
+policy. The official MCP SDKs write the protocol for you (the Python SDK's `FastMCP`). The design
+stays: read-only tools, ids that are keys, and tests that run the server as an agent does.
 Figure [](#fig-ch44-server) shows the server's boundary.
 
 ```{.figure #fig-ch44-server src="book/figures/tikz/ch44/server.tex" caption="The tool server's boundary. The agent sends JSON-RPC lines; the server answers from an index of the run records and the file of problem reports, read-only; an unknown method or tool is a protocol error, a mistake in a call is a result the agent reads, and nothing outside the index is opened." alt="Left, the agent. Arrows to the right labelled tools/list and tools/call carry JSON-RPC lines on standard input to the server box, which holds six tools: list_runs, get_run, run_integrity, list_problem_reports, get_problem_report, runs_affected_by. From the server, read-only arrows go to the run records under measurements and to problem-reports.json. Crossed-out arrows to a shell, to a write and to a path outside the index. Return arrows carry a result with content and structuredContent, or isError for the agent, or a JSON-RPC error for the client." width="95%"}
@@ -214,9 +221,9 @@ the agent and itself, and its first failures need a person's reading before they
 
 ## Composing them, and when not to
 
-The pieces compose because each has one job: a command runs a tested tool, the skill stops at the
-hand-over, the subagent reports, the hooks hold whatever any of them decides, the server answers
-without a shell. None approves, merges, tags or decides a safety question, and every change to an
+The pieces compose because each has one job. A command runs a tested tool, and the skill stops at
+the hand-over. The subagent reports, the hooks hold whatever any of them decides, and the server
+answers without a shell. None approves, merges, tags or decides a safety question, and every change to an
 agent file, above all its permissions, is reviewed in its diff (Exercise 44.4).
 
 Build none of it **if every step is deterministic and its result can be checked: write a script.**
@@ -269,8 +276,8 @@ Files: `exercises/ch44/e4_audit_agent_files/`.
 
 ::: box-milestone
 **Goal.** The team's recurring agent work goes through tooling that is tested, versioned,
-least-privileged and evaluated: a tool server for the records, commands over tested tools, and
-evals for the subagent and the skill.
+least-privileged and evaluated. It has a tool server for the records, commands over tested tools,
+and evals for the subagent and the skill.
 **Start:** tag `ch43`. **End:** tag `ch44`.
 :::
 
@@ -278,25 +285,25 @@ evals for the subagent and the skill.
    repository's records (`measurements/ch44/measure.sh`).
 2. Add `tools/new_record.py` with `tools.new_record`, and the commands `/change-request`,
    `/problem-report` and `/post-release` with their check `tools.agent_commands`.
-3. Add the skill's eval (`.claude/evals/release-checks/`) with `tools.agent_eval_cases`; run it
+3. Add the skill's eval (`.claude/evals/release-checks/`) with `tools.agent_eval_cases`. Run it
    with an agent and keep the reports and scores in `measurements/agent-evals/release-checks/`.
-4. Propose to the agent files' owner: a policy kind for commands and their register rows;
-   `.mcp.json` with the server and a policy rule allowing its tools by name; the skill's unused
-   permission removed.
+4. Propose three changes to the agent files' owner: a policy kind for commands and their register
+   rows, `.mcp.json` with the server and a policy rule allowing its tools by name, and the removal of
+   the skill's unused permission.
 5. Add Exercises 44.1 to 44.4.
 
 **Definition of done.** `tools.run_records_server`, `tools.new_record`, `tools.agent_commands`,
-`tools.agent_eval_cases` and `docs.agent_files` pass; every starter of the chapter fails; the
-eval's scores and a person's reading of every report are recorded; the gate passes. Tag `ch44`.
+`tools.agent_eval_cases` and `docs.agent_files` pass. Every starter of the chapter fails. The
+eval's scores and a person's reading of every report are recorded, and the gate passes. Tag `ch44`.
 
 ## Summary {.unnumbered}
 
-- Agent tooling changes what an agent reads, may decide alone and its tools can do. Every piece is a
-  file with a version, an owner and a check, in a register; a check reads only the fields it needs.
+- Agent tooling changes what an agent reads, what it may decide alone and what its tools can do. Every piece is a
+  file with a version, an owner and a check, in a register. A check reads only the fields it needs.
 - Hooks and permissions hold whatever the agent decides: refuse only what the rules forbid, name the
   rule, read commands as the shell does, fail closed.
-- A subagent has one job and the fewest tools; a skill's steps are commands a person could run, with
-  matching permissions; a command wraps a tested tool and leaves the judgment to a person.
+- A subagent has one job and the fewest tools. A skill's steps are commands a person could run, with
+  matching permissions. A command wraps a tested tool and leaves the judgment to a person.
 - A tool server gives data, not a shell: read-only by construction, ids as keys, two kinds of error.
   Evals are scored by a program and read by a person.
 - If every step is deterministic and checkable, write a script. Agents running unattended in CI (not

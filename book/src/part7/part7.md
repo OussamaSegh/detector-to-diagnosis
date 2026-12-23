@@ -2,16 +2,16 @@
 
 Part VII (two chapters) is about the tools around the product. By the end of Part VI, MiniDAQ had a
 C++ server, a calibration procedure, a corrections tool, a reconstruction with a C++ projector and a
-set of measurements, all built by one CMake project and tested by one CTest run. The Python parts
-had grown the way they usually do in a physics group: one script per question, each with its own
-reader and its own fits, run with whatever Python the machine had.
+set of measurements. One CMake project built them all, and one CTest run tested them. The Python
+parts had grown the way they usually do in a physics group. Each question got its own script, with
+its own reader and its own fits, run with whatever Python the machine had.
 
-That works until a number from one of those scripts decides something. A daily quality check that
-says the scanner may be used, an acceptance test that says the detector meets its specification, a
-figure in a design review: each of these is evidence, and evidence has to be right, reproducible,
-and traceable to the data and code that produced it. The same is true of the build that turns the
-source into the product: which compiler, which flags, which versions of which libraries, and whether
-someone else can produce the same binary next year.
+That works until a number from one of those scripts decides something. A daily quality check says
+the scanner may be used. An acceptance test says the detector meets its specification. A figure
+goes into a design review. Each of these is evidence, and evidence has to be right, reproducible,
+and traceable to the data and code that produced it. The same holds for the build that turns the
+source into the product. Which compiler, which flags, which library versions? Can someone else
+produce the same binary next year?
 
 - **Chapter 31** turns the analysis into an installable Python package: a list-mode reader through a
   memory map for runs larger than memory, maximum likelihood fits for Poisson counts with honest

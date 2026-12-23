@@ -3,8 +3,9 @@
 ::: box-why
 A coincidence sorter is a filter with physics built in: two photons from one decay arrive within a
 nanosecond or two, carry about 511 keV each, and land on opposite sides of the ring. Without the
-physics you cannot tell a bug from a physics effect: a sorter losing 6% of its trues at high
-activity may have a race, or see the expected loss to multiples. When the scatter fraction rises
+physics you cannot tell a bug from a physics effect. A sorter losing 6% of its trues at high
+activity may have a race, or it may see the expected loss to multiples. When the scatter fraction
+rises
 from 28% to 33% after a firmware update, a simulator that knows every single's truth explains why.
 :::
 
@@ -14,20 +15,20 @@ Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4 hours.
 
 ## From a decay to two photons
 
-### The intuition
-
 A PET tracer is a molecule the body uses, labeled with an atom that emits a positron, which
 annihilates with an electron into two 511 keV photons, almost back to back. The scanner sees two
 crystals hit at almost the same time and places the decay on the line between them, the *line of
-response* (LOR); millions of corrected LORs reconstruct into an image.
+response* (LOR). Millions of corrected LORs reconstruct into an image.
 Figure [](#fig-ch08-annihilation) shows the sequence.
 
 ```{.figure #fig-ch08-annihilation src="book/figures/tikz/ch08/annihilation.tex" caption="From a decay to a line of response, not to scale. The positron travels a fraction of a millimeter before it annihilates; the two 511 keV photons leave almost back to back and reach two crystals. The scanner records only the two crystals and the two times." alt="Diagram of part of a detector ring with a decay near the center. A fluorine-18 nucleus emits a positron that wanders a short distance and annihilates with an electron. Two wavy photon arrows labeled 511 keV leave in nearly opposite directions and hit two highlighted crystals on opposite sides of the ring. A dashed line between the two crystals is labeled line of response." width="95%"}
 ```
 
-Three facts drive the DAQ design: there are *two* photons, so detection needs a *coincidence*; they
-are *simultaneous*, within about a nanosecond; and their *energy is known*, so a photon arriving
-with much less probably changed direction.
+Three facts drive the DAQ design:
+
+- There are *two* photons, so detection needs a *coincidence*.
+- They are *simultaneous*, within about a nanosecond.
+- Their *energy is known*, so a photon arriving with much less probably changed direction.
 
 ### Tracers, half-lives and activity
 
@@ -67,8 +68,6 @@ time base that does not drift (Chapter 12).
 
 ## Photon interactions
 
-### The intuition
-
 A 511 keV photon can pass without interacting, be *absorbed* (photoelectric effect), or *scatter*
 (Compton effect), giving energy to an electron and changing direction. In tissue almost every
 interaction at 511 keV is a Compton scatter; in a heavy crystal, absorption is much more likely
@@ -106,8 +105,8 @@ gives a too optimistic scatter fraction.
 
 ### Attenuation
 
-A photon crosses a distance x without interacting with probability e^(−μx), μ being the linear
-attenuation coefficient: for water at 511 keV, μ = 0.096 per cm (NIST XCOM, coherent scattering
+A photon crosses a distance x without interacting with probability e^(−μx), where μ is the linear
+attenuation coefficient. For water at 511 keV, μ = 0.096 per cm (NIST XCOM, coherent scattering
 included), so half the photons interact within 7.2 cm.
 
 **Worked example: attenuation along a line of response.** A decay at depth x on a line through 18 cm
@@ -127,17 +126,17 @@ MiniDAQ tracks photons through a water cylinder with exponential free paths and 
 
 ### In the crystal
 
-The crystal should stop the photon in one absorption, so its light measures the full 511 keV;
-stopping power comes from heavy elements (lutetium, Z = 71; bismuth, Z = 83). A photon that Compton
+The crystal should stop the photon in one absorption, so that its light measures the full 511 keV.
+Stopping power comes from heavy elements (lutetium, Z = 71; bismuth, Z = 83). A photon that Compton
 scatters in the crystal and escapes deposits only the recoil energy, up to the *Compton edge*, 341
 keV: a continuum below the photopeak.
 
 The simulator models the crystal with an attenuation coefficient (0.087 per mm for LYSO at 511 keV,
-for all energies) and a *photofraction*, the probability that an interacting photon deposits its
-full energy. It exceeds the photoelectric fraction (about a third for LYSO), since a photon
+for all energies). It adds a *photofraction*, the probability that an interacting photon deposits
+its full energy. It exceeds the photoelectric fraction (about a third for LYSO), since a photon
 scattered and then absorbed in the same crystal also lands in the photopeak
 (Figure [](#fig-ch08-spectrum)). The photofraction of 0.6 is a modeling choice
-(assumption: confirm with team for your scanner's crystals).
+(ask your team for your scanner's crystals).
 
 ```{.figure #fig-ch08-spectrum src="book/figures/plots/ch08/spectrum.py" caption="Energy spectrum of 0.2 s of simulated singles (5 MBq in a water cylinder, `minidaq_sim`, seed 1). Stacked: singles whose photon scattered in the phantom (orange, hatched) and those whose photon did not (blue). The photopeak at 511 keV is blurred by the 12% energy resolution; the blue continuum below 341 keV is Compton scatter in the crystal; most of the orange is scatter in the phantom, which the window removes, but not all of it. Data: `measurements/ch08/spectrum.txt`." alt="Stacked histogram of singles per 10 keV against measured energy from 0 to 800 keV. Blue bars, photons not scattered in the phantom, form a tall photopeak centered on 511 keV and a lower flat continuum from about 100 to 341 keV. Orange hatched bars, photons scattered in the phantom, form a broad hump from about 100 to 500 keV that tails into the photopeak. A shaded band with dashed edges marks the energy window from 435 to 650 keV." width="100%" inputs="measurements/ch08/spectrum.txt"}
 ```
@@ -152,8 +151,6 @@ scattered and then absorbed in the same crystal also lands in the photopeak
 :::
 
 ## The detector chain
-
-### The intuition
 
 A PET scanner is a ring of detector blocks around a bore, several crystals deep along the axis: one
 scan covers a slab of the body, the axial field of view. Figure [](#fig-ch08-scanner) shows it with
@@ -195,14 +192,15 @@ Figure [](#fig-ch08-module) takes one block apart.
 | Typical use | time-of-flight PET | high-sensitivity, non-TOF PET |
 
 The values are typical; take yours from the supplier's data sheet. The *decay time* sets dead time
-and pile-up at high rates (Chapter 11); lutetium's *intrinsic radioactivity*, a few hundred
-becquerels per cubic centimeter, gives an empty LYSO scanner singles, useful for calibration.
+and pile-up at high rates (Chapter 11). Lutetium's *intrinsic radioactivity*, a few hundred
+becquerels per cubic centimeter, gives an empty LYSO scanner singles, which are useful for
+calibration.
 
 ### Photodetectors
 
 Photomultiplier tubes (PMTs) have a gain around a million but are bulky, need high voltage and fail
 in a magnetic field. *Silicon photomultipliers* (SiPMs) are arrays of thousands of tiny avalanche
-photodiodes, each fired completely by one photon: compact, at tens of volts, working inside an MR
+photodiodes, each fired completely by one photon; they are compact, run at tens of volts and work inside an MR
 scanner. Their gain and dark count rate depend strongly on temperature, so the scanner monitors
 temperatures and corrects gains (Chapter 26). Figure [](#fig-ch08-sipm) shows why the signal comes
 in steps.
@@ -210,7 +208,7 @@ in steps.
 ```{.figure #fig-ch08-sipm src="book/figures/tikz/ch08/sipm.tex" caption="A SiPM pixel is an array of microcells. Each detected photon fires one cell completely, so the output is the number of fired cells: in steps of one cell for a few photons, smooth for a scintillation flash, and saturating when most cells have fired." alt="Left: a magnified 12 by 12 grid of square microcells, each with a short line for its quench resistor; twelve cells are highlighted as fired, each with a dot for the photon that fired it, and a legend distinguishes fired from ready cells. Right: three pulses drawn on one time axis, with heights marked 1 cell, 2 cells and 3 cells, the height growing in equal steps; a note says that in a flash thousands of cells fire, so the pulse looks smooth, and that when most cells have fired more light adds little, the saturation of Chapter 26." width="85%"}
 ```
 
-A PMT is a vacuum tube longer than wide (Figure [](#fig-ch08-pmt)); a SiPM array of the same face
+A PMT is a vacuum tube longer than it is wide (Figure [](#fig-ch08-pmt)); a SiPM array of the same face
 fits in a few millimeters.
 
 ```{.figure #fig-ch08-pmt src="book/figures/photos/photomultiplier.jpg" caption="A photomultiplier tube beside a ruler in centimeters: the photocathode at the left end, the stack of dynodes that multiply the electrons, and the pins at the right. Photo: Jan Helebrant, CC0 1.0." alt="A photograph of a glass vacuum tube about 13 centimeters long lying on its side above a yellow ruler. The left end is a mirrored cylinder, the photocathode; the middle holds a stack of about a dozen metal rings, the dynodes, joined by wires; pins stick out of the right end." width="70%"}
@@ -218,9 +216,10 @@ fits in a few millimeters.
 
 ### Front-end ASICs and the FPGA
 
-A front-end ASIC measures two values per pulse: the *timestamp*, from a time-to-digital converter (a
-coarse clock counter plus a fine interpolation), and the *energy*, from integrated charge or *time
-over threshold* (PETsys's TOFPET2 is a documented example, Chapter 9). An FPGA on each board packs
+A front-end ASIC measures two values per pulse. The *timestamp* comes from a time-to-digital
+converter: a coarse clock counter plus a fine interpolation. The *energy* comes from integrated
+charge or *time over threshold* (PETsys's TOFPET2 is a documented example, Chapter 9). An FPGA on
+each board packs
 event words and sends them, usually over Gigabit or 10 Gigabit Ethernet.
 
 Older scanners formed coincidences in hardware and sent only pairs; many modern systems send every
@@ -229,26 +228,24 @@ uses.
 
 ::: box-mistakes
 - **Assuming the ASIC's energy is in keV.** It is in ADC units or time-over-threshold ticks,
-  nonlinear and per channel; energy calibration (Chapter 26) maps it to keV, and the DAQ must know
+  nonlinear and per channel. Energy calibration (Chapter 26) maps it to keV, and the DAQ must know
   which it carries.
-- **Forgetting temperature.** SiPM gain drifts with it; without temperatures recorded with the data,
+- **Forgetting temperature.** SiPM gain drifts with it. Without temperatures recorded with the data,
   some calibration problems cannot be diagnosed.
 :::
 
 ## Event types and how they scale
 
-### The intuition
-
 Every pair of singles the sorter accepts is a *prompt*. The truth classes are:
 
-- A **true** coincidence: both photons from one decay, neither scattered; its LOR passes through the
-  decay.
-- A **scattered** coincidence: at least one photon scattered in the patient; its LOR is wrong, often
-  by centimeters.
-- A **random** coincidence: two photons from two decays that happened to arrive within the window;
-  its LOR has nothing to do with either decay.
-- A **multiple**: three or more singles within one window; which pair, if any, to keep is a policy
-  decision (Chapter 10).
+- A **true** coincidence: both photons come from one decay, and neither scattered. Its LOR passes
+  through the decay.
+- A **scattered** coincidence: at least one photon scattered in the patient. Its LOR is wrong,
+  often by centimeters.
+- A **random** coincidence: two photons from two decays happened to arrive within the window. Its
+  LOR has nothing to do with either decay.
+- A **multiple**: three or more singles fall within one window. Which pair, if any, to keep is a
+  policy decision (Chapter 10).
 
 One pair cannot be classified; only statistics can. A *delayed window* estimates randoms (Chapter
 10), and reconstruction estimates scatter from a model. Figure [](#fig-ch08-event-types) draws the
@@ -300,10 +297,8 @@ noise-equivalent count rate (NECR) picks the best window.
 
 ## Energy, time and position: the resolution budget
 
-### The intuition
-
-*Energy resolution* decides how well the window rejects scattered photons; *time resolution*, how
-narrow the coincidence window can be and, if good enough, where along the LOR the decay happened
+*Energy resolution* decides how well the window rejects scattered photons. *Time resolution* decides
+how narrow the coincidence window can be and, if good enough, where along the LOR the decay happened
 (time of flight). *Spatial resolution* has physical limits no software removes.
 
 ### Energy resolution
@@ -318,13 +313,14 @@ Exercise 8.2 turns a resolution into an energy window and shows why it is asymme
 
 ### Coincidence time resolution and time of flight
 
-The *coincidence time resolution* (CTR) is the FWHM of t~1~ − t~2~ for trues from a point
-source at the center: a few hundred picoseconds on modern clinical time-of-flight scanners
-(Schaart 2021 reviews 200 to 400 ps).
+The *coincidence time resolution* (CTR) is the FWHM of t~1~ − t~2~ for trues from a point source at
+the center. It is a few hundred picoseconds on modern clinical time-of-flight scanners (Schaart 2021
+reviews 200 to 400 ps).
 
-Time of flight places the decay at x = c Δt / 2 from the midpoint: with c = 0.3 mm/ps, a CTR of 300
+Time of flight places the decay at x = c Δt / 2 from the midpoint. With c = 0.3 mm/ps, a CTR of 300
 ps gives 45 mm FWHM instead of anywhere on 18 cm of head. The signal-to-noise gain is roughly √(D /
-Δx): about 2 for a head (D ≈ 18 cm) at 300 ps, about 3 for a whole body (D ≈ 40 cm) (Conti 2009).
+Δx). It is about 2 for a head (D ≈ 18 cm) at 300 ps, and about 3 for a whole body (D ≈ 40 cm) (Conti
+2009).
 Figure [](#fig-ch08-tof) compares the two.
 
 ```{.figure #fig-ch08-tof src="book/figures/tikz/ch08/tof.tex" caption="Time of flight. The difference in arrival times places the decay at x = cΔt/2 from the midpoint, with an uncertainty of 45 mm FWHM for a CTR of 300 ps, instead of anywhere on the 18 cm of head." alt="A horizontal line of response between crystal 1 and crystal 2 crosses a box labeled 18 cm of head. A decay point lies 40 mm right of the midpoint, with a dimension arrow labeled x equals c delta t over 2. Above it a bell-shaped curve centered on the decay is labeled 45 mm FWHM for a CTR of 300 ps; a flat dashed line spanning the head is labeled without time of flight, equally likely anywhere on the 18 cm of the line." width="100%"}
@@ -344,11 +340,11 @@ Four independent effects limit spatial resolution, so they add in quadrature (Mo
 
 - **Positron range:** a fraction of a millimeter for fluorine-18 (Levin and Hoffman 1999),
   millimeters for higher-energy emitters.
-- **Non-collinearity.** The photons deviate from back to back by about 0.5° FWHM, blurring the
+- **Non-collinearity.** The photons deviate from back to back by about 0.5° FWHM. That blurs the
   center by about 0.0022 × D: 0.66 mm for a 30 cm ring, 1.8 mm for an 80 cm whole-body ring.
 - **Crystal size.** A crystal of width d contributes about d / 2.
 - **Depth of interaction and parallax.** A photon entering a crystal at an angle can interact in the
-  next one; without a depth of interaction (DOI) measurement, the error grows off center
+  next one. Without a depth of interaction (DOI) measurement, the error grows off center
   (Figure [](#fig-ch08-parallax)).
 
 ```{.figure #fig-ch08-parallax src="book/figures/tikz/ch08/parallax.tex" caption="Parallax. A photon that enters a crystal at an angle can interact in the next one; without a measurement of the depth of interaction, the line of response is drawn from the wrong crystal." alt="A row of long, narrow crystals seen from the side. A photon arrives at an angle from the lower left, enters one crystal, highlighted in the Part color, near its front face, and interacts deep in the neighboring crystal, highlighted in orange. A dashed line from the orange crystal shows the line of response as recorded, shifted from the true path." width="80%"}
@@ -372,20 +368,18 @@ The simulator models non-collinearity (two Gaussian deviations of 0.5° FWHM) an
 positron range (see its model card).
 
 ::: box-mistakes
-- **Quoting a single detector's CTR as the scanner's.** CTR is a property of a pair; one
+- **Quoting a single detector's CTR as the scanner's.** CTR is a property of a pair, and one
   detector's time resolution is about CTR / √2.
-- **Using FWHM and σ interchangeably.** FWHM = 2.355 σ for a Gaussian; name which one a number is,
+- **Using FWHM and σ interchangeably.** FWHM = 2.355 σ for a Gaussian. Name which one a number is,
   in the variable if you can (`ctr_fwhm_ps`). And CTR includes the electronics: 100 ps of timestamp
   jitter degrades a 200 ps system.
 :::
 
 ## The detector simulator
 
-### The intuition
-
 Every algorithm in Part II needs test data with known answers, and real data has no labels. A Monte
 Carlo simulator knows, for every single, its decay and whether its photon scattered. MiniDAQ's reads
-in an evening and gets shape and order of magnitude right; for decisions about the real scanner, use
+in an evening and gets the shape and the order of magnitude right; for decisions about the real scanner, use
 a validated toolkit such as GATE (Jan et al. 2004).
 
 ### What it does
@@ -415,7 +409,7 @@ Every single carries its truth:
 ### Time order
 
 Flight time (about half a nanosecond to the ring) and the time blur (clamped to ±6σ) move singles
-out of decay order; a small min-heap releases a single only when no future decay can produce an
+out of decay order. A small min-heap releases a single only when no future decay can produce an
 earlier one:
 
 ```{.cpp include="minidaq/src/sim/detector_simulator.cpp" snippet="order"}
@@ -426,9 +420,17 @@ by less than one single in 10^8^ and makes the bound provable.
 
 ### Counting by truth
 
-`count_coincidences`, the yardstick for Chapter 10's sorter, is deliberately simple: a fixed window
-opened by the first unused single, energy window first; two singles make a coincidence classified
-from the truth, more a multiple.
+`count_coincidences` is the yardstick for Chapter 10's sorter, and it is deliberately simple. The
+box gives its rules as steps, the same steps you follow to count a stream by hand.
+
+::: {.box-steps #steps-ch08 title="On the job: count coincidences by truth"}
+1. Apply the energy window first.
+2. Open a fixed window at the first unused single.
+3. If the window holds two singles, make a coincidence and classify it from the truth.
+4. If it holds more, count a multiple.
+:::
+
+The function's window loop:
 
 ```{.cpp include="minidaq/src/sim/truth_counter.cpp" snippet="window"}
 ```
@@ -448,10 +450,10 @@ A simulator's assumptions belong next to its code, so nobody uses it for what it
 | Energy threshold | Lutetium background, dark counts, electronic noise |
 
 It runs at about 0.85 M decays per second on one core (5 MBq for 1 s took 5.9 s), slower than real
-time above about 1 MBq; Chapter 10's throughput tests use recorded streams.
+time above about 1 MBq. Chapter 10's throughput tests use recorded streams.
 
 ::: box-mistakes
-- **Testing an algorithm with data built on its own assumptions.** If sorter and simulator both
+- **Testing an algorithm with data built on its own assumptions.** If the sorter and the simulator both
   assume back-to-back photons, the test cannot find a sorter that fails without them.
 - **A simulator without a seed.** MiniDAQ's is deterministic for a seed and a standard library
   implementation.
@@ -469,8 +471,8 @@ Figure [](#fig-ch08-rings) draws both rings at the same scale.
 ```{.figure #fig-ch08-rings src="book/figures/tikz/ch08/rings.tex" caption="A whole-body ring and a brain ring at the same scale. The smaller ring puts every crystal closer to the head." alt="Two detector rings drawn at the same scale, each around the same head outline. The whole-body ring is about 80 cm across with the head small in its center, labeled non-collinearity blur at the center 1.8 mm. The brain ring is 30 cm across and fits closely around the head, labeled non-collinearity blur 0.66 mm, each crystal covers a larger solid angle, more parallax." width="80%"}
 ```
 
-The clinical case is dementia: with amyloid-targeting treatments approved in some markets (which
-changes yearly), more patients need a brain PET to confirm amyloid, the use compact brain scanners
+The clinical case is dementia. Amyloid-targeting treatments are approved in some markets, which
+change yearly. So more patients need a brain PET to confirm amyloid, the use compact brain scanners
 are designed for. This book describes no product's internal design; ask your team which publications
 to read first.
 
@@ -516,9 +518,9 @@ keV, choose an energy window and justify both edges: the photopeak fraction each
 smallest scatter angle the lower edge rejects. *Time:* 45 minutes. Files:
 `exercises/ch08/e2_energy_window/`.
 
-**Exercise 8.3 (M): The randoms rate, derived and measured.** *Goal:* derive R = 2τ S~1~ S~2~,
-estimate it for two detectors at 1 M singles/s with a 4 ns window, and check it by counting
-chance pairs between two simulated, independent streams. *Time:* 1.5 hours. Files:
+**Exercise 8.3 (M): The randoms rate, derived and measured.** *Goal:* derive R = 2τ S~1~ S~2~, and
+estimate it for two detectors at 1 M singles/s with a 4 ns window. Check it by counting chance pairs
+between two simulated, independent streams. *Time:* 1.5 hours. Files:
 `exercises/ch08/e3_randoms/`.
 
 **Exercise 8.4 (M, extra): Sampling Compton scattering.** *Goal:* the Compton energy formula and
@@ -545,31 +547,32 @@ by truth. **Start:** tag `ch07`. **End:** tag `ch08`.
 
 1. Add `minidaq/include/minidaq/sim/physics.hpp` (Compton kinematics, Klein-Nishina shape,
    water attenuation, ray geometry) with `test_physics.cpp`.
-2. Add `DetectorSimulator` (`sim/detector_simulator.hpp` and `.cpp`): configuration and
-   validation, decays, transport through the phantom, detection with parallax, energy and
-   time blur, threshold, time-ordered output, statistics.
+2. Add `DetectorSimulator` (`sim/detector_simulator.hpp` and `.cpp`). It holds configuration and
+   validation, decays, transport through the phantom, detection with parallax, energy and time
+   blur, threshold, time-ordered output and statistics.
 3. Add `count_coincidences` (`sim/truth_counter.hpp` and `.cpp`).
-4. Add `test_detector_simulator.cpp`: invalid configurations (NaN in any field included),
-   determinism, time order, decay rate, axial acceptance against the analytic value, energy
-   resolution, CTR, scatter rejection, trues linear and randoms quadratic in activity.
+4. Add `test_detector_simulator.cpp`. It tests invalid configurations (NaN in any field
+   included), determinism, time order, decay rate, and axial acceptance against the analytic
+   value. It also tests energy resolution, CTR, scatter rejection, and trues linear and randoms
+   quadratic in activity.
 5. Add the tool `minidaq_sim` (statistics, counts by truth, optional MDQ-P1 words and a truth
    CSV) and the figure script `book/figures/plots/ch08/spectrum.py`.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; `tools/static_analysis.sh`
-reports nothing; `architecture.layers` passes (the simulator is in the core layer and uses no
-I/O); `minidaq_sim --activity 5e6 --seconds 1` reports a scatter fraction between 0.2 and 0.35
-in the 435 to 650 keV window. Tag `ch08`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and `tools/static_analysis.sh`
+reports nothing. `architecture.layers` passes: the simulator is in the core layer and uses no I/O.
+`minidaq_sim --activity 5e6 --seconds 1` reports a scatter fraction between 0.2 and 0.35 in the 435
+to 650 keV window. Tag `ch08`.
 
 ## Summary {.unnumbered}
 
-- PET detects an annihilation's two 511 keV photons in coincidence; the decay lies on the line of
-  response. Activity falls with the half-life during a scan, trues linearly, randoms with its
-  square.
+- PET detects an annihilation's two 511 keV photons in coincidence, and the decay lies on the line
+  of response. Activity falls with the half-life during a scan. Trues fall linearly with it, and
+  randoms with its square.
 - In tissue, 511 keV photons mostly Compton scatter, often by small angles the energy window cannot
   remove. Attenuation depends only on the line, so it can be corrected.
 - Prompts are trues plus scatters plus randoms; multiples need a policy. R = 2τ S~1~ S~2~.
-- Energy resolution sets scatter rejection; CTR sets the window and the time-of-flight gain;
-  crystal size, non-collinearity, positron range and parallax limit spatial resolution.
+- Energy resolution sets scatter rejection. CTR sets the window and the time-of-flight gain.
+  Crystal size, non-collinearity, positron range and parallax limit spatial resolution.
 - MiniDAQ's simulator produces time-ordered singles with ground truth; its model card says what it
   cannot do.
 

@@ -9,9 +9,9 @@ every value while the image looks right. This chapter writes it byte by byte, ea
 test.
 :::
 
-**Before you start.** Chapter 12 (the list-mode file and its run record), Chapter 15 (hazards and
-risk controls), Chapters 28 and 30 (the reconstructed image and its figures of merit) and Chapter 33
-(the chain end to end, whose phantom image this chapter exports). Some Python and numpy. Reading:
+**Before you start.** Chapter 12 (the list-mode file and its run record) and Chapter 15 (hazards
+and risk controls). Chapters 28 and 30 (the reconstructed image and its figures of merit). Chapter
+33 (the chain end to end), whose phantom image this chapter exports. Some Python and numpy. Reading:
 about 3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 35.2.
 
 ## What leaves the scanner, and where it goes
@@ -31,9 +31,10 @@ This chapter uses four things it defines:
 Part 2 asks every product to publish a **conformance statement**: which SOP classes it supports, in
 which role, with which transfer syntaxes. A hospital's integration engineer reads it first.
 
-Around the scanner, a radiology information system (RIS) schedules the exam, a **picture archive
-and communication system** (PACS) stores and serves the images, and often a **modality worklist**
-server gives the console the scheduled patients, so nobody types a patient ID twice. IHE profiles
+Three systems surround the scanner. A radiology information system (RIS) schedules the exam. A
+**picture archive and communication system** (PACS) stores and serves the images. Often a
+**modality worklist** server gives the console the scheduled patients, so nobody types a patient ID
+twice. IHE profiles
 such as Scheduled Workflow describe how they work together.
 
 This chapter's export does the last step. It takes the image, the identifiers from the worklist
@@ -51,9 +52,9 @@ Figure [](#fig-ch35-flow) shows the path this chapter builds.
 ## A data set, byte by byte
 
 A **data element** is a tag, a value representation, a length and a value. The tag is two 16-bit
-numbers, written (0010,0020) for Patient ID. The VR says what kind of value it is: PN a person's
-name, LO a long string, UI a unique identifier, DS a decimal as text, US an unsigned 16-bit integer,
-SQ a sequence, OW 16-bit words, and about thirty more. The package's dictionary holds its tags:
+numbers, written (0010,0020) for Patient ID. The VR says what kind of value it is. PN is a person's
+name, LO a long string, UI a unique identifier and DS a decimal as text. US is an unsigned 16-bit
+integer, SQ a sequence and OW 16-bit words, and there are about thirty more. The package's dictionary holds its tags:
 
 ```{.python include="tools/dicom/dictionary.py" snippet="dictionary"}
 ```
@@ -115,8 +116,9 @@ syntaxes. Its bytes come from the network: a length field of four billion is a t
 The PET Image IOD (part 3, section A.21) lists its modules. The mandatory ones are Patient,
 General Study, General Series, PET Series, PET Isotope, NM/PET Patient Orientation, Frame of
 Reference, General Equipment, General Acquisition, General Image, Image Plane, Image Pixel, PET
-Image and SOP Common. Each attribute has a **type**: 1, present with a value; 2, present but
-possibly empty; 3, optional; 1C and 2C, type 1 or 2 under a condition. The export's writer and its
+Image and SOP Common. Each attribute has a **type**. Type 1 is present with a value, type 2 is
+present but possibly empty, and type 3 is optional; 1C and 2C are type 1 or 2 under a condition.
+The export's writer and its
 check of a series use the same lists:
 
 ```{.python include="tools/dicom/pet.py" snippet="required"}
@@ -193,14 +195,14 @@ For a patient on their back, head first (HFS), gantry (x, y, z) is LPS (x, −y,
 posterior, as viewers expect of an axial slice.
 
 Any other patient position is refused (SRS-DCM-004). A prone patient needs the gantry frame and the
-bed's direction confirmed by the people who built them (assumption: confirm with team the gantry
+bed's direction confirmed by the people who built them (ask your team for the gantry
 frame of your scanner and the positions it supports).
 
-The tests place one hot pixel at gantry x = +19 mm and y = +29 mm in the third slice, and require it
-at LPS (19, −29, z) for HFS and (−19, −29, −z) for FFS, computed from the three attributes as a
-viewer does. On the phantom image the cylinder's centroid comes out at (0.12, −0.30, 0) mm, within a
-sixth of a pixel of the axis (section 4). A centered object would hide a sign error and square
-pixels the order of Pixel Spacing (rows first), so Exercise 35.2 adds pixels that are not square.
+The tests place one hot pixel at gantry x = +19 mm and y = +29 mm in the third slice. They require
+it at LPS (19, −29, z) for HFS and at (−19, −29, −z) for FFS, computed from the three attributes as
+a viewer does. On the phantom image the cylinder's centroid comes out at (0.12, −0.30, 0) mm, within a
+sixth of a pixel of the axis (section 4). A centered object would hide a sign error, and square
+pixels would hide the order of Pixel Spacing (rows first), so Exercise 35.2 adds pixels that are not square.
 
 Figure [](#fig-ch35-coords) draws the three frames side by side.
 
@@ -209,9 +211,12 @@ Figure [](#fig-ch35-coords) draws the three frames side by side.
 
 ## Identifiers: which patient, which study, which object
 
-The archive files an object by four levels of identifiers: the patient (Patient ID), the study
-(Study Instance UID and the accession number), the series (Series Instance UID) and the instance
-(SOP Instance UID).
+The archive files an object by four levels of identifiers:
+
+- the patient (Patient ID);
+- the study (Study Instance UID and the accession number);
+- the series (Series Instance UID);
+- the instance (SOP Instance UID).
 
 **The patient and the study come from the order, unchanged** (SRS-DCM-005). The export never
 invents, reuses, defaults or edits them. It refuses an order without a patient ID or name, an
@@ -226,8 +231,8 @@ is a random UUID for every new object. The export derives them instead:
 ```{.python include="tools/dicom/uid.py" snippet="derived"}
 ```
 
-The series UID comes from the study UID and a SHA-256 digest of the image and all its metadata;
-each instance UID from the series UID and the slice. The same image gives the same UIDs on any
+The series UID comes from the study UID and a SHA-256 digest of the image and all its metadata.
+Each instance UID comes from the series UID and the slice. The same image gives the same UIDs on any
 machine, and any change, even one pixel, gives different ones.
 
 That is what the opening lacked: a series sent again is the same series. An archive keeps,
@@ -242,8 +247,9 @@ Figure [](#fig-ch35-hierarchy) shows the four levels and where each identifier c
 ## Sending: associations and C-STORE
 
 Before any service, the two sides make an **association**. The sender, the service class user
-(SCU), sends an A-ASSOCIATE-RQ with both AE titles (application entity titles, up to 16 characters)
-and its **presentation contexts**: for each SOP class, the transfer syntaxes it can send. The
+(SCU), sends an A-ASSOCIATE-RQ. It carries both AE titles (application entity titles, up to 16
+characters) and its **presentation contexts**: for each SOP class, the transfer syntaxes it can
+send. The
 archive, the service class provider (SCP), answers A-ASSOCIATE-AC, accepting or refusing each
 context and giving its maximum PDU length, or A-ASSOCIATE-RJ with a reason. Protocol headers are
 big-endian; the data sets inside are little-endian. `associate` in `tools/dicom/net.py` connects,
@@ -262,13 +268,16 @@ the archive's maximum:
 ```{.python include="tools/dicom/net.py" snippet="fragments"}
 ```
 
-Each fragment's control byte says command or data set (bit 0) and last fragment (bit 1).
+Each fragment's control byte says whether it is a command or a data set (bit 0) and whether it is the last fragment (bit 1).
 Reassembling them is the harder half of the protocol (Exercise 35.3).
 
 Figure [](#fig-ch35-association) puts the exchange in order.
 
 ```{.figure #fig-ch35-association src="book/figures/tikz/ch35/association.tex" caption="An association and one C-STORE. The data set travels in fragments after its command, and only the C-STORE-RSP's status says the instance is stored." alt="A sequence diagram between the export and the archive: A-ASSOCIATE-RQ with AE titles and presentation contexts; A-ASSOCIATE-AC with the accepted contexts and max PDU; P-DATA-TF with the C-STORE-RQ command; three P-DATA-TF fragments of the data set, the last with its last bit set; C-STORE-RSP with status 0x0000; A-RELEASE-RQ and A-RELEASE-RP." width="75%"}
 ```
+
+`store` sends the command, then the data set, and returns the status of the answer that names the
+same instance:
 
 ```{.python include="tools/dicom/net.py" snippet="store"}
 ```
@@ -280,7 +289,7 @@ counts:
 ```
 
 - **Success** is 0x0000.
-- **A warning**, such as 0xB000 (coercion of data elements), means stored but changed. The export
+- **A warning**, such as 0xB000 (coercion of data elements), means the instance was stored but changed. The export
   counts it as sent and journals the status.
 - **0xA7xx** means out of resources; retry later.
 - **Any other failure** will fail again: 0xA9xx, the data set does not match the SOP class; 0xCxxx,
@@ -306,16 +315,17 @@ loop of `send` in `tools/dicom/outbox.py`, one association per series around it:
 ```{.python include="tools/dicom/outbox.py" from="for path in files:" to="_move(path, dirs, action)"}
 ```
 
-The outbox is three directories and a journal:
+The outbox is three directories and a journal, and the export moves every instance through them:
 
-- An instance enters `pending/` once the series has passed its checks.
-- It moves to `sent/` only after a success or warning status.
-- It stays in `pending/` after a transient failure, a timeout, an abort or a network error.
-- It moves to `failed/` after any other failure, for a person to look at, because sending it again
-  will fail again.
-
-Every attempt is a line in `journal.jsonl`, appended and never rewritten (SRS-DCM-007): it answers
-why the series arrived on Monday at 07:12 and not on Friday.
+::: {.box-steps #steps-ch35 title="On the job: send a series through an outbox"}
+1. Put an instance in `pending/` only once the series has passed its checks.
+2. Move it to `sent/` only after a success or warning status.
+3. Leave it in `pending/` after a transient failure, a timeout, an abort or a network error.
+4. Move it to `failed/` after any other failure, for a person to look at, because sending it again
+   will fail again.
+5. Append every attempt as a line to `journal.jsonl`, and never rewrite it (SRS-DCM-007). The
+   journal answers why the series arrived on Monday at 07:12 and not on Friday.
+:::
 
 The measurement aborts the association after 20 of 47 instances; 27 stay pending. The console
 exports the same image again and the outbox sends all 47. The archive ends with 47 instances, not
@@ -365,7 +375,7 @@ first sites.
 - **Classification.** In a scanner the export is software of the medical device. A series filed
   under the wrong patient is a serious hazard (H-15, preliminary hazard HZ-5), which makes the
   item class C under IEC 62304 unless a control outside the software is credited, such as the
-  archive's reconciliation of unmatched studies (assumption: confirm with team and Chapter 14's
+  archive's reconciliation of unmatched studies (ask your team and Chapter 14's
   rules).
 - **Risk controls.** H-15 to H-17 with RC-47 to RC-51: identifiers from the order only, UIDs
   derived from the content, values within half a slope, every pixel in its place for each
@@ -423,21 +433,21 @@ UID's syntax, write a UUID under 2.25, and derive UIDs that no two different lis
 
 ::: box-milestone
 **Goal.** The phantom image of Chapter 33 leaves as a DICOM series that an independent reader
-reads value for value, reaches an archive through an outbox that survives an abort, and cannot be
-filed under a patient or study the order did not name. **Start:** tag `ch34`. **End:** tag `ch35`.
+reads value for value. It reaches an archive through an outbox that survives an abort, and it cannot be filed
+under a patient or study the order did not name. **Start:** tag `ch34`. **End:** tag `ch35`.
 :::
 
-1. Write change request CR-0022 and ADR 0030; add SRS-DCM-001 to SRS-DCM-007 (SRS version 24),
-   H-15 to H-17 with RC-47 to RC-51 and the preliminary hazard HZ-5, TL-44 and TL-45; review the
+1. Write change request CR-0022 and ADR 0030. Add SRS-DCM-001 to SRS-DCM-007 (SRS version 24),
+   H-15 to H-17 with RC-47 to RC-51, the preliminary hazard HZ-5, TL-44 and TL-45. Review the
    threat model (version 10) and the SOUP list (version 19).
-2. Add `tools/dicom`, `tools/pacs.py`, their tests and the test `tools.dicom`; pin pydicom and
+2. Add `tools/dicom`, `tools/pacs.py`, their tests and the test `tools.dicom`. Pin pydicom and
    pynetdicom in the lock file and require them in CI's job python.
 3. Export and send the phantom image; keep the measurements in `measurements/ch35/`.
 4. Add Exercises 35.1 to 35.4.
 
 **Definition of done.** `tools.dicom` passes with its independent checks, and fails if
-`MINIDAQ_DICOM_ORACLE_REQUIRED=1` and they cannot run; `docs.trace`, `docs.risk`, `docs.baseline`
-(the seven requirements named by CR-0022) and the lock audit pass; every starter of the chapter
+`MINIDAQ_DICOM_ORACLE_REQUIRED=1` and they cannot run. `docs.trace`, `docs.risk`, `docs.baseline`
+(the seven requirements named by CR-0022) and the lock audit pass, and every starter of the chapter
 fails. Tag `ch35`.
 
 ## Summary {.unnumbered}
@@ -455,10 +465,10 @@ fails. Tag `ch35`.
 ## Further reading {.unnumbered}
 
 - NEMA, *Digital Imaging and Communications in Medicine (DICOM)*, PS3.1 to PS3.22, current
-  edition, <https://www.dicomstandard.org>: parts 3 (the PET Image IOD, section A.21, and the PET
-  modules, C.8.9), 5 (data structures and encoding), 6 (the data dictionary), 7 (message
-  exchange), 8 (network communication) and 10 (the file format); part 2 on conformance statements
-  and part 15 on security profiles and de-identification.
+  edition, <https://www.dicomstandard.org>. Part 3 holds the PET Image IOD (section A.21) and the
+  PET modules (C.8.9). Parts 5 and 6 hold the data structures, the encoding and the data dictionary,
+  and parts 7, 8 and 10 the message exchange, the network communication and the file format. Part 2
+  covers conformance statements, and part 15 security profiles and de-identification.
 - O. S. Pianykh, *Digital Imaging and Communications in Medicine (DICOM): A Practical
   Introduction and Survival Guide*, 2nd edition, Springer, 2012.
 - IHE International, *IHE Radiology Technical Framework*, volume 1, the Scheduled Workflow

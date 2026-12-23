@@ -33,9 +33,9 @@ answers where it has them.
 Two kinds of statement need care. Where a claim depends on a source that changes, such as the
 current edition of a standard or the revision of a guidance, the text says "at the time of
 writing" or names the source to cite; where the book could not check something, such as a
-result on bare metal, it says so in the sentence. The marker *assumption: confirm with team*
-marks a number or a practice that is typical but differs between scanners and companies, such
-as a hardware rate or who approves a change: ask the people who own it for the value that
+result on bare metal, it says so in the sentence. The words "ask your team", in parentheses,
+mark a number or a practice that is typical but differs between scanners and companies, such
+as a hardware rate or who approves a change. Ask the people who own it for the value that
 applies to your system.
 
 ## Choosing your path {.unnumbered}
@@ -225,7 +225,7 @@ it under `measurements/chNN/`. For Chapters 2 and 3, whose first runs were not k
 holds a rerun of the chapter's benchmarks at its tag, next to the values printed. Run the script
 to measure your own machine, and expect different numbers with the same shape. The architecture, the decision records and, from Part III, the
 regulatory file are under `docs/`. The book and the solutions manual are built from `book/` with
-`book/build.sh`; the repository README lists the packages that needs.
+`book/build.sh`; the repository README lists the packages that it needs.
 
 ### When something does not work {.unnumbered}
 

@@ -2,8 +2,8 @@
 
 ::: box-why
 The acquisition PC reads bytes from detector boards, accepts network commands and writes data a
-physician will look at; in C++ a wrong input can become a wrong image, a crashed scan or a
-compromised machine. A service stops mid-calibration, its log ending mid-line; a hospital's IT asks
+physician will look at. In C++ a wrong input can become a wrong image, a crashed scan or a
+compromised machine. A service stops mid-calibration, its log ending mid-line. A hospital's IT asks
 which open-source components you ship. Regulators expect evidence: an enforced coding standard,
 triaged static analysis, fuzzed inputs, a list of every third-party component. This chapter builds
 it, turning that crash into a fuzzing input and the question into an SBOM.
@@ -22,16 +22,14 @@ hour of unattended fuzzing. Milestone: 4 hours.
 
 ## Coding standards in regulated software
 
-### The intuition
-
 A coding standard lists things never and always to do, each with a reason. C++ needs one more than
-most languages: so many of its mistakes compile, pass the tests and fail in the field (a signed
-overflow, an ignored error code, a number parsed from text that was not one). Three standards
+most languages, because so many of its mistakes compile, pass the tests and fail in the field: a
+signed overflow, an ignored error code, a number parsed from text that was not one. Three standards
 matter:
 
-- The **SEI CERT C and C++ coding standards** focus on security; each rule has an identifier
+- The **SEI CERT C and C++ coding standards** focus on security. Each rule has an identifier
   (ERR34-C), an explanation, examples and a risk assessment.
-- **MISRA C++:2023** targets C++17 in critical systems; it absorbed the AUTOSAR C++14 guidelines,
+- **MISRA C++:2023** targets C++17 in critical systems. It absorbed the AUTOSAR C++14 guidelines,
   and its text is licensed.
 - The **C++ Core Guidelines**, edited by Bjarne Stroustrup and Herb Sutter, are a modern-C++
   style guide (R.11, C.21) with a strong position on ownership and types.
@@ -42,9 +40,10 @@ memory is broken within a month.
 
 ### A guideline violation is not a defect
 
-A *defect* does the wrong thing; a *guideline violation* matches a pattern that often does. Treat
-every violation as a defect and people suppress mechanically; fix only demonstrated defects and you
-wait for the field. So fix the violations that are cheap, and suppress the rest one by one, with a
+A *defect* does the wrong thing, and a *guideline violation* matches a pattern that often does.
+Treat every violation as a defect, and people suppress mechanically. Fix only demonstrated defects,
+and you wait for the field. So fix the violations that are cheap, and suppress the rest one by one,
+with a
 reason a reviewer can check.
 
 ### MiniDAQ's coding standard
@@ -71,8 +70,8 @@ port = static_cast<std::uint16_t>(std::atoi(v));
 ```
 
 That line passed review and every test for six chapters. `std::atoi` returns 0 for text that is not
-a number and stops at the first non-digit, and the cast wraps above 65535: `--port 7OO` (letter O)
-listens on port 7, `--port 70000` on port 4464, `--port abc` on a random free port. The fix:
+a number and stops at the first non-digit, and the cast wraps above 65535. So `--port 7OO` (letter
+O) listens on port 7, `--port 70000` on port 4464, and `--port abc` on a random free port. The fix:
 
 ```cpp
 if (!parse_into<std::uint16_t>(v, port, 0, 65535)) {  // 0: any free port (tests use it)
@@ -90,8 +89,6 @@ network-facing, which is why nobody had looked. Static analysis looks everywhere
 :::
 
 ## Static analysis and suppression policy
-
-### The intuition
 
 Static analysis reads code without running it: compiler warnings, *linters* matching syntax patterns
 (clang-tidy, cppcheck), and *semantic* analyzers following values along paths (the Clang Static
@@ -146,9 +143,10 @@ Figure [](#fig-ch07-triage) shows the same table by outcome.
 ```{.figure #fig-ch07-triage src="book/figures/plots/ch07/triage.py" caption="The first static analysis run by check and by outcome: most findings were fixed in the code, and every suppression or disabled check carries a written reason." alt="Horizontal stacked bars for twelve clang-tidy checks. The largest, pro-type-vararg with 32 findings, was disabled; union access, 26, was suppressed; cert-err33-c, 25, and most smaller checks were fixed in the code." width="88%"}
 ```
 
-The second run reported five new findings: an ownership report on a deleter written during the
-fixes, three padding reports on channels padded against false sharing (check now disabled), and a
-shift the analyzer could not prove safe. Path-sensitive checks change when nearby code does, so run
+The second run reported five new findings. One was an ownership report on a deleter written during
+the fixes. Three were padding reports on channels padded against false sharing (the check is now disabled).
+The last was a shift the analyzer could not prove safe. Path-sensitive checks change when nearby
+code does, so run
 the whole set. The third run reported zero. `tools/static_analysis.sh` fails if clang-tidy or
 cppcheck reports anything:
 
@@ -172,30 +170,32 @@ Most findings were style. These were not:
 ```
 
 - **A crash in `minidaq_ctl` on an unexpected response.** `bugprone-exception-escape` led to
-  `response["status"].value(...)`, which throws when an error response has no `status` object; the
-  client now uses a JSON Pointer with a default, and `main` exits with status 2 on anything left.
+  `response["status"].value(...)`, which throws when an error response has no `status` object.
+  The client now uses a JSON Pointer with a default, and `main` exits with status 2 on anything
+  left.
 - **Unchecked system calls in the control server**, found by reading the code around the
-  `cert-err33-c` findings: without its `eventfd`, `stop()` would wait up to a second for `poll` to
+  `cert-err33-c` findings. Without its `eventfd`, `stop()` would wait up to a second for `poll` to
   time out.
 - **A shift the analyzer could not prove safe.** A `sub_bucket_bits` of 64 or more makes
-  `1 << sub_bits` undefined; the constructor clamps it to 1 to 20, and the report is suppressed with
+  `1 << sub_bits` undefined. The constructor clamps it to 1 to 20, and the report is suppressed with
   that reason.
 
-cppcheck, run after clang-tidy was clean, reported 25 more findings: twenty-three suppressed with
-reasons (16 on `Expected`'s deliberately implicit constructors) and two real if small (locals
-`clients` and `epoch` shadowed member functions). A second parser costs 4 seconds.
+cppcheck, run after clang-tidy was clean, reported 25 more findings. Twenty-three were suppressed
+with reasons (16 on `Expected`'s deliberately implicit constructors). Two were real, if small: the
+locals `clients` and `epoch` shadowed member functions. A second parser costs 4 seconds.
 
 ### Suppressions a reviewer can audit
 
 A suppression is a decision, so it needs what, where and why. The coding standard allows three
-forms, narrowest first:
+forms, and the box takes them narrowest first.
 
-- a `NOLINT(check): reason` on one line;
-- a `NOLINTBEGIN(check)` / `NOLINTEND` region with the reason above it;
-- a disabled check in `.clang-tidy`, with the reason in the comment block.
-
-A bare `NOLINT` is not allowed: it also hides checks added next year. cppcheck's suppressions are in
-`tools/cppcheck-suppressions.txt`, one commented entry each.
+::: {.box-steps #steps-ch07 title="On the job: suppress a static-analysis finding"}
+1. For one line, write `NOLINT(check): reason` on it.
+2. For a region, use `NOLINTBEGIN(check)` / `NOLINTEND`, with the reason above it.
+3. Disable a check in `.clang-tidy` only with the reason in the comment block.
+4. Never write a bare `NOLINT`: it also hides checks added next year.
+5. For cppcheck, add one commented entry to `tools/cppcheck-suppressions.txt`.
+:::
 
 Two suppressions show the judgment involved. `cert-dcl58-cpp` flags the partial `std::hash`
 specialization for `StrongId`, which the standard allows: a false positive. But dropping `fprintf`,
@@ -205,22 +205,20 @@ ignored `fputc` on a file.
 ### CodeQL
 
 CodeQL queries a database of the whole program, such as "data from `recv` reaches the size argument
-of `memcpy` without a bounds check", which clang-tidy, seeing one translation unit at a time,
-cannot. `.github/workflows/codeql.yml` runs it on pushes, pull requests and weekly.
+of `memcpy` without a bounds check". clang-tidy sees one translation unit at a time and cannot.
+`.github/workflows/codeql.yml` runs it on pushes, pull requests and weekly.
 
 ::: box-mistakes
-- **Turning on everything and suppressing the result in bulk.** Curate first, then fix to zero; and
-  run on all files, since a header change creates findings in files that did not change.
-- **Fixing the finding, not the bug.** A `(void)` cast silences `cert-err33-c`; only checking the
-  result fixes the audit trail. Zero findings means zero *matched patterns*.
+- **Turning on everything and suppressing the result in bulk.** Curate first, then fix to zero.
+  Run on all files, since a header change creates findings in files that did not change.
+- **Fixing the finding, not the bug.** A `(void)` cast silences `cert-err33-c`, but only checking
+  the result fixes the audit trail. Zero findings means zero *matched patterns*.
 :::
 
 ## Fuzzing parsers and network inputs
 
-### The intuition
-
-A unit test checks the inputs you thought of; a fuzzer generates the others. Coverage-guided fuzzers
-like libFuzzer mutate a *seed corpus* and keep every mutation that reaches new code; with
+A unit test checks the inputs you thought of, and a fuzzer generates the others. Coverage-guided
+fuzzers like libFuzzer mutate a *seed corpus* and keep every mutation that reaches new code. With
 AddressSanitizer and UndefinedBehaviorSanitizer, every memory error and signed overflow becomes a
 crash with a saved input. Fuzz every function that takes outside bytes or text: the packed decoder,
 the 16-byte raw format, the configuration reader, the control protocol, later the UDP receiver
@@ -238,9 +236,9 @@ This is the end of the target; the reference decode in one call, with its counts
 comes before it in `fuzz/fuzz_decoder.cpp`.
 
 The first byte chooses a chunk size, so the fuzzer also explores how bytes arrive. Every word must
-be accounted for (decoded, an invalid crystal, or a time marker), every single must encode back to
-its word, and decoding in chunks must equal decoding in one call; a difference is a bug even without
-a crash. The other targets:
+be accounted for: decoded, an invalid crystal, or a time marker. Every single must encode back to
+its word. Decoding in chunks must equal decoding in one call. A difference is a bug even without a
+crash. The other targets:
 
 - `fuzz_raw16` checks the serialize round trip.
 - `fuzz_config` checks that a rejected configuration says why, and that an accepted one survives
@@ -304,15 +302,13 @@ adds symbolic links and FIFOs. Since 3.0 every path must also stay below the ser
 ::: box-mistakes
 - **A target that only checks for crashes.** Add round trips, agreeing implementations and counts
   that add up.
-- **Fuzzing without sanitizers.** Most memory errors do not crash; Exercise 7.2 shows five
+- **Fuzzing without sanitizers.** Most memory errors do not crash. Exercise 7.2 shows five
   silent out-of-bounds reads.
 - **Fuzzing once.** Keep a short run in CI and the corpus in the repository; run long campaigns
   before releases.
 :::
 
 ## Compiler and linker hardening
-
-### The intuition
 
 Hardening flags do not make code correct. They make some memory errors harder to exploit, or turn
 them into a clean stop (a stack canary aborts before a function returns through an overwritten
@@ -351,7 +347,7 @@ removes CET from the whole program. `tools/check_hardening.py` reads the ELF fil
 ```
 
 `build.hardening` requires PIE, RELRO, immediate binding, a non-executable stack and, on x86-64,
-both CET properties, on the five shipped programs; it reports a missing canary without failing,
+both CET properties, on the five shipped programs. It reports a missing canary without failing,
 since a program without stack arrays has none.
 
 On Ubuntu 26.04 (and 24.04), plain `release` already passes: Ubuntu's GCC enables the stack
@@ -369,7 +365,7 @@ source, all `-O2`, on Part I's VM:
 - *distro*: the `release` preset, with Ubuntu's defaults;
 - *hardened*: the `hardened` preset.
 
-Five interleaved rounds; median and, in brackets, the change against *none*:
+Five interleaved rounds; the table gives the median and, in brackets, the change against *none*:
 
 | Benchmark | none | distro | hardened |
 |---|---|---|---|
@@ -386,17 +382,17 @@ Medians hide the spread; Figure [](#fig-ch07-hardcost) shows every run.
 ```
 
 Most differences are inside this VM's noise: five runs of one build often spread by 10% (the AVX2
-filter on *none* from 4.5 to 6.9 µs). The sort is outside it; `release` plus only
+filter on *none* from 4.5 to 6.9 µs). The sort is outside it. `release` plus only
 `-D_GLIBCXX_ASSERTIONS` reproduced it (34.5 µs against 31.7 µs), so the cost is the library's
-precondition checks. At about 36 µs per batch, 8.8 ns per single, against 100 ns at 10 M singles/s
-and 33 ns at 30 M singles/s (assumption: confirm with team), the margins are 11x and 3.8x. Measure
+precondition checks. The sort takes about 36 µs per batch, or 8.8 ns per single. Against 100 ns at
+10 M singles/s and 33 ns at 30 M singles/s (ask your team), the margins are 11x and 3.8x. Measure
 again on the target hardware.
 
 ### Decision
 
-ADR 0008 records it: shipped builds use the `hardened` preset, performance is measured on it, and
-the cost is re-measured when the hot path changes; `_GLIBCXX_ASSERTIONS` stays in the hot loops
-while Chapter 5's gate allows.
+ADR 0008 records it. Shipped builds use the `hardened` preset, performance is measured on it, and
+the cost is re-measured when the hot path changes. `_GLIBCXX_ASSERTIONS` stays in the hot loops
+while Chapter 5's gate allows it.
 
 ::: box-mistakes
 - **`_FORTIFY_SOURCE` in a debug build.** It does nothing at `-O0` (GCC warns).
@@ -405,8 +401,6 @@ while Chapter 5's gate allows.
 :::
 
 ## Dependency hygiene: pinned versions and the SBOM
-
-### The intuition
 
 Every third-party component is code you ship and did not write: know its version, be able to rebuild
 it, hear of its vulnerabilities. Each is SOUP (software of unknown provenance), and a software bill
@@ -463,8 +457,8 @@ known-anomaly review. Development tools get lighter records.
 - **SBOM.** In the United States, section 524B of the Federal Food, Drug, and Cosmetic Act requires
   manufacturers of "cyber devices" to provide an SBOM in premarket submissions, covering commercial,
   open-source and off-the-shelf components; in the EU, the MDR's IT-security requirements and MDCG
-  2019-16 guide the same work. Whether your scanner is a cyber device is for your regulatory team
-  (assumption: confirm with team).
+  2019-16 guide the same work. Whether your scanner is a cyber device is for your regulatory team to decide
+  (ask your team).
 - **SOUP.** IEC 62304 expects each SOUP item identified, its requirements stated and its known
   anomalies evaluated (Chapter 14); the SBOM and the SOUP list are two views of the same pins.
 - **Tool confidence.** How much you must show about analyzers, fuzzers and compilers is tool
@@ -490,14 +484,14 @@ known-anomaly review. Development tools get lighter records.
 
 **Exercise 7.1 (M): Enable clang-tidy with a curated check set and get a legacy file to zero
 findings.** *Goal:* triage every clang-tidy finding in a small piece of legacy code (option parsing
-and a record file), fix each one without an unjustified suppression, and make the behavior tests
-pass, which catch bugs that clang-tidy does not report. *Time:* 2 hours. MiniDAQ itself is at zero:
+and a record file), and fix each one without an unjustified suppression. Make the behavior tests
+pass: they catch bugs that clang-tidy does not report. *Time:* 2 hours. MiniDAQ itself is at zero:
 run `tools/static_analysis.sh` after every change you make in this chapter. Files:
 `exercises/ch07/e1_tidy_zero/`.
 
 **Exercise 7.2 (M): Fuzz a packet parser, then fuzz the single decoder for one hour.** *Goal:* write
-a libFuzzer target with properties for a readout packet parser, fix every crash it finds, keep each
-crash input as a regression test; then run `fuzz_decoder` for one hour and report the campaign.
+a libFuzzer target with properties for a readout packet parser, fix every crash it finds, and keep
+each crash input as a regression test. Then run `fuzz_decoder` for one hour and report the campaign.
 *Time:* 2 hours plus one hour of fuzzing. Files:
 `exercises/ch07/e2_fuzz_packets/`.
 
@@ -515,12 +509,12 @@ planted symbolic link. *Time:* 1.5 hours. Files:
 **Exercise 7.5 (E, extra): A strict duration parser.** *Goal:* `parse_duration("250ms")` that
 accepts exactly the documented grammar, computes exact nanoseconds with integer arithmetic, and
 refuses to overflow. *Time:* 1 hour. An agent writes a parser like this one reliably once the
-grammar is stated: if time is short, read its tests as an example of a strict grammar written down,
+grammar is stated. If time is short, read its tests as an example of a strict grammar written down,
 and spend the hour on Exercise 7.6 instead. Files:
 `exercises/ch07/e5_strict_duration/`.
 
 **Exercise 7.6 (A): Audit an agent's change to a reader of untrusted input.** *Goal:* an agent added
-a floating-point setting and a second schema version to a settings reader that must never throw; its
+a floating-point setting and a second schema version to a settings reader that must never throw. Its
 change passes its own five tests, and it says the reader still never throws. Find out whether it
 does, with what a fuzzer would send, and write the tests that prove it. *Time:* 1 hour. Files:
 `exercises/ch07/audit-settings-reader/`.
@@ -528,27 +522,27 @@ does, with what a fuzzer would send, and write the tests that prove it. *Time:* 
 ## MiniDAQ milestone: static analysis, fuzzing and SBOM in CI {.unnumbered}
 
 ::: box-milestone
-**Goal.** Every change to MiniDAQ passes curated static analysis at zero findings, its
-untrusted-input parsers are fuzzed in CI, release builds are hardened and verified in the binary,
-and every build can produce a validated SBOM that agrees with a SOUP list. **Start:** tag `ch06`.
+**Goal.** Every change to MiniDAQ passes curated static analysis at zero findings, and its
+untrusted-input parsers are fuzzed in CI. Release builds are hardened and verified in the binary.
+Every build can produce a validated SBOM that agrees with a SOUP list. **Start:** tag `ch06`.
 **End:** tag `ch07`.
 :::
 
 1. Add `.clang-tidy`, `tools/cppcheck-suppressions.txt` and `tools/static_analysis.sh`, and fix or
-   suppress (with reasons) every finding in `minidaq/src` and `minidaq/apps`; add
-   `minidaq/include/minidaq/core/parse_number.hpp` with `test_parse_number.cpp` and replace every
+   suppress (with reasons) every finding in `minidaq/src` and `minidaq/apps`. Add
+   `minidaq/include/minidaq/core/parse_number.hpp` with `test_parse_number.cpp`, and replace every
    `atoi`, `atof` and `atol`.
 2. Make the audit trail report lost records (`failed_writes()`), with `test_audit_log.cpp`
    using `/dev/full`, and make `minidaq_server` exit with status 1 if any were lost.
 3. Add `fuzz/` with the four targets, seed corpora and CTest smoke runs, the `MINIDAQ_BUILD_FUZZERS`
-   option and the `fuzz` preset; fix what they find, with regression tests
+   option and the `fuzz` preset. Fix what they find, with regression tests
    (`Config.NumberOverflowIsAnErrorNotACrash`).
 4. Read the `rt_profile_file` through the descriptor checks of `read_small_file`, with
    `ProfilePathMustBeASmallRegularFile`.
 5. Add `cmake/Hardening.cmake`, the `MINIDAQ_HARDENING` option, the `hardened` preset and
-   `tools/check_hardening.py` as the test `build.hardening`; ADR 0008.
+   `tools/check_hardening.py` as the test `build.hardening`, and write ADR 0008.
 6. Add `tools/make_sbom.py`, the vendored schemas in `tools/sbom/schemas/` and the test
-   `tools.sbom`; `docs/regulatory/soup-list.md` and `docs/coding-standard.md`.
+   `tools.sbom`. Add `docs/regulatory/soup-list.md` and `docs/coding-standard.md`.
 7. Extend `.github/workflows/ci.yml` with the `hardened` preset and the jobs
    `static-analysis`, `fuzz-smoke` and `sbom`, and add `.github/workflows/codeql.yml`.
 
@@ -563,8 +557,8 @@ ran without a crash, and their numbers are recorded in `fuzz/README.md`. Tag `ch
 
 - A coding standard is useful when every rule has a reason and something enforces it.
 - Curated clang-tidy found 175 findings, with real bugs behind them, in code that passed six
-  chapters of tests; gate on it and cppcheck at zero, and suppress line by line with reasons.
-- Fuzz every input parser with properties, not just "no crash"; each crash becomes a corpus entry
+  chapters of tests. Gate on it and cppcheck at zero, and suppress line by line with reasons.
+- Fuzz every input parser with properties, not just "no crash". Each crash becomes a corpus entry
   and a unit test. File names are untrusted input too.
 - State hardening flags explicitly, check the binary, and measure the cost (ADR 0008).
 - Pin dependencies by commit or hash, generate and validate the SBOM, and keep a SOUP list with

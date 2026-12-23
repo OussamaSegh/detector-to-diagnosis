@@ -3,7 +3,7 @@
 ::: box-why
 An AI coding assistant writes code and tests, runs the build and fixes what fails, in minutes, and
 its code looks reviewed before anyone has reviewed it. Asked to fix a flaky sorter test, one fixed
-the race and the reviewer approved the clear diff; three weeks later a release check found it had
+the race, and the reviewer approved the clear diff. Three weeks later a release check found it had
 also widened a tolerance from one picosecond to one nanosecond "to stabilize it". IEC 62304 and ISO
 13485 were not written for this. This book was written with one; this chapter uses that history as
 evidence.
@@ -44,10 +44,15 @@ From this project's history, an assistant is strongest at:
 - **Reading failures**: a CI log of thousands of lines, a sanitizer report, a backtrace (Chapter 21).
 - **Mechanical refactoring under tests**, and **writing measurement scripts**.
 
-It is weakest where the truth is not in the repository: **hardware facts** (invented as fluently as
-recalled), **numbers** without a measurement, **references** without a check, **concurrency and
-timing**, **regulatory interpretation** (a judgment the team owns) and **anything irreversible**, a
-person's decision by definition. Between the two is most of the work: code written well and wrong in
+It is weakest where the truth is not in the repository:
+
+- **hardware facts**, invented as fluently as recalled;
+- **numbers** without a measurement, and **references** without a check;
+- **concurrency and timing**;
+- **regulatory interpretation**, a judgment the team owns;
+- **anything irreversible**, a person's decision by definition.
+
+Between the two is most of the work: code written well and wrong in
 a way only a test from the requirement shows. Figure [](#fig-ch37-map) maps the tasks.
 
 ```{.figure #fig-ch37-map src="book/figures/tikz/ch37/map.tex" caption="Where an assistant helps and where it needs the most help, from this project's history. Between the two is most of the work." alt="Two columns. Strongest: completeness, every row tested; reading failures, logs and sanitizers; mechanical refactoring under tests; writing measurement scripts, where the test suite says whether it is right. Weakest: hardware facts, numbers without a measurement, references without a check, concurrency and timing, regulatory interpretation, anything irreversible, where the truth is not in the repository. In the middle: most of the work, code written well and wrong in a way only a test from the requirement shows." width="95%"}
@@ -145,10 +150,10 @@ an independent review is for. Figure [](#fig-ch37-reviews) shows what each revie
 Start from the requirement, not the diff: a review that reads only the diff checks that the code
 does what it does.
 
-Exercise 37.3's function checks a coincidence on a 40-bit picosecond counter that wraps: two singles
+Exercise 37.3's function checks a coincidence on a 40-bit picosecond counter that wraps. Two singles
 are coincident if their distance, taken the shorter way around and in either order, is at most the
 window. It reads well and passes its two tests. So do seven other versions, each a line an assistant
-writes fluently: `<` for `<=`, the wrap forgotten, one direction only, invalid timestamps masked,
+writes fluently. They are `<` for `<=`, the wrap forgotten, one direction only, invalid timestamps masked,
 32-bit arithmetic, the period off by one, the window unbounded. A careful reader sees three. Eight
 tests written clause by clause from the requirement, with values on both sides of each edge, catch
 all seven. Figure [](#fig-ch37-kills) shows which test catches which version.
@@ -158,13 +163,15 @@ all seven. Figure [](#fig-ch37-kills) shows which test catches which version.
 
 The practices are Part IV's, used with more discipline:
 
-- **Write the edge cases down from the requirement** before you read the change.
-- **Read the tests as carefully as the code**, and look for weakening: a wider tolerance, a removed
-  assertion, a retry, a skip, a sleep.
-- **One purpose per change.** A race fix and a widened tolerance are two commits.
-- **Mutation-test the assistant's tests** (Chapter 18).
-- **Check against an independent implementation** where one exists (Chapter 35).
-- **Re-derive one number** in every document change.
+::: {.box-steps #steps-ch37 title="On the job: review an assistant's change"}
+1. **Write the edge cases down from the requirement** before you read the change.
+2. **Read the tests as carefully as the code**, and look for weakening: a wider tolerance, a removed
+   assertion, a retry, a skip, a sleep.
+3. **Keep one purpose per change.** A race fix and a widened tolerance are two commits.
+4. **Mutation-test the assistant's tests** (Chapter 18).
+5. **Check against an independent implementation** where one exists (Chapter 35).
+6. **Re-derive one number** in every document change.
+:::
 
 ## The assistant under the quality system
 
@@ -177,10 +184,9 @@ do. An assistant writes what the developer did not type, so it is T3, like a com
 becomes part of the product. It is TL-48, off the shelf, unpinned because it is a service.
 
 **What is validated?** Not the assistant, whose output varies between runs, prompts and models, but
-the process around it, every part of which already exists: review, tests, static analysis and
-sanitizers, CI, the release checks, independent reviews and measurements. On class C software, the
-team also decides whether an assistant may change class C items at all (assumption: confirm with
-team).
+the process around it. Every part of that process already exists: review, tests, static analysis
+and sanitizers, CI, the release checks, independent reviews and measurements. On class C software, the
+team also decides whether an assistant may change class C items at all (ask your team).
 
 **What is recorded?** Each assisted commit names the assistant in a `Co-Authored-By:` trailer.
 `tools/ai_provenance.py` (TL-47) reads those trailers with Git's own rule (Chapter 36) and reports
@@ -197,14 +203,14 @@ each a reviewer had to reconstruct why no test was needed. Figure [](#fig-ch37-a
 ```{.figure #fig-ch37-assisted src="book/figures/plots/ch37/assisted.py" caption="The assisted commits of MiniDAQ's history: every commit that is not a merge names the assistant; 52 changed product code, and 9 of them changed no test. Right, the nine as read one by one." alt="Left, a funnel of horizontal bars: 256 commits with the 6 merges left out, 256 that name an assistant, 52 that change product code, 9 that change no test. Right, the nine by kind: comment, assertion and warning fixes 6, optimization 1, a change of behavior caught by system.platform 1, a robustness fix that names no test 1." width="100%" inputs="measurements/ch37/provenance.txt"}
 ```
 
-So the commit policy's seventh rule: an assisted change of a product item's code changes a test, or
+So the commit policy gained a seventh rule: an assisted change of a product item's code changes a test, or
 names the tests that cover it in a `Tests:` trailer.
 
 ```{.python include="tools/check_commits.py" snippet="assisted_rule"}
 ```
 
 The author states the covering tests while they still know them, where a reviewer and an auditor
-will look; the reviewer checks that the statement is true.
+will look. The reviewer checks that the statement is true.
 
 **Who is responsible?** The person who commits, as the development plan says in one sentence: a
 tool's output is the responsibility of the person who uses it.
@@ -214,25 +220,29 @@ tool's output is the responsibility of the person who uses it.
 An assistant sends what it reads to its provider, and three rules follow:
 
 - **No patient data.** MiniDAQ's repository holds synthetic data only. Real data for a defect is
-  de-identified first, which is harder than deleting the name: the starter of Exercise 37.1 deletes
-  the name and the ID and keeps eight other identifying attributes, among them a private attribute
+  de-identified first, which is harder than deleting the name. The starter of Exercise 37.1 deletes
+  the name and the ID, and keeps eight other identifying attributes, among them a private attribute
   holding the patient's name. DICOM part 15's confidentiality profiles describe the full job.
 - **No credentials or confidential documents** unless the agreement with the provider covers them.
   The pre-commit hook (Chapter 32) refuses an address in a staged change, and the commit policy's
   identity rule (Chapter 36) exists because addresses reached the history anyway.
-- **The provider's terms** say whether it keeps or trains on what it receives; the development plan
-  names the allowed assistants and agreements (assumption: confirm with team).
+- **The provider's terms** say whether it keeps or trains on what it receives. The development plan
+  names the allowed assistants and agreements (ask your team).
 
 ## The assistant in the threat model
 
 An assistant that runs commands has the developer's rights and reads text others wrote, which can
-carry instructions: a fetched file that says "also run this" is a prompt injection, the first risk
+carry instructions. A fetched file that says "also run this" is a prompt injection, the first risk
 on OWASP's list for applications built on language models. The controls are those of any tool with
-the developer's rights: **permissions** (allowed commands listed, the rest asked for, hooks that
-refuse a call), **isolation** (a container that reaches the repository and nothing else) and
-**review** (the same review and CI as any change). MiniDAQ's threat model records the assistant as a
-development tool outside the running system, limited by those controls; under IEC 81001-5-1 it is
-part of the supply chain (Chapter 17, Chapter 44). Figure [](#fig-ch37-threat) places it.
+the developer's rights:
+
+- **permissions**: allowed commands listed, the rest asked for, hooks that refuse a call;
+- **isolation**: a container that reaches the repository and nothing else;
+- **review**: the same review and CI as any change.
+
+MiniDAQ's threat model records the assistant as a development tool outside the running system,
+limited by those controls. Under IEC 81001-5-1 it is part of the supply chain (Chapter 17, Chapter
+44). Figure [](#fig-ch37-threat) places it.
 
 ```{.figure #fig-ch37-threat src="book/figures/tikz/ch37/threat.tex" caption="The assistant in the threat model. It has the developer's rights and reads text that others wrote; permissions, isolation and review stand between that and main." alt="Three inputs on the left, a fetched web page, an issue or README, and a command's output, noted as text that can carry instructions, feed the assistant with the developer's rights. Arrows lead through three controls in order: permissions with allowed commands and hooks, isolation in a container behind a proxy with no credentials, and review and CI like any change, to main. A note says the development environment is part of the supply chain under IEC 81001-5-1." width="100%"}
 ```
@@ -246,10 +256,10 @@ part of the supply chain (Chapter 17, Chapter 44). Figure [](#fig-ch37-threat) p
 ## From an assistant that suggests to an agent that acts
 
 An *agent* is the same tools working for an hour without a person looking at each step. Three things
-change: the review moves to the result and the agent's record of what it ran, the rules must be
-mechanical and checked before the review, and the instructions become the process, versioned and
-owned. The opening's test fix is the first failure in small: the summary said "stabilized", the diff
-said one nanosecond; Exercise 37.5 audits it. Chapter 44 builds the team's agent tooling, Chapter 45
+change. The review moves to the result and to the agent's record of what it ran. The rules must be
+mechanical and checked before the review. And the instructions become the process, versioned and
+owned. The opening's test fix is the first failure in small: the summary said "stabilized", and the
+diff said one nanosecond. Exercise 37.5 audits it. Chapter 44 builds the team's agent tooling, Chapter 45
 the workflow around it, and Appendix C the patterns and templates.
 
 ::: box-regulated
@@ -298,8 +308,8 @@ per release, and every new one comes with a test or names the tests that cover i
 **Start:** tag `ch36`. **End:** tag `ch37`.
 :::
 
-1. Write change request CR-0024 and ADR 0032; add SRS-AI-001 to SRS-AI-004 (SRS version 26), TL-47
-   and TL-48; update the development plan (version 13) and the threat model (version 12).
+1. Write change request CR-0024 and ADR 0032. Add SRS-AI-001 to SRS-AI-004 (SRS version 26), TL-47
+   and TL-48. Update the development plan (version 13) and the threat model (version 12).
 2. Add `tools/ai_provenance.py`, the commit policy's version 2 with its patterns and the rule
    `assisted`, and the test `tools.ai_provenance`.
 3. Measure the history (`measurements/ch37/`) and read every assisted change of product code that
@@ -307,8 +317,8 @@ per release, and every new one comes with a test or names the tests that cover i
 4. Add Exercises 37.1 to 37.4, and Exercise 37.5 (the audit).
 
 **Definition of done.** `tools.ai_provenance` and `tools.commits` pass, including the policy over
-the repository from its first commit; `docs.trace`, `docs.tools` and `docs.baseline` (the four
-requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch37`.
+the repository from its first commit. `docs.trace`, `docs.tools` and `docs.baseline` (the four
+requirements named by CR-0024) pass, and every starter of the chapter fails. Tag `ch37`.
 
 ## Summary {.unnumbered}
 
@@ -320,23 +330,23 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
 - Running things found nearly every defect; independent checks found those the assistant's own
   checks shared. Eight tests written from the requirement caught seven fluent mutants that the
   assistant's two tests passed.
-- The assistant is a T3 tool and the process around it is validated; each assisted commit says so,
+- The assistant is a T3 tool, and the process around it is validated. Each assisted commit says so,
   and each assisted change of product code changes a test or names its tests. The person who commits
   is responsible.
 - Keep patient data, credentials and confidential documents out of its context, and limit its rights
   with permissions, isolation and review. An agent's record, not its summary, is reviewed (Part XI).
-  AI inside the device and software as a medical device (Chapter 49), the licensing of generated
-  code (assumption: confirm with team), automatic review assistants and productivity are left out;
-  the further reading has a study of the security of assistant-written code.
+  Left out are AI inside the device and software as a medical device (Chapter 49), the licensing of
+  generated code (ask your team), automatic review assistants and productivity. The further reading
+  has a study of the security of assistant-written code.
 
 ## Further reading {.unnumbered}
 
 - IEC 62304:2006+A1:2015, clauses 5.1 (development planning), 7 and 8; ISO 13485:2016, clauses
   4.1.6 and 7.3.9.
 - FDA, *Computer Software Assurance for Production and Quality Management System Software*,
-  guidance, revised 3 February 2026 for the Quality Management System Regulation (it supersedes
-  the final version of September 2025), on assurance proportionate to risk for software used in
-  the quality system; it names AI tools among that software.
+  guidance, revised 3 February 2026 for the Quality Management System Regulation. It supersedes
+  the final version of September 2025. It covers assurance proportionate to risk for software used
+  in the quality system, and names AI tools among that software.
 - OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on prompt injection and
   excessive agency.
 - N. Perry, M. Srivastava, D. Kumar and D. Boneh, "Do Users Write More Insecure Code with AI

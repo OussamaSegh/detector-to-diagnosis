@@ -9,26 +9,24 @@ This chapter makes the build reproducible, binds the release to its evidence by 
 every gate can fail.
 :::
 
-**Before you start.** Chapter 5 (benchmarks and the regression gate), Chapter 7 (static analysis,
-sanitizers, hardening and the SBOM), Chapter 14 (the development plan), Chapter 16 (document
-control, change requests and CAPA), Chapter 18 (coverage and mutation testing) and Chapter 19
-(system tests and the test report). Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4
+**Before you start.** Chapter 5 (benchmarks and the regression gate) and Chapter 7 (static
+analysis, sanitizers, hardening and the SBOM). Chapter 14 (the development plan) and Chapter 16
+(document control, change requests and CAPA). Chapter 18 (coverage and mutation testing) and
+Chapter 19 (system tests and the test report). Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4
 hours. If time is short, do Exercises 20.1, 20.2 and 20.5 and leave the extras.
 
 ## A pipeline is a set of gates
 
-### The intuition
-
-A gate is a check that stops a change, such as the build with warnings as errors: a claim ("the
-change introduces no compiler warning"), a pass criterion a machine can decide, and a record a
+A gate is a check that stops a change, such as the build with warnings as errors. It has a claim
+("the change introduces no compiler warning"), a pass criterion a machine can decide, and a record a
 person can read. Its value for a regulated product is that every change meets the same criteria,
 provably.
 
 A gate's record is evidence only if three things hold:
 
 - **The gate ran on the change.** A gate in a workflow that never starts leaves no record, and the
-  absence of red looks like green (MDQ-PR-014: the performance gate waited a whole Part for a runner
-  that did not exist).
+  absence of red looks like green. The performance gate waited a whole Part for a runner that did
+  not exist (MDQ-PR-014).
 - **The gate can fail.** A static analyzer pointed at an empty directory, a comparison of a file
   with itself and a sanitizer that is not linked in all pass.
 - **The gate tested what ships.** Tests of a debug build say little about a release build made with
@@ -36,8 +34,8 @@ A gate's record is evidence only if three things hold:
 
 ### MiniDAQ's gates
 
-Fast gates run on every push; slow ones on a schedule or when the files they protect change; the
-slowest before a release on the reference machine.
+Fast gates run on every push. Slow ones run on a schedule or when the files they protect change.
+The slowest run before a release, on the reference machine.
 
 | Gate | Claim | Runs | Record |
 |---|---|---|---|
@@ -52,14 +50,14 @@ slowest before a release on the reference machine.
 | Release checks | coverage, soak, system test, fuzzing, stress, speed | release | one file each |
 | Release package | it verifies and matches the one CI makes | each tag | two archives |
 
-The per-push gates are the jobs of `ci.yml`, which keeps `repro.txt` for 90 days; the A/B comparison
-is `perf.yml`, which keeps the raw results with `gate.txt`; the self-test is `gates.yml`. The
+The per-push gates are the jobs of `ci.yml`, which keeps `repro.txt` for 90 days. The A/B comparison
+is `perf.yml`, which keeps the raw results with `gate.txt`. The self-test is `gates.yml`. The
 release checks (`tools/release_checks.sh`) write one file per check to
 `measurements/release-X.Y.Z/`.
 
 Nothing merges or ships until every gate of its rate is green. In a team, branch protection makes
-the per-change gates required checks; MiniDAQ, pushed straight to `main` by one developer, has the
-plan's rule that nothing is tagged until CI on the tagged commit is green (MDQ-PR-016).
+the per-change gates required checks. MiniDAQ is pushed straight to `main` by one developer, so the
+plan has a rule instead: nothing is tagged until CI on the tagged commit is green (MDQ-PR-016).
 Figure [](#fig-ch20-gates) lays the table out by rate.
 
 ```{.figure #fig-ch20-gates src="book/figures/tikz/ch20/gates.tex" caption="MiniDAQ's gates at their three rates: each push, when the protected files change, and each release." alt="Three horizontal lanes. Each push: build and tests in six presets, static analysis, tool versions, reproducible build, fuzz with SBOM and scan, documents and trace. When it matters: the performance A/B gate and the gate self-test. Each release: the release checks on the reference machine and the release package. A box on the right says tag only when CI is green." width="100%"}
@@ -68,16 +66,18 @@ Figure [](#fig-ch20-gates) lays the table out by rate.
 ### The environment is part of the test
 
 On the Saturday before the 0.4 review, CI was red in two of six presets, though the test passed
-twenty times on the developer's machine: MDQ-PR-020. Two readout system tests send as fast as the
+twenty times on the developer's machine. The problem report is the receive-buffer one
+(MDQ-PR-020). Two readout system tests send as fast as the
 sender can (`minidaq_send --speed 0`), and the server asks for an 8 MiB receive buffer. The kernel
 silently grants at most `net.core.rmem_max`: 4 MiB on the reference machine, 212,992 bytes on
 GitHub's runners. In the slower debug and tsan builds datagrams were dropped and the test waited for
 them: a property of the machine that looked like a race.
 
-The correction has three parts, and each generalizes:
+The correction has three parts, and each generalizes. The box gives them as steps.
 
-1. **The test checks its precondition.** Before it sends, the test reads the receive buffer the
-   server was granted and fails at once if it is below 4 MiB, naming the setting:
+::: {.box-steps #steps-ch20 title="On the job: fix a test that fails only in CI"}
+1. **Make the test check its precondition.** Before it sends, the test reads the receive buffer the
+   server was granted. It fails at once if the buffer is below 4 MiB, naming the setting:
 
    ```text
    AssertionError: the UDP receive buffer is 212992 B, the readout tests need at least 4194304 B:
@@ -85,9 +85,9 @@ The correction has three parts, and each generalizes:
    ```
 
    It fails rather than skips, as in Chapter 19.
-2. **The test plan states the environment.** Section 3 of the system test plan lists the setting and
-   its source, ADR 0009, which makes `rmem_max` part of the acquisition PC's installation.
-3. **CI matches the environment and keeps the evidence.** The test jobs set the value before they
+2. **State the environment in the test plan.** Section 3 of the system test plan lists the setting
+   and its source, ADR 0009, which makes `rmem_max` part of the acquisition PC's installation.
+3. **Make CI match the environment and keep the evidence.** The test jobs set the value before they
    build:
 
    ```yaml
@@ -97,6 +97,7 @@ The correction has three parts, and each generalizes:
 
    and `ctest` runs with `--output-on-failure`: the job's printout is the only copy of the output
    that explains a failure.
+:::
 
 ::: box-mistakes
 - **Retrying until green.** A test that fails 30% of the time passes 97% of the time with two
@@ -108,8 +109,6 @@ The correction has three parts, and each generalizes:
 :::
 
 ## Can each gate fail?
-
-### The intuition
 
 Chapter 18 measured tests by planting defects, and Chapter 19 gave system tests negative controls.
 For each gate, plant a fault it exists to catch: the gate must fail, for the planted reason. Run it
@@ -126,10 +125,10 @@ That gives four outcomes:
 
 ### MiniDAQ's gate self-test
 
-`tools/gate_selftest.py` checks out a commit into a temporary worktree and, for each fault, applies
+`tools/gate_selftest.py` checks out a commit into a temporary worktree. For each fault, it applies
 its edits, runs the gate, restores the checkout and decides. Each edit is anchored on text that must
 occur exactly once, so a fault cannot silently stop applying when the code moves.
-Figure [](#fig-ch20-selftest) shows the experiment for one fault.
+Figure [](#fig-ch20-selftest) shows the experiment for one fault. The verdict is decided here:
 
 ```{.python include="tools/gate_selftest.py" snippet="verdict"}
 ```
@@ -162,8 +161,9 @@ The faults are data. Here are four of the seventeen:
           r"data race", ...),
 ```
 
-Among the others: the client exiting with 0 when the server refuses its token, a test that loses the
-tag of its only requirement, and the pipeline benchmark 20% slower in a copy of the baseline. The
+Three of the others are the client exiting with 0 when the server refuses its token, a test that
+loses the tag of its only requirement, and the pipeline benchmark 20% slower in a copy of the
+baseline. The
 run on the reference machine:
 
 | Fault | Gate | Control | With the fault | Verdict |
@@ -212,9 +212,7 @@ per rule misses three of seven broken gates.
 
 ## Reproducible builds
 
-### The intuition
-
-"The build can be repeated" is checkable only if two builds of one commit are identical; otherwise a
+"The build can be repeated" is checkable only if two builds of one commit are identical. Otherwise a
 difference that matters (another compiler, a tampered build machine) hides among those that do not.
 Builds differ for a short list of reasons:
 
@@ -248,17 +246,19 @@ and the debug information at once:
 ```
 
 With both maps the two servers are identical again. The order matters: GCC uses the last matching
-map and Clang the longest prefix (GCC 13 and Clang 18, still GCC 15.2 and Clang 21.1 on the platform
-of release 3.0), so with the build directory's map second, both choose it.
+map and Clang the longest prefix. That held for GCC 13 and Clang 18, and still holds for GCC 15.2
+and Clang 21.1 on the platform of release 3.0. With the build directory's map second, both choose
+it.
 
-`MINIDAQ_REPRODUCIBLE` is on in the `hardened` preset, which now has `-g`, and so in the `product`
-preset that ships since 2.0 (CR-0029). It is off elsewhere, because the coverage report maps
+`MINIDAQ_REPRODUCIBLE` is on in the `hardened` preset, which now has `-g`. So it is also on in the
+`product` preset that ships since 2.0 (CR-0029). It is off elsewhere, because the coverage report maps
 profiles to files by path, and two exercise tests that found fixtures through `__FILE__` now get the
 directory from a compile definition.
 
-`tools/repro_check.sh` adds two git worktrees of the commit in directories of different names,
-configures the `product` preset in each with tests off, builds the two shipped programs, packages
-each with the release tool of the next section, and compares the two archives byte for byte:
+`tools/repro_check.sh` adds two git worktrees of the commit in directories of different names. It
+configures the `product` preset in each with tests off and builds the two shipped programs. Then it
+packages each with the release tool of the next section, and compares the two archives byte for
+byte:
 
 ```{.bash include="tools/repro_check.sh" snippet="twice"}
 ```
@@ -275,9 +275,9 @@ programs:
 ```
 
 The check takes about a minute (`measurements/ch20/repro-local.txt`). Its first run failed after
-printing "identical", a quoted Python one-liner broken under `set -e`, and in the same push the
+printing "identical", because a quoted Python one-liner broke under `set -e`. In the same push the
 `perf` workflow stopped with "Permission denied", since `tools/perf_ab.sh` lacked its executable
-bit: nothing had run either script (MDQ-PR-021). The listing is now a tested subcommand of
+bit. Nothing had run either script (MDQ-PR-021). The listing is now a tested subcommand of
 `release_bundle.py`, and the tool list check fails for a script that is not executable. A new gate's
 first run is its first test.
 
@@ -323,9 +323,9 @@ The development plan's section 8 asks for the release to be archived with its ev
   - `debug/` with the debug information of each, in its own file;
   - `sbom/minidaq.cdx.json`;
   - `BUILDINFO.json`: the version, the commit and its time, the preset, the compiler flags, the
-    options that change the programs, the commands to rebuild it, the version of each tool whose
-    output is in it (compiler, CMake, Ninja, binutils, C library, OpenSSL, Python), and each
-    program's build ID and SHA-256;
+    options that change the programs and the commands to rebuild it. It also records the version
+    of each tool whose output is in it (compiler, CMake, Ninja, binutils, C library, OpenSSL,
+    Python), and each program's build ID and SHA-256;
   - `MANIFEST.sha256`, one line per file in the format `sha256sum -c` reads.
 - **The evidence archive**, `minidaq-VERSION-COMMIT-evidence.tar`, holds the output directory of
   `tools/release_checks.sh` for that commit, its own manifest, and `PRODUCT.sha256`, the hash of
@@ -374,9 +374,10 @@ archive, the evidence against the product:
 
 A manifest inside the archive protects against damage, not against someone who changes a file and
 its manifest line together; the product's hash, recorded outside, closes that gap (Exercise 20.1).
-`tools/test_release_bundle.py` damages a package in six ways that must be refused: a changed byte,
-an added file, a missing SBOM, swapped debug files with a "repaired" manifest, evidence of another
-product, and evidence of a dirty tree, a failed check or without a test report. Only the build IDs
+`tools/test_release_bundle.py` damages a package in six ways that must be refused. They are a
+changed byte, an added file, a missing SBOM, and swapped debug files with a "repaired" manifest.
+The last two are evidence of another product, and evidence with a dirty tree, a failed check or
+without a test report. Only the build IDs
 show that swapped debug information belongs to another program.
 
 ## Confidence in tools
@@ -409,9 +410,10 @@ tests that show the tool reports a failure.
 
 ### MiniDAQ's tool list
 
-`docs/regulatory/verification/tools.json` lists 23 tools at the end of this chapter (Chapter 21 adds the postmortem tools). Three are class
-T3 (GCC, binutils, CMake with Ninja), eighteen T2, and two T1: git, and the AI assistant, whose
-output passes the same review and gates as any change (Chapter 37 moves it, as TL-48, to T3). Each
+`docs/regulatory/verification/tools.json` lists 23 tools at the end of this chapter (Chapter 21
+adds the postmortem tools). Three are class T3 (GCC, binutils, CMake with Ninja), and eighteen are
+T2. Two are T1: git, and the AI assistant, whose output passes the same review and gates as any
+change. Chapter 37 moves the assistant, as TL-48, to T3. Each
 entry records the use, what a defect would do, the reasons for confidence, the evidence, and
 `shown_to_fail`, what shows the tool reporting a failure:
 
@@ -441,7 +443,7 @@ installed versions with the recorded ones:
 ```
 
 A GitHub runner image changes every week or two, and a new compiler or analyzer is a change to the
-tools: this step fails until someone records the new version and asks what must be repeated. The
+tools. This step fails until someone records the new version and asks what must be repeated. The
 compiler's version must match exactly; CMake's must be at least what the presets need.
 
 ::: box-regulated
@@ -496,14 +498,14 @@ gate's two conditions as lines.
 ```
 
 On GitHub's runners (2 vCPUs each), three A/A jobs and one A/B job of a push that changed no
-benchmarked code raised no alarm; their 23 median ratios stayed within 3.2% of 1, and 19 within
+benchmarked code raised no alarm. Their 23 median ratios stayed within 3.2% of 1, and 19 within
 1.0%. Four clean jobs bound the false alarm rate only below 60%, so the record grows with every
 push.
 
-The four jobs did not even measure the same things: the push job ran on an AMD EPYC 7763 without
-AVX-512 instead of an EPYC 9V74, `BM_EnergyFilter/3/50/0/4096` (Chapter 5's AVX-512 kernel) errored,
+The four jobs did not even measure the same things. The push job ran on an AMD EPYC 7763 without
+AVX-512 instead of an EPYC 9V74. `BM_EnergyFilter/3/50/0/4096` (Chapter 5's AVX-512 kernel) errored,
 and the gate passed it in silence (MDQ-PR-023). The gate now lists every benchmark that did not run,
-and `tools/perf_ab.sh` stops if the sides ran different ones (assumption: confirm with team whether
+and `tools/perf_ab.sh` stops if the sides ran different ones (ask your team whether
 the acquisition PC's CPU has AVX-512).
 
 Interleaving removes the bias of a drifting machine, but not the spread. Exercise 20.4 simulates 2%
@@ -570,10 +572,10 @@ worse, and what retries hide. *Time:* 60 minutes. Files: `exercises/ch20/e5_flak
 ## MiniDAQ milestone: a reproducible release and a pipeline shown to work {.unnumbered}
 
 ::: box-milestone
-**Goal.** The shipped build is reproducible and checked on every push; a release is a product
-archive bound to its evidence by a hash; every tool is in a tool list with the reasons it is
-trusted and its version checked; every gate is shown to fail; performance is compared on CI's own
-runners; the environment problem the system tests met in CI is corrected and recorded.
+**Goal.** The shipped build is reproducible and checked on every push. A release is a product
+archive bound to its evidence by a hash. Every tool is in a tool list with the reasons it is
+trusted, and its version is checked. Every gate is shown to fail, and performance is compared on
+CI's own runners. The environment problem the system tests met in CI is corrected and recorded.
 **Start:** tag `ch19`. **End:** tag `ch20`.
 :::
 
@@ -593,10 +595,10 @@ runners; the environment problem the system tests met in CI is corrected and rec
    version 7, the SOUP list to version 5 and the design file (clause 4.1.6).
 8. Add Exercises 20.1 to 20.5.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; every GitHub job, including `reproducible-build` and the version check, is green on the
-tagged commit; the gate self-test catches every fault; the two builds of `repro_check.sh` are
-identical; MDQ-PR-020 to MDQ-PR-023 are closed; every starter of the chapter fails. Tag
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. Every GitHub job, including `reproducible-build` and the version check, is green on the
+tagged commit. The gate self-test catches every fault, and the two builds of `repro_check.sh` are
+identical. MDQ-PR-020 to MDQ-PR-023 are closed, and every starter of the chapter fails. Tag
 `ch20`.
 
 ## Summary {.unnumbered}

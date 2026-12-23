@@ -92,6 +92,8 @@
   \foreach \y in {0.28,0,-0.28} {\fill (-0.34,\y) circle (0.05); \draw (-0.18,\y) -- (0.38,\y);}}
 \expandafter\def\csname dicon@objectives\endcsname{% a target
   \draw (0,0) circle (0.42); \draw (0,0) circle (0.24); \fill (0,0) circle (0.07);}
+\expandafter\def\csname dicon@steps\endcsname{% a numbered checklist
+  \foreach \y in {0.3,0,-0.3} {\draw (-0.42,\y-0.1) rectangle (-0.22,\y+0.1); \draw (-0.08,\y) -- (0.42,\y);}}
 \expandafter\def\csname dicon@prereq\endcsname{% a clock
   \draw (0,0) circle (0.42); \draw (0,0.26) -- (0,0) -- (0.18,-0.1);}
 
@@ -130,6 +132,8 @@
 \dbox{boxaskteam}{d2daskteam}{askteam}{borderline west={1.4pt}{0pt}{d2daskteam,dotted},left=10pt}
 \dbox{boxmilestone}{d2dmilestone}{milestone}{boxrule=1.4pt}
 \dbox{boxnote}{d2dnote}{note}{boxrule=0.4pt}
+% A chapter's procedure for the job: a solid rule on both sides, unlike every other kind.
+\dbox{boxsteps}{d2dsteps}{steps}{borderline west={2pt}{0pt}{d2dsteps},borderline east={2pt}{0pt}{d2dsteps},left=10pt,right=10pt}
 % Untitled cards for the recurring sections of a chapter.
 \newtcolorbox{boxcheck}[1]{dcard={d2dcheck}{check}}
 \newtcolorbox{boxsummary}[1]{dcard={d2dsummary}{summary}}
