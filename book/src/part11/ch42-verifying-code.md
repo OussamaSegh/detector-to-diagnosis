@@ -37,7 +37,7 @@ So the loss must be detected. Four questions decide how, each with an easy wrong
 - **What after?** The lost node is ended in the merge, so it holds nothing back; whatever it sends
   later is counted and dropped, and it stays lost until the next run.
 
-The requirement (SRS-MRG-008) says each of these:
+The node-loss requirement (SRS-MRG-008) says each of these:
 
 > The node merge shall declare a node lost when nothing has arrived from it for the topology's loss
 > timeout while another node has delivered within that time, stop holding the other nodes' singles
@@ -66,9 +66,9 @@ time is `t_last`, a coincidence whose opening single is at or before
 has all its partners, prompt or delayed, at or before `t_last`. With the default 4 ns window and 100
 ns delay, the run is complete up to 104 ns before the node's last single.
 
-The oracle test checks that claim (SRS-MRG-009): for any division of the blocks, any offsets and any
-loss time, the merged coincidences up to the complete-until time equal the undivided run's, and
-after it none uses a lost node's single later than its last delivered time:
+The oracle test checks that claim (SRS-MRG-009). Take any division of the blocks, any offsets and
+any loss time. Up to the complete-until time, the merged coincidences equal the undivided run's.
+After it, none uses a lost node's single later than its last delivered time:
 
 ```{.cpp include="minidaq/tests/unit/test_readout_nodes.cpp" from="const Picoseconds t_last = src.merge().node(lost).last;" to='<< "a single of the lost node'}
 ```
@@ -125,8 +125,9 @@ and a node whose sender stops:
 ```{.cpp include="minidaq/tests/unit/test_udp_detector.cpp" from="// Node 1 stops. Node 0 goes on" to="EXPECT_EQ(rung, 1)"}
 ```
 
-The loss clock is the test's, so the timeout is exact (199 ms: not lost; 201 ms: lost) and the test
-never waits a real 200 ms; it does not measure the real clock, the next section's subject.
+The loss clock is the test's, so the timeout is exact: at 199 ms the node is not lost, at 201 ms it
+is. The test never waits a real 200 ms. It does not measure the real clock either; that is the next
+section's subject.
 The whole file is `minidaq/tests/unit/test_udp_detector.cpp`.
 
 ## Review as evidence
@@ -152,9 +153,9 @@ tools/mutation_test.py minidaq/src/processing/node_merge.cpp --build build/debug
 
 MiniDAQ's run on the corrected code is in `measurements/ch42/`: 19 mutants of the 36 lines, 5 killed
 by a failing test, 13 by the timeout, and 1 survivor, which turns `loss_timeout_.count() <= 0` into
-`< 0`. With a timeout of 0, which turns detection off, it loses no node and differs only in the
-state it reports, so it was recorded as equivalent: a survivor gets a written disposition, not a
-test by reflex.
+`< 0`. A timeout of 0 turns detection off, so the mutant loses no node and differs only in the
+state it reports. It was recorded as equivalent. A survivor gets a written disposition, not a test
+by reflex.
 
 Exercise 42.3 does the same for a Python change.
 
@@ -219,62 +220,65 @@ first (Chapter 41). For the loss detection:
 - the loss declared once;
 - the oracle test of the complete-until time.
 
-Each matches one clause of SRS-MRG-008 or SRS-MRG-009 and is in the trace matrix with it.
+Each matches one clause of the two requirements and is in the trace matrix with it.
 
-This chapter's own rule finds one gap: SRS-MRG-008 does not say on which side of the boundary
+This chapter's own rule finds one gap: the requirement does not say on which side of the boundary
 exactly 200 ms falls. The code declares a loss at 200 ms (`>=`), and a `NodeMerge` unit test pins
 that, but it is the code's reading.
 
-The review then has a fixed order, which Exercise 42.4 follows:
+The review then has a fixed order, which Exercise 42.4 follows.
 
-1. **Which acceptance tests fail?** None is acceptable.
-2. **Which claims of the summary does the evidence contradict?** "Follows SRS-MRG-008, including the
-   idle case" is contradicted by the idle run that resumes.
-3. **Which test did the agent's suite lack** for each defect? It is added.
-4. **Is the change returned or fixed?** A defective change in safety-relevant code goes back with
-   the failing tests as its description.
+::: {.box-steps #steps-ch42 title="On the job: review an agent's change"}
+1. **Run the acceptance tests.** None may fail.
+2. **Hold each claim of the summary against the evidence.** "Follows the requirement, including
+   the idle case" is contradicted by the idle run that resumes.
+3. **Find the test the agent's suite lacked** for each defect, and add it.
+4. **Return or fix the change.** A defective change in safety-relevant code goes back with the
+   failing tests as its description.
+:::
 
 ## The risk analysis of a partial scan
 
 The requirements came from a risk analysis, the one part of the work the engineer did not delegate:
-an agent's draft is a starting point, checked against the product. The hazard is new in 3.0 (H-18,
-ISO 14971):
+an agent's draft is a starting point, checked against the product. The hazard is new in 3.0
+(H-18, under ISO 14971):
 
 - **Hazard.** A scan with part of the detector missing for part of the run: a partial scan.
-- **Sequence.** A readout node's PC, link or switch port fails during a run of several nodes; its
-  blocks' singles stop arriving; the merge holds the run without a word or, with a skew limit,
-  releases past the node; the run's data lacks the node's blocks from the failure on, and it is
+- **Sequence.** A readout node's PC, link or switch port fails during a run of several nodes. Its
+  blocks' singles stop arriving. The merge holds the run without a word or, with a skew limit,
+  releases past the node. The run's data lacks the node's blocks from the failure on, and it is
   reconstructed as if it were complete.
 - **Hazardous situation.** An image with a sector of reduced or no sensitivity, read as a real
   reduction of uptake.
 - **Harm.** A wrong diagnosis: a defect of perfusion or metabolism that is not there, or one hidden
   by the artefact. Severity S3, serious.
 
-Each step of the sequence is a place where a control can act. H-18's controls act at three:
+Each step of the sequence is a place where a control can act. The hazard's controls act at three
+(RC-59 to RC-61):
 
-- **RC-59** acts on "holds the run without a word": the loss detection and the stop-and-keep path,
-  verified by the test of the whole path and by the oracle test of SRS-MRG-009.
-- **RC-60** acts on "reconstructed as if it were complete": the verdict, the run record, the audit
-  trail, the event and the tag say the run is incomplete, name the node and give the complete-until
-  time.
-- **RC-61** acts at the last step before a person: the QC report fails the run and names the node,
-  so a partial scan does not pass the daily QC.
+- **Detection** acts on "holds the run without a word": the loss detection and the stop-and-keep
+  path, verified by the test of the whole path and by the oracle test.
+- **Reporting** acts on "reconstructed as if it were complete": the verdict, the run record, the
+  audit trail, the event and the tag say the run is incomplete. They name the node and give the
+  complete-until time.
+- **QC** acts at the last step before a person: the QC report fails the run and names the node, so
+  a partial scan does not pass the daily QC.
 
 With them, the probability of harm is estimated down from P3 to P2. The **residual risk** is written
 down too:
 
 - a node that slows down without stopping, such as a congested link, delays the run by up to the
   loss timeout and is not a loss;
-- a node whose clock drifts beyond its offset is H-02's, controlled per block (Chapter 38);
-- a scan that lost a node must be repeated or used in part, and a repeated scan is an extra dose,
-  H-05's harm; MiniDAQ does not cut the run itself;
+- a node whose clock drifts beyond its offset is another hazard's, controlled per block (Chapter 38);
+- a scan that lost a node must be repeated or used in part, and a repeated scan is an extra dose;
+  MiniDAQ does not cut the run itself;
 - a node that reconnects during a run stays lost until the next run.
 
 The bottom-up and top-down views check each other. The node merge's new FMEA
-(`docs/regulatory/risk/fmea-merge.json`) asks how each function (the clock offset, the release, the
-loss detection, the handling after a loss, the node check, the complete-until time) can fail;
-`tools/check_risk.py` checks that every function has a failure mode and every reference exists. The
-fault tree of data loss gains an event for a lost node.
+(`docs/regulatory/risk/fmea-merge.json`) asks how each function can fail. The functions are the
+clock offset, the release, the loss detection, the handling after a loss, the node check and the
+complete-until time. `tools/check_risk.py` checks that every function has a failure mode and every
+reference exists. The fault tree of data loss gains an event for a lost node.
 
 One question was settled later by a separate change.
 
@@ -283,28 +287,33 @@ One question was settled later by a separate change.
 The risk file rates a partial scan's harm, a wrong diagnosis, as serious (S3). IEC 62304 classifies
 an item by the harm its failure can contribute to *after the risk controls outside the software
 system*, and a serious harm makes it class C. The merge, the service, the readout and the output
-contribute to H-18, and they are class B: either that is wrong, or the reason is written where a
+contribute to the partial-scan hazard, and they are class B: either that is wrong, or the reason is written where a
 reviewer and a check can see it.
 
-The first draft hid the question: H-18 was filed under the preliminary hazard for an image read with
-wrong values (HZ-5), serious but carried by no server item, instead of the non-serious one for
-unreported losses (HZ-1). Every check passed, and the classification no longer followed from the
-risk file.
+The first draft hid the question. It filed the hazard under the preliminary hazard for an image
+read with wrong values, which is serious but carried by no server item. It belonged under the
+non-serious one for unreported losses (HZ-1). Every check passed, and the classification no longer
+followed from the risk file.
 
 The change that settled it (CR-0050) makes each hazard name its contributing items and its severity
-after the external controls; `docs.risk` fails if a hazard serious after them names an item that is
-not class C. H-18's reasoning has three parts.
+after the external controls. `docs.risk` fails if a hazard serious after them names an item that is
+not class C. The partial scan's reasoning has three parts.
 
-1. **Which controls count.** Those of HZ-1: a trained reader, the daily phantom QC and clinical
-   correlation. RC-59 to RC-61 do not: the classification assumes the software fails. They lower the
+1. **Which controls count.** Those of unreported losses: a trained reader, the daily phantom QC and
+   clinical correlation. The software's own controls do not: the classification assumes the
+   software fails. They lower the
    probability, not the class.
 2. **Why they apply to this failure.** A lost node takes whole detector blocks with it, so the
    missing sensitivity is a band that follows the detector's geometry, which no physiology makes. A
    node that stays down fails the next morning's QC. The same reasoning keeps unreported losses
-   (H-01) non-serious.
-3. **What would force class C.** A use for quantitative decisions, where a lowered band changes a
-   number without a visible pattern; a reader study showing readers take the band for a defect; a
-   workflow without the daily QC or the trained reader. Each is a fact about the clinical use, not
+   non-serious.
+3. **What would force class C.** Any of three facts would:
+   - a use for quantitative decisions, where a lowered band changes a number without a visible
+     pattern;
+   - a reader study showing readers take the band for a defect;
+   - a workflow without the daily QC or the trained reader.
+
+   Each is a fact about the clinical use, not
    the code, and would make every item in the server's process class C.
 
 The independent review of the release candidate pressed on two points, both right. The intended use
@@ -366,9 +375,9 @@ numbers contradict them, and the conditions that would reverse it are named.
 
 ## Exercises {.unnumbered}
 
-**Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection of
-SRS-MRG-008 on its own, on the steady clock in nanoseconds: lost after the timeout while another
-node delivers, never while every node is silent, and the silence counted from the end of an idle
+**Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection on its
+own, on the steady clock in nanoseconds. A node is lost after the timeout while another node
+delivers, never while every node is silent, and the silence counts from the end of an idle
 period. *Time:* 1 hour. Files:
 `exercises/ch42/e1_loss_detector/`.
 
@@ -387,13 +396,13 @@ and a differential test against a reference. *Time:* 2 hours. Files: `exercises/
 ## MiniDAQ milestone: a lost node ends the run with what is complete {.unnumbered}
 
 ::: box-milestone
-**Goal.** A readout node that stops during a run is detected on the steady clock, the run is
+**Goal.** A readout node that stops during a run is detected on the steady clock. The run is
 stopped and kept with a verdict that names the node and the complete-until time, and the service
-then faults; the risk analysis of a partial scan is in the risk file.
+then faults. The risk analysis of a partial scan is in the risk file.
 **Start:** tag `ch41`. **End:** tag `ch42`.
 :::
 
-1. Write H-18's analysis with its sequence, controls and residual risk, the merge's FMEA and the
+1. Write the partial scan's analysis with its sequence, controls and residual risk, the merge's FMEA and the
    fault tree's new event; draft CR-0047 and ADR 0050 and have them approved before the code.
 2. Add the loss detection to the node merge, the UDP source of several nodes, and the stop-and-keep
    path to the service, with the verdict, the audit entry, the event and the list-mode tag.

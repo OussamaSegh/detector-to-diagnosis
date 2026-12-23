@@ -9,9 +9,9 @@ history. This chapter writes MiniDAQ's maintenance plan and makes its records an
 questions.
 :::
 
-**Before you start.** Chapter 13 (the regulatory landscape and post-market surveillance), Chapter 14
-(IEC 62304, the problem reports and the SOUP list), Chapter 16 (ISO 13485, CAPA and internal
-audits), Chapter 21 (root cause analysis) and Chapter 36 (git and the team workflow). Reading: about
+**Before you start.** Chapter 13 (post-market surveillance), Chapter 14 (problem reports and the
+SOUP list), Chapter 16 (CAPA and internal audits), Chapter 21 (root cause analysis) and Chapter 36
+(git and the team workflow). Reading: about
 3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
 
 ## A release is a promise
@@ -43,10 +43,11 @@ The standards organize this into two loops:
 | US Quality Management System Regulation, since February 2026 | Incorporates ISO 13485 |
 
 The quality system decides whether a problem is reportable or needs a field action. The software
-team gives it, quickly, what the problem does, whether it can lead to harm, which releases have it,
-and what a fix involves: records that exist before the call or are reconstructed under pressure.
-MiniDAQ's development plan said four lines about maintenance; thirteen releases later, CR-0033 and
-ADR 0039 add a plan with checked records behind it.
+team gives it four answers, quickly: what the problem does, whether it can lead to harm, which
+releases have it, and what a fix involves. Those answers come from records that exist before the
+call, or they are reconstructed under pressure. MiniDAQ's development plan said four lines about
+maintenance. Thirteen releases later, a change request and a decision record (ADR 0039) add a plan
+with checked records behind it.
 
 ## The maintenance plan
 
@@ -111,18 +112,18 @@ Three details make it harder, and Exercise 40.3 works through each:
 - **Cherry-picks.** A copied fix is a new commit; only `git cherry-pick -x` links it to the
   original (Chapter 36), so the plan requires `-x`.
 
-MiniDAQ's problem reports now record the answer in a field `affects`, the released versions that
-contain the defect, required from MDQ-PR-065, the first report after 1.0.0, and for every open
-report. `tools/anomalies.py` checks it against the releases in `CHANGELOG.md` (SRS-MNT-001):
+MiniDAQ's problem reports now record the answer in a field `affects`: the released versions that
+contain the defect. The field is required for every report from the first one after 1.0.0
+(MDQ-PR-065), and for every open report. `tools/anomalies.py` checks it against the releases in `CHANGELOG.md` (SRS-MNT-001):
 
 ```{.python include="tools/anomalies.py" snippet="affects"}
 ```
 
-The eleven values needed came from `git merge-base --is-ancestor`. MDQ-PR-070, the decoder
-slowdown 1.3.0's release checks caught, has `[]`. MDQ-PR-072, a crash at start-up when a board's bus
-cannot be opened, found in 2.0.0-dev, affects 0.5.0 to 1.3.0: nine releases, and none of their tests
-opened a missing device. Each release's known anomalies now show the releases sharing each open
-report, such as "0.1.0 to 1.3.0 (13 releases)" for MDQ-PR-006. And MDQ-PR-073 affects 1.3.0 only.
+The eleven values needed came from `git merge-base --is-ancestor`. The decoder slowdown that
+1.3.0's release checks caught has `[]`. A crash at start-up when a board's bus cannot be opened was
+found in 2.0.0-dev, and it affects 0.5.0 to 1.3.0. That is nine releases, and none of their tests
+opened a missing device. Each release's known anomalies now show the releases that share each open
+report, such as "0.1.0 to 1.3.0 (13 releases)" for the oldest one (MDQ-PR-006).
 
 ## Patch, minor and major
 
@@ -138,20 +139,26 @@ Versioning into rules about content:
 What a change does decides its kind, not why it was made: a fix that needs a new run-record field
 is a minor release, and one that renames a field is major (Exercise 40.1).
 
-MiniDAQ 2.0.0 was major because CR-0029 removed the simulator from the product build and CR-0030
-renamed fields of the control API (version 3.0) and the configuration schema (version 2.0).
-`docs/migration-2.0.md` lists every renamed field, and `tools/migrate_config.py` (TL-49) converts a
-1.x configuration. MiniDAQ 3.0.0 is major for the same reason: control API 4.0, configuration schema
+MiniDAQ 2.0.0 was major for two reasons. One change request removed the simulator from the product
+build. Another renamed fields of the control API (version 3.0) and the configuration schema
+(version 2.0). `docs/migration-2.0.md` lists every renamed field, and `tools/migrate_config.py`
+converts a 1.x configuration. MiniDAQ 3.0.0 is major for the same reason: control API 4.0, configuration schema
 3.0 and MDQ-L2 (Chapters 41 to 43), with `docs/migration-3.0.md`. That is a reasonable price for new
 features and an unreasonable one for a single fix, which is why supported release lines exist.
 
 ### Maintenance branches
 
 A patch to an older line cannot come from main. The plan uses Chapter 36's release branches
-(Figure [](#fig-ch40-branches)): `release/X.Y` starts at the `X.Y.0` tag when the first patch is
-needed; the fix is made on main first and cherry-picked with `-x`; the branch runs its full release
-checks; a fix that does not apply cleanly is rewritten and reviewed as a new change; and the change
-request lists every branch the fix reached.
+(Figure [](#fig-ch40-branches)), in the steps of the box.
+
+::: {.box-steps #steps-ch40 title="On the job: patch an older release"}
+1. **Start the branch** `release/X.Y` at the `X.Y.0` tag, when the first patch is needed.
+2. **Fix it on main first**, then cherry-pick the fix with `git cherry-pick -x`.
+3. **Rewrite a fix that does not apply cleanly**, and review it as a new change.
+4. **Run the branch's full release checks.**
+5. **List every branch the fix reached** in the change request, and the releases in the problem
+   report's `affects`.
+:::
 
 ```{.figure #fig-ch40-branches src="book/figures/tikz/ch40/branches.tex" caption="A maintenance branch. The defect x came in before 1.3.0; the fix f is made on main and copied to release/1.3 with git cherry-pick -x, which names f in the copy's message. 1.3.0 is affected; 1.3.1 and 2.0.0 are not." alt="Diagram of two branch lines. The main line runs left to right with commits; the second is highlighted as x, the defect; a tag 1.3.0 follows; later a highlighted commit f, the fix; then a tag 2.0.0. A branch named release/1.3 leaves main at the 1.3.0 tag, runs parallel below, and has a highlighted commit fed by a dashed arrow from f, labeled cherry-pick -x: a new commit naming f in its message; a tag 1.3.1 follows on the branch. A note below says affected: 1.3.0 (has x, not f); not affected: 1.3.1 (has a copy of f), 2.0.0 (has f)." width="95%"}
 ```
@@ -185,12 +192,12 @@ the date checked, and an `End-of-support plan` when support ends within the supp
 ```{.python include="tools/check_soup.py" snippet="support"}
 ```
 
-OpenSSL's plan, decided with CR-0033, read Ubuntu's security notices first, and moved to OpenSSL
-3.5, a long-term support release (supported until 2030-04-08), with the next Ubuntu LTS,
-checking every call against it. CR-0043 did so for MiniDAQ's 72 functions. nlohmann/json has no
-announced end: its project maintains the latest release only, so a fix arrives as a new release
-that MiniDAQ adopts by change request, as CR-0002 did for 3.12.0. (Assumption: confirm with team
-which support contract the product's platform includes; that decides the OpenSSL date.)
+OpenSSL's plan was decided with the maintenance plan. It read Ubuntu's security notices first.
+It moved to OpenSSL 3.5, a long-term support release (supported until 2030-04-08), with the next
+Ubuntu LTS, and checked every call against it. A later change request did so for MiniDAQ's 72
+functions. nlohmann/json has no announced end. Its project maintains the latest release only, so a
+fix arrives as a new release that MiniDAQ adopts by change request, as it did for 3.12.0. (Ask your
+team which support contract the product's platform includes; that decides the OpenSSL date.)
 
 Three patterns cover most SOUP over a long life, and each has a cost. Upgrading within supported
 versions never stops. Relying on a long-term maintainer moves the question to a contract someone
@@ -201,7 +208,7 @@ the check raises the question at every review.
 
 ISO 13485's analysis of data (clause 8.4) asks what the reports say together, so that CAPAs come
 from patterns, not from the last memorable incident. MiniDAQ has 73 problem reports, 54 with a root
-cause analysis, and `tools/pr_trends.py` (TL-50) reads them together (SRS-MNT-003).
+cause analysis, and `tools/pr_trends.py` reads them together.
 
 Which release does a report belong to? Not by date: 1.2.0 and 1.3.0 were both made on 2026-11-15. A
 report counts in the first release whose tag contains the commit that added it to
@@ -230,20 +237,24 @@ checks improve is the checks working.
 The other tables of `measurements/ch40/trends.txt` (whose classes differ from Chapter 37's keyword
 rules) say more about the process than the code. Of the 73 reports:
 
-- 24 were found by the release checks, 18 by CI, 10 by reviews and audits, 9 by tests, 9 during
-  development (in a chapter's design or code, by none of these) and 3 by measurements.
+- 24 were found by the release checks, 18 by CI, 10 by reviews and audits, and 9 by tests. 9 were
+  found during development, in a chapter's design or code, and 3 by measurements.
 - By root cause, process (16) and test (13) outnumber code (12) and tool (12). Most problems were
   in how the work was checked, not in what it did.
 - Nine of the eleven reports with `affects` reached at least one release. The seven closed ones
-  name in their escape fields the check that would have caught each. The other two, MDQ-PR-006 and
-  MDQ-PR-064, are open known anomalies with recorded decisions.
+  name in their escape fields the check that would have caught each. The other two are open known
+  anomalies with recorded decisions.
 
 The release checks, run a dozen times, found a third of everything: the soak, the regression gate
 and the stress runs find what per-commit checks do not.
 
-At each minor release, the plan's section 6 evaluates for a CAPA a window above its limit, a root
-cause category with three or more reports in one window, and a problem that escaped the same way as
-an earlier one. The u-chart does not decide; it makes sure the question is asked.
+At each minor release, the plan's section 6 evaluates three things for a CAPA:
+
+- a window above its limit;
+- a root cause category with three or more reports in one window;
+- a problem that escaped the same way as an earlier one.
+
+The u-chart does not decide; it makes sure the question is asked.
 
 Commits are a rough exposure, and the "found by" classification uses rules on the report's text, so
 the tool lists them where they can be read and argued with:
@@ -253,20 +264,20 @@ the tool lists them where they can be read and argued with:
 
 ## MiniDAQ from 1.0 to 2.0
 
-**Release 1.0.0** (2026-11-08) shipped with ACC-04 failed in 2 of 180 intervals, a recorded
-deviation, and MDQ-PR-064 open with a decision. A known anomaly with a decision is a legitimate state
+**Release 1.0.0** (2026-11-08) shipped with its latency criterion failed in 2 of 180 intervals, a
+recorded deviation, and with one problem report open with a decision. A known anomaly with a decision is a legitimate state
 of a release.
 
-**The independent review of 1.0.0** found that CAPA-0002's effectiveness check, due at 0.4.0, had
-never been made, while the release records of 0.9.0 and 1.0.0 said "No CAPA is open" (MDQ-PR-065), and that fifteen
-controlled documents were released as "draft for review" (MDQ-PR-066). Their fixes were checks
-(`tools/check_capa.py` and the design file check), and their `affects` fields name the releases with
+**The independent review of 1.0.0** found two problems. A CAPA's effectiveness check, due at 0.4.0,
+had never been made, while the release records of 0.9.0 and 1.0.0 said "No CAPA is open". And
+fifteen controlled documents were released as "draft for review". Their fixes were checks
+(`tools/check_capa.py` and the design file check). Their `affects` fields name the releases with
 wrong records.
 
 **Release 1.3.0** (2026-11-15): its release checks found the decoder 16% slower and stopped the
-release (MDQ-PR-070, `affects: []`). Its coverage review found MDQ-PR-071, and the review after the
-release MDQ-PR-073; both affect 1.3.0. **2.0.0-dev** made the breaking changes once and found
-MDQ-PR-072, nine releases old.
+release (`affects: []`). Its coverage review found one problem and the review after the release
+another; both affect 1.3.0. **2.0.0-dev** made the breaking changes once, and found the start-up
+crash, nine releases old.
 
 The 2.0 roadmap's errata window of four to six weeks after 1.0.0 was dropped, because no user had a
 way to report anything: no errata page, no issue template. Every report since came from reviews,
@@ -275,15 +286,18 @@ until someone has made it possible to speak.
 
 ## Telemetry and service logs
 
-What the software leaves behind after a failure is designed before release. MiniDAQ leaves the run
-record with its verdicts and signature (Chapters 15, 25 and 38), the audit trail (Chapter 7), the
-flight recorder and crash report that `tools/postmortem.sh` gathers (Chapter 21, ADR 0016), and the
-control API's status (Chapters 9, 22 and 38).
+What the software leaves behind after a failure is designed before release. MiniDAQ leaves four
+things:
+
+- the run record, with its verdicts and signature (Chapters 15, 25 and 38);
+- the audit trail (Chapter 7);
+- the flight recorder and crash report that `tools/postmortem.sh` gathers (Chapter 21);
+- the control API's status (Chapters 9, 22 and 38).
 
 MiniDAQ sends none of it anywhere. Telemetry from installed devices needs a channel through the
 hospital's network, a legal basis for every field, no patient data, security (Chapter 17) and a team
-that reads it: a decision of the product, not the acquisition software (ask your team whether the product collects data from installed devices, and how it reaches the software
-team). A log nobody designed for a question will not answer it.
+that reads it. That is a decision of the product, not of the acquisition software. (Ask your team
+whether the product collects data from installed devices, and how it reaches the software team.) A log nobody designed for a question will not answer it.
 
 ::: box-mistakes
 - **Fixing main and calling it done.** A fix is done when every supported line that needs it has
@@ -348,28 +362,29 @@ compares them, and the distribution's advisory deciding when it has spoken. *Tim
 
 **Exercise 40.5 (A): Audit an agent's reader of an update store's state.** *Goal:* an agent finished
 the reader of state.json, which tells a scanner's updater which slot holds the good release and
-which is on trial; its six tests pass, and it says every malformed file gives `Damaged`. Years after
-the release a field engineer may have edited the file by hand: decide what the updater does with
+which is on trial. Its six tests pass, and it says every malformed file gives `Damaged`. Years after
+the release, a field engineer may have edited the file by hand. Decide what the updater does with
 every file it could find. *Time:* 45 minutes. Files:
 `exercises/ch40/audit-update-state/`.
 
 ## MiniDAQ milestone: a maintained product {.unnumbered}
 
 ::: box-milestone
-**Goal.** MiniDAQ has a software maintenance plan; every problem report since 1.0.0 says which
-releases it affects; every shipped SOUP item says when its support ends; and the problem reports
+**Goal.** MiniDAQ has a software maintenance plan. Every problem report since 1.0.0 says which
+releases it affects, and every shipped SOUP item says when its support ends. The problem reports
 are analyzed for trends at each minor release.
 **Start:** tag `ch39`. **End:** tag `ch40`.
 :::
 
-1. Write change request CR-0033 and ADR 0039; add SRS-MNT-001 to SRS-MNT-003 (SRS version 36).
+1. Write the change request and the decision record; add the three maintenance requirements (SRS
+   version 36).
 2. Write `docs/regulatory/maintenance-plan.md`; point SDP section 10 to it (version 18); add it to
    the design file's controlled documents and to clause 8.2.1's evidence.
 3. Add `affects` to `tools/anomalies.py` and fill it in for every report that needs it, from the
    history; regenerate the known anomalies.
 4. Add `Support ends` and `End-of-support plan` to `tools/check_soup.py` and to the SOUP list
    (version 29).
-5. Add `tools/pr_trends.py`, its tests (`tools.maintenance`) and TL-50; write
+5. Add `tools/pr_trends.py`, its tests (`tools.maintenance`) and its entry in the tool list; write
    `measurements/ch40/trends.txt`.
 6. Add Exercises 40.1 to 40.4.
 

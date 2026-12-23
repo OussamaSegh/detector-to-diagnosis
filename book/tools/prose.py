@@ -9,7 +9,8 @@ Usage:
 
 Without FILE, every chapter and appendix listed in book/book.txt and every solutions chapter in
 book/solutions.txt. Running text is what a reader reads as sentences: code, tables, figure blocks,
-headings, box fences and "Regulated" boxes (which cite records on purpose) are left out.
+headings, block quotes, box fences and "Regulated" boxes (which cite records on purpose) are left
+out.
 """
 import re
 import statistics
@@ -80,7 +81,8 @@ def running_text(text):
             continue
         if skip_box:
             continue
-        if not s or s.startswith(("#", "|", "<", "\\", "!", "{=")) or s in ("---",):
+        # A block quote quotes another document (a requirement's exact text): not the book's prose.
+        if not s or s.startswith(("#", "|", "<", ">", "\\", "!", "{=")) or s in ("---",):
             flush()
             continue
         if re.match(r"^([-*+]|\d+\.)\s", s):
