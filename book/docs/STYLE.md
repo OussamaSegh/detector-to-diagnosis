@@ -43,7 +43,20 @@ measured and plain; what changes is the length of its sentences and how often it
     ask, "(ask your team which edition applies)". How to use this book explains it once.
 13. **Code needs a lead-in.** Every listing, in the chapters and in the solutions manual, follows
     a sentence that says what to look at in it. Two listings never follow each other without one.
-14. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
+14. **One "On the job" box per chapter, from a procedure the chapter already has.** The steps a
+    reader follows at work for the chapter's main task (read a core dump, add a requirement,
+    rate a hazard) go in a box with an id and a title that names the task:
+
+    ```text
+    ::: {.box-steps #steps-ch21 title="On the job: read a core dump"}
+    1. ...
+    :::
+    ```
+
+    Three to nine numbered steps, each an imperative sentence with the command or file it needs,
+    and a pointer to the section that explains it. The box replaces the numbered list it came
+    from, so it adds no content. Find it fast links to it.
+15. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
     release history may be used as an example.
 
 ## What an edit keeps

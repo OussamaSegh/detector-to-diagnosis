@@ -74,6 +74,7 @@ Four habits make the book useful on the job:
 
 ## A crash, a hang or a race {.unnumbered}
 
+- **Steps:** [On the job: read a core dump](#steps-ch21), in Chapter 21.
 - **Start with** Chapter 21, ["Reading a crash"](#reading-a-crash),
   ["Root cause analysis"](#root-cause-analysis) and
   ["Finding the change"](#finding-the-change).

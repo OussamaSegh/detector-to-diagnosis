@@ -92,7 +92,7 @@ def mix(h, amount):
 BOXES = {"box-why": "why", "box-regulated": "regulated", "box-askteam": "askteam",
          "box-mistakes": "mistakes", "box-note": "note", "box-milestone": "milestone",
          "box-exercise": "exercise", "box-objectives": "objectives", "box-prereq": "objectives",
-         "box-check": "check", "box-summary": "summary"}
+         "box-check": "check", "box-summary": "summary", "box-steps": "steps"}
 
 
 def css(dst):
@@ -136,7 +136,7 @@ def check():
     for name, h in colors("screen").items():
         if name.startswith(("d2dpart", "d2dwhy", "d2dregulated", "d2dmistakes", "d2dexercise",
                             "d2daskteam", "d2dmilestone", "d2dnote", "d2dcheck", "d2dsummary",
-                            "d2dobjectives", "d2dteal", "d2dviolet", "d2dcyan", "d2dgold")):
+                            "d2dobjectives", "d2dsteps", "d2dteal", "d2dviolet", "d2dcyan", "d2dgold")):
             c = contrast(h, "FFFFFF")
             if c < 4.5:
                 bad.append(f"{name} #{h}: {c:.2f}:1 against white, needs 4.5:1")

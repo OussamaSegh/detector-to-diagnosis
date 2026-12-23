@@ -192,18 +192,24 @@ Then it runs gdb in batch mode with the commands of a first look:
 
 ### Reading it in an order
 
-1. **The signal.** `$_siginfo` holds the signal and its code. A positive `si_code` means the kernel
+Read a core in a fixed order, from the signal outward, as the box says.
+
+::: {.box-steps #steps-ch21 title="On the job: read a core dump"}
+1. **The build.** Run `tools/postmortem.sh` with the core, the program and its debug file. It
+   stops unless all three have the same build ID.
+2. **The signal.** `$_siginfo` holds the signal and its code. A positive `si_code` means the kernel
    raised it for a fault at `si_addr`: a small address is a null pointer plus an offset, one just
    below a thread's stack a stack overflow. A code of zero or less means a process sent it (`kill`,
    `raise`, `abort`).
-2. **The crashing thread.** `bt` from the innermost frame; find the first frame in your own code.
+3. **The crashing thread.** `bt` from the innermost frame; find the first frame in your own code.
    The cause may be further out, or in another thread.
-3. **All threads.** `thread apply all bt`. A deadlock is two threads each waiting on what the other
+4. **All threads.** `thread apply all bt`. A deadlock is two threads each waiting on what the other
    holds; a hang is a loop or a wait that never ends. Which threads exist tells you the program's
    phase.
-4. **The frame.** `frame N`, `info locals`, `print`. In an optimized build some variables are
+5. **The frame.** `frame N`, `info locals`, `print`. In an optimized build some variables are
    `<optimized out>` and line numbers approximate; the registers and the disassembly (`x/10i $pc`)
    still say what the instruction was doing.
+:::
 
 For a real example, run a 0.5-second acquisition on the debug server and send it SIGSEGV from
 outside. The postmortem tool printed, shortened (`measurements/ch21/crash-and-live-core.txt` has the
