@@ -2,15 +2,17 @@
 
 Chapters 44 and 45 built MiniDAQ's agent tooling and its workflow. This appendix is the catalog to
 come back to: each pattern with when to use it, its fewest permissions, its test and its document
-control, then a template of each kind of file that passes its kind's check. The formats are Claude
-Code's, verified in November 2026; they change, and the principles outlast them.
+control. Then comes a template of each kind of file that passes its kind's check. The
+formats are Claude Code's, verified in November 2026. They change, and the principles outlast them.
 
 ## How to read a pattern
 
-Every pattern answers four questions: **when** to use it (the simplest tool that does the job is
-usually a script); **least privilege**, the tools or permissions it needs and nothing it might find
-useful; how to **test** that it does its job and can fail; and its **document control**: register,
-owner, and what a change needs.
+Every pattern answers four questions:
+
+- **when** to use it (the simplest tool that does the job is usually a script);
+- **least privilege**: the tools or permissions it needs, and nothing it might find useful;
+- how to **test** that it does its job and can fail;
+- its **document control**: register, owner, and what a change needs.
 
 Three rules hold for all of them. An agent file is an instruction that is followed, so a stale
 sentence is a defect. A permission is used the first time it is useful, so it is granted for a step,
@@ -61,8 +63,8 @@ agent decides.
 
 **Test.** Every refused form, by the command's words, not its substrings; the allowed look-alikes;
 unreadable input refused (Exercise 44.1). Exit status 2 or a JSON `"permissionDecision": "deny"` on
-standard output blocks a call, and any other status lets it run, so the hook must fail closed: it catches its own failures and
-refuses (Chapter 44).
+standard output blocks a call, and any other status lets it run. So the hook must fail closed: it
+catches its own failures and refuses (Chapter 44).
 
 **Control.** Listed in the settings and the policy; a change to it is a change to a check the
 gate runs, reported for a person.
@@ -193,6 +195,8 @@ checks each with its kind's check, so a template that drifts from the policy fai
 
 ### A reviewing subagent
 
+It reports weakened tests and never edits:
+
 ```{.text include="tools/agent_templates/agents/weakened-tests.md"}
 ```
 
@@ -200,6 +204,8 @@ Its check: the fields, the name equal to the file's, the version equal to the la
 `tools` within `Read, Grep, Glob`, every named path present, nothing private.
 
 ### A skill
+
+Its steps are commands a person could run:
 
 ```{.text include="tools/agent_templates/skills/evidence-paths/SKILL.md"}
 ```
@@ -209,6 +215,8 @@ a step. The step that would change evidence is left to a person.
 
 ### A command
 
+A person starts it, and it leaves the judgment to them:
+
 ```{.text include="tools/agent_templates/commands/runs-affected.md"}
 ```
 
@@ -217,26 +225,33 @@ a CTest test.
 
 ### A guard hook
 
+`decide` holds the rule:
+
 ```{.python include="tools/agent_templates/hooks/protect_paths.py" from="def decide(event, root):" to="return True,"}
 ```
 
-Its check: each protected path refused with its rule; a path outside the repository refused;
-look-alikes allowed; empty, malformed, incomplete and unworkable input (a `tool_input` that is not
-an object, a path with a NUL byte) refused with status 2.
+Its check: each protected path and any path outside the repository refused, look-alikes allowed.
+Empty, malformed, incomplete and unworkable input (a `tool_input` that is not an object, a path
+with a NUL byte) is refused with status 2.
 The whole file is `tools/agent_templates/hooks/protect_paths.py`.
 
 ### A tool server
 
+`handle` answers each message:
+
 ```{.python include="tools/agent_templates/server/records_server.py" from="def handle(records, msg):" to="return error(rid, -32601"}
 ```
 
-Its check: discovery and the legacy handshake, listing, a call, an unknown id as a tool error that
-reveals nothing outside the index, an unsupported version (-32022), an unknown method and tool, a
-parse error, no reply to a notification, and no write.
+Its check: discovery and the legacy handshake, listing, a call, and an unknown id as a tool error
+that reveals nothing outside the index. Then an unsupported version (-32022), an unknown method and
+tool, a parse error, no reply to a notification, and no write.
 The whole file is `tools/agent_templates/server/records_server.py`.
 
 ## Checklist for a new agent file
 
+Ask these questions in order:
+
+::: {.box-steps #steps-app-agent-patterns title="On the job: add an agent file"}
 1. Is a script enough? If every step is deterministic and checkable, write the script.
 2. Which kind is it, and who starts it?
 3. Which tools does each of its steps need? Grant those, and nothing else.
@@ -244,3 +259,4 @@ The whole file is `tools/agent_templates/server/records_server.py`.
 5. What is its check, and what shows the check can fail?
 6. Is it in the register, with a version, an owner and a history row?
 7. If a person relies on its output, where is its eval, and who reads the reports?
+:::

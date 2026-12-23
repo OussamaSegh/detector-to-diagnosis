@@ -3,15 +3,15 @@
 ::: box-why
 A coincidence's arrival-time difference places the annihilation within a few centimeters along its
 line, for a faster, quieter reconstruction that trusts the time base. A large patient's TOF scan
-once showed a faint streak crossing the liver; the run's record had the time base monitor at alarm
+once showed a faint streak crossing the liver. The run's record had the time base monitor at alarm
 for 40 seconds on six blocks, and the reconstruction script never read it. This chapter adds time of
 flight to the reconstruction tool and refuses it for runs whose clocks the monitor did not vouch
 for.
 :::
 
-**Before you start.** Chapter 8 (time of flight in physics), Chapter 12 (the list-mode format and
-the histogrammer's TOF bins), Chapter 26 (the timing calibration), Chapters 28 and 29 (OSEM and the
-C++ projector) and Chapter 38 (the time base monitor). Reading: about 3 hours. Exercises: 7 hours.
+**Before you start.** Chapter 8 (time of flight in physics) and Chapter 12 (the list-mode format
+and the histogrammer's TOF bins). Chapter 26 (the timing calibration), Chapters 28 and 29 (OSEM and
+the C++ projector) and Chapter 38 (the time base monitor). Reading: about 3 hours. Exercises: 7 hours.
 Milestone: 4 hours. If time is short, do Exercise 39.2.
 
 ## What time of flight adds to a line
@@ -24,7 +24,7 @@ from the line's middle, 15 mm for every 100 ps. Everybody gets the factor of two
 photon's path changes by ℓ, so their difference changes by 2ℓ.
 
 The error of τ is the coincidence time resolution (CTR, Chapter 8). Along the line it is a Gaussian
-of FWHM c · CTR / 2: 45 mm for 300 ps, 75 mm for 500 ps, against a chord of 200 mm for MiniDAQ's
+of FWHM c · CTR / 2: 45 mm for 300 ps and 75 mm for 500 ps. The chord is 200 mm for MiniDAQ's
 phantom and 400 mm for an adult's abdomen (Figure [](#fig-ch39-line)).
 
 ```{.figure #fig-ch39-line src="book/figures/tikz/ch39/line.tex" caption="What time of flight adds to a line of response. Without it, the event is anywhere on the chord through the object; with it, the time difference τ = t~a~ − t~b~ places the event c τ / 2 from the line's middle, towards b when τ is positive, within a Gaussian of FWHM c Δt / 2 (45 mm at 300 ps)." alt="Two scanner rings side by side, each with a patient disc and a line of response between crystals a and b. Left, titled without time of flight: the whole chord through the patient is highlighted, labeled the event is somewhere on the whole chord. Right, titled with time of flight: a Gaussian curve sits on the line, centered a distance c tau over 2 from the middle towards b, with its width marked 45 mm; notes say tau equals t a minus t b, tau positive means nearer b, and a Gaussian of FWHM c delta t over 2, 45 mm at 300 ps." width="95%"}
@@ -35,7 +35,7 @@ whole chord. Chapter 8's estimate of the gain in signal-to-noise ratio, √(D / 
 200 mm and 300 ps, at the center of a uniform object at convergence. MiniDAQ's simulated scanner
 gives less.
 
-Time of flight does not improve spatial resolution; it changes the statistics of the estimate, not
+Time of flight does not improve spatial resolution. It changes the statistics of the estimate, not
 its sharpness (ask your team what the product's timing resolution is and how it is
 specified).
 
@@ -56,26 +56,29 @@ nothing reads the time base verdict. CR-0032 and ADR 0038 add both to the recons
 **List mode** reconstruction evaluates a kernel for each event's own τ: exact, but a second
 algorithm beside Chapter 28's OSEM. **TOF sinograms** keep the TOF bins as a third axis, and only
 the projector changes. ADR 0038 takes the sinograms. τ is then known only to the bin's width, 100 ps
-or 15 mm, small against the kernel's 45 mm, and the change stays in one class with a reference
+or 15 mm, small against the kernel's 45 mm. The change stays in one class with a reference
 implementation already in place (RC-43 of Chapter 29).
 
 ## The sign of τ
 
-The sign of τ says which way along the line to go, and four places can flip it: the list mode, the
+The sign of τ says which way along the line to go. Four places can flip it: the list mode, the
 histogrammer's choice of ends, the projector's walk, and the image's y axis. A flip in any one puts
 every event on the wrong side of its line's middle. The image still shows roughly the right object,
 smeared as if by poor timing, and nothing crashes.
 
 MiniDAQ fixes the sign in the histogrammer and makes everything else follow it:
 
-- Each sinogram bin has two endpoints, a and b. Endpoint a is the bin's lower transaxial crystal,
-  unless the bin's angle wrapped past 180 degrees (`lor_bin()`, Chapter 12), when it is the upper.
-- τ = t~a~ − t~b~, whichever single came first. A positive τ means b's photon arrived first, so the
-  annihilation is nearer b.
-- Bin k of K, each w wide, holds τ in [(k − K/2) w, (k + 1 − K/2) w): with K odd, the middle bin is
-  centered on zero.
-- Along the direction (−sin φ, cos φ) of the bin's own angle φ, endpoint a lies at negative ℓ, and
-  ℓ = c τ / 2.
+::: {.box-steps #steps-ch39 title="On the job: fix the sign of τ"}
+1. **Name the endpoints.** Each sinogram bin has two endpoints, a and b. Endpoint a is the bin's
+   lower transaxial crystal, unless the bin's angle wrapped past 180 degrees (`lor_bin()`, Chapter
+   12), when it is the upper.
+2. **Take τ = t~a~ − t~b~**, whichever single came first. A positive τ means b's photon arrived
+   first, so the annihilation is nearer b.
+3. **Bin it.** Bin k of K, each w wide, holds τ in [(k − K/2) w, (k + 1 − K/2) w): with K odd, the
+   middle bin is centered on zero.
+4. **Place it on the line.** Along the direction (−sin φ, cos φ) of the bin's own angle φ, endpoint
+   a lies at negative ℓ, and ℓ = c τ / 2.
+:::
 
 The last rule was found, not chosen: it follows from how `lor_bin()` numbers views and radial bins,
 and the end-to-end test below established it. The tool's Python binning (`tools/recon/sinogram.py`)
@@ -89,9 +92,9 @@ delayed coincidence (Chapter 10) has its 100 ns delay removed first.
 
 A convention is tested through the whole chain, because each piece can match its own description
 while the descriptions disagree. `EndToEnd.test_tof_bins_agree_with_the_histogrammer` bins a
-simulated point source at (60, −30) mm into 5 TOF bins of 250 ps with both the C++ histogrammer and
-the Python binning, requires them to agree count for count, and in each view compares the mean
-position over the TOF bins with the source's position. It requires a slope within 0.08 of 0.95 and
+simulated point source at (60, −30) mm into 5 TOF bins of 250 ps. It bins it with both the C++
+histogrammer and the Python binning, and requires them to agree count for count. In each view it
+compares the mean position over the TOF bins with the source's position. It requires a slope within 0.08 of 0.95 and
 measured 0.98 (five wide bins cut the tails). A flipped sign gives −1, a missing factor of two 2 or
 0.5.
 
@@ -129,6 +132,8 @@ Figure [](#fig-ch39-kernel) shows what the kernel does to one count in the image
 
 ```{.figure #fig-ch39-kernel src="book/figures/plots/ch39/kernel.py" inputs="tools/recon/project.py" caption="One count backprojected with this chapter's projectors. Without time of flight it spreads along the whole line; with it, along a Gaussian centered on its bin, 40 mm from the line's middle, whose width is set by the CTR. TOF bins of 50 ps, so that the bin does not hide the kernel." alt="Four square images with a dotted circle of 120 mm radius. The first shows a bright straight line crossing the whole circle at 30 degrees. The next three show the same line reduced to a short bright segment centered 40 mm from the line's middle, about 90 mm long at a CTR of 600 ps, 45 mm at 300 ps and 22 mm at 150 ps." width="100%"}
 ```
+
+`tof_kernel` finds the bins within reach of t and reuses each erf for the next bin's lower edge:
 
 ```{.cpp include="recon/src/joseph.cpp" snippet="kernel"}
 ```
@@ -204,12 +209,16 @@ the product's CTR comes from and how it is kept current).
 
 ### Noise at equal counts
 
-The same data, reconstructed with and without time of flight: a uniform cylinder of radius 100 mm
-in air, with a rod of radius 10 mm at (50, 0) mm at four times the background, about 2.8 million
-prompts, simulated at 300 ps and at 500 ps. Each iteration is measured four ways: the rod's
-**contrast recovery** (its excess over the background, divided by the true three, after an 8 mm
-filter); the **noise** of the filtered background; the **background variability** of Chapter 30
-(15 regions of radius 8 mm, unfiltered); and the **pixel noise** unfiltered.
+The same data are reconstructed with and without time of flight. The object is a uniform cylinder
+of radius 100 mm in air, with a rod of radius 10 mm at (50, 0) mm at four times the background. It
+gives about 2.8 million prompts, simulated at 300 ps and at 500 ps. Each iteration is measured four
+ways:
+
+- the rod's **contrast recovery**: its excess over the background, divided by the true three, after
+  an 8 mm filter;
+- the **noise** of the filtered background;
+- the **background variability** of Chapter 30: 15 regions of radius 8 mm, unfiltered;
+- the **pixel noise**, unfiltered.
 
 At 300 ps, without time of flight and with it:
 
@@ -228,7 +237,7 @@ of flight and 69% without, which needs three. For a clinical protocol this is th
 (ask your team how the product's protocol was chosen).
 
 **At equal contrast, the background is quieter.** After 12 iterations the background variability
-is 2.55% against 4.32%, a factor of 1.69; the filtered noise 3.4% against 4.8%, a factor of 1.39.
+is 2.55% against 4.32%, a factor of 1.69. The filtered noise is 3.4% against 4.8%, a factor of 1.39.
 With time of flight both stop growing after about five iterations (Figure [](#fig-ch39-noise)).
 
 **The unfiltered pixel is noisier with time of flight**: 32.8% against 29.3% at the twelfth
@@ -238,12 +247,12 @@ raw pixel noise and concluded that time of flight makes images worse. Compare at
 
 **The gain is below the estimate.** √(D / Δx) is 2.11 at 300 ps, and still 2.06 averaged over the 15
 off-center regions (Exercise 39.4). The real reason is scale: the measures are finer than the 45 mm
-localization, and the gain falls with scale, 1.69 for 16 mm regions, 1.39 for an 8 mm filter, below
+localization. The gain falls with scale: 1.69 for 16 mm regions, 1.39 for an 8 mm filter and below
 1 for one pixel.
 
 At 500 ps the filtered noise falls by 1.26 and the background variability by 1.11 after 12
 iterations, against an estimate of 1.63. For the first six iterations the variability is even
-higher with time of flight, whose image is further along; the curves meet at the sixth (3.00% and
+higher with time of flight, whose image is further along. The curves meet at the sixth (3.00% and
 2.99%). The two runs are separate simulations, so their images without time of flight differ too.
 
 ```{.figure #fig-ch39-noise src="book/figures/plots/ch39/noise.py" caption="The background variability of the cylinder at each OSEM iteration, without and with time of flight, at 300 ps and 500 ps. At 300 ps it stops growing after about five iterations with time of flight and keeps climbing without; at 500 ps the curves meet at the sixth iteration and the gain after it is small." alt="Two line plots side by side, background variability in percent against the OSEM iteration from 1 to 12. Left, timing resolution 300 ps: without TOF rises from 1.8 to 4.3 percent; TOF 300 ps rises from 2.0 to about 2.6 percent by iteration 4 and stays flat. Right, timing resolution 500 ps: without TOF rises from 1.3 to 3.5 percent; TOF 500 ps starts higher, 1.5 percent, meets the curve without TOF at iteration 6 near 3.0 percent, stays below it after, and ends at 3.1 percent." width="100%" inputs="measurements/ch39/tof.txt"}
@@ -280,7 +289,7 @@ measure is the share of the image within 8 mm of the source.
 Without time of flight nothing happens. With it, the answer depends on how many lines the offset
 touches. Block 29 is in 2% of the source's coincidences, and moving those costs 0.4% of the image
 near the source. A quarter of the scanner, the 18 blocks one branch of a clock tree might feed
-(Chapter 38), touches 38%; at 400 ps the image loses 14% near the source, at 800 ps 18% (Figure
+(Chapter 38), touches 38%. At 400 ps the image loses 14% near the source, and at 800 ps 18% (Figure
 [](#fig-ch39-clock)).
 
 ```{.figure #fig-ch39-clock src="book/figures/plots/ch39/clock.py" caption="The share of a point source's image within 8 mm of the source, without and with time of flight at 300 ps, against the clock offset of block 29 alone and of a quarter of the scanner. Without time of flight nothing changes; with it, an offset of a quarter of the scanner moves 14% of the image away at 400 ps." alt="Line plot of the image within 8 mm of the source, in percent, against the clock offset from 0 to 800 ps. The curves without TOF stay at 100 percent for both cases. TOF with block 29 alone falls only to 99.5 percent at 800 ps. TOF with a quarter of the scanner, 18 blocks, stays near 100 percent up to 250 ps, then falls to 86 percent at 400 ps and 82 percent at 800 ps." width="85%" inputs="measurements/ch39/tof.txt"}
@@ -296,8 +305,8 @@ time-of-flight scanner needs tighter limits.
 
 ### Refusing time of flight on a time base nobody vouched for
 
-For a run whose time base moved, ADR 0038 refuses time of flight rather than correct the times: a
-correction is a change with its own verification, the monitor's offsets carry tens of picoseconds of
+For a run whose time base moved, ADR 0038 refuses time of flight rather than correct the times. A
+correction is a change with its own verification. The monitor's offsets carry tens of picoseconds of
 error, and nothing corrects the interval in which the clock moved. A run without time of flight is
 valid; a wrongly corrected one is an image that looks right. The rule is in one function:
 
@@ -319,8 +328,8 @@ zero. A simulation passes, since its clocks are what the simulator was told.
 
 The guard is SRS-REC-008, and with the sign convention it is RC-55, a new protective measure for
 hazard H-13, "a reconstruction whose model differs from the measurement". It cannot see what the
-monitor cannot (Chapter 38), and it trusts the record: the record's signature (Chapter 25) covers a
-hand-edited one, and the configuration review a monitor set so loosely that nothing alarms.
+monitor cannot (Chapter 38), and it trusts the record. The record's signature (Chapter 25) covers a
+hand-edited one, and the configuration review covers a monitor set so loosely that nothing alarms.
 
 ## What it costs
 
@@ -335,9 +344,9 @@ One projection of 128 × 128 pixels onto all 192 views, with 21 TOF bins:
 
 That is 43 to 44 times the time without time of flight on one thread, dominated by about 17 erf
 calls per step. On four cores the forward projection scales better with time of flight (3.7 against
-2.4), the back projection about the same (3.3). The sinograms are K times larger: for MiniDAQ's 2D
-sinogram (192 views of 227 radial bins), about 7 MB instead of 0.35 MB; a clinical 3D TOF sinogram
-is gigabytes.
+2.4), the back projection about the same (3.3). The sinograms are K times larger. MiniDAQ's 2D
+sinogram (192 views of 227 radial bins) takes about 7 MB instead of 0.35 MB, and a clinical 3D TOF
+sinogram is gigabytes.
 
 Tabulating the kernel, single precision, a tighter cut-off or list mode would each be faster, and
 each is an approximation whose effect on the image must be measured (Chapter 29). MiniDAQ needs
@@ -411,29 +420,29 @@ measurement's regions. *Time:* 1 hour. Files:
 
 ::: box-milestone
 **Goal.** The reconstruction tool reconstructs with time of flight, in its numpy reference and its
-C++ projector, with the histogrammer's bins and sign; it refuses time of flight for a run whose
+C++ projector, with the histogrammer's bins and sign. It refuses time of flight for a run whose
 time base was not shown to hold.
 **Start:** tag `ch38`. **End:** tag `ch39`.
 :::
 
-1. Write change request CR-0032 and ADR 0038; add SRS-REC-007 and SRS-REC-008 (SRS version 35), and
+1. Write change request CR-0032 and ADR 0038. Add SRS-REC-007 and SRS-REC-008 (SRS version 35), and
    RC-55 to H-13 with the TOF failures in its sequence.
 2. Add the TOF binning to `tools/recon/sinogram.py` and the end-to-end test of the sign against the
    histogrammer.
 3. Add `TofProjector` to `tools/recon/project.py`, with its tests: the adjoint, the sum over the TOF
    bins, a point where its time of flight says, a reconstruction of noiseless data.
 4. Add `recon::Tof` and the TOF walk, kernel, forward and back to `JosephProjector`; bind them as
-   `recon_cpp.TofProjector`; add the C++ tests and the comparison with numpy.
+   `recon_cpp.TofProjector`. Add the C++ tests and the comparison with numpy.
 5. Add `check_time_base_for_tof` and `tof_sinograms` to `tools/recon/chain.py`, with their tests.
 6. Measure (`measurements/ch39/`) and add Exercises 39.1 to 39.4.
 
 **Definition of done.** `recon_tests`, `tools.recon` and `tools.recon_cpp` pass, including the
-end-to-end test of the sign; `docs.srs`, `docs.trace`, `docs.changes` and `docs.risk` pass; the
-sanitizer and static analysis builds are clean; every starter of the chapter fails. Tag `ch39`.
+end-to-end test of the sign. `docs.srs`, `docs.trace`, `docs.changes` and `docs.risk` pass. The
+sanitizer and static analysis builds are clean, and every starter of the chapter fails. Tag `ch39`.
 
 ## Summary {.unnumbered}
 
-- τ places an annihilation c τ / 2 from its line's middle, within 45 mm at 300 ps; the sign is
+- τ places an annihilation c τ / 2 from its line's middle, within 45 mm at 300 ps. The sign is
   fixed in the histogrammer and tested end to end.
 - TOF sinograms change only the projector, whose kernel is integrated over each bin, the same
   forward and back.

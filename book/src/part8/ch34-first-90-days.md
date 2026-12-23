@@ -9,22 +9,26 @@ inherited system: what to do first, where the risk is, and when you own it.
 :::
 
 **Before you start.** None. This chapter can be read in your first week, before the rest of the
-book. It leans on a few sections, which you can open when a step calls for them: Chapter 14,
-["Software safety classification"](#software-safety-classification) (software items and safety
-classes); Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis)
-and ["Working in a QMS, day to day"](#working-in-a-qms-day-to-day) (the quality system's records);
-Chapter 18, ["Mutation testing"](#mutation-testing) (tests strong enough to pin behavior); Chapter
-21, ["Reviewing a change"](#reviewing-a-change) and ["Finding the change"](#finding-the-change)
-(review and debugging); and Chapter 33, ["Every count, between every pair of
-stages"](#every-count-between-every-pair-of-stages) (the chain end to end). Reading: about 3 hours.
-Exercises: 6 hours. Milestone: 3 hours. If time is short, do Exercise 34.3.
+book. It leans on a few sections, which you can open when a step calls for them:
+
+- Chapter 14, ["Software safety classification"](#software-safety-classification), for software
+  items and safety classes.
+- Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis) and
+  ["Working in a QMS, day to day"](#working-in-a-qms-day-to-day), for the quality system's records.
+- Chapter 18, ["Mutation testing"](#mutation-testing), for tests strong enough to pin behavior.
+- Chapter 21, ["Reviewing a change"](#reviewing-a-change) and ["Finding the
+  change"](#finding-the-change), for review and debugging.
+- Chapter 33, ["Every count, between every pair of
+  stages"](#every-count-between-every-pair-of-stages), for the chain end to end.
+
+Reading: about 3 hours. Exercises: 6 hours. Milestone: 3 hours. If time is short, do Exercise 34.3.
 
 ## What you are taking over
 
 You inherit four things, each needing a different kind of attention:
 
-- **The product**: programs, firmware interface, configuration, data formats. In MiniDAQ, about 130
-  source files in 22 software items.
+- **The product**: programs, firmware interface, configuration, data formats. In MiniDAQ, it is
+  about 130 source files in 22 software items.
 - **The evidence**: requirements, classification, risk file, tests, problem reports, release
   records. A code change that leaves the evidence behind is incomplete.
 - **The environment**: the build, the SOUP, the CI, the test benches with real hardware.
@@ -47,24 +51,23 @@ The 90 days fall into three phases, a guide rather than a contract:
 ## Days 1 to 10: build it, run it, reproduce one release
 
 First make the system do on your machine what it did for the last release. Until then you cannot
-tell your change's effect from your setup's.
+tell your change's effect from your setup's. Four steps get you there.
 
-**Build from a clean checkout.** Follow the written instructions exactly and note every gap: an
-environment variable in someone's profile, a package installed once and forgotten. MiniDAQ's
-handover notes record two traps: a shallow clone fails the change-record check, and the analysis
-tests skip without the lock file's packages. Fixing the instructions is a safe first commit.
-
-**Run the tests, all of them.** Every configuration CI runs, and the system tests. Note which are
-skipped, and why: a test skipped on your machine is a test you are not running.
-
-**Run the chain end to end.** Watch data pass through the system. Chapter 33's `tools/e2e.py` does
-it for MiniDAQ in a minute. Without such a tool, replay data by hand, look at every file written,
-and compare the counts; where the counts go teaches more than the architecture diagram.
-
-**Reproduce the last release's evidence.** Run what the release record says was run and compare. For
-MiniDAQ that is `tools/release_checks.sh` in five parts and `tools/acceptance.py` (Chapter 33). You
-must be able to explain any difference. If you cannot reproduce the release, nobody can: that is a
-finding for the team, not your failure.
+::: {.box-steps #steps-ch34 title="On the job: reproduce the last release"}
+1. **Build from a clean checkout.** Follow the written instructions exactly and note every gap: an
+   environment variable in someone's profile, a package installed once and forgotten. MiniDAQ's
+   handover notes record two traps. A shallow clone fails the change-record check, and the analysis
+   tests skip without the lock file's packages. Fixing the instructions is a safe first commit.
+2. **Run the tests, all of them.** Run every configuration that CI runs, and the system tests. Note
+   which tests are skipped, and why: a test skipped on your machine is a test you are not running.
+3. **Run the chain end to end.** Watch data pass through the system. Chapter 33's `tools/e2e.py`
+   does it for MiniDAQ in a minute. Without such a tool, replay data by hand, look at every file
+   written, and compare the counts. Where the counts go teaches more than the architecture diagram.
+4. **Reproduce the last release's evidence.** Run what the release record says was run and compare.
+   For MiniDAQ that is `tools/release_checks.sh` in five parts and `tools/acceptance.py` (Chapter
+   33). You must be able to explain any difference. If you cannot reproduce the release, nobody can:
+   that is a finding for the team, not your failure.
+:::
 
 To explain a difference, separate the machine from the code: run the last release and the current
 commit side by side on one machine, twice, alternating. If both are equally far from the record,
@@ -90,9 +93,12 @@ Read a regulated project's documents in the order of the questions you will be a
 
 An item's safety class decides how much rigor a change needs, so learn the classes early. The open
 problem reports are the team's memory of what is fragile. MiniDAQ left several open deliberately:
-MDQ-PR-006, a port fault noticed up to 20 ms late; MDQ-PR-007, the sorter holding its last 104 ns
-of singles, closed in release 1.3.0; MDQ-PR-009, simulation code in the shipped server, closed in
-2.0. Someone who "fixes" one in passing reopens a decision. The decision records come last: they
+
+- A port fault was noticed up to 20 ms late (MDQ-PR-006).
+- The sorter held its last 104 ns of singles until release 1.3.0 closed it (MDQ-PR-007).
+- Simulation code sat in the shipped server until release 2.0 closed it (MDQ-PR-009).
+
+Someone who "fixes" one in passing reopens a decision. The decision records come last: they
 pay most once you can ask why something is as it is, usually in week two.
 
 Figure [](#fig-ch34-reading) is the same order as a reading path.
@@ -220,8 +226,9 @@ practice change triggers no reviews or records; small, because the point is the 
 report with a known cause, a missing test, or a fix to the build instructions are typical.
 
 Take it through every step, even those that seem excessive. In MiniDAQ that is the change control
-checklist (items 1 to 7 since Chapter 45, named in every commit message): the change request and its
-impact, the code and its tagged tests, the documents, the review and checks, and the CHANGELOG. At
+checklist (items 1 to 7 since Chapter 45, named in every commit message). It covers the change
+request and its impact, the code and its tagged tests, the documents, the review and checks, and the
+CHANGELOG. At
 each step, write down what you did not know and whom you asked: that list is the onboarding document
 the team does not have.
 
@@ -344,7 +351,7 @@ within a window. *Time:* 1 hour. Files:
 
 ::: box-milestone
 **Goal.** A new maintainer of MiniDAQ can see in a second which items matter most, which change,
-which have open problems and where the map of the code is unclear; the map has no prefix that
+which have open problems and where the map of the code is unclear. The map has no prefix that
 claims nothing. **Start:** tag `ch33`. **End:** tag `ch34`.
 :::
 
@@ -356,10 +363,10 @@ claims nothing. **Start:** tag `ch33`. **End:** tag `ch34`.
 4. Add Exercises 34.1 to 34.4.
 5. Bring `HANDOFF.md` up to date as the handover the next maintainer needs.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets; `tools.survey`,
+**Definition of done.** `ci/run_all.sh` is green on all six presets. `tools.survey`,
 `docs.trace`, `docs.baseline` (the three new requirements named by CR-0021) and `check_items.py`
-pass; the survey reports no unowned file, no ambiguous owner and no dead prefix; every starter of
-the chapter fails. Tag `ch34`.
+pass. The survey reports no unowned file, no ambiguous owner and no dead prefix, and every starter
+of the chapter fails. Tag `ch34`.
 
 ## Summary {.unnumbered}
 

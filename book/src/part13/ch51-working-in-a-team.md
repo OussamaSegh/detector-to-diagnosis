@@ -2,10 +2,10 @@
 
 ::: box-why
 A medical device software team is small, and a release waits for all of it. An engineer estimated a
-fix at "two days"; it merged three weeks later, after the change request, a week's wait for the
+fix at "two days". It merged three weeks later, after the change request, a week's wait for the
 bench, a second item found in review and the release record. The lead learned of the slip from the
 ticket board. How you estimate, meet, review and disagree decides how soon your work reaches a
-patient; this chapter teaches those habits up to where a technical lead begins.
+patient. This chapter teaches those habits up to where a technical lead begins.
 :::
 
 **Before you start.** Chapters 16 (change control), 21 (review), 34 (the first 90 days), 36 (the
@@ -28,8 +28,8 @@ between companies, and the quality system's procedures say who may approve what)
 | Quality and regulatory specialists | The processes and the submissions | Changes described by what they affect, early |
 | Product manager, clinical specialist | What the product is for | Honest dates and scope, a defect's effect on the user |
 
-In a team of eight, one person may be lead and architect, another test engineer and release runner;
-knowing which hat someone wears tells you what they need.
+In a team of eight, one person may be lead and architect, and another test engineer and release
+runner. Knowing which hat someone wears tells you what they need.
 
 ## Working with your lead
 
@@ -77,8 +77,8 @@ smaller estimate.
 **Estimate from history, not from the code.** The planning fallacy is the habit of estimating a task
 from its own details while ignoring how long similar tasks took (Kahneman and Tversky; Flyvbjerg's
 reference class forecasting, in the further reading). The cure is the team's record of actual over
-estimated time: scale a new estimate by the median ratio for a likely duration, and by a high
-quantile for one you can commit to. Exercise 51.1 does it.
+estimated time. Scale a new estimate by the median ratio for a likely duration, and by a high
+quantile for one you can commit to. Exercise 51.1 does it, with a quantile of the ratios:
 
 ```{.python include="exercises/ch51/e1_estimates/solution/estimate.py" snippet="quantile"}
 ```
@@ -87,9 +87,9 @@ quantile for one you can commit to. Exercise 51.1 does it.
 total is less than the sum of the tasks' 80th percentiles. Simulate it: draw an overrun for each
 task from the history, add, repeat, and read the quantile of the totals. With Exercise 51.1's
 history, ten tasks estimated at 27 days have a likely total of 43.5 days and an 80th percentile of
-49; adding the tasks' own 80th percentiles gives 54, padding nobody needed. The simulation assumes
-independent overruns; name the shared causes, such as a booked bench or an absent reviewer, next to
-the estimate.
+49. Adding the tasks' own 80th percentiles gives 54, padding nobody needed. The simulation assumes
+independent overruns. Name the shared causes, such as a booked bench or an absent reviewer, next to
+the estimate. The simulation draws one overrun per task and repeats:
 
 ```{.python include="exercises/ch51/e1_estimates/solution/estimate.py" snippet="total"}
 ```
@@ -119,7 +119,7 @@ other to agree.
   "discuss node loss" is not. A pre-read, such as a design note (Chapter 50), lets the meeting start
   at the decision.
 - **Decisions with reasons, actions with owners and dates.** A decision without a reason is taken
-  again when someone new asks why; an action without an owner is done by nobody. A changed decision
+  again when someone new asks why. An action without an owner is done by nobody. A changed decision
   supersedes the old one, never edits it, so the team can say what was in force when. Exercise 51.2
   checks meeting notes for these three failures.
 
@@ -133,8 +133,8 @@ The whole file is `exercises/ch51/e2_decision_log/solution/decisions.py`.
 - **A design review is a quality record** under ISO 13485 clause 7.3.5 (Chapter 16), with the
   functions concerned and records of results and actions. A meeting that discusses a design is not
   one unless the procedure says so; know which meetings are records.
-- **What belongs elsewhere.** A decision expensive to undo, or one that changes a requirement, an
-  interface, a format, a risk control or a class, goes to a decision record or a change request
+- **What belongs elsewhere.** Some decisions are expensive to undo, or change a requirement, an
+  interface, a format, a risk control or a class. They go to a decision record or a change request
   (Chapters 6 and 16), and the meeting's note points to it.
 
 ## Giving and receiving review
@@ -175,7 +175,7 @@ A team that never disagrees is lucky or silent. Disagreement helps when it is ab
 ends in a decision.
 
 **Disagree on evidence.** State what you think, why, and what would change your mind. Often the two
-positions rest on different assumptions about the data, the load or the user; naming the assumption
+positions rest on different assumptions about the data, the load or the user. Naming the assumption
 turns an argument into a measurement.
 
 **Escalate together.** When two people cannot agree, they write both options down together, each in
@@ -187,9 +187,9 @@ half-heartedly, costs more than the decision you disliked. New evidence goes, as
 person who decided.
 
 **The exception: safety.** A concern that a change may harm a patient or an operator is not settled
-by seniority, a deadline or a vote. If you believe a change creates a hazard or weakens a risk
-control, do not commit to it quietly: write a problem report, or a question in the change request's
-risk section, for the risk manager, who owns the risk file (Chapter 15). The quality system exists
+by seniority, a deadline or a vote. You may believe a change creates a hazard or weakens a risk
+control. Then do not commit to it quietly. Write a problem report, or a question in the change
+request's risk section, for the risk manager, who owns the risk file (Chapter 15). The quality system exists
 partly so that such concerns are recorded and answered in writing. Raise it as a concern with
 reasons, not an accusation, and accept a recorded, reasoned evaluation even if it is not yours.
 
@@ -209,12 +209,12 @@ ask.
 
 In a team of five, an item is often understood by one person: the sorter's author, whoever wrote the
 update tool, the engineer who debugged the readout link on the bench. An item's *bus factor* is the
-fewest people who would have to leave before nobody knew it; in a small team it is often one, and
+fewest people who would have to leave before nobody knew it. In a small team it is often one, and
 for some items that is the team's most serious risk.
 
 The history shows where. Exercise 51.4 counts each author's commits per software item, once per
-commit and item, leaving out mass commits and joining aliases, and lists the items one person
-carries.
+commit and item, leaving out mass commits and joining aliases. It lists the items one person
+carries, from each author's share of an item's commits:
 
 ```{.python include="exercises/ch51/e4_knowledge_map/solution/knowledge.py" snippet="shares"}
 ```
@@ -236,18 +236,18 @@ records. Use it to find thin knowledge, never to rank colleagues.
 
 Many engineers become their team's technical lead after some years: the owner of the software's
 technical direction, with or without reports. The roles differ between companies (ask
-your team; in some, the quality system's software lead is a manager, in others a senior
-engineer), but what changes on the way is similar.
+your team). In some, the quality system's software lead is a manager, and in others a senior
+engineer. What changes on the way is similar.
 
 **From code to system.** A lead is judged by the system's and the team's results, not their own
-commits; decisions, reviews, plans and other people's questions are the work.
+commits. Decisions, reviews, plans and other people's questions are the work.
 
 **Deciding, and writing decisions down.** A lead decides more often, with less information, and
-makes sure each decision is recorded: a decision record for an architecture choice (Chapter 6), a
-change request for a product change, a note for the rest.
+makes sure each decision is recorded. An architecture choice gets a decision record (Chapter 6), a
+product change a change request, and the rest a note.
 
 **Multiplying others.** A lead's best result is a team that does not need them for routine
-decisions: reviews find defects without them, newcomers take over an item in 90 days, and no item
+decisions. Reviews find defects without them, newcomers take over an item in 90 days, and no item
 has a bus factor of one.
 
 **Planning and risk.** A lead turns estimates into plans and keeps the risks in view: the bench, the
@@ -261,11 +261,13 @@ the path through management (further reading).
 
 The first steps can be taken as an engineer, roughly in this order:
 
+::: {.box-steps #steps-ch51 title="On the job: grow toward technical lead"}
 1. Own an item (Chapter 34): be the person who can answer for it.
 2. Run a release, or a large part of one, and fix what was hard about it.
-3. Write the design note for a change others build on, and lead its review.
+3. Write the design note for a change others build on (Chapter 50), and lead its review.
 4. Bring a newcomer through their first 90 days.
 5. Write the plan, with its estimates and risks, for a piece of work larger than your own.
+:::
 
 ::: box-regulated
 - **Roles and authorities.** The development plan names who approves, reviews and releases (IEC
@@ -322,16 +324,16 @@ settled, and the writing guide gives the form of meeting notes and of an estimat
 `ch50`. **End:** tag `ch51`.
 :::
 
-1. Bring the code review checklist to version 5: praise as a label of a comment; a blocking
-   finding states its reason; a disagreement on a finding goes to the item's owner and then to
-   the software lead, and a concern about safety is recorded as a problem report for the risk
-   manager, whatever the review decides.
+1. Bring the code review checklist to version 5. Praise is a label of a comment, and a blocking
+   finding states its reason. A disagreement on a finding goes to the item's owner and then to the
+   software lead. A concern about safety is recorded as a problem report for the risk manager,
+   whatever the review decides.
 2. Add to `docs/writing-guide.md` the form of meeting notes (Exercise 51.2) and of an estimate (a
    range, its assumptions, the parts of a regulated change).
 3. Add Exercises 51.1 to 51.4.
 
 **Definition of done.** `docs.design_file` passes, with the checklist's new version and its
-history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails its tests. Tag
+history row. `ctest -L unit -R ch51` passes, and every starter of the chapter fails its tests. Tag
 `ch51`.
 
 ## Summary {.unnumbered}
@@ -345,7 +347,7 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
   Review the code, not the author, with a reason for every blocker.
 - Disagree on evidence, escalate together, and commit once decided, except on safety, which goes to
   the risk manager as a problem report.
-- Knowledge held by one person is a risk the history reveals; a coding assistant holds none between
+- Knowledge held by one person is a risk the history reveals. A coding assistant holds none between
   sessions. The way to technical lead runs from code to system: decisions written down, others
   multiplied, plans and risks. Managing people, distributed teams, project methods and career
   ladders depend on the company and are left out (ask your team).
