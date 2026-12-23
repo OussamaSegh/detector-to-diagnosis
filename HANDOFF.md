@@ -49,6 +49,23 @@ the first edition. Where they differ from this section, this section is right.
 
 ## The log, newest first
 
+Added 2026-12-23 (the author's request: a deeper design of the covers and the interior; the
+Counts design, book/docs/PLAN-interior-design.md section 11): one simulated PET scan is shown
+after more and more coincidences. The fronts are `cover-front-{events,detector,image,solutions}.jpg`
+(16, 1,000 and 64,000,000 coincidences; cover.tex chooses by the number of volumes), the backs
+have a strip of five counts and the volume's Parts, and each Part opener shows the scan at its
+own count (`book/assets/parts/`, color and grey). New chapter head (a ring of the fourteen
+Parts), title page, contents, boxes, running heads and a three-column index. All of it is drawn
+by `book/tools/cover_art.py covers|parts|strip` (numpy, scipy, Pillow; `--cache FILE.npz` keeps
+the reconstructions, since the 64 million count scan takes minutes); the `-hc` artwork is gone,
+one file with 0.8 in of bleed serves both wraps. Pages on Ubuntu 26.04: KDP paperback
+598 + 360 to 588 + 348 (936), solutions 402 to 392; hardcover 248, 346 and 348; screen PDF
+1,053 and 445; Boox 1,255 and 528. A Part opener holds a title of four lines or seven chapters
+above its ring; check the openers after a change of a Part title. The Part
+counts are in cover_art.py, book-header.tex and design.lua; test `book.part_design` keeps them
+equal. Gotcha: after a change of cover_art.py, write the covers and the Part rings again and
+commit them; the build does not draw them.
+
 Added 2026-12-22 (PR #56, a full review after the shortening, squash-merged locally): every PDF
 built since PR #52 numbered Chapters 1 to 51 as F8 to F58, because the raw LaTeX block at the end
 of F7 that resets the chapter counter was cut with its last further-reading entry (MDQ-PR-140,

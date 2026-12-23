@@ -1,6 +1,6 @@
 ```{=latex}
 \cleardoublepage\phantomsection
-\addcontentsline{toc}{part}{Appendices}
+\addcontentsline{toc}{part}{\texorpdfstring{\protect\dtochead{A}{}{Appendices}}{Appendices}}
 \appendix
 ```
 

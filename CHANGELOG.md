@@ -40,6 +40,14 @@ version: no release follows, and no shipped code changes.
 
 ### Changed
 
+- The book's design (2026-12-23, the author's request; book/docs/PLAN-interior-design.md,
+  section 11), in the files of 3.0.0 built again; no new version. One simulated PET scan runs
+  through the book, shown after more and more coincidences: the covers show it at 16, 1,000 and
+  64,000,000 coincidences, by volume; the back covers show five counts in a strip and list the
+  volume's Parts; each Part opener shows the scan at its own count, from one coincidence in
+  Part 0 to 64 million in Part XIII. The chapter head has a ring of the book's Parts with the
+  chapter's number. The title page, the contents, the boxes, the running heads and the index
+  (three columns) are set again. The print volumes are 22 pages shorter (588 and 348 pages).
 - The book's design, after the author's review of mockups (2026-12-06), in the files of 3.0.0
   built again; no new version (book/docs/PLAN-interior-design.md, section 10). The subtitle is
   now *The On-the-Job Guide to Medical Imaging Software in Modern C++*. The covers are the Ring:

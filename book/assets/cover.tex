@@ -10,22 +10,27 @@
 % \nlfvolume is book or solutions ("Solutions Manual" in the kicker, the subtitle and the spine).
 % \nlfauthor, when given, goes on the front cover and the spine.
 %
-% The Ring design (2026-12-06), drawn by book/tools/cover_art.py from one simulated PET scan (a
-% brain phantom, a sinogram with Poisson noise, an MLEM image) at 300 dpi: a detector ring at the
-% lower right that runs off the trim. Volume 1 shows the detector, the ring with lines of
-% response; Volume 2 and the whole book show the diagnosis, the reconstruction inside the ring;
-% the solutions manual is that image on paper. The two volumes side by side tell the title.
-% Each back is the field its spine uses, with the four steps singles, coincidences, sinogram
-% and image. The type is set here, in EB Garamond and Inter, so it stays vector: the title and
-% subtitle at the upper left, the author at the lower left, clear of the ring (RING_C, RING_R
-% in cover_art.py).
+% The Counts design (2026-12-23), drawn by book/tools/cover_art.py from one simulated PET scan (a
+% brain phantom in a detector ring, lines of response sampled from its activity, a sinogram
+% with Poisson noise, an MLEM image) at 300 dpi: a detector ring at the lower right that runs
+% off the trim, and in it the scan after a number of recorded coincidences. The volumes of a
+% set show the scan building up: of three, 16 coincidences (cover-front-events.jpg), 1,000
+% (cover-front-detector.jpg) and 64 million (cover-front-image.jpg); of two, the last two. The
+% whole book is the image; the solutions manual is that image on paper. The Part openers inside
+% continue the series, Part by Part (book/templates/book-header.tex, \dpart). Each back is the
+% field its spine uses, with the same scan at five counts in a strip. The type is set here, in
+% EB Garamond and Inter, so it stays vector: the title and subtitle at the upper left, the
+% count readout and the author at the lower left, clear of the ring (RING_C, RING_R in
+% cover_art.py). A volume carries its number in a small ring, on the front and on the spine.
+% book/build.sh writes the volume's facts into a file, \nlfdefs: \nlfparts (its Parts, as
+% \nlfpart{numeral}{title}), \nlfseries (the set, as \nlfser{number}{title}) and \nlfvolcount.
 %
 % The hardcover (case laminate, \nlfcase=1, 8.25 x 11 in): KDP prints the cover on paper that
 % wraps a board a little larger than the page (0.197 in wider, 0.236 in taller) and folds
 % 0.591 in (15 mm) of it around the board's edges, so the sheet is wrap, back board, spine,
 % front board, wrap, and the spine is 0.189 in wider than the pages. The design, drawn for
 % 8.5 x 11, is scaled to the board's width and centered on its height; its artwork is drawn
-% with 0.8 in of bleed (cover-*-hc.jpg, cover_art.py --bleed 0.8) so it fills the wrap. Type
+% with 0.8 in of bleed (every cover-*.jpg has it, \nlfartbleed) so it fills the wrap. Type
 % stays 0.635 in inside the board's edges and 0.4 in clear of the hinges.
 %
 % KDP: bleed 0.125 in on the outer edges, text at least 0.375 in inside the trim (this file
@@ -48,8 +53,7 @@
 \providecommand*{\nlfbookvol}{}
 \def\nlfbleed{0.125}
 % The artwork's bleed around the 8.5 x 11 design, and the suffix of its files.
-\def\nlfartbleed{0.125}
-\def\nlfart{}
+\def\nlfartbleed{0.8}
 % The panel (the trim, or the hardcover's board), the scale of the design on it, the design's
 % offset on the panel, and the back's extra shift away from the outer edge.
 \edef\nlfpanelw{\nlftrimw}
@@ -60,8 +64,6 @@
 \ifnum\nlfcase=1
   \def\nlfwrap{1}
   \def\nlfbleed{0.591}
-  \def\nlfartbleed{0.8}
-  \def\nlfart{-hc}
   \edef\nlfpanelw{\fpeval{\nlftrimw + 0.197}}
   \edef\nlfpanelh{\fpeval{\nlftrimh + 0.236}}
   \edef\nlfs{\fpeval{\nlfpanelw/8.5}}
@@ -128,40 +130,63 @@
 % (book/book.txt).
 \def\nlfsubtitle{The On-the-Job Guide to Medical Imaging Software in Modern C++}
 % build.sh gives the volume's title in capitals (\nlfvoltitle), the volumes the solutions
-% manual serves (\nlfsolvols), and \nlfdetector=1 for a volume that shows the detector.
+% manual serves (\nlfsolvols), and in \nlfdefs the number of volumes of the set, the volume's
+% Parts and the set's titles.
 \providecommand{\nlfvoltitle}{\ifcase0\nlfbookvol\or THE SYSTEM AND THE PROCESS\or FROM DATA TO DIAGNOSIS\fi}
 \providecommand{\nlfsolvols}{VOLUMES 1 AND 2}
-\providecommand{\nlfdetector}{0}
-% The front artwork: Volume 1 is the detector; Volume 2, the whole book and the solutions
-% manual show the image.
-\def\nlfvolone{1}
+\providecommand{\nlfvolcount}{2}
+\providecommand*{\nlfparts}{}
+\providecommand*{\nlfseries}{}
+\ifdefined\nlfdefs \input{\nlfdefs}\fi
+% The front artwork and its count readout. The volumes of a set show the scan building up and
+% the last one is the image: of three, events, detector, image; of two, detector, image. The
+% whole book and the solutions manual show the image.
+\def\nlffrontart{image}\def\nlfcounts{64,000,000}
 \ifx\nlfvolume\nlfsolutions \def\nlffrontart{solutions}%
-\else\ifx\nlfbookvol\nlfvolone \def\nlffrontart{vol1}\else \def\nlffrontart{book}\fi\fi
-\ifnum\nlfdetector=1 \ifx\nlfvolume\nlfsolutions\else \def\nlffrontart{vol1}\fi\fi
+\else\ifx\nlfbookvol\nlfempty\else
+  \ifnum\numexpr\nlfvolcount-\nlfbookvol\relax=1 \def\nlffrontart{detector}\def\nlfcounts{1,000}\fi
+  \ifnum\numexpr\nlfvolcount-\nlfbookvol\relax>1 \def\nlffrontart{events}\def\nlfcounts{16}\fi
+\fi\fi
 % The background: flat field over the whole sheet. Only the spine shows it; the panels are
 % covered by the artwork, and the back artwork is the same field.
 % TikZ fits the middle half (25bp to 75bp) of a declared shading to the path.
 \pgfdeclareverticalshading{nlfbg}{100bp}{color(0bp)=(bgbottom); color(25bp)=(bgbottom);
   color(75bp)=(bgtop); color(100bp)=(bgtop)}
 
+% The volume's mark: a small detector ring, 24 crystals, with the volume's number in it.
+% \nlfmark{x}{y}{radius in inches}{text}.
+\newcommand{\nlfmark}[4]{%
+  \foreach \a in {0,15,...,345} {
+    \fill[gold, shift={(#1,#2)}, rotate=\a] (#3*0.80,-#3*0.075) rectangle (#3,#3*0.075);}
+  \draw[gold, line width=0.5pt] (#1,#2) circle [radius=#3*0.66];
+  \node[inner sep=0, text=cream, font=\fontsize{\fpeval{#3*72*0.82}}{\fpeval{#3*72*0.82}}\selectfont]
+    at (#1,#2-#3*0.03) {\addfontfeatures{Numbers=Lining}#4};}
+\edef\nlfmarktext{\ifx\nlfvolume\nlfsolutions S\else\nlfbookvol\fi}
+
 % ---------------------------------------------------------------------------------------------
-% Front cover, drawn relative to the lower left corner of the front trim. The picture fills
-% everything above the band; the type sits in the band, 0.58 in inside the trim.
+% Front cover, drawn relative to the lower left corner of the front trim. The ring fills the
+% lower right; the type sits at the upper left and the lower left, 0.70 in inside the trim.
+\newcommand{\nlftrack}[2]{{\addfontfeatures{LetterSpace=#1}#2}}
 \newcommand{\nlffront}{%
   \node[anchor=north west, inner sep=0, text=gold, font=\uifont\bfseries\fontsize{10.5}{13}\selectfont]
-    at (0.70,10.30) {\addfontfeatures{LetterSpace=28}%
+    at (0.70,10.32) {\addfontfeatures{LetterSpace=28}%
       \ifx\nlfvolume\nlfsolutions SOLUTIONS MANUAL\enspace\textperiodcentered\enspace \nlfsolvols%
       \else\ifx\nlfbookvol\nlfempty FIRST EDITION%
       \else VOLUME \nlfbookvol\enspace\textperiodcentered\enspace\nlfvoltitle\fi\fi};
-  \node[anchor=north west, inner sep=0, text=cream, align=left, font=\fontsize{80}{72}\selectfont]
-    at (0.66,9.86) {Detector\\{\itshape\color{gold}\fontsize{60}{72}\selectfont to} Diagnosis};
+  \node[anchor=north west, inner sep=0, text=cream, align=left, font=\fontsize{86}{76}\selectfont]
+    at (0.65,9.88) {Detector\\{\itshape\color{gold}\fontsize{64}{76}\selectfont to} Diagnosis};
+  \draw[gold, line width=1.4pt] (0.70,7.56) -- (1.90,7.56);
   \node[anchor=north west, inner sep=0, text=mute, align=left, text width=5.3in,
-        font=\uifont\fontsize{17}{22.5}\selectfont]
-    at (0.70,7.66) {\raggedright\nlfsubtitle};
-  \ifx\nlfbookvol\nlfempty\else
-    \node[anchor=south west, inner sep=0, text=mute, font=\uifont\fontsize{9}{11}\selectfont]
-      at (0.70,1.00) {\addfontfeatures{LetterSpace=20}FIRST EDITION};
-  \fi
+        font={\uifont\fontsize{17}{23}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}]
+    at (0.70,7.32) {\raggedright\nlfsubtitle};
+  \ifx\nlfmarktext\nlfempty\else \nlfmark{7.42}{10.02}{0.40}{\nlfmarktext}\fi
+  % The readout: the number of coincidences behind the picture.
+  \node[anchor=south west, inner sep=0, text=gold, font=\uifont\fontsize{7.5}{9}\selectfont]
+    at (0.70,2.06) {\nlftrack{60}{COINCIDENCES}};
+  \node[anchor=south west, inner sep=0, text=cream, font=\fontsize{24}{24}\selectfont]
+    at (0.69,1.66) {\addfontfeatures{Numbers={Lining,Proportional}}\nlfcounts};
+  \node[anchor=south west, inner sep=0, text=mute, font=\uifont\fontsize{9}{11}\selectfont]
+    at (0.70,1.00) {\addfontfeatures{LetterSpace=20}FIRST EDITION};
   \ifx\nlfauthor\nlfempty\else
     \node[anchor=south west, inner sep=0, text=cream, font=\uifont\fontsize{16}{19}\selectfont]
       at (0.70,0.58) {\nlfauthor};
@@ -169,12 +194,18 @@
 }
 
 % ---------------------------------------------------------------------------------------------
-% Back cover, relative to the lower left corner of the back trim. Panels: shared with
-% cover_art.py (PANEL_X, PANEL_Y, PANEL_S).
+% Back cover, relative to the lower left corner of the back trim: a headline, the text on the
+% left, the volume's Parts on the right, the strip of five rings (STRIP_X, STRIP_Y, STRIP_R in
+% cover_art.py) and the set. The barcode area, x 6.25..8.25, y 0.25..1.45, stays empty.
 \newcommand{\nlfitem}{\par\hangindent=1.1em\hangafter=1\textcolor{gold}{\textbullet}\enspace}
+\newcommand{\nlfpart}[2]{\par\vspace{5.5pt}\noindent\hangindent=2.5em\hangafter=1%
+  \makebox[2.5em][l]{\color{gold}\bfseries #1}{\color{cream}#2}}
+\newcommand{\nlfser}[2]{\ifx\nlfvolume\nlfsolutions\def\nlfsercol{mute}\else
+  \def\nlfthis{#1}\ifx\nlfthis\nlfbookvol\def\nlfsercol{cream}\else\def\nlfsercol{mute}\fi\fi
+  \par\vspace{2.5pt}\noindent{\color{gold}\bfseries\makebox[1.3em][l]{#1}}{\color{\nlfsercol}#2}}
 \ifx\nlfvolume\nlfsolutions
+  \newcommand{\nlfheadline}{Every exercise, worked.\\{\itshape\color{gold}Every answer, compiled and tested.}}
   \newcommand{\nlfblurb}{%
-    {\fontsize{16}{20}\selectfont\color{cream} Solutions Manual\par}\medskip
     This manual holds a worked solution to every exercise in \emph{Detector to Diagnosis} and a
     model answer to every Check yourself question.\par\medskip
     Each solution walks through the reasoning, shows the key code and names the mistakes the
@@ -183,9 +214,9 @@
     Try each exercise against its acceptance tests first. Then read the solution here, and
     compare your design with the one in the repository.}
 \else
+  \newcommand{\nlfheadline}{Sixty-four million coincidences make one image.\\
+    {\itshape\color{gold}This book teaches the software that counts them.}}
   \newcommand{\nlfblurb}{%
-    {\fontsize{16}{20}\selectfont\color{cream} \nlfsubtitle\par}
-    \medskip
     A PET scanner turns tens of millions of detected photons per second into an image that a
     physician trusts. The software in between must keep up, lose nothing without saying so, and
     show an auditor why it is safe to ship.\par\medskip
@@ -205,50 +236,72 @@
     compiled and tested from the companion repository.}
 \fi
 \newcommand{\nlfback}{%
-  \node[anchor=north west, inner sep=0, text=cream, font=\fontsize{32}{36}\selectfont]
-    at (0.58,10.35) {Detector {\itshape\color{gold}to} Diagnosis};
-  \draw[gold, line width=1.25pt] (0.58,9.78) -- (2.55,9.78);
-  \node[anchor=north west, inner sep=0, text width=7.15in, text=mute, align=left,
-        font={\uifont\fontsize{11.5}{16}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}]
-    at (0.58,9.52) {\nlfblurb};
-  \node[anchor=south west, inner sep=0, text=gold, font=\uifont\fontsize{8.5}{11}\selectfont]
-    at (0.58,4.18) {\addfontfeatures{LetterSpace=90}FROM DETECTOR TO DIAGNOSIS};
-  \foreach \x/\n/\name/\what in {0.75/01/SINGLES/photons stop in crystals,
-                                 2.62/02/COINCIDENCES/pairs within nanoseconds,
-                                 4.49/03/SINOGRAM/lines binned by angle,
-                                 6.36/04/IMAGE/reconstructed with MLEM} {
-    \node[anchor=north west, inner sep=0, text=cream, font=\uifont\fontsize{8.5}{11}\selectfont]
-      at (\x,2.40) {\textcolor{gold}{\n}\enspace\name};
-    \node[anchor=north west, inner sep=0, text=mute, font=\uifont\fontsize{8}{10}\selectfont]
-      at (\x,2.16) {\what};
+  \node[anchor=north west, inner sep=0, text=cream, align=left, text width=7.3in,
+        font=\fontsize{25}{31}\selectfont]
+    at (0.60,10.40) {\raggedright\nlfheadline};
+  \draw[gold, line width=1.25pt] (0.60,9.22) -- (1.80,9.22);
+  \ifx\nlfparts\nlfempty
+    \node[anchor=north west, inner sep=0, text width=6.6in, text=mute, align=left,
+          font={\uifont\fontsize{11}{15.5}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}]
+      at (0.60,8.92) {\nlfblurb};
+  \else
+    \node[anchor=north west, inner sep=0, text width=4.45in, text=mute, align=left,
+          font={\uifont\fontsize{10}{14}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}]
+      at (0.60,8.92) {\raggedright\nlfblurb};
+    \node[anchor=north west, inner sep=0, text width=2.45in, text=mute, align=left,
+          font={\uifont\fontsize{9}{11.6}\selectfont\hyphenpenalty=10000\exhyphenpenalty=10000}]
+      at (5.47,8.92) {\raggedright{\color{gold}\fontsize{7.5}{9}\selectfont\nlftrack{60}{IN THIS VOLUME}}\par\vspace{2pt}\nlfparts\par};
+    \draw[mute, opacity=0.35, line width=0.4pt] (5.24,8.92) -- (5.24,4.55);
+  \fi
+  \node[anchor=south west, inner sep=0, text=gold, font=\uifont\fontsize{7.5}{9}\selectfont]
+    at (0.60,3.82) {\nlftrack{60}{ONE SCAN, AS THE COUNTS COME IN}};
+  \foreach \x/\n/\what in {1.25/1/coincidence, 2.75/100/coincidences, 4.25/{10,000}/coincidences,
+                           5.75/1 million/coincidences, 7.25/64 million/the image} {
+    \node[anchor=north, inner sep=0, text=cream, font=\fontsize{12}{13}\selectfont]
+      at (\x,2.17) {\addfontfeatures{Numbers={Lining,Proportional}}\n};
+    \node[anchor=north, inner sep=0, text=mute, font=\uifont\fontsize{7}{9}\selectfont]
+      at (\x,1.95) {\what};
   }
+  \ifx\nlfseries\nlfempty\else
+    \node[anchor=south west, inner sep=0, text width=5.2in, text=mute, align=left,
+          font=\uifont\fontsize{8.5}{10.5}\selectfont]
+      at (0.60,0.86) {{\color{gold}\fontsize{7.5}{9}\selectfont\nlftrack{60}{THE SET}}\nlfseries
+        \ifx\nlfvolume\nlfsolutions\par\vspace{2.5pt}\noindent{\color{gold}\bfseries\makebox[1.3em][l]{S}}{\color{cream}Solutions Manual}\fi};
+  \fi
   \node[anchor=south west, inner sep=0, text=mute,
-        font=\uifont\fontsize{8}{10}\selectfont, align=left]
-    at (0.58,0.48) {COMPUTERS / Programming Languages / C++\\MEDICAL / Biotechnology};
+        font=\uifont\fontsize{7.5}{9.5}\selectfont, align=left]
+    at (0.60,0.42) {COMPUTERS / Programming Languages / C++\enspace\textperiodcentered\enspace MEDICAL / Biotechnology};
   % The barcode area, x 6.25..8.25, y 0.25..1.45, stays empty.
 }
 
 % ---------------------------------------------------------------------------------------------
 % Spine, centered on its middle line. KDP keeps 0.0625 in on each side of the spine text.
-% The title reads upward, as on the previous cover.
+% From the top: the volume's mark, the title reading downward, the author at the foot.
 \newcommand{\nlfspinetext}{%
   \pgfmathsetmacro{\fs}{min(24, 0.36*72*(\nlfspine-0.125))}%
-  \pgfmathsetmacro{\fa}{min(12, 0.55*\fs)}%
-  \pgfmathsetmacro{\fsol}{0.62*\fs}%
+  \pgfmathsetmacro{\fa}{min(11, 0.5*\fs)}%
+  \pgfmathsetmacro{\fsol}{0.58*\fs}%
+  \pgfmathsetmacro{\mr}{min(0.30, 0.5*(\nlfspine-0.19))}%
   \begin{scope}[shift={(\nlfbleed+\nlfpanelw+\nlfspine/2, \nlfbleed+\nlfoffy)}, yscale=\nlfs]
-    \draw[gold, line width=0.7pt] (0,10.55) -- (0,10.85);
+    \ifx\nlfmarktext\nlfempty
+      \draw[gold, line width=0.7pt] (0,10.55) -- (0,10.85);
+      \def\nlftitley{10.15}
+    \else
+      \nlfmark{0}{10.22}{\mr}{\nlfmarktext}
+      \pgfmathsetmacro{\nlftitley}{10.22-\mr-0.28}
+    \fi
     \node[rotate=-90, anchor=west, inner sep=0, text=cream,
           font=\fontsize{\fs}{\fs}\selectfont]
-      at (0,10.15) {Detector {\itshape\color{gold}to} Diagnosis\ifx\nlfvolume\nlfsolutions
-        {\mdseries\fontsize{\fsol}{\fsol}\selectfont\color{gold}\enspace Solutions Manual}\fi
+      at (0,\nlftitley) {Detector {\itshape\color{gold}to} Diagnosis\ifx\nlfvolume\nlfsolutions
+        {\uifont\fontsize{\fpeval{0.4*\fs}}{\fs}\selectfont\color{gold}\quad\nlftrack{40}{SOLUTIONS MANUAL}}\fi
         \ifx\nlfbookvol\nlfempty\else
-        {\mdseries\fontsize{\fsol}{\fsol}\selectfont\color{gold}\enspace Volume \nlfbookvol}\fi};
+        {\uifont\fontsize{\fpeval{0.4*\fs}}{\fs}\selectfont\color{gold}\quad\nlftrack{40}{\nlfvoltitle}}\fi};
     \ifx\nlfauthor\nlfempty\else
       \node[rotate=-90, anchor=east, inner sep=0, text=mute,
             font=\uifont\fontsize{\fa}{\fa}\selectfont]
-        at (0,0.48) {\nlfauthor};
+        at (0,0.52) {\nlfauthor};
     \fi
-    \draw[gold, line width=0.7pt] (0,0.22) -- (0,0.08);
+    \draw[gold, line width=0.7pt] (0,0.30) -- (0,0.14);
   \end{scope}
 }
 
@@ -262,7 +315,7 @@
       \clip (0,0) rectangle (\nlfbx+\nlfpanelw,\nlfpaperh);
       \begin{scope}[shift={(\nlfbx+\nlfbackdx,\nlfy+\nlfoffy)}, scale=\nlfs, transform shape]
         \node[anchor=south west, inner sep=0] at (-\nlfartbleed,-\nlfartbleed)
-          {\includegraphics[width=\fpeval{\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-back-\nlfvolume\nlfart.jpg}};
+          {\includegraphics[width=\fpeval{\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-back-\nlfvolume.jpg}};
         \nlfback
       \end{scope}
     \end{scope}
@@ -275,7 +328,7 @@
     \clip (\nlffx,0) rectangle (\nlfpaperw,\nlfpaperh);
     \begin{scope}[shift={(\nlffx+\nlfoffx,\nlfy+\nlfoffy)}, scale=\nlfscale, transform shape]
       \node[anchor=south west, inner sep=0] at (-\nlfartbleed,-\nlfartbleed)
-        {\includegraphics[width=\fpeval{2*\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-front-\nlffrontart\nlfart.jpg}};
+        {\includegraphics[width=\fpeval{2*\nlfartbleed+8.5}in, height=\fpeval{2*\nlfartbleed+11}in]{\nlfassets/cover-front-\nlffrontart.jpg}};
       \nlffront
     \end{scope}
   \end{scope}

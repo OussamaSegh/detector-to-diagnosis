@@ -5,8 +5,14 @@ body { font-family: Georgia, "Times New Roman", serif; line-height: 1.45; margin
 h1, h2, h3, h4 { font-family: "Helvetica Neue", Arial, sans-serif; color: #1F2937; line-height: 1.2; }
 h1 { font-family: "EB Garamond", Georgia, "Times New Roman", serif; font-weight: 400;
      font-size: 2.05em; line-height: 1.12; margin-top: 0.6em; padding-bottom: 0.25em; }
-h1.part { font-family: "Helvetica Neue", Arial, sans-serif; font-weight: 700;
-          font-size: 2em; text-align: center; margin-top: 3em; border-bottom: none; }
+h1.part { font-family: "EB Garamond", Georgia, "Times New Roman", serif; font-weight: 400;
+          font-size: 2.3em; text-align: left; margin-top: 1.6em; border-bottom: none; }
+/* The Part opener's ring: the book's scan after that Part's number of coincidences
+   (filters/design.lua, book/tools/cover_art.py). */
+div.part-ring { margin: 1.2em 0 1.6em 0; text-align: center; }
+div.part-ring img { width: 78%; max-width: 30em; border-radius: 6px; }
+div.part-ring p { margin: 0.3em 0; font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 0.78em;
+          letter-spacing: 0.12em; text-transform: uppercase; color: #4B5563; }
 h2 { font-size: 1.35em; margin-top: 1.4em; border-bottom: 1px solid #CBD5E1; padding-bottom: 0.15em; }
 h2.opener-head { font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 0.78em;
       font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; border-bottom: none;
@@ -31,7 +37,7 @@ figcaption { font-size: 0.86em; text-align: left; color: #1F2937;
 figcaption .figure-number { font-weight: bold; }
 div.box-why, div.box-regulated, div.box-askteam, div.box-mistakes, div.box-note, div.box-milestone,
 div.box-exercise, div.box-objectives, div.box-prereq, div.box-check, div.box-summary {
-  border: 1px solid #CBD5E1; border-radius: 4px; padding: 0.3em 0.8em; margin: 1em 0; }
+  border: 1px solid #CBD5E1; border-radius: 0; padding: 0.3em 0.8em; margin: 1em 0; }
 div.box-title p { margin: 0.2em 0; font-family: "Helvetica Neue", Arial, sans-serif; }
 .sourceCode .kw { color: #0033b3; font-weight: bold; }
 /* The Index (book/filters/index-terms.lua) and Find it fast (src/front/find-it-fast.md): pages

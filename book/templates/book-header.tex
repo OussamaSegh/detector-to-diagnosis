@@ -42,6 +42,14 @@
 \newfontfamily\dui{IBM Plex Sans}
 \linespread{1.1}
 \newfontfamily\dnumfont{IBM Plex Sans Light}
+% The display face of the covers, for the title page, the Part openers, the chapter titles and
+% the index letters (the Counts design, 2026-12-23).
+\newfontfamily\ddisplay{EB Garamond}[Numbers=Lining]
+\newcommand{\dtrack}[2]{{\addfontfeatures{LetterSpace=#1}#2}}
+% The hairlines of the design (head rule, lookup card, index letters, contents leaders): the
+% light rule color on screen; on color E Ink and in black ink a thin tinted line vanishes, so
+% a firmer grey there.
+\ifdefstring{\dprofile}{screen}{\colorlet{dhair}{d2drule}}{\colorlet{dhair}{d2dmuted!60!white}}
 
 % ---------------------------------------------------------------- the current Part
 % \dsetpart{n} makes Part n's color the current one (partcolor): Part openers, chapter
@@ -89,12 +97,16 @@
 
 % ---------------------------------------------------------------- call-out boxes
 % Every kind has a color, an icon and its own border, so it stays recognizable in gray.
-% Titled boxes: a colored title bar with a white icon. #1 = semantic color, #2 = icon.
+% #1 = semantic color, #2 = icon.
+% The Counts design (2026-12-23): no filled title bar. A box is a tinted panel under a rule of
+% its color, its title a label in that color with the icon; the borders that tell the kinds
+% apart in gray are unchanged.
 \tcbset{
-  dbase/.style={enhanced,breakable,arc=1.5pt,boxrule=0pt,left=7pt,right=7pt,top=4pt,bottom=4pt,
-    before skip=8pt,after skip=8pt,colback=#1!\dtint!white,colframe=#1,
-    fonttitle=\sffamily\bfseries\small,coltitle=white,colbacktitle=#1,
-    toptitle=1.5pt,bottomtitle=1.5pt,lefttitle=6pt,
+  dbase/.style={enhanced,breakable,arc=0pt,outer arc=0pt,boxrule=0pt,left=8pt,right=8pt,top=3pt,bottom=5pt,
+    before skip=9pt,after skip=9pt,colback=#1!\dtint!white,colframe=#1,
+    fonttitle=\dui\bfseries\small,coltitle=#1!88!black,colbacktitle=#1!\dtint!white,
+    toptitle=5pt,bottomtitle=0pt,lefttitle=8pt,titlerule=0pt,
+    borderline north={1.3pt}{0pt}{#1},
     pad at break=2pt,parbox=false},
   dtitled/.style 2 args={dbase=#1,title={\dicon{#2}\hspace{0.45em}\dboxtitle}},
   dcard/.style 2 args={dbase=#1,leftrule=3pt,right=20pt,
@@ -142,7 +154,7 @@
 
 % ---------------------------------------------------------------- figures
 \usepackage{caption}
-\captionsetup{font=small,labelfont={bf,sf,color=partcolor},textfont={color=d2dink}}
+\captionsetup{font={small,sf},labelfont={bf,color=partcolor},textfont={color=d2dink},labelsep=quad}
 \captionsetup[figure]{name=Figure}
 
 % ---------------------------------------------------------------- headings
@@ -161,16 +173,10 @@
 \titlespacing*{\section}{0pt}{16pt plus 4pt minus 2pt}{6pt plus 2pt}
 \titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{4pt plus 2pt}
 
-% The chapter head (Atlas): a Part-colored kicker, the title in EB Garamond, the clause
-% after a colon as the subtitle, and a Part-colored rule. design.lua still calls
-% \dsetemblem; the emblem is no longer drawn.
+% design.lua still calls \dsetemblem; the emblem is no longer drawn. The chapter head itself
+% (\dchapterhead) is defined further down, with its ring.
 \newcommand{\dsetemblem}[1]{}
-\newcommand{\dchapternum}{\ifdefstring{\dcurpart}{0}{}{\ifnum\value{chapter}<10 0\fi}\thechapter}
-\newcommand{\dchapterkicker}{%
-  \ifdefstring{\dcurpart}{S}{}{%
-    \noindent{\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{partcolor}{%
-      \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}%
-      \ /\ CHAPTER \ifdefstring{\dcurpart}{A}{\thechapter}{\dchapternum}}}\par}}
+% A chapter title splits at its colon: the clause after it is the subtitle.
 \ExplSyntaxOn
 \tl_new:N \dtitlemain
 \tl_new:N \dtitlesub
@@ -189,30 +195,28 @@
 \cs_new_protected:Npn \difhassub #1
   { \tl_if_empty:NF \dtitlesub {#1} }
 \ExplSyntaxOff
-\newcommand{\dchapterhead}[2]{% #1 = label (number or empty), #2 = title
-  \par\vspace{0.08in}%
-  \ifx\relax#1\relax\else\dchapterkicker\vspace{6pt}\fi
-  \dsplittitle{#2}%
-  {\dheadfont\fontsize{30}{34}\selectfont\raggedright\dtitlemain\par}%
-  \difhassub{\vspace{2pt}{\dui\large\color{d2dmuted}\raggedright\dtitlesub\par}}%
-  \vspace{7pt}{\color{partcolor}\rule{\textwidth}{1.4pt}}\par}
 \titleformat{\chapter}[block]{}{}{0pt}{\dchapterheadnum}
 \titleformat{name=\chapter,numberless}[block]{}{}{0pt}{\dchapterhead{}}
 \newcommand{\dchapterheadnum}[1]{\dchapterhead{\thechapter}{#1}}
-\titlespacing*{\chapter}{0pt}{2pt}{12pt}
+\titlespacing*{\chapter}{0pt}{-22pt}{0pt}
 
 % ---------------------------------------------------------------- Part openers
-% \dpart{n}{roman}{title}{lit stages}{chapters}: the Part opener, "Night ring" (the author's
-% choice of 2026-12-06, PLAN-interior-design section 10). On screen and on the tablet it is a
-% page of the cover: the navy of the cover, the title in EB Garamond, the stages this Part works
-% on in one gold line, the Part's chapters (\dpartch{number}{title}{label}) linked with their
-% pages, and the cover's ring at the foot: Volume 1's detector for Parts 0 to V, Volume 2's image
-% for Parts VI to XIII. The black-and-white print interior has the same page on white, the ring
-% drawn in grey. Sizes are those of an 8.5 in page, scaled to the page.
+% \dpart{n}{roman}{title}{lit stages}{chapters}: the Part opener (the Counts design,
+% 2026-12-23). One simulated PET scan runs through the book: the cover shows it, and each Part
+% opens on it with four times the counts of the Part before, one coincidence in Part 0 and 64
+% million in Part XIII (book/tools/cover_art.py, PART_COUNTS; the rings are
+% book/assets/parts/part-NN.jpg). On screen and on the tablet the opener is a page of the cover:
+% the navy field, the title in EB Garamond, the stages this Part works on in one gold line, the
+% Part's chapters (\dpartch{number}{title}{label}) linked with their pages, the ring at the foot
+% and under the chapters the count. The black-and-white print interior has the same page on
+% white, the ring whole inside the margins in the clinical display, dark for high uptake
+% (part-NN-bw.jpg). Sizes are those of an 8.5 in page, scaled to the page.
 \definecolor{dnightbg}{HTML}{0D1B2A}
 \definecolor{dnightgold}{HTML}{F2B84B}
 \definecolor{dnightcream}{HTML}{F3EFE6}
-\newfontfamily\dpartserif{EB Garamond}
+\newcommand{\dpartcounts}[1]{\ifcase#1 1\or 4\or 16\or 64\or 250\or 1,000\or 4,000\or 16,000\or
+  64,000\or 250,000\or 1,000,000\or 4,000,000\or 16,000,000\or 64,000,000\fi}
+\newcommand{\dparttwo}[1]{\ifnum#1<10 0\fi#1}
 % The stages and foundations of MiniDAQ, by the keys design.lua gives each Part.
 \newcommand{\dstagenames}{det/Detector simulator, ro/Readout link, sort/Coincidence sorter, lm/List-mode writer, sino/Sinogram histogrammer, corr/Calibration and corrections, recon/Reconstruction, qc/Image quality, dicom/DICOM archive, cpp/Low-latency C++ engine, reg/Regulated file, test/Tests and CI, hw/Hardware and platform, py/Analysis and build, team/Team and tools}
 \newcommand{\dworkson}[1]{\gdef\dwsep{}%
@@ -223,37 +227,43 @@
   \colorlet{dpartbg}{dnightbg}\colorlet{dpartfg}{dnightcream}\colorlet{dpartacc}{dnightgold}\colorlet{dpartmute}{dnightcream!70!dnightbg}}
 \newcommand{\dpartch}[3]{\noindent\hyperref[#3]{\makebox[2.3em][l]{\color{dpartacc}\bfseries #1}%
   {\color{dpartfg}\parbox[t]{\dimexpr\linewidth-5.3em\relax}{\raggedright #2}}%
-  \makebox[3em][r]{\color{dpartacc}\pageref*{#3}}}\par\vspace{0.55em}}
+  \makebox[3em][r]{\color{dpartacc}\pageref*{#3}}}\par\vspace{0.5em}}
 \newlength{\dpgap}
 \newcommand{\dpart}[5]{%
   \clearpage\dsetpart{#1}\thispagestyle{empty}%
-  \phantomsection\addcontentsline{toc}{part}{Part #2: #3}%
+  \phantomsection\addcontentsline{toc}{part}{\texorpdfstring{\protect\dtocpart{#1}{#2}{#3}}{Part #2: #3}}%
   \markboth{}{}%
   \pgfmathsetmacro{\dps}{\paperwidth/614.295}% 1 on an 8.5 in page
   % sizes of the 8.5 in page, scaled to this one
   \pgfmathsetlengthmacro{\dka}{9.5pt*\dps}\pgfmathsetlengthmacro{\dkb}{12pt*\dps}%
-  \pgfmathsetlengthmacro{\dta}{44pt*\dps}\pgfmathsetlengthmacro{\dtb}{48pt*\dps}%
-  \pgfmathsetlengthmacro{\dwa}{10pt*\dps}\pgfmathsetlengthmacro{\dwb}{13.5pt*\dps}%
-  \pgfmathsetlengthmacro{\dca}{12pt*\dps}\pgfmathsetlengthmacro{\dcb}{15pt*\dps}%
-  \pgfmathsetlengthmacro{\dtw}{6.5in*\dps}\pgfmathsetlengthmacro{\diw}{8.75in*\dps}%
+  \pgfmathsetlengthmacro{\dta}{46pt*\dps}\pgfmathsetlengthmacro{\dtb}{48pt*\dps}%
+  \pgfmathsetlengthmacro{\dwa}{9.5pt*\dps}\pgfmathsetlengthmacro{\dwb}{13.5pt*\dps}%
+  \pgfmathsetlengthmacro{\dca}{11.5pt*\dps}\pgfmathsetlengthmacro{\dcb}{14.5pt*\dps}%
+  \pgfmathsetlengthmacro{\dna}{22pt*\dps}\pgfmathsetlengthmacro{\dla}{7pt*\dps}%
+  \pgfmathsetlengthmacro{\dtw}{6.3in*\dps}\pgfmathsetlengthmacro{\dcw}{5.2in*\dps}%
   \pgfmathsetlengthmacro{\drw}{1.2in*\dps}\pgfmathsetlength{\dpgap}{12pt*\dps}%
+  \pgfmathsetlengthmacro{\diw}{5.5in*\dps}\pgfmathsetlengthmacro{\dbw}{4.1in*\dps}%
   \begin{tikzpicture}[remember picture,overlay,x=\dps in,y=\dps in]
     \coordinate (sw) at (current page.south west);
     \ifdefstring{\dprofile}{bw}{%
-      % the cover's ring, drawn: two rows of detector blocks around the field of view
-      \begin{scope}[shift={($(sw)+(6.30,1.15)$)}]
-        \foreach \a in {0,5,...,355} {\fill[black!28,rotate=\a] (2.74,-0.09) rectangle (3.02,0.09);
-                                      \fill[black!14,rotate=\a+2.5] (3.06,-0.095) rectangle (3.34,0.095);}
-      \end{scope}}{%
+      % the ring whole, inside the margins: the interior has no bleed
+      \node[anchor=south east,inner sep=0pt] at ($(current page.south east)+(-0.55,0.55)$)
+        {\includegraphics[width=\dbw]{parts/part-\dparttwo{#1}-bw.jpg}};}{%
       \fill[dpartbg] (current page.south west) rectangle (current page.north east);
-      \node[anchor=south east,inner sep=0pt] at ($(current page.south east)+(0.125,-1.35)$)
-        {\includegraphics[width=\diw]{cover-front-\ifnum#1>5 book\else vol1\fi.jpg}};}
+      % the ring runs off the page at the lower right, as on the cover
+      \node[inner sep=0pt] at ($(current page.south east)+(-1.95,1.95)$)
+        {\includegraphics[width=\diw]{parts/part-\dparttwo{#1}.jpg}};}
     \node[anchor=north west,text width=\dtw,inner sep=0pt,font=\sffamily] at ($(current page.north west)+(1,-0.95)$) {%
-      {\color{dpartacc}\bfseries\fontsize{\dka}{\dkb}\selectfont\addfontfeature{LetterSpace=30}PART\hspace{0.6em}#2}\par\vspace{1.15\dpgap}
-      {\color{dpartfg}\dpartserif\fontsize{\dta}{\dtb}\selectfont\raggedright\spaceskip=0.26em plus 0.1em minus 0.05em\relax #3\par}\vspace{\dpgap}
+      {\color{dpartacc}\bfseries\fontsize{\dka}{\dkb}\selectfont\addfontfeature{LetterSpace=30}PART\hspace{0.6em}#2}\par\vspace{1.0\dpgap}
+      {\color{dpartfg}\ddisplay\fontsize{\dta}{\dtb}\selectfont\raggedright\frenchspacing\spaceskip=0.26em plus 0.1em minus 0.05em\relax #3\par}\vspace{\dpgap}
       {\color{dpartacc}\rule{\drw}{1.2pt}}\par\vspace{0.85\dpgap}
-      {\color{dpartmute}\fontsize{\dwa}{\dwb}\selectfont\raggedright WORKS ON\hspace{0.8em}{\color{dpartacc}\dworkson{#4}}\par}\vspace{2.15\dpgap}
-      {\fontsize{\dca}{\dcb}\selectfont #5}};
+      {\color{dpartmute}\fontsize{\dwa}{\dwb}\selectfont\raggedright WORKS ON\hspace{0.8em}{\color{dpartacc}\dworkson{#4}}\par}\vspace{1.9\dpgap}
+      \begin{minipage}{\dcw}\fontsize{\dca}{\dcb}\selectfont #5\end{minipage}};
+    % the readout, as on the cover: the scan after this many coincidences
+    \node[anchor=south west,inner sep=0pt,font=\sffamily,text=dpartacc] at ($(sw)+(1,1.30)$)
+      {\fontsize{\dla}{\dla}\selectfont\addfontfeature{LetterSpace=60}COINCIDENCES};
+    \node[anchor=south west,inner sep=0pt,text=dpartfg] at ($(sw)+(0.99,0.92)$)
+      {\ddisplay\fontsize{\dna}{\dna}\selectfont\dpartcounts{#1}};
   \end{tikzpicture}%
   \clearpage}
 
@@ -272,8 +282,17 @@
 \makeatother
 \fancyhead[LE]{\sffamily\footnotesize\textcolor{d2dmuted}{\nouppercase{\leftmark}}}
 \fancyhead[RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\nouppercase{\rightmark}}}
+% The inner end names the Part, small and tracked, so an open spread says Part, chapter and
+% section (the Counts design, 2026-12-23).
+\newcommand{\dheadpart}{\ifdefstring{\dcurpart}{S}{}{{\dui\fontsize{6.5}{8}\selectfont\addfontfeatures{LetterSpace=14}%
+  \textcolor{partcolor}{\ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}}}}}
+\makeatletter\fancyhead[RE,LO]{\if@mainmatter\dheadpart\fi}\makeatother
 \fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}
-\renewcommand{\headrule}{{\color{partcolor}\hrule height 0.6pt\vspace{-0.6pt}}}
+% The head rule: a hairline, with a short bar of the Part's color at the outer end.
+\newcommand{\dheadbar}{{\color{partcolor}\vrule height 1.5pt width 0.55in}}
+\newcommand{\dheadhair}{{\color{dhair}\leaders\hrule height 0.5pt\hfill}}
+\renewcommand{\headrule}{\vspace{2pt}\hbox to \headwidth{%
+  \ifodd\value{page}\dheadhair\dheadbar\else\dheadbar\dheadhair\fi}\vspace{-3.5pt}}
 \fancypagestyle{plain}{\fancyhf{}\fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}\renewcommand{\headrulewidth}{0pt}\renewcommand{\headrule}{}}
 % A thumb tab on the outer edge of every page of a Part, one step lower per Part, so a Part
 % can be found by flipping: fifteen steps, Part 0 to Part XIII and the appendix, each tab with
@@ -298,17 +317,35 @@
 \makeatletter\AddToHook{shipout/background}{\if@mainmatter\put(0,0){\dthumbtab}\fi}\makeatother
 
 % ---------------------------------------------------------------- contents
-% Room for a section number of five characters (F5.10, 12.10) before its title.
-\makeatletter
-\renewcommand*\l@section{\@dottedtocline{1}{1.5em}{2.9em}}
-\renewcommand*\l@subsection{\@dottedtocline{2}{4.4em}{3.6em}}
-\makeatother
+% The contents as a map of the book (the Counts design, 2026-12-23): each Part is a line in
+% its color over a rule, its chapters in the sans with their numbers in that color, the
+% sections under them smaller with dot leaders. \dpart writes \dtocpart{n}{roman}{title} as
+% the Part's entry, which also sets the color of the chapter numbers that follow it.
+\usepackage{titletoc}
+\colorlet{dtoccolor}{d2dink}
+\newcommand{\dtochead}[3]{\xglobal\colorlet{dtoccolor}{d2dpart#1}%
+  \ifx\relax#2\relax\else{\dui\bfseries\footnotesize\addfontfeatures{LetterSpace=14}\textcolor{dtoccolor}{#2}}\hspace{0.9em}\fi
+  {\dheadfont\normalsize\color{d2dink}#3}}
+\newcommand{\dtocpart}[3]{\dtochead{#1}{PART #2}{#3}}
+\titlecontents{part}[0pt]{\addvspace{15pt plus 3pt}\needspace{5\baselineskip}\raggedright}{}{}
+  {}
+  [\vspace{2pt}{\color{dtoccolor}\hrule height 1.1pt}\vspace{2pt}]
+\titlecontents{chapter}[2.7em]{\addvspace{6pt plus 1pt}\needspace{2\baselineskip}\dui\bfseries\small\color{d2dink}}
+  {\contentslabel[{\textcolor{dtoccolor}{\thecontentslabel}}]{2.7em}}{\hspace*{-2.7em}}
+  {\hfill\contentspage}
+\titlecontents{section}[5.9em]{\dui\footnotesize\color{d2dink}}
+  {\contentslabel[{\textcolor{d2dmuted}{\thecontentslabel}}]{3.2em}}{\hspace*{-3.2em}}
+  {\hspace{0.5em}\textcolor{dhair}{\titlerule*[0.55em]{.}}\textcolor{d2dmuted}{\contentspage}}
 
 % ---------------------------------------------------------------- index
 % A letter heading for each group of the index (templates/d2d.ist, run by latexmk), so a term is
 % found by its first letter, as in a dictionary.
-\newcommand{\dindexletter}[1]{\par\pagebreak[2]\vspace{9pt plus 3pt}%
-  \noindent{\dui\bfseries\small\textcolor{partcolor}{#1}}\par\nopagebreak\vspace{2pt}}
+\newcommand{\dindexletter}[1]{\par\pagebreak[2]\vspace{10pt plus 3pt}\needspace{3\baselineskip}%
+  \noindent{\ddisplay\fontsize{17}{18}\selectfont\textcolor{partcolor}{#1}}\par\nopagebreak\vspace{1pt}%
+  {\color{dhair}\hrule height 0.5pt}\nopagebreak\vspace{4pt}}
+% The index in the small sans, three columns on a page as wide as the printed one, two on the
+% tablet (the Counts design, 2026-12-23): a term is looked up, not read.
+\newcommand{\dindexcols}{\ifdim\paperwidth>7in 3\else 2\fi}
 % The index's running heads say "Index" (MDQ-PR-137). book.cls marks the index with \@mkboth,
 % which the fancy page style leaves empty, and a \markboth in its first column is lost by
 % LaTeX's two-column output, so the index kept the heads of the page before it ("Photo credits"
@@ -316,7 +353,13 @@
 \fancypagestyle{dindex}{\fancyhf{}%
   \fancyhead[LE,RO]{\sffamily\footnotesize\textcolor{d2dmuted}{\indexname}}%
   \fancyfoot[LE,RO]{\sffamily\small\bfseries\textcolor{partcolor}{\thepage}}}
-\apptocmd{\theindex}{\pagestyle{dindex}}{}{\PackageWarning{d2d}{index running heads not set}}
+\makeatletter
+\renewenvironment{theindex}{\clearpage\@mkboth{\indexname}{\indexname}%
+  \chapter*{\indexname}\addcontentsline{toc}{chapter}{\indexname}\pagestyle{dindex}\thispagestyle{plain}%
+  \setlength{\columnsep}{16pt}\begin{multicols}{\dindexcols}%
+  \dui\footnotesize\raggedright\parindent\z@\parskip\z@ \@plus .3\p@\relax\let\item\@idxitem}
+  {\end{multicols}\clearpage}
+\makeatother
 
 % ---------------------------------------------------------------- the calm column
 % (book/docs/PLAN-interior-design.md, section 10, 2026-12-06.)
@@ -348,25 +391,106 @@
 \XeTeXinterchartoks \dgreekclass 4095 {\endgroup}
 \XeTeXinterchartoks \dplusclass \dgreekclass{\begingroup\dgreekon}
 \XeTeXinterchartoks \dgreekclass \dplusclass{\endgroup}
-% The chapter number large, the Part as a kicker, the title in IBM Plex Sans.
-\renewcommand{\dchapterkicker}{%
-  \ifdefstring{\dcurpart}{S}{}{%
-    \noindent{\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{d2dmuted}{%
-      \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}}}\par}}
-\renewcommand{\dchapterhead}[2]{%
+% The chapter head (the Counts design, 2026-12-23): at the left a small ring whose fourteen
+% segments are the book's Parts, the Parts already read in grey and this chapter's Part in its
+% color, with the chapter's number inside; beside it the Part as a kicker, the title in EB
+% Garamond and the clause after a colon as the subtitle; a rule of the Part's color under
+% both. An unnumbered chapter (the contents, the afterword, the index) has the title and the
+% rule alone.
+\newcommand{\dpartname}[1]{\ifcsname dpartname@#1\endcsname\csname dpartname@#1\endcsname\fi}
+\newcommand{\dringseg}[2]{% #1 = segment 0 to 13, clockwise from the top; #2 = color
+  \draw[#2,line width=0.085in] (90-#1*25.714-2.2:0.42in) arc [start angle=90-#1*25.714-2.2, end angle=90-#1*25.714-23.5, radius=0.42in];}
+\newcommand{\dchapterring}{%
+  \begin{tikzpicture}[baseline=(current bounding box.south)]
+    \foreach \i in {0,...,13} {%
+      \ifdefstring{\dcurpart}{A}{\dringseg{\i}{d2dmuted!55!white}}{%
+        \ifnum\i<\dcurpart\relax \dringseg{\i}{d2dmuted!55!white}\else
+        \ifnum\i=\dcurpart\relax \dringseg{\i}{partcolor}\else \dringseg{\i}{d2drule}\fi\fi}}
+    \ifdefstring{\dcurpart}{0}{\def\dcnsize{21}}{\def\dcnsize{25}}%
+    \node[inner sep=0pt] (n) at (0,0) {\dnumfont\fontsize{\dcnsize}{25}\selectfont\textcolor{partcolor}{\thechapter}};
+    \useasboundingbox (-0.4625in,-0.4625in) rectangle (0.4625in,0.4625in);
+  \end{tikzpicture}}
+\newcommand{\dchapterkicker}{%
+  {\dui\footnotesize\addfontfeatures{LetterSpace=12}\textcolor{partcolor}{%
+    \ifdefstring{\dcurpart}{A}{APPENDIX}{PART \dpartroman{\dcurpart}}}%
+   \ifdefstring{\dcurpart}{A}{}{\textcolor{d2dmuted}{\hspace{0.7em}\MakeUppercase{\dpartname{\dcurpart}}}}}\par}
+\newcommand{\dchaptertitle}[1]{%
+  \dsplittitle{#1}%
+  {\ddisplay\fontsize{29}{31}\selectfont\color{d2dink}\raggedright\dtitlemain\par}%
+  \difhassub{\vspace{4pt}{\dui\large\color{d2dmuted}\raggedright\dtitlesub\par}}}
+\newcommand{\dchapterhead}[2]{%
   \par\vspace{0.04in}%
-  \ifx\relax#1\relax\else
-    {\dnumfont\fontsize{60}{60}\selectfont\textcolor{partcolor}{\thechapter}\par}\vspace{6pt}%
-    \dchapterkicker\vspace{3pt}\fi
-  \dsplittitle{#2}%
-  {\dheadfont\fontsize{25}{29}\selectfont\raggedright\dtitlemain\par}%
-  \difhassub{\vspace{3pt}{\dui\large\color{d2dmuted}\raggedright\dtitlesub\par}}%
-  \vspace{8pt}{\color{partcolor}\rule{\textwidth}{0.8pt}}\par}
-\newcommand{\dcardsbox}[3]{\par\begin{tcolorbox}[enhanced,boxrule=0.9pt,colframe=d2dink,colback=white,arc=2pt,
-    left=8pt,right=8pt,top=5pt,bottom=6pt,before skip=6pt,after skip=10pt,fontupper=\dui\small]
-  \dcardlabel{Use this when}\enspace #1\par\vspace{5pt}%
+  \ifx\relax#1\relax
+    \noindent\begin{minipage}[b]{\textwidth}\dchaptertitle{#2}\end{minipage}\par
+  \else
+    \ifdefstring{\dcurpart}{S}{%
+      \noindent\begin{minipage}[b]{\textwidth}\dchaptertitle{#2}\end{minipage}\par}{%
+      \noindent\begin{minipage}[b]{1.12in}\dchapterring\end{minipage}%
+      \begin{minipage}[b]{\dimexpr\textwidth-1.12in\relax}\dchapterkicker\vspace{5pt}\dchaptertitle{#2}\vspace{1pt}\end{minipage}\par}%
+  \fi
+  \vspace{9pt}{\color{partcolor}\rule{\textwidth}{1pt}}\par}
+% The lookup card: a sheet between two rules, the labels in the Part's color.
+\newcommand{\dcardsbox}[3]{\par\begin{tcolorbox}[enhanced,boxrule=0pt,frame hidden,colback=white,arc=0pt,outer arc=0pt,
+    borderline north={0.6pt}{0pt}{dhair},borderline south={0.6pt}{0pt}{dhair},
+    left=0pt,right=0pt,top=7pt,bottom=7pt,before skip=4pt,after skip=12pt,fontupper=\dui\small]
+  \dcardlabel{Use this when}\enspace #1\par\vspace{6pt}%
   \dcardlabel{In this chapter}\par\vspace{1pt}%
   \begin{multicols}{2}\raggedright #2\end{multicols}\vspace{-4pt}%
   \dcardlabel{Read with}\enspace #3
   \end{tcolorbox}}
+
+% ---------------------------------------------------------------- the title page
+% The title as on the cover, "to" in italics on its own turn of the line, the subtitle and the
+% volume in the sans, and the detector ring drawn in line: 192 crystals in 48 blocks, a few
+% lit, with their lines of response (the Counts design, 2026-12-23). Pandoc's template calls
+% \subtitle after this file is read.
+\newcommand{\dsubtitle}{}
+\newcommand{\subtitle}[1]{\gdef\dsubtitle{#1}}
+\colorlet{dtitleacc}{d2dgold}
+\newcommand{\dtitleto}{\\{\itshape\color{dtitleacc}to}\hspace{0.24em}}
+\ExplSyntaxOn
+\cs_new_protected:Npn \d_title_with_to:n #1
+  {
+    \tl_set:Nn \l_tmpa_tl {#1}
+    \regex_replace_once:nnN { \s to \s } { \c{dtitleto} } \l_tmpa_tl
+    \tl_use:N \l_tmpa_tl
+  }
+\cs_generate_variant:Nn \d_title_with_to:n { o }
+\cs_new_protected:Npn \dtitleset { \d_title_with_to:o { \@title } }
+\ExplSyntaxOff
+% The lines of response of the title page's ring, as pairs of crystal angles.
+\newcommand{\dtitlelors}{12/171, 31/236, 58/204, 77/281, 96/262, 118/315, 139/342, 155/20, 187/333, 221/48, 247/88, 296/131}
+\renewcommand{\maketitle}{%
+  \begin{titlepage}\thispagestyle{empty}%
+  \pgfmathsetmacro{\dps}{\paperwidth/614.295}%
+  \pgfmathsetlengthmacro{\dta}{60pt*\dps}\pgfmathsetlengthmacro{\dtb}{58pt*\dps}%
+  \pgfmathsetlengthmacro{\dwa}{15pt*\dps}\pgfmathsetlengthmacro{\dwb}{21pt*\dps}%
+  \pgfmathsetlengthmacro{\dca}{15pt*\dps}\pgfmathsetlengthmacro{\dka}{9.5pt*\dps}%
+  \pgfmathsetlengthmacro{\dtw}{6.3in*\dps}\pgfmathsetlengthmacro{\drw}{1.2in*\dps}\pgfmathsetlength{\dpgap}{15pt*\dps}%
+  \begin{tikzpicture}[remember picture,overlay,x=\dps in,y=\dps in]
+    \begin{scope}[shift={($(current page.south east)+(-3.05,3.30)$)}]
+      \foreach \a/\b in \dtitlelors {\draw[dtitleacc,line width=0.5pt,opacity=0.75] (\a:2.02) -- (\b:2.02);}
+      \foreach \k in {0,...,191} {
+        \pgfmathsetmacro{\g}{mod(\k,4)==0 ? 0.30 : 0.10}
+        \pgfmathsetmacro{\h}{mod(\k,4)==3 ? 0.30 : 0.10}
+        \fill[d2drule] (\k*1.875+\g*1.875:2.04) arc [start angle=\k*1.875+\g*1.875, end angle=\k*1.875+1.875-\h*1.875, radius=2.04]
+          -- (\k*1.875+1.875-\h*1.875:2.30) arc [start angle=\k*1.875+1.875-\h*1.875, end angle=\k*1.875+\g*1.875, radius=2.30] -- cycle;}
+      \foreach \a/\b in \dtitlelors {\foreach \c in {\a,\b} {
+        \pgfmathsetmacro{\k}{int(\c/1.875)}
+        \fill[dtitleacc] (\k*1.875+0.2:2.04) arc [start angle=\k*1.875+0.2, end angle=\k*1.875+1.675, radius=2.04]
+          -- (\k*1.875+1.675:2.30) arc [start angle=\k*1.875+1.675, end angle=\k*1.875+0.2, radius=2.30] -- cycle;}}
+      \foreach \k in {0,...,47} {
+        \draw[d2drule!70!white,line width=\dps*0.11in] (\k*7.5+0.45:2.415) arc [start angle=\k*7.5+0.45, end angle=\k*7.5+7.05, radius=2.415];}
+      \draw[d2drule,line width=0.4pt] (0,0) circle [radius=2.56];
+      \foreach \a in {0,15,...,345} {\draw[d2drule,line width=0.4pt] (\a:2.56) -- (\a:2.64);}
+    \end{scope}
+    \node[anchor=north west,text width=\dtw,inner sep=0pt] at ($(current page.north west)+(1.25,-1.25)$) {%
+      {\ddisplay\fontsize{\dta}{\dtb}\selectfont\color{d2dink}\raggedright\dtitleset\par}\vspace{1.4\dpgap}
+      {\color{dtitleacc}\rule{\drw}{1.3pt}}\par\vspace{0.9\dpgap}
+      {\dui\fontsize{\dwa}{\dwb}\selectfont\color{d2dmuted}\raggedright\dsubtitle\par}};
+    \node[anchor=south west,text width=\dtw,inner sep=0pt] at ($(current page.south west)+(1.25,1.05)$) {%
+      {\dui\fontsize{\dca}{\dca}\selectfont\color{d2dink}\@author\par}\vspace{0.55\dpgap}
+      {\dui\fontsize{\dka}{\dka}\selectfont\color{d2dmuted}\dtrack{14}{\MakeUppercase{\@date}}\par}};
+  \end{tikzpicture}\null
+  \end{titlepage}}
 \makeatother
