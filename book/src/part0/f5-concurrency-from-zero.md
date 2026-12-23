@@ -21,8 +21,6 @@ MiniDAQ: 1 hour.
 
 ## Threads
 
-### The intuition
-
 A thread is one line of execution, with its own registers and stack, inside a process whose
 memory all its threads share. Sharing costs nothing, so it happens by accident: nothing stops two
 threads from writing the same integer at the same moment.

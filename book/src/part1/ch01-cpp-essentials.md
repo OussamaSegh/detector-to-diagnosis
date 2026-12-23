@@ -15,8 +15,6 @@ later and Ninja. Reading: about 3 hours. Exercises: 5 to 6 hours. Milestone: abo
 
 ## Ownership and lifetime
 
-### The intuition
-
 Every object has exactly one owner that decides when it dies. At each hand-off in the pipeline, a
 stage either takes ownership of a buffer or only looks at it. C++ has a tool for each role:
 
@@ -131,8 +129,6 @@ Figure [](#fig-ch01-dangling) shows the container case step by step. The defense
 
 ## Type design: let the compiler check your units
 
-### The intuition
-
 To the CPU, picoseconds, keV and crystal numbers are all numbers; to the physics they are different
 things. Strong types make adding nanoseconds to clock ticks, a classic DAQ bug, a compile error.
 
@@ -219,8 +215,6 @@ wrapper exists only in the type checker.
 :::
 
 ## Error handling in real-time code
-
-### The intuition
 
 A DAQ sees bad input all the time: a corrupted UDP packet, an impossible crystal id, a full disk.
 Chapter F1 introduced four ways to report errors; in a DAQ each has its place:
@@ -309,8 +303,6 @@ order raises a fault in MiniDAQ's acquisition state machine (Chapter 6).
 
 ## Templates and concepts: constraining generic event processors
 
-### The intuition
-
 A template lets you write `feed(events, filter, sink)` once and get an inlined loop for each filter
 and sink. [Concepts]{.idx key="concepts"} (Chapter F2) state what the template requires, so a wrong
 type gets one line of error. Figure [](#fig-ch01-concepts) shows the check at a call.
@@ -369,8 +361,6 @@ some combinations, such as `filter` followed by `reverse`, optimize worse (Chapt
 
 ## Compile-time work: constexpr lookup tables
 
-### The intuition
-
 Some facts never change at run time: how many crystals there are and where each sits. Computed by
 the compiler, they cost nothing and can be checked with `static_assert`. `constexpr` allows
 compile-time evaluation, `consteval` requires it, and `constinit` guarantees compile-time
@@ -401,8 +391,6 @@ data such as a calibration file: crystal *positions* come from the mechanical de
 *gains* from a calibration run (Chapter 26).
 
 ## Undefined behavior: a tour and the tools that find it
-
-### The intuition
 
 For some operations the standard imposes no requirements: they have [undefined behavior]{.idx} (UB),
 and the compiler may assume they never happen. An overflow check written after a signed overflow

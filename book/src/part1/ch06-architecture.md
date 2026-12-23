@@ -22,8 +22,6 @@ TCP control API, used by `minidaq_server` and the command-line client `minidaq_c
 
 ## Layers, ports and adapters
 
-### The intuition
-
 Architecture is the set of decisions that are expensive to change later, and for a DAQ they are
 about *dependencies*. If the sorter calls the network receiver, you cannot test it without a
 network; if the acquisition loop reads command-line flags, a GUI cannot reconfigure it. So group
@@ -118,8 +116,6 @@ rules nobody checks are usually already broken.
 
 ## The acquisition state machine
 
-### The intuition
-
 The most dangerous control bugs are commands accepted in the wrong state: a reconfiguration while
 data flows, a second start that leaks threads, a reset that hides a fault. Booleans such as
 `running_` and `configured_` allow nonsense combinations and spread the rules over every handler; an
@@ -193,8 +189,6 @@ configured comes later, from the monitor.
 
 ## Configuration you can trust
 
-### The intuition
-
 A configuration file's client is a person with a text editor at the end of a long day. A misspelled
 key (`pair_fracton`) silently ignored means the default applies, unnoticed; a newer file read by an
 older program is half understood. The rule: *reject anything you do not fully understand, explain
@@ -262,8 +256,6 @@ stores it at every `configure`. That answers quality assurance's question.
 :::
 
 ## A control API that lasts
-
-### The intuition
 
 The control API is the contract with everything that drives MiniDAQ: the console, scripts, the test
 harness, systems you have not met yet. Its design is mostly about *change*.
@@ -369,8 +361,6 @@ Figure [](#fig-ch06-session) traces the default behavior.
 :::
 
 ## Logging, telemetry and audit without touching the hot path
-
-### The intuition
 
 A DAQ needs three kinds of output: *telemetry* ("how is it doing now?") for dashboards and alarms,
 *diagnostic logs* ("what happened before it broke?") for developers, and an *audit trail* ("who did

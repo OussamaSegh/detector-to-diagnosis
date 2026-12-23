@@ -17,8 +17,6 @@ system tests are in Python with the standard library only. Reading: about 3 hour
 
 ## Test levels
 
-### The intuition
-
 Each test level reaches one place where a defect can live:
 
 - A **unit test** runs one unit through its interface, with everything else replaced (Chapter 18).
@@ -52,7 +50,7 @@ written down in a system test plan (`docs/regulatory/verification/stp.md`):
 | HIL | the system with a real readout board | a bench | each product release |
 
 The unit and integration tests carry the CTest label `unit`, the system tests `system`, and every
-change runs them in all six presets (assumption: confirm with team for the hardware-in-the-loop
+change runs them in all six presets (ask your team for the hardware-in-the-loop
 row). The system tests run under the sanitizers too, so `asan-ubsan` running the real server finds a
 use-after-free in its shutdown path, and in the release build, whose optimizer exposes undefined
 behavior a debug build hides.
@@ -375,7 +373,7 @@ configuration with the result. Figure [](#fig-ch19-soak) shows the samples behin
 ## Hardware in the loop
 
 A **hardware-in-the-loop** bench replaces `minidaq_send` by a readout board on a dedicated network
-interface, with a pulser or a radioactive source for known input (assumption: confirm with team
+interface, with a pulser or a radioactive source for known input (ask your team
 which bench your scanner uses). The board's own counters take the sender's place, and the same
 identities must hold. Only a bench shows:
 

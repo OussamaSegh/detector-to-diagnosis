@@ -246,7 +246,7 @@ Fitting a point source's sinusoid gives back its position, and that is how MiniD
 its own geometry. Points at 20, 47, 80 and 100 mm come back about 3.6% closer to the axis (100 mm at
 96.6 mm; Exercise 12.2): a scale, not a shift. The histogrammer places lines at the crystals' front
 faces, R = 150 mm, but photons interact 5.9 mm deep on average, for an effective radius of about 156
-mm. Real geometry files include the mean depth of interaction (assumption: confirm with team what
+mm. Real geometry files include the mean depth of interaction (ask your team what
 radius your reconstruction uses); MiniDAQ records its radius in the header.
 
 ### Why keep list mode at all?
@@ -537,8 +537,8 @@ Image* IOD) of PS3.3 needs data only the DAQ has:
 The standardized uptake value (SUV) combines the activity concentration with the patient's weight
 (0010,1030), the dose and the injection time, decay corrected, so an error in the DAQ's times
 reaches every SUV. MiniDAQ records `created_utc` from the DAQ computer's clock; a production system
-must also tie the acquisition clock to UTC, for example with a time-mark tag (assumption: confirm
-with team how your scanner does it).
+must also tie the acquisition clock to UTC, for example with a time-mark tag (ask your
+team how your scanner does it).
 
 ### Where raw data fits
 
@@ -556,7 +556,7 @@ without disclosing health data; the DICOM images inside it are personal health d
 and similar laws (Chapter 17).
 
 So raw data must not leak identity: no patient name in a file name or a free-text description
-(assumption: confirm with team what your scanner's configuration descriptions may contain), and
+(ask your team what your scanner's configuration descriptions may contain), and
 simulated data carry the `simulated` flag in MDQ-L1's metadata. Figure [](#fig-ch12-boundary) draws
 the boundary.
 

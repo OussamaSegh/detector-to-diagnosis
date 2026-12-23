@@ -22,8 +22,6 @@ hour of unattended fuzzing. Milestone: 4 hours.
 
 ## Coding standards in regulated software
 
-### The intuition
-
 A coding standard lists things never and always to do, each with a reason. C++ needs one more than
 most languages: so many of its mistakes compile, pass the tests and fail in the field (a signed
 overflow, an ignored error code, a number parsed from text that was not one). Three standards
@@ -90,8 +88,6 @@ network-facing, which is why nobody had looked. Static analysis looks everywhere
 :::
 
 ## Static analysis and suppression policy
-
-### The intuition
 
 Static analysis reads code without running it: compiler warnings, *linters* matching syntax patterns
 (clang-tidy, cppcheck), and *semantic* analyzers following values along paths (the Clang Static
@@ -217,8 +213,6 @@ cannot. `.github/workflows/codeql.yml` runs it on pushes, pull requests and week
 
 ## Fuzzing parsers and network inputs
 
-### The intuition
-
 A unit test checks the inputs you thought of; a fuzzer generates the others. Coverage-guided fuzzers
 like libFuzzer mutate a *seed corpus* and keep every mutation that reaches new code; with
 AddressSanitizer and UndefinedBehaviorSanitizer, every memory error and signed overflow becomes a
@@ -312,8 +306,6 @@ adds symbolic links and FIFOs. Since 3.0 every path must also stay below the ser
 
 ## Compiler and linker hardening
 
-### The intuition
-
 Hardening flags do not make code correct. They make some memory errors harder to exploit, or turn
 them into a clean stop (a stack canary aborts before a function returns through an overwritten
 address). For a medical device, a stop with a clear message beats a wrong value in the data.
@@ -389,7 +381,7 @@ Most differences are inside this VM's noise: five runs of one build often spread
 filter on *none* from 4.5 to 6.9 µs). The sort is outside it; `release` plus only
 `-D_GLIBCXX_ASSERTIONS` reproduced it (34.5 µs against 31.7 µs), so the cost is the library's
 precondition checks. At about 36 µs per batch, 8.8 ns per single, against 100 ns at 10 M singles/s
-and 33 ns at 30 M singles/s (assumption: confirm with team), the margins are 11x and 3.8x. Measure
+and 33 ns at 30 M singles/s (ask your team), the margins are 11x and 3.8x. Measure
 again on the target hardware.
 
 ### Decision
@@ -405,8 +397,6 @@ while Chapter 5's gate allows.
 :::
 
 ## Dependency hygiene: pinned versions and the SBOM
-
-### The intuition
 
 Every third-party component is code you ship and did not write: know its version, be able to rebuild
 it, hear of its vulnerabilities. Each is SOUP (software of unknown provenance), and a software bill
@@ -464,7 +454,7 @@ known-anomaly review. Development tools get lighter records.
   manufacturers of "cyber devices" to provide an SBOM in premarket submissions, covering commercial,
   open-source and off-the-shelf components; in the EU, the MDR's IT-security requirements and MDCG
   2019-16 guide the same work. Whether your scanner is a cyber device is for your regulatory team
-  (assumption: confirm with team).
+  (ask your team).
 - **SOUP.** IEC 62304 expects each SOUP item identified, its requirements stated and its known
   anomalies evaluated (Chapter 14); the SBOM and the SOUP list are two views of the same pins.
 - **Tool confidence.** How much you must show about analyzers, fuzzers and compilers is tool

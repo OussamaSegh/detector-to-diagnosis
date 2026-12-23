@@ -30,7 +30,7 @@ where T is the trues a perfect scanner would record, and
 - A is the attenuation: the probability that both photons leave the body, exp(-mu d) for a chord d
   through a uniform medium;
 - L is the live fraction, the same for trues and scatters;
-- S is the scatter, before the normalization (assumption: confirm with team whether your scanner's
+- S is the scatter, before the normalization (ask your team whether your scanner's
   scatter model includes the normalization or not; MiniDAQ's tool divides by n before subtracting
   S);
 - R is the randoms, already counts of the scanner's own crystals.
@@ -197,7 +197,7 @@ Exercise 27.1 builds the general form for a source not every crystal sees alike.
 The efficiencies came out 3.4% rms wrong, near the Poisson error of 1,040 counts (3.1%); a bin's,
 averaged over ring pairs, 1.4%. For 1% per crystal: 10,000 counts each, 92 million coincidences,
 about 290 s at 10 MBq simulated. A real normalization scan takes hours
-(assumption: confirm with team how long yours is and how often it is repeated).
+(ask your team how long yours is and how often it is repeated).
 
 ### A normalization belongs to its settings
 
@@ -232,7 +232,7 @@ The tool models a water cylinder, averaged over each slice's oblique ring pairs:
 ### The outline is a model
 
 A scanner with a CT converts its image to coefficients at 511 keV; one without models the head from
-emission or MR data as water plus, at best, a skull (assumption: confirm with team which attenuation
+emission or MR data as water plus, at best, a skull (ask your team which attenuation
 correction your scanner uses). An outline 5 mm too large adds 10 mm of water to a central line:
 exp(0.096) = 1.10, 10% too many counts (Exercise 27.3). No software test can tell whether the
 outline is the patient's: part of H-12's residual risk.
@@ -251,7 +251,7 @@ object. The classic Gaussian in s failed:
 The 33 mm Gaussian gave 2.4 times the true scatter, almost 4 times at the center. The tails are
 short (water ends at 90 mm, the field of view at 113 mm): windowed scatter falls off within about 15
 mm of the edge, and a Gaussian that falls that fast is too peaked inside. The shape must come from a
-model of the object, a single scatter simulation or a Monte Carlo (assumption: confirm with team
+model of the object, a single scatter simulation or a Monte Carlo (ask your team
 which scatter model your reconstruction uses). The measurement uses the phantom simulated on a
 perfect scanner, averaged over views, scaled to the tails. The end of `tail_fit_scatter` in
 `tools/recon/corrections.py` does the scaling:
@@ -351,7 +351,7 @@ patient is the validation of the image chain (Chapter 30).
 - **The corrections tool makes part of the image.** It is a class T3 tool (TL-30), like the
   calibration procedure, with its tests, the bin-for-bin comparison and the measurement as evidence.
   In many products the corrections are a software item of the reconstruction; where the line runs
-  is a decision to record (assumption: confirm with team).
+  is a decision to record (ask your team).
 - **Corrections from the wrong inputs are a hazard.** H-12 (corrections computed from inputs that
   do not belong to the data) refines the preliminary hazard of wrong quantitative values. Its
   controls are the run record's inputs (RC-39) and the tool's refusal of a normalization with other

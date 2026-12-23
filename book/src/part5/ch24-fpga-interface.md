@@ -16,8 +16,6 @@ hours. If time is short, do Exercises 24.3 and 24.4.
 
 ## What an FPGA is, for a software engineer
 
-### The intuition
-
 A field-programmable gate array (FPGA) runs no instructions: it is a grid of small hardware blocks,
 wired when the chip is configured at power-up, all working at once on every clock edge. Firmware
 describes a circuit, not a program:
@@ -113,7 +111,7 @@ over a set, a push into a full FIFO). Exercise 24.3 writes the model in C++ for 
 
 `FakeBoard` (Chapter 22) does the same for the whole board. Verilator compiles SystemVerilog into
 C++, so MiniDAQ's tests could run against the real RTL; cocotb gives Python testbenches
-(assumption: confirm with team which simulators the firmware team uses and whether a shared
+(ask your team which simulators the firmware team uses and whether a shared
 co-simulation is worth setting up).
 
 ## Handshakes and back-pressure
@@ -254,7 +252,7 @@ Release notes name the supported firmware; the status reports each board's.
 - **The ICD is a design output**, controlled like the SRS: IEC 62304 expects the requirements and
   the architecture to identify hardware interfaces.
 - **Firmware is part of the device.** Whether FPGA firmware follows IEC 62304 or the hardware design
-  process decides which records the firmware team keeps (assumption: confirm with team). Either way,
+  process decides which records the firmware team keeps (ask your team). Either way,
   the firmware and software versions verified together are a configuration item, and the software's
   check enforces it.
 - **A refused board is a safe state**: bias and triggers off, the reason shown ("firmware 1.1.3 is

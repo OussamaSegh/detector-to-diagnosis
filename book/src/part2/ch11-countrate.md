@@ -14,8 +14,6 @@ its multiples policies). Reading: about 3 hours. Exercises: 11 hours. Milestone:
 
 ## Dead time and pile-up
 
-### The intuition
-
 A detector channel is not always ready. After a photon arrives, it spends a while integrating the
 light, digitizing the pulse and handing the event on: its *dead time* τ. A second photon in that
 time is either lost, or its light adds to the first event's energy: *pile-up*. At 1,000 photons per
@@ -25,7 +23,7 @@ Which part of the scanner shares one dead time matters as much as τ. MiniDAQ's 
 see about 900 singles per second at 100 MBq. But a block usually shares a light-sharing readout or
 an ASIC, so an event anywhere makes the whole block busy: MiniDAQ's 72 blocks of 256 crystals each
 see about 230,000 singles per second, a busy fraction near 20% at 1 µs. The unit and its dead time
-are properties of your front end (assumption: confirm with team); this chapter's values show the
+are properties of your front end (ask your team); this chapter's values show the
 effects, they do not predict a real scanner.
 
 ### Two models
@@ -287,7 +285,7 @@ to 1 ns at 100 MBq, against 6% for the best energy threshold, since the scatter 
 the object. At 30 MBq the two are comparable: 11% and 6.5%.
 
 Better time resolution allows a narrower window, better energy resolution a higher threshold
-(assumption: confirm with team your scanner's resolutions). Sweep each window, plot the NECR, and
+(ask your team your scanner's resolutions). Sweep each window, plot the NECR, and
 choose at the protocol's activity.
 
 ::: box-mistakes
@@ -304,7 +302,7 @@ choose at the protocol's activity.
 NEMA NU 2, *Performance Measurements of Positron Emission Tomographs*, specifies clinical PET
 scanners: it sets no limits, it defines how each figure of merit is measured. A brain-dedicated
 scanner sits between NU 2 and the small-animal NU 4, and the NU 2 phantoms may not fit a head
-(assumption: confirm with team which edition and adaptations specify your scanner).
+(ask your team which edition and adaptations specify your scanner).
 
 | Standard | Edition | Note |
 |---|---|---|

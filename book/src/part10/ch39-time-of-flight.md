@@ -36,7 +36,7 @@ whole chord. Chapter 8's estimate of the gain in signal-to-noise ratio, √(D / 
 gives less.
 
 Time of flight does not improve spatial resolution; it changes the statistics of the estimate, not
-its sharpness (assumption: confirm with team what the product's timing resolution is and how it is
+its sharpness (ask your team what the product's timing resolution is and how it is
 specified).
 
 ### What MiniDAQ already has
@@ -199,7 +199,7 @@ A point source at the center, in air, for three settings of `--ctr`:
 
 The widths, from 20 ps bins, are within a few percent of the set values. In this measurement the depth of
 interaction adds about 65 ps in quadrature, 4 ps at 500 ps. A real scanner's CTR is measured this
-way (NEMA NU 2), and the timing calibration should report it (assumption: confirm with team where
+way (NEMA NU 2), and the timing calibration should report it (ask your team where
 the product's CTR comes from and how it is kept current).
 
 ### Noise at equal counts
@@ -225,7 +225,7 @@ At 300 ps, without time of flight and with it:
 
 **Time of flight converges faster.** After one iteration the rod has 97% of its contrast with time
 of flight and 69% without, which needs three. For a clinical protocol this is the largest effect
-(assumption: confirm with team how the product's protocol was chosen).
+(ask your team how the product's protocol was chosen).
 
 **At equal contrast, the background is quieter.** After 12 iterations the background variability
 is 2.55% against 4.32%, a factor of 1.69; the filtered noise 3.4% against 4.8%, a factor of 1.39.

@@ -17,8 +17,6 @@ Exercises 17.1 to 17.3 and leave the extras.
 
 ## Security in the medical device life cycle
 
-### The intuition
-
 Safety asks what happens when software fails by accident; security, when someone makes it fail on
 purpose. They meet at the same harm: H-08 is a security threat (an unauthorized party controls the
 acquisition) with a safety harm (a scan stopped and repeated, with its dose).
@@ -68,7 +66,7 @@ this law for a "cyber device" (Chapter 13), whose manufacturer must:
 - have processes that reasonably assure cybersecurity, with updates and patches;
 - provide an SBOM including commercial, open-source and off-the-shelf components.
 
-A scanner on the hospital network is very likely a cyber device (assumption: confirm with team how
+A scanner on the hospital network is very likely a cyber device (ask your team how
 your scanner has been classified).
 
 In the EU, the MDR's Annex I asks for software developed taking into account "information security"
@@ -80,7 +78,7 @@ artifacts in other words.
 Two newer EU laws come up, and neither replaces the MDR. The Cyber Resilience Act (Regulation (EU)
 2024/2847) excludes MDR and IVDR products (Article 2(2)), though a tool sold outside the device can
 fall under it. The NIS2 Directive (Directive (EU) 2022/2555) covers organizations, such as a medium
-or large manufacturer's networks and incident reporting (assumption: confirm with team how your
+or large manufacturer's networks and incident reporting (ask your team how your
 company has assessed both).
 
 Every authority asks for the same things: a threat model, security requirements traced to tests, an
@@ -103,8 +101,6 @@ MiniDAQ. The documents keep moving, so date every one you cite:
 :::
 
 ## Threat modeling
-
-### The intuition
 
 A threat model answers four questions, as Adam Shostack put them: what are we working on, what can
 go wrong, what are we going to do about it, and did we do a good enough job? The first needs a
@@ -474,7 +470,7 @@ invariant, enforce it with a test, then filter.
 
 Penetration testing is the last layer: people who did not write the software try to break it, threat
 model in hand. MiniDAQ has not been penetration tested, and its model says so; the FDA expects such
-results (assumption: confirm with team who performs it for your scanner).
+results (ask your team who performs it for your scanner).
 
 ::: box-mistakes
 - **Testing the happy path of security.** The security test is that everyone but the operator cannot
@@ -562,8 +558,8 @@ Researchers, hospital security teams and customers find vulnerabilities too. Coo
 vulnerability disclosure turns their report into a fix before an exploit: a published channel, an
 acknowledgment, a fix, an agreed disclosure date, and an advisory. ISO/IEC 29147 covers disclosure,
 ISO/IEC 30111 internal handling, and section 524B makes it law for cyber devices. MiniDAQ's
-`SECURITY.md` says where to report, and section 8 of the threat model gives the steps (assumption:
-confirm with team your company's process).
+`SECURITY.md` says where to report, and section 8 of the threat model gives the steps (ask
+your team your company's process).
 
 An incoming vulnerability is a problem report like any other (Chapters 14 and 16), with a clock: the
 disclosure date is fixed, and those who need the fix are in hospitals.
@@ -604,7 +600,7 @@ What the regulated setting adds to this chapter's examples:
   seen the code.
 - The security risk assessment uses exploitability and feeds the safety risk file; a vulnerability
   that can lead to harm is evaluated as a hazard (Chapter 15) on the manufacturer's scales
-  (assumption: confirm with team which scale your scanner uses, for example CVSS with a medical
+  (ask your team which scale your scanner uses, for example CVSS with a medical
   device rubric).
 - The hospital receives secure installation and operation documentation, often the MDS2 form
   (*Manufacturer Disclosure Statement for Medical Device Security*), which states the site's

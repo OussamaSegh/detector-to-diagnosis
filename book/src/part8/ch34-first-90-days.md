@@ -290,7 +290,7 @@ changing it, and record the answer next to the value. Chapter 50 covers how to t
 ::: box-regulated
 - **Competence and training.** ISO 13485 expects the competence of personnel who affect product
   quality to be determined, and training to be provided and recorded (clause 6.2; how your company
-  records it is an assumption: confirm with team). The first 90 days are part of that: record what
+  records it is for your team to confirm). The first 90 days are part of that: record what
   was learned and how competence was confirmed, for instance by the first change and problem report
   taken through the process.
 - **Maintenance.** IEC 62304's maintenance process expects modifications to be analyzed for their

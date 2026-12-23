@@ -22,7 +22,7 @@ units. MiniDAQ took the energy as code times 0.5 keV and the time as sent, which
 an ideal detector. Real crystals differ in three ways:
 
 - **Gain.** Light yield, light collection, photon detection efficiency and overvoltage (Chapter 22)
-  vary; the code per keV varies by about 10% (assumption: confirm with team for your detectors).
+  vary; the code per keV varies by about 10% (ask your team for your detectors).
 - **Saturation.** A fired SiPM cell cannot fire again within the pulse, so the response bends: of
   N cells and n photons, about N (1 - exp(-n / N)) fire. In energy terms, S(E) = E_sat
   (1 - exp(-E / E_sat)), with E_sat measured on the bench. With E_sat = 1500 keV, 511 keV reads
@@ -295,7 +295,7 @@ The procedure writes a table only when every crystal passes every criterion. The
 
 Each bounds what one step can get wrong: counts and pairs the statistical errors, width and gain
 a fit that found something else, the curve error the model, the residual what the delays did not
-explain (assumption: confirm with team, against your scanner's specification). Then come the
+explain (ask your team, against your scanner's specification). Then come the
 server's own limits, which `server_refusals` in `tools/calib/table.py` applies:
 
 ```{.python include="tools/calib/table.py" from="# The server's own limits" to="\"max_abs_time_offset_ps\": 5000}"}
@@ -338,7 +338,7 @@ Some inputs make a table that passes everything and is wrong:
 - **A detector that changed during the acquisition** gives a table of its average.
 
 So H-11 keeps a residual risk, controlled by daily quality control with a phantom
-(assumption: confirm with team). The source, its holder and its position are part of the procedure,
+(ask your team). The source, its holder and its position are part of the procedure,
 which is versioned and named in the table's `procedure` field.
 
 ## Watching the calibration during a run
@@ -357,7 +357,7 @@ flagged if its mean is further from 511 keV than the tolerance (`calibration_jso
 
 Scatter pulls the window mean down: with a 90 mm water phantom it was 506.5 keV, 0.9% below 511
 (section 5 of the measurement), so a 2% tolerance leaves about 1% for real drift. A flagged block
-is a reason to look, not a fault (assumption: confirm with team how a drift alarm is handled); in
+is a reason to look, not a fault (ask your team how a drift alarm is handled); in
 daily quality control it is a reason to recalibrate.
 
 ::: box-regulated
@@ -374,7 +374,7 @@ daily quality control it is a reason to recalibrate.
 - **The table is a configuration item.** Its id, version, scanner serial and CRC identify it as a
   SOUP item's version identifies the SOUP. A site's tables are records of the device's servicing;
   who may make them, with which procedure version and which source, belongs in the service
-  documentation (assumption: confirm with team).
+  documentation (ask your team).
 - **The acceptance criteria are requirements.** SRS-CAL-007 states them, and tests show that the
   procedure refuses each kind of bad input. Changing a criterion is a change to a requirement, with
   a change request.

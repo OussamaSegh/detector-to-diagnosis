@@ -151,7 +151,7 @@ Three loops beat:
 - with hardware, the slow control, every 100 ms by default, at most 3 s.
 
 The limits are many periods long on purpose: killing a busy server during a scan does more harm
-than the hang. The longest legitimate pause decides each limit (assumption: confirm with team,
+than the hang. The longest legitimate pause decides each limit (ask your team,
 against the slowest command and the slowest board operation).
 
 ### The watchdog thread
@@ -180,7 +180,7 @@ minute. The server ran under a stand-in for systemd with `WatchdogSec=10s`:
 
 A healthy server pinged every 5.00 s for 32 s. The bound is the interval plus the longest silence
 limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start
-(assumption: confirm with team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
+(ask your team). Figure [](#fig-ch25-watchdog) puts the measured times on one axis.
 
 ```{.figure #fig-ch25-watchdog src="book/figures/tikz/ch25/watchdog.tex" caption="The measured run with the hung_bus fault. The slow control never beats; the first check after its 3 s limit withholds the ping, and systemd acts 10 s after the last ping it received." alt="Time line from 0 to 16 seconds. The slow-control row is hung from the start. A dashed line at 3 s marks it unhealthy. The watchdog thread pings at 0.01 s, and at 5.01 s it sends an unhealthy status and no ping. A line at 10.01 s marks systemd acting. Arrows show WatchdogSec as 10 s and the worst case for any hang as 15 s." width="95%"}
 ```
@@ -197,7 +197,7 @@ Figure [](#fig-ch25-service) shows the whole life cycle.
 
 A hung kernel needs the PC's hardware watchdog (`RuntimeWatchdogSec=` in `system.conf`), which
 resets the machine; whether a reset suits a scan is a platform decision
-(assumption: confirm with team).
+(ask your team).
 
 ## Least privilege for a service
 
@@ -289,7 +289,7 @@ key in `/etc/minidaq/update-keys/`:
 
 Then product, platform, version (Semantic Versioning, Exercise 25.2), size and digest are checked;
 only then is anything written. Several keys allow rotation. The private key stays in a hardware
-security module or on an offline machine (assumption: confirm with team how the key is held and who
+security module or on an offline machine (ask your team how the key is held and who
 may sign). Figure [](#fig-ch25-bundle) shows the order.
 
 ```{.figure #fig-ch25-bundle src="book/figures/tikz/ch25/bundle.tex" caption="The checks a bundle passes, in order. The signature is checked before any byte of the manifest is parsed, nothing is written before the archive's digest matches, and every refusal leaves the installed system as it was." alt="Five boxes in a row: the Ed25519 signature, product and platform id, a version newer than the confirmed one, archive size and SHA-256, then extraction checked against MANIFEST.sha256. Under each, a red arrow names what it refuses: an unknown key, another product or platform, an older version, damage in transit, and missing, extra or altered files." width="95%"}
@@ -377,7 +377,7 @@ Exercise 25.4).
 Updating the platform is the same problem at scale: RAUC, SWUpdate and Mender install root file
 systems into A/B partitions with bootloader fallback, OSTree switches versioned trees at boot, all
 signing bundles and all platform SOUP, and secure boot moves the check into the hardware's root of
-trust. The choice is the platform team's (assumption: confirm with team); MiniDAQ's updater only
+trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
 touches `/opt/minidaq`. Figure [](#fig-ch25-images) shows both kinds of update.
 
 ```{.figure #fig-ch25-images src="book/figures/tikz/ch25/images.tex" caption="Updating the platform and updating MiniDAQ. A secure-boot chain verifies each stage before it runs the next; an image framework writes the root file system that is not running and the bootloader falls back if it fails. MiniDAQ's updater touches only its own two slots under /opt/minidaq. A generic drawing, not any framework's layout." alt="Left: four stacked boxes, firmware as the root of trust, bootloader, kernel and root file system, each verifying the next. Right: a disk with a boot partition holding the bootloader and its state, two root file systems, root A running and root B holding the update, with arrows from the boot partition: boot the update to root B and, dashed, fall back if it fails to root A. Below them, /opt/minidaq with MiniDAQ's own slots a and b. A note says an image framework such as RAUC, SWUpdate, Mender or OSTree writes root A or B, while MiniDAQ's updater writes only its slots." width="95%"}
@@ -461,7 +461,7 @@ unsigned one (SRS-CAL-008). The QC tool refuses a run it cannot verify (`minidaq
 signs its report (`--sign`). All of it is off until the site installs keys.
 
 Two limits remain. The run key is readable by the server's account, so a signature shows that the
-account wrote the run, not that nobody misused it (assumption: confirm with team how keys are
+account wrote the run, not that nobody misused it (ask your team how keys are
 held). And a crash between record and signature leaves a run that does not verify: loud, but
 someone must decide what to do with it.
 

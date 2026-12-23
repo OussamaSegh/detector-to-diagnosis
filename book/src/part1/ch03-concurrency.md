@@ -14,8 +14,6 @@ Exercises: 10 to 14 hours, of which Exercise 3.3 alone takes 4 to 6. Milestone: 
 
 ## Threads, std::jthread and stop tokens
 
-### The intuition
-
 This section shows how MiniDAQ's pipeline uses Chapter F5's threads, `std::jthread`, condition
 variables and stop tokens: a few long-lived threads, one per stage, never one per packet or batch.
 
@@ -71,8 +69,6 @@ thread, 12 to 23 on another) and merged downstream (Chapter 10).
 :::
 
 ## The memory model: atomics, orders and happens-before
-
-### The intuition
 
 Compilers reorder memory accesses, CPUs execute out of order and buffer stores, and each core sees
 memory through its own caches. The [C++ memory model]{.idx key="memory model"} says which
@@ -173,8 +169,6 @@ per-slot sequence numbers, and neither frees memory while running.
 :::
 
 ## Ring buffers: SPSC, MPMC and batching
-
-### The intuition
 
 A [ring buffer]{.idx} is an array used as a circular queue (Chapter F7): the producer writes at
 `tail`, the consumer reads at `head`, and each index has one writer, so the single-producer
@@ -307,8 +301,6 @@ path and use several SPSC queues where you can.
 
 ## Pipeline design: batches, back-pressure and drop accounting
 
-### The intuition
-
 A pipeline is a chain of stages joined by bounded queues: its throughput is its slowest stage's, its
 latency the sum of stage latencies plus queueing. An unbounded queue before a slow stage grows until
 memory runs out, turning a slowdown into a crash. When a bounded queue is full, something has to
@@ -365,7 +357,7 @@ so the boards never stall, but throw the batch away and count every word.
 ```{.cpp include="minidaq/src/pipeline/acquisition_pipeline.cpp" snippet="source"}
 ```
 
-Which policy is right depends on the front-end (*assumption: confirm with team* whether the boards
+Which policy is right depends on the front-end (ask your team whether the boards
 have flow control, how deep their buffers are, and whether losing a burst or stalling the detector
 is the lesser harm). Non-negotiable: a loss is counted where it happens and reported, because
 dead-time and randoms corrections need to know how much data was lost (Chapter 11). Exercise 3.5
@@ -434,7 +426,7 @@ threads on four cores dominate. Exercise 3.3 adds busy-time accounting, and Chap
 finds the sort three times slower than it had to be.
 
 Even the slowest configuration handles 33 M words/s: three times the working rate of 10 M
-singles/s (assumption: confirm with team), but only just above Chapter 2's high-activity estimate
+singles/s (ask your team), but only just above Chapter 2's high-activity estimate
 of 30 M. Measure on the real acquisition PC. Figure [](#fig-ch03-batches) shows the pipeline and
 its sort stage against the batch size.
 
@@ -449,8 +441,6 @@ its sort stage against the batch size.
 :::
 
 ## Testing concurrent code: TSan, stress tests, latches and barriers
-
-### The intuition
 
 A passing test shows only that the interleavings it ran were fine (Chapter F5). *Stress tests* make
 bad interleavings likely; *race detectors* report a race even when it did no harm. Neither proves

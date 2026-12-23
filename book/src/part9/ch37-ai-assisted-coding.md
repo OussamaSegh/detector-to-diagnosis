@@ -179,8 +179,7 @@ becomes part of the product. It is TL-48, off the shelf, unpinned because it is 
 **What is validated?** Not the assistant, whose output varies between runs, prompts and models, but
 the process around it, every part of which already exists: review, tests, static analysis and
 sanitizers, CI, the release checks, independent reviews and measurements. On class C software, the
-team also decides whether an assistant may change class C items at all (assumption: confirm with
-team).
+team also decides whether an assistant may change class C items at all (ask your team).
 
 **What is recorded?** Each assisted commit names the assistant in a `Co-Authored-By:` trailer.
 `tools/ai_provenance.py` (TL-47) reads those trailers with Git's own rule (Chapter 36) and reports
@@ -221,7 +220,7 @@ An assistant sends what it reads to its provider, and three rules follow:
   The pre-commit hook (Chapter 32) refuses an address in a staged change, and the commit policy's
   identity rule (Chapter 36) exists because addresses reached the history anyway.
 - **The provider's terms** say whether it keeps or trains on what it receives; the development plan
-  names the allowed assistants and agreements (assumption: confirm with team).
+  names the allowed assistants and agreements (ask your team).
 
 ## The assistant in the threat model
 
@@ -326,7 +325,7 @@ requirements named by CR-0024) pass; every starter of the chapter fails. Tag `ch
 - Keep patient data, credentials and confidential documents out of its context, and limit its rights
   with permissions, isolation and review. An agent's record, not its summary, is reviewed (Part XI).
   AI inside the device and software as a medical device (Chapter 49), the licensing of generated
-  code (assumption: confirm with team), automatic review assistants and productivity are left out;
+  code (ask your team), automatic review assistants and productivity are left out;
   the further reading has a study of the security of assistant-written code.
 
 ## Further reading {.unnumbered}

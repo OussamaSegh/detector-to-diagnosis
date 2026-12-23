@@ -304,8 +304,8 @@ builds test the library, not the module, whose checks are tested from Python.
   number of threads. SRS-REC-009 (CR-0034) adds the output the caller gives: written in place,
   or refused before anything is written.
 - **The reference is a decision.** Which implementation defines the right answer, and when that
-  changes, belongs in an ADR and a change request, not in a commit message (assumption: confirm
-  with team how your organization records a change of reference implementation).
+  changes, belongs in an ADR and a change request, not in a commit message (ask your
+  team how your organization records a change of reference implementation).
 :::
 
 ::: box-mistakes

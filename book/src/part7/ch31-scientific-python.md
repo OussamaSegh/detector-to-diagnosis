@@ -326,7 +326,7 @@ library's `tomllib`, with a built-in default:
 
 The report records the protocol's name and version. A site tightens a limit by writing a file, not
 code. These limits come from the simulator; a real scanner's come from its specification and
-baseline (Chapter 30, assumption: confirm with team).
+baseline (Chapter 30, ask your team).
 
 `quality_control` fills the histograms, fits, and turns every result into a check with its value,
 error, limit and verdict. The photopeak's three checks are below; the timing, rate and record
@@ -424,7 +424,7 @@ speed cost?
 ::: box-regulated
 - **A tool whose output is evidence.** The package is tool TL-33, validated like Chapter 20's test
   tools, with tests that show it can fail; it is not part of the device
-  (assumption: confirm with team how your organization classifies analysis tools).
+  (ask your team how your organization classifies analysis tools).
 - **Requirements a test can check.** SRS-ANA-001 to SRS-ANA-006 state the reader's refusals, the
   fit's error bounds, the time difference, the rate tests, the report's checks and exit statuses,
   and the manifest; each test carries its requirement's tag.
@@ -436,7 +436,7 @@ speed cost?
   and the tool list; an upgrade is a change request with a SOUP review. CR-0017 records the change
   and ADR 0026 the decision; Conan, lmfit and Jupyter were proposed and not approved.
 - **Records that can be traced.** A QC record naming its inputs by SHA-256 and its code by commit is
-  what an auditor asks for (assumption: confirm with team the retention and format of QC records at
+  what an auditor asks for (ask your team the retention and format of QC records at
   your sites).
 :::
 

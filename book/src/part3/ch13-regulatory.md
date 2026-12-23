@@ -16,8 +16,6 @@ beyond that, and the exercises are in Python. Reading: about 3 hours. Exercises:
 
 ## Why regulation shapes software
 
-### The intuition
-
 A regulator asks one question in many forms: *how do you know?* Does the scanner measure what it
 claims? Did a change break it? "I tested it" is not enough: the answer must be in records someone
 else can read years later.
@@ -314,7 +312,7 @@ The software evidence ends up in documents about the whole scanner:
 - **IEC 60601-1-2.** The electromagnetic disturbances standard (2014, amended 2020) sets the
   immunity and emission tests the scanner passes while keeping its essential performance. If that
   performance is stated in counts, such as no coincidence lost without notice, the laboratory sees
-  it through the DAQ's counters (assumption: confirm with team which essential performance your
+  it through the DAQ's counters (ask your team which essential performance your
   scanner declares).
 - **IEC 82304-1.** Standalone health software on a general computing platform, such as
   reconstruction software, gets product-level requirements from IEC 82304-1:2016 and its life cycle

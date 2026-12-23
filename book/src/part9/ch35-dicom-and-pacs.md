@@ -193,7 +193,7 @@ For a patient on their back, head first (HFS), gantry (x, y, z) is LPS (x, −y,
 posterior, as viewers expect of an axial slice.
 
 Any other patient position is refused (SRS-DCM-004). A prone patient needs the gantry frame and the
-bed's direction confirmed by the people who built them (assumption: confirm with team the gantry
+bed's direction confirmed by the people who built them (ask your team the gantry
 frame of your scanner and the positions it supports).
 
 The tests place one hot pixel at gantry x = +19 mm and y = +29 mm in the third slice, and require it
@@ -365,7 +365,7 @@ first sites.
 - **Classification.** In a scanner the export is software of the medical device. A series filed
   under the wrong patient is a serious hazard (H-15, preliminary hazard HZ-5), which makes the
   item class C under IEC 62304 unless a control outside the software is credited, such as the
-  archive's reconciliation of unmatched studies (assumption: confirm with team and Chapter 14's
+  archive's reconciliation of unmatched studies (ask your team and Chapter 14's
   rules).
 - **Risk controls.** H-15 to H-17 with RC-47 to RC-51: identifiers from the order only, UIDs
   derived from the content, values within half a slope, every pixel in its place for each

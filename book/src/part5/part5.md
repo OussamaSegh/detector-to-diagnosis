@@ -1,11 +1,14 @@
 # Part V: Hardware interfacing, embedded Linux and networking {.part}
 
 Part V (four chapters) is about the boundary between MiniDAQ and the electronics of the scanner.
-You will not design the front-end boards or their firmware, but as the lead of the DAQ software
-you must speak their language: drive their registers, keep their detectors biased and within
-temperature, receive their data at line rate, agree with the firmware team on every bit that
-crosses the boundary, and run all of it on a Linux platform that can be built, updated and
-audited.
+You will not design the front-end boards or their firmware. As the lead of the DAQ software, you
+must still speak their language:
+
+- drive their registers;
+- keep their detectors biased and within temperature;
+- receive their data at line rate;
+- agree with the firmware team on every bit that crosses the boundary;
+- run all of it on a Linux platform that can be built, updated and audited.
 
 Until now MiniDAQ took its words from a simulator or from a UDP stream that a test program sent.
 Part V puts hardware behind the same ports, with simulated hardware for every test and a real

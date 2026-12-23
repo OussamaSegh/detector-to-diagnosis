@@ -17,8 +17,6 @@ Exercises: 3.5 to 4.5 hours. Milestone: 4 hours. If time is short, do Exercises 
 
 ## The receive path, from the wire to `read()`
 
-### The intuition
-
 A datagram waits in a row of queues on its way to MiniDAQ, each with a size, a filler, an emptier,
 and a counter for what did not fit. A drop happens where filling outpaces emptying for longer than
 the queue absorbs, and that counter is its only record. To find a loss, read the counters in path

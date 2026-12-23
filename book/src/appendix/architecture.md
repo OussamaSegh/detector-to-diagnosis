@@ -44,7 +44,7 @@ design of every unit and interface between units. So an item's boundary matters:
 per item, decides how much design and verification it needs (Chapter 14).
 
 The standard names no notation. MiniDAQ uses Markdown text and tables, two Graphviz diagrams, and
-three JSON files that tools check (assumption: confirm with team which templates and notations your
+three JSON files that tools check (ask your team which templates and notations your
 quality system prescribes).
 
 The map from these expectations to MiniDAQ's records:
@@ -126,7 +126,7 @@ figure shows the boundaries that do segregate:
   acquisition, in other processes, from files. In this book it is a set of tools: the corrections
   and reconstruction (TL-30, TL-31) and the DICOM export (TL-44) are class T3, the analysis package
   TL-33 class T2. In a scanner it is device software, and Chapter 35's serious HZ-5 would make the
-  export class C unless a control outside the software is credited (assumption: confirm with team).
+  export class C unless a control outside the software is credited (ask your team).
 
 ### What class C would add
 
@@ -468,8 +468,7 @@ Figure [](#fig-app-change) collects the list.
 
 ## Checklist for an architecture review
 
-Use it on MiniDAQ at a release, or adapt it to your team's procedure (assumption: confirm with
-team which review records your quality system requires).
+Use it on MiniDAQ at a release, or adapt it to your team's procedure (ask your team which review records your quality system requires).
 
 1. Every item in the item list still has one responsibility, and the history shows no two items
    that always change together.

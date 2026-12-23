@@ -46,7 +46,7 @@ backward is caught by nothing.
 Most scanners give every board the same clock by wire. A reference oscillator of 10 to 100 MHz
 feeds a tree of fan-out buffers and a cable to each board, where a phase-locked loop (PLL)
 multiplies it into the sampling clock. A start pulse travels the same tree, so all counters clear on
-the same reference edge (assumption: confirm with team how the product's boards are clocked and
+the same reference edge (ask your team how the product's boards are clocked and
 started). Figure [](#fig-ch38-tree) shows the tree.
 
 ```{.figure #fig-ch38-tree src="book/figures/tikz/ch38/tree.tex" caption="How a scanner shares one time base. The reference and the start pulse reach every board through a fan-out; each board's phase-locked loop multiplies the reference into the sampling clock its counter and fine time measurement count. A loop that loses lock and locks again can come back elsewhere." alt="Block diagram: a reference oscillator and a start pulse enter fan-out buffers; cables lead from the fan-out to boards 1, 2 and 72, each with a PLL times N, then a counter with fine time, then time stamps. A note under the fan-out says cables of matched lengths, or delays measured once. A note under the last PLL, in the alarm color, says lock lost, relocked elsewhere: the board's times move." width="95%"}
@@ -54,8 +54,7 @@ started). Figure [](#fig-ch38-tree) shows the tree.
 
 A PLL steers an oscillator until its divided output agrees in phase with the reference; while it
 does, it is **locked**, and a lock detector says so. When the reference jumps, the loop loses lock
-and later locks again, possibly a whole period away, or a fraction of one (assumption: confirm with
-team what the product's boards do after a relock). The board's time stamps then move by an amount
+and later locks again, possibly a whole period away, or a fraction of one (ask your team what the product's boards do after a relock). The board's time stamps then move by an amount
 nothing in its data stream records.
 
 The tree gives every board the reference's frequency and fixed cable delays that a calibration
@@ -106,7 +105,7 @@ which adds one read-only register (`hw/feb.toml`, ICD-FEB version 5):
 
 A flag alone would miss a loop that relocks between two slow-control reads, 100 ms apart, so the
 firmware counts losses in the loop's own clock domain. Like `datagrams_sent` of Chapter 24, the count
-restarts at every trigger enable (assumption: confirm with team that the firmware counts a loss that
+restarts at every trigger enable (ask your team that the firmware counts a loss that
 ends before the next read). The slow control reads it in every cycle, after switching the triggers:
 
 ```{.cpp include="minidaq/src/hw/slow_control.cpp" snippet="clock-status"}
@@ -204,8 +203,8 @@ harmless 20 ps at high counts. The monitor asks for both:
 
 A block is at alarm above 250 ps and 5 standard deviations, at warning above 100 ps with the same
 significance. These limits suit a scanner without time of flight: 250 ps moves a time-of-flight
-position by 37 mm, so a time-of-flight scanner needs tighter limits and more counts (assumption:
-confirm with team the limits for the product).
+position by 37 mm, so a time-of-flight scanner needs tighter limits and more counts (ask
+your team the limits for the product).
 
 The status reports each block's level, offset and standard deviation, and for the scanner the worst
 level, chi-square per degree of freedom and the intervals at alarm. The integrity verdict counts
@@ -268,7 +267,7 @@ What it cannot see is part of its specification, and H-02's residual risk says s
 - **A shift below the limits.** The monitor reports and does not repair: a run whose times moved is
   better repeated than mended.
 - **A source that moves.** A moving bed or a redistributing tracer changes the pairs' means;
-  chi-square shows it as unexplained, a reason to look, not proof (assumption: confirm with team;
+  chi-square shows it as unexplained, a reason to look, not proof (ask your team;
   MiniDAQ has no reference per bed position, and its measurements use a static source).
 
 RC-53, the monitor, and RC-54, the lock status, each cover what the other misses: the lock status

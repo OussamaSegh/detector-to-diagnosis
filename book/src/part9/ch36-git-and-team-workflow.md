@@ -306,7 +306,7 @@ The hosting service adds controls a repository alone cannot have:
 - a rule that commits on the branch be signed.
 
 They are settings outside the repository's change control, so a team records them in its
-development plan and checks them at each release (assumption: confirm with team which of them your
+development plan and checks them at each release (ask your team which of them your
 repository uses, and who can change them).
 
 MiniDAQ, with one maintainer, uses none of them, and its threat model's gap "The build runs the
@@ -453,7 +453,7 @@ policy's first commit; CI's step passes on `main`; `docs.trace`, `docs.tools` an
   procedure controls, not files.
 - An author is a claim; signatures and protected branches make it more, and the review's outcome is
   recorded in the repository. Git LFS, submodules, monorepositories, Gerrit, Sigstore and 21 CFR
-  Part 11 on electronic records are left out (assumption: confirm with team which records your
+  Part 11 on electronic records are left out (ask your team which records your
   quality system treats as electronic records); *Pro Git* covers the Git side.
 
 ## Further reading {.unnumbered}

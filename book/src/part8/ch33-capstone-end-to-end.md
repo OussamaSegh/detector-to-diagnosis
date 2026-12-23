@@ -273,7 +273,7 @@ The tool's first run, on release 0.7.0's evidence (`measurements/ch33/acceptance
 six passes, the chain's two MISSING and the repository criterion STALE: the right answer.
 
 The targets are book-level numbers; a manufacturer's come from the system requirements and design
-validation (assumption: confirm with team). The software team owns the mechanism: written criteria,
+validation (ask your team). The software team owns the mechanism: written criteria,
 read the same way every time, with nothing passing by being absent.
 
 Figure [](#fig-ch33-acceptance) shows the specification's verdicts from the first candidate to
@@ -325,7 +325,7 @@ the release record (SDP version 12, section 8).
 
 ::: box-regulated
 - **System testing.** IEC 62304 expects software system testing against the requirements, with
-  results recorded and anomalies evaluated (clause 5.7; assumption: confirm with team how yours are
+  results recorded and anomalies evaluated (clause 5.7; ask your team how yours are
   recorded). The end-to-end run is MiniDAQ's system test of the whole chain, kept as release
   evidence.
 - **Release.** Verification complete and evaluated, residual anomalies documented, the version
@@ -335,7 +335,7 @@ the release record (SDP version 12, section 8).
   that.
 - **Acceptance criteria are not the team's choice.** The targets in `acceptance.json` are
   book-level; a manufacturer derives them from the system requirements and design validation
-  (assumption: confirm with team), and changes them through change control.
+  (ask your team), and changes them through change control.
 - **Records.** CR-0020 (the change), ADR 0028 (the decisions and the options not taken), MDQ-PR-055
   (the defect the chain found), TL-40 to TL-42 (the new tools), the SRS version 22, the
   development plan version 12, the threat model version 8 (reviewed: no new element of the running

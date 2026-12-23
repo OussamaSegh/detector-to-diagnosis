@@ -15,7 +15,7 @@ If time is short, do Exercise 51.1.
 ## The shape of a small medtech team
 
 A scanner's software team has more roles than people, so most people hold several. A typical team,
-and what each role needs from an engineer (assumption: confirm with team; roles and names differ
+and what each role needs from an engineer (ask your team; roles and names differ
 between companies, and the quality system's procedures say who may approve what):
 
 | Role | Owns | Needs from you |
@@ -235,8 +235,8 @@ records. Use it to find thin knowledge, never to rank colleagues.
 ## Toward technical lead
 
 Many engineers become their team's technical lead after some years: the owner of the software's
-technical direction, with or without reports. The roles differ between companies (assumption:
-confirm with team; in some, the quality system's software lead is a manager, in others a senior
+technical direction, with or without reports. The roles differ between companies (ask
+your team; in some, the quality system's software lead is a manager, in others a senior
 engineer), but what changes on the way is similar.
 
 **From code to system.** A lead is judged by the system's and the team's results, not their own
@@ -348,7 +348,7 @@ history row; `ctest -L unit -R ch51` passes; every starter of the chapter fails 
 - Knowledge held by one person is a risk the history reveals; a coding assistant holds none between
   sessions. The way to technical lead runs from code to system: decisions written down, others
   multiplied, plans and risks. Managing people, distributed teams, project methods and career
-  ladders depend on the company and are left out (assumption: confirm with team).
+  ladders depend on the company and are left out (ask your team).
 
 ## Further reading {.unnumbered}
 

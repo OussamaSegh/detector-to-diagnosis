@@ -22,8 +22,6 @@ hides the hardware counters, so the chapter also shows what you learn without th
 
 ## Benchmark hygiene
 
-### The intuition
-
 A benchmark is an experiment, with a control, noise and ways to be wrong: code the compiler deleted,
 data always in cache, a predictor that memorized the input, a changed frequency, one quiet run. Ask:
 "what would the hardware have to be doing for this number to be true?"
@@ -113,8 +111,6 @@ versions in one session, never today's number with last week's.
 :::
 
 ## Finding where the time goes: perf and flame graphs
-
-### The intuition
 
 A benchmark answers "how fast is this piece?", a profiler "which piece matters?" A sampling profiler
 records each thread's call stack, say 999 times per second; a function in 12% of the samples used
@@ -253,8 +249,6 @@ timelines; both need hardware counters.
 :::
 
 ## The compiler as a tool
-
-### The intuition
 
 Compiler options are measurable inputs. `-O2`, this book's release default, does nearly every
 optimization that does not trade size for speed, and since GCC 12 vectorizes loops whose gain is
@@ -468,7 +462,7 @@ that doubles the rate. `docs/performance-budget.md` lists each stage's cost, mar
 | Energy spectrum | 0.44 (0.81 for a constant code) | over 100x | over 40x | Exercise 5.4 |
 | Whole pipeline (5 threads, 4 vCPUs) | 11.6 | 8.6x | 2.9x | `bm_pipeline` |
 
-The 30 M singles/s column uses Chapter 2's high-activity estimate (assumption: confirm with team).
+The 30 M singles/s column uses Chapter 2's high-activity estimate (ask your team).
 The receive stage comes in Chapters 9 and 23, and the pair stage shows only in the whole-pipeline
 row, which binds at under 3x margin at the high rate. The gate re-measures every row on every merge
 request; a margin below two is a design discussion. Figure [](#fig-ch05-budget) shows the margins on

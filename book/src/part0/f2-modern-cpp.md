@@ -20,8 +20,6 @@ lambdas. Reading: about 3 hours. Exercises: 3 to 4 hours. Reading MiniDAQ: 45 mi
 
 ## The running example, in C++98
 
-### The intuition
-
 Every feature in this chapter was added to make real code shorter, safer or faster, so watch each
 replace the code it was made for. The running example is the first thing anyone computes from a
 list-mode file: the energy spectrum of the singles in a range, and the fraction in the 511 keV

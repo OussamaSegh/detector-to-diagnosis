@@ -7,15 +7,20 @@ measured and plain; what changes is the length of its sentences and how often it
 
 ## The rules
 
-1. **One idea per sentence.** Aim for 20 words on average. Split any sentence over 35 words.
+1. **One idea per sentence.** Aim for 20 words on average. Split any sentence over 35 words; none
+   may be over 40. A list of more than three items, or of items that are clauses, becomes a
+   bulleted list.
 2. **A parenthesis over ten words becomes its own sentence.** Short glosses stay: "(vDSO)",
    "(Chapter 6)".
 3. **A list is introduced by a colon or set as a bulleted list.** Never put a comma list inside a
    clause ("Every number, sensitivity, count-rate curves, the image itself, is computed...").
 4. **The rule first, then the reason, then the number.**
-5. **At most one record identifier per paragraph in running text** (MDQ-PR, CR, SRS, H-, RC-,
-   ADR, TL-). Where a paragraph needs more, end the section with one line, "Records: ...".
-   Identifiers inside "Regulated" boxes and tables are fine.
+5. **Name a record, then cite it.** Running text calls a hazard, a control or a problem report
+   by what it is ("the silent-loss hazard", "the sorter's tie defect"), with its identifier in
+   parentheses the first time in a section and not again. At most one identifier per paragraph
+   and eight per 1,000 words of running text (MDQ-PR, CR, SRS, H-, RC-, ADR, TL-). Where a
+   paragraph needs more, end the section with one line, "Records: ...". Identifiers inside
+   "Regulated" boxes, tables, code and exercise files are fine.
 6. **Say each point once per chapter.** The chapter opens with one "why" box of at most 90
    words: why the chapter matters, told through one scene from the work, without "The lesson of
    this chapter". The summary lists what to remember in at most five bullets, and what the
@@ -26,7 +31,19 @@ measured and plain; what changes is the length of its sentences and how often it
    reference ("Chapter F5 shows how to start and stop a thread"), not a second explanation.
 9. **What the chapter leaves out is one or two sentences** in the summary's last bullet: name
    it and where to read about it. No separate section.
-10. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
+10. **Whole sentences.** Shortening never drops the articles, the verb or the subject. "Thousands
+    of switches per second mean a stage blocks, migrations an unpinned thread" becomes "Thousands
+    of switches per second mean that a stage blocks. Migrations mean an unpinned thread." A
+    sentence has at most two colons and semicolons together; a third starts a new sentence or a
+    list.
+11. **A section opens with its intuition.** The first paragraph after a section heading says the
+    idea in plain words; it needs no heading of its own ("The intuition" is not used).
+12. **"Ask your team" marks what differs between scanners and companies:** a hardware rate, a
+    procedure, who approves. It is written in parentheses, "(ask your team)", or with what to
+    ask, "(ask your team which edition applies)". How to use this book explains it once.
+13. **Code needs a lead-in.** Every listing, in the chapters and in the solutions manual, follows
+    a sentence that says what to look at in it. Two listings never follow each other without one.
+14. **First Edition.** Never mention earlier versions or editions of the book. MiniDAQ's own
     release history may be used as an example.
 
 ## What an edit keeps
@@ -35,10 +52,12 @@ measured and plain; what changes is the length of its sentences and how often it
 - Every anchor (`{#...}`), figure block, index span (`[text]{.idx}`), box (`::: box-...`) and
   cross reference. A section title that another chapter or `chapter-cards.json` names keeps its
   wording.
-- Every "assumption: confirm with team" marker.
+- Every "ask your team" marker.
 
-After an edit, run `python3 book/tools/xrefs.py .` and `python3 book/tools/index_terms.py .`
-from the repository root. An index phrase that no longer occurs is either put back in the text,
+After an edit, run `python3 book/tools/prose.py check`, `python3 book/tools/xrefs.py .` and
+`python3 book/tools/index_terms.py .` from the repository root. `prose.py report` gives each
+chapter's numbers and `prose.py long FILE 35` lists its long sentences; the test `book.prose`
+runs the check, with the limits of rules 1 and 5. An index phrase that no longer occurs is either put back in the text,
 where it is the right word, or removed from `book/index-terms.txt`.
 
 ## Examples

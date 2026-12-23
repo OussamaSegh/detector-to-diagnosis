@@ -31,7 +31,7 @@ The standards organize this into two loops:
 - **Post-market surveillance.** ISO 13485 asks for feedback (8.2.1), complaint handling (8.2.2),
   reporting to regulators (8.2.3), analysis of data (8.4) and CAPA (8.5); ISO 14971 clause 10 keeps
   the risk file current (Chapter 13). The EU and US regulations add the obligations below
-  (assumption: confirm with team which regulations apply to your product and who in the company
+  (ask your team which regulations apply to your product and who in the company
   owns each).
 
 | Regulation | What it adds |
@@ -59,7 +59,7 @@ the existing development process (SDP sections 3 to 8). It adds only what exists
 - **Evaluation** (section 2). Relevance to safety, affected releases, effect on the risk file, then
   the decision. A safety-relevant problem goes to the quality system the same day.
 - **Supported releases** (section 3). A minor line is supported for 24 months from its `.0`
-  release (assumption: confirm with team; a manufacturer sets this from its service commitments and
+  release (ask your team; a manufacturer sets this from its service commitments and
   the device's declared lifetime). A safety-relevant problem is then fixed in a patch of that line,
   and its SOUP stays under review.
 - **Kinds of release** (section 4), **SOUP over the years** (section 5) and **Trends**
@@ -88,7 +88,7 @@ easily lost when the fix is quick.
 MDQ-PR-006, a port fault noticed up to 20 ms late, has been open since Chapter 6 on purpose, decided
 for 0.3.0 and again for 1.3.0. An open report without a recorded decision is the failure.
 
-The quality system's deadlines after that are measured in days (assumption: confirm with team how
+The quality system's deadlines after that are measured in days (ask your team how
 your company's complaint handling reaches the software team, and how fast).
 
 ### Which releases have it
@@ -282,8 +282,7 @@ control API's status (Chapters 9, 22 and 38).
 
 MiniDAQ sends none of it anywhere. Telemetry from installed devices needs a channel through the
 hospital's network, a legal basis for every field, no patient data, security (Chapter 17) and a team
-that reads it: a decision of the product, not the acquisition software (assumption: confirm with
-team whether the product collects data from installed devices, and how it reaches the software
+that reads it: a decision of the product, not the acquisition software (ask your team whether the product collects data from installed devices, and how it reaches the software
 team). A log nobody designed for a question will not answer it.
 
 ::: box-mistakes

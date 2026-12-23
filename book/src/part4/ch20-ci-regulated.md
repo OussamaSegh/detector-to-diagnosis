@@ -17,8 +17,6 @@ hours. If time is short, do Exercises 20.1, 20.2 and 20.5 and leave the extras.
 
 ## A pipeline is a set of gates
 
-### The intuition
-
 A gate is a check that stops a change, such as the build with warnings as errors: a claim ("the
 change introduces no compiler warning"), a pass criterion a machine can decide, and a record a
 person can read. Its value for a regulated product is that every change meets the same criteria,
@@ -108,8 +106,6 @@ The correction has three parts, and each generalizes:
 :::
 
 ## Can each gate fail?
-
-### The intuition
 
 Chapter 18 measured tests by planting defects, and Chapter 19 gave system tests negative controls.
 For each gate, plant a fault it exists to catch: the gate must fail, for the planted reason. Run it
@@ -211,8 +207,6 @@ per rule misses three of seven broken gates.
 :::
 
 ## Reproducible builds
-
-### The intuition
 
 "The build can be repeated" is checkable only if two builds of one commit are identical; otherwise a
 difference that matters (another compiler, a tampered build machine) hides among those that do not.
@@ -503,7 +497,7 @@ push.
 The four jobs did not even measure the same things: the push job ran on an AMD EPYC 7763 without
 AVX-512 instead of an EPYC 9V74, `BM_EnergyFilter/3/50/0/4096` (Chapter 5's AVX-512 kernel) errored,
 and the gate passed it in silence (MDQ-PR-023). The gate now lists every benchmark that did not run,
-and `tools/perf_ab.sh` stops if the sides ran different ones (assumption: confirm with team whether
+and `tools/perf_ab.sh` stops if the sides ran different ones (ask your team whether
 the acquisition PC's CPU has AVX-512).
 
 Interleaving removes the bias of a drifting machine, but not the spread. Exercise 20.4 simulates 2%

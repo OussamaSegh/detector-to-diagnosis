@@ -20,8 +20,6 @@ and Chapter F1's compilation model. Reading: about 4 hours, best done at a termi
 
 ## The shell
 
-### The intuition
-
 The shell reads a line, splits it into words, expands what it finds in them, and runs the result.
 Every beginner's surprise comes from that middle step: the line you typed is not the command that
 runs.

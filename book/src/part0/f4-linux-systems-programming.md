@@ -20,8 +20,6 @@ Reading: about 4 hours. Exercises: 4 to 5 hours. Reading MiniDAQ: 1 hour.
 
 ## Processes
 
-### The intuition
-
 A process is a running program with its own memory, descriptors and process id; if it crashes,
 the others go on. A thread runs *inside* a process and shares its memory, so a crash in one thread
 ends them all. MiniDAQ is one process with several threads, because its stages share buffers of

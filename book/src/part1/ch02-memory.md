@@ -14,8 +14,6 @@ hours. Exercises: 5 to 6 hours. Milestone: 2 hours.
 
 ## The memory hierarchy in numbers
 
-### The intuition
-
 A modern core retires several instructions per cycle, but only if the data is close. The CPU
 moves data between levels of memory in [cache lines]{.idx key="cache line"} of 64 bytes: reading
 one byte brings in the whole line, and writing one byte requires owning it. Each level is roughly
@@ -68,7 +66,7 @@ Chapter 4 allocates the big ring buffers on huge pages.
 ### Putting a stream into numbers
 
 Here is the template for every design discussion (Exercise 2.1). A brain PET scanner at high
-activity might produce 30 million singles per second (*assumption: confirm with team*).
+activity might produce 30 million singles per second (ask your team).
 
 | Record | Bytes per single | Stream rate | Per pipeline pass (read + write) | Per hour on disk |
 |---|---|---|---|---|
@@ -88,8 +86,6 @@ filled buffers hot, and that is where L1 starts to matter (Chapter 10).
 :::
 
 ## AoS, SoA, hot and cold data
-
-### The intuition
 
 An array of structures (AoS) stores each event's fields together:
 `time crystal energy | time crystal energy | ...`. A structure of arrays (SoA) stores each field in
@@ -177,8 +173,6 @@ smallest alignment**, and guard the size with `static_assert(sizeof(T) == N)`, a
 
 ## Allocation strategies: keeping the heap out of the hot path
 
-### The intuition
-
 `new`, `delete` and the `malloc` beneath them handle any size, lifetime and thread. That costs a
 lock or a per-thread cache lookup, occasional system calls (`brk`, `mmap`), and page faults on
 first touch: not slow on average, but unpredictable, and slowest when the system is busiest. A
@@ -248,8 +242,6 @@ The test is not built under AddressSanitizer, which installs its own allocator.
 
 ## Bit-level packing: 64-bit event words
 
-### The intuition
-
 Front-end electronics send words, not C++ structs: fixed-size groups of bits with fields at
 defined positions, packed to save link bandwidth. Bit positions, byte order and rollover are a
 large part of real DAQ work, and the bugs are subtle: a time field one bit too short works for 0.7
@@ -274,7 +266,7 @@ Be ready to defend each choice in a review:
   at 511 keV), so the quantization is a hundred times finer than the physics. Energies above the
   range saturate to the maximum code. Wrapping would turn a 1,100 keV event into a 76 keV one.
 - **A 38-bit time counter in 5 ps units.** A coarse counter of 5.12 ns ticks (a 195.3125 MHz
-  clock, *assumption: confirm with team*) with a 10-bit fine interpolation forms one binary
+  clock, ask your team) with a 10-bit fine interpolation forms one binary
   counter. It wraps every $2^{38} \times 5\,\text{ps} = 1.374$ s, so the decoder must
   reconstruct absolute time.
 
@@ -337,8 +329,6 @@ per second.
 :::
 
 ## False sharing
-
-### The intuition
 
 Cache coherence works on lines, not variables. If thread A writes `a` and thread B writes `b`,
 and both sit in one 64-byte line, each write moves the line between the two cores' caches. That is

@@ -22,8 +22,6 @@ hours. Reading MiniDAQ: 1 hour.
 
 ## The compilation model
 
-### The intuition
-
 Python runs your source file. C++ translates each file into machine code, then joins the pieces
 into one executable. Know which step produced a message, and you know where to look.
 
@@ -160,8 +158,6 @@ covers CMake in depth. MiniDAQ's `CMakePresets.json` names the configurations (`
 
 ## Values, references and pointers
 
-### The intuition
-
 In Python and Java a variable of class type refers to an object on the heap, and a garbage
 collector frees it later. In C++ a variable *is* the object, by default. It lives in a definite
 place, dies at a definite point, and assigning it copies it. That difference, **value
@@ -291,8 +287,6 @@ Nothing fails at compile time, and the program may print the right value for a w
 exercises with the `asan-ubsan` preset, and most become a clear error report.
 
 ## Classes, RAII and the rule of zero
-
-### The intuition
 
 A class bundles data with the functions that keep it valid. The most important run without a
 call: the **constructor** when an object is created, the **destructor** when it is destroyed, on
@@ -447,8 +441,6 @@ into a `Source` would **slice** off what the derived class added.
 
 ## Templates and the standard library
 
-### The intuition
-
 Almost all of the standard library is **templates**: code written once for any type, which the
 compiler instantiates for each type it is used with. `std::vector<Single>` and
 `std::vector<double>` are two classes generated from one template, each as fast as hand-written
@@ -528,8 +520,6 @@ unspecified order, which another standard library may change. A total order make
 reproducible, so a regression test is possible (Chapter 3).
 
 ## Errors
-
-### The intuition
 
 A function can fail in three ways, and C++ has a tool for each:
 

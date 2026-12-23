@@ -16,8 +16,6 @@ later.
 
 ## How Linux gives a program its hardware
 
-### The intuition
-
 A user-space program's addresses are virtual, and a device's registers are mapped nowhere until
 somebody asks, in one of two ways (Chapter F4 has the system calls):
 
@@ -62,7 +60,7 @@ Figure [](#fig-ch22-paths) summarizes the four choices.
 A kernel driver runs with every privilege of the kernel, so a bug in it can corrupt any process,
 including the one that writes the patient's data: Chapter 14's segregation argument no longer holds
 for it. A user-space driver over UIO or VFIO keeps a defect inside one process. Keep kernel code
-small, and prefer frameworks the kernel already maintains (assumption: confirm with team whether the
+small, and prefer frameworks the kernel already maintains (ask your team whether the
 product ships its own kernel modules and how they are verified).
 :::
 
@@ -156,8 +154,6 @@ So MiniDAQ reads the board's identity register at the start of every cycle and t
 :::
 
 ## Register maps from one specification
-
-### The intuition
 
 A board's register map is an interface between two teams, and it changes: a register added, a field
 moved, a bit made write-1-to-clear. A hand-written copy drifts, so generate both sides from one
@@ -337,7 +333,7 @@ The cycle for one board is short enough to read whole:
 
 At 35 °C the board is in warning and the acquisition goes on; the warning clears only below 34 °C,
 so a temperature hovering at 35.0 does not flood the operator. At 40 °C the board is in alarm, a
-fault: the bias goes off and stays off. The numbers are this book's (assumption: confirm with team);
+fault: the bias goes off and stays off. The numbers are this book's (ask your team);
 the shape is common to every slow control. Figure [](#fig-ch22-states) draws the three levels and
 the latch.
 

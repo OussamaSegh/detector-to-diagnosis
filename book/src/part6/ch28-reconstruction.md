@@ -75,7 +75,7 @@ R is not the front face's 150 mm: a 511 keV photon interacts millimeters inside 
 
 At the front faces the point is 3.6% too close to the axis; at 156 mm, which the chapter uses,
 within 0.3%. A real scanner's effective radius is measured the same way
-(assumption: confirm with team how your scanner's geometry is calibrated, and whether the
+(ask your team how your scanner's geometry is calibrated, and whether the
 reconstruction models the depth of interaction).
 
 ## A projector and its adjoint
@@ -319,7 +319,7 @@ A Gaussian post-filter trades noise for resolution:
 A 4 mm filter halves the noise at iteration 4 for 0.12 of the smallest rod's CRC; iteration 32 with
 the same filter keeps 0.86 at 23.4% noise. The right combination depends on the lesions and the
 noise a reader accepts, so iterations, subsets and filter are protocol settings validated with
-Chapter 30's measurements (assumption: confirm with team who owns the reconstruction protocols and
+Chapter 30's measurements (ask your team who owns the reconstruction protocols and
 how a change to one is validated). Figure [](#fig-ch28-crc) shows the trade-off.
 
 ```{.figure #fig-ch28-crc src="book/figures/plots/ch28/crc.py" caption="OSEM on the phantom, iteration by iteration. Left, the likelihood and the noise both keep rising. Right, each rod's contrast against the noise: the contrast stops growing long before the noise does, and a post-filter (hollow markers) moves an image to the left at some cost in contrast." alt="Left: log-likelihood over iteration 1 rising steeply to about 4,000 by iteration 4 and slowly to 5,400 at 32, and background noise rising almost linearly from 7% to 81%. Right: contrast recovery against background noise for the 12, 8 and 5 mm rods; the large rods plateau near 1.23 from about 15% noise, the small rod peaks near 0.96 and falls slightly; hollow markers for filtered images sit at 7 to 23% noise with lower contrast." width="100%" inputs="measurements/ch28/reconstruct.txt"}
@@ -333,7 +333,7 @@ TOF kernels, resolution modeling and compiled projectors on many cores or a GPU 
 
 ::: box-regulated
 - **The reconstruction makes the image.** Here it is a class T3 tool (TL-31); in a product it is
-  usually a software item with its own safety class (assumption: confirm with team where your
+  usually a software item with its own safety class (ask your team where your
   reconstruction sits in the architecture and which class it has).
 - **A wrong model gives a plausible image.** Hazard H-13 names the ways: a backprojector that is
   not the adjoint, lines at the wrong radius, pre-corrected data, gaps read as zeros. The controls

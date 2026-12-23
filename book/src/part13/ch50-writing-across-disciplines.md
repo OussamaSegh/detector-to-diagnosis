@@ -294,8 +294,7 @@ The whole file is `exercises/ch50/e4_audit_release_summary/solution/summary.py`.
   its writer has left, as the data-integrity principles regulators call ALCOA (attributable,
   legible, contemporaneous, original, accurate) also say (FDA data-integrity guidance).
 - **Incidents and vigilance.** An engineer's incident report is an input to the vigilance and
-  complaint procedures, which decide what is reported and when (Chapter 13; assumption: confirm with
-  team who writes and who approves those reports).
+  complaint procedures, which decide what is reported and when (Chapter 13; ask your team who writes and who approves those reports).
 - **Clinical claims.** A defect's effect on diagnosis or treatment belongs to the owners of the
   intended use and the risk file (CR-0051, Chapter 15), not to a status update.
 - **Records of this chapter.** `docs/writing-guide.md`, indexed in the design file.

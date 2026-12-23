@@ -14,8 +14,6 @@ Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 4 hours.
 
 ## From a decay to two photons
 
-### The intuition
-
 A PET tracer is a molecule the body uses, labeled with an atom that emits a positron, which
 annihilates with an electron into two 511 keV photons, almost back to back. The scanner sees two
 crystals hit at almost the same time and places the decay on the line between them, the *line of
@@ -66,8 +64,6 @@ time base that does not drift (Chapter 12).
 :::
 
 ## Photon interactions
-
-### The intuition
 
 A 511 keV photon can pass without interacting, be *absorbed* (photoelectric effect), or *scatter*
 (Compton effect), giving energy to an electron and changing direction. In tissue almost every
@@ -137,7 +133,7 @@ for all energies) and a *photofraction*, the probability that an interacting pho
 full energy. It exceeds the photoelectric fraction (about a third for LYSO), since a photon
 scattered and then absorbed in the same crystal also lands in the photopeak
 (Figure [](#fig-ch08-spectrum)). The photofraction of 0.6 is a modeling choice
-(assumption: confirm with team for your scanner's crystals).
+(ask your team for your scanner's crystals).
 
 ```{.figure #fig-ch08-spectrum src="book/figures/plots/ch08/spectrum.py" caption="Energy spectrum of 0.2 s of simulated singles (5 MBq in a water cylinder, `minidaq_sim`, seed 1). Stacked: singles whose photon scattered in the phantom (orange, hatched) and those whose photon did not (blue). The photopeak at 511 keV is blurred by the 12% energy resolution; the blue continuum below 341 keV is Compton scatter in the crystal; most of the orange is scatter in the phantom, which the window removes, but not all of it. Data: `measurements/ch08/spectrum.txt`." alt="Stacked histogram of singles per 10 keV against measured energy from 0 to 800 keV. Blue bars, photons not scattered in the phantom, form a tall photopeak centered on 511 keV and a lower flat continuum from about 100 to 341 keV. Orange hatched bars, photons scattered in the phantom, form a broad hump from about 100 to 500 keV that tails into the photopeak. A shaded band with dashed edges marks the energy window from 435 to 650 keV." width="100%" inputs="measurements/ch08/spectrum.txt"}
 ```
@@ -152,8 +148,6 @@ scattered and then absorbed in the same crystal also lands in the photopeak
 :::
 
 ## The detector chain
-
-### The intuition
 
 A PET scanner is a ring of detector blocks around a bore, several crystals deep along the axis: one
 scan covers a slab of the body, the axial field of view. Figure [](#fig-ch08-scanner) shows it with
@@ -237,8 +231,6 @@ uses.
 
 ## Event types and how they scale
 
-### The intuition
-
 Every pair of singles the sorter accepts is a *prompt*. The truth classes are:
 
 - A **true** coincidence: both photons from one decay, neither scattered; its LOR passes through the
@@ -299,8 +291,6 @@ noise-equivalent count rate (NECR) picks the best window.
 :::
 
 ## Energy, time and position: the resolution budget
-
-### The intuition
 
 *Energy resolution* decides how well the window rejects scattered photons; *time resolution*, how
 narrow the coincidence window can be and, if good enough, where along the LOR the decay happened
@@ -380,8 +370,6 @@ positron range (see its model card).
 :::
 
 ## The detector simulator
-
-### The intuition
 
 Every algorithm in Part II needs test data with known answers, and real data has no labels. A Monte
 Carlo simulator knows, for every single, its decay and whether its photon scattered. MiniDAQ's reads

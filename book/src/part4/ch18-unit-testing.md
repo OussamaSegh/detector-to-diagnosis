@@ -16,8 +16,6 @@ Exercises 18.1 to 18.3 and leave the extras.
 
 ## What a unit test is for
 
-### The intuition
-
 A unit test runs a piece of your code on an input you chose and checks the result against the
 specification. Its value is the failure it would report, so ask: "what mistake would make it fail?"
 and "will the message say what broke?"
@@ -140,8 +138,6 @@ closed, and its files keep their `.part` names (Chapter 12).
 :::
 
 ## Property-based tests
-
-### The intuition
 
 An example-based test checks one input whose answer you worked out. A property-based test states
 something that must hold for every input of a kind, generates many inputs, and checks each. The idea
@@ -355,7 +351,7 @@ stated target, and a review of each uncovered branch.
 
 MiniDAQ's development plan (version 5) states a ratchet: no class B item may lose coverage from one
 release to the next, and every uncovered branch in a changed class B file is reviewed before the
-release (assumption: confirm with team the coverage targets of your scanner's own development plan).
+release (ask your team the coverage targets of your scanner's own development plan).
 
 ### Mutation testing
 

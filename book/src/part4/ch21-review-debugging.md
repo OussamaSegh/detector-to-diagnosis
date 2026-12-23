@@ -17,8 +17,6 @@ Milestone: 4 hours. If time is short, do Exercises 21.1, 21.2 and 21.5 and leave
 
 ## Reviewing a change
 
-### The intuition
-
 Tests check what their author thought of. A review checks the rest: does the change do what its
 description says, do its error paths restore the state, can two threads meet in it, would the test
 fail without the change? Reviewers find fewer defects than expected (A. Bacchelli and C. Bird, ICSE
@@ -153,8 +151,6 @@ to the verdict if the new code throws, returns early or is never called.
 
 ## Reading a crash
 
-### The intuition
-
 A crash in the field is a fact about one build at one moment. Its evidence of record, the core dump
 (Chapter F3), is also the evidence most often missing, because nobody set the system up to keep it,
 and most often misread, because it was opened with another build.
@@ -169,7 +165,7 @@ now, not after the first crash. Under systemd, `LimitCORE=` in the unit file set
 
 A core holds the process's memory, in a product possibly patient data; where cores are kept, who may
 read them and how they leave the site are questions for the quality system and the data protection
-officer (assumption: confirm with team).
+officer (ask your team).
 
 ### The right build
 
@@ -269,8 +265,6 @@ machine often hides: on the reference machine rr 5.7.0 stopped with
 :::
 
 ## A flight recorder
-
-### The intuition
 
 A core shows the end state, not what led there: the last command, the acquisition's state, whether
 the link had just lost packets. A disk log is off at the useful level, costs a lock or a system call
@@ -484,8 +478,6 @@ What the regulated setting adds to this chapter's examples:
 :::
 
 ## Root cause analysis
-
-### The intuition
 
 After a fix, ask why the defect existed and why nothing caught it. "The counter was wrong" is a
 symptom; "the function decided from the sequence number alone" is a mechanism; "the counter was

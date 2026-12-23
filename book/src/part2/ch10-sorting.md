@@ -14,8 +14,6 @@ stamps and board clocks). Reading: about 3.5 hours. Exercises: 12 to 16 hours. M
 
 ## The problem
 
-### The intuition
-
 A positron annihilates and sends two 511 keV photons in nearly opposite directions. Each detected
 photon becomes a single: a time stamp, a crystal and an energy. The two singles of one annihilation
 arrive within a few hundred picoseconds of each other, plus the detector's time resolution, and the
@@ -29,11 +27,10 @@ rules keep many trues and few of the others, and it estimates how many randoms i
 The input is the singles of all boards in one time-ordered stream. The rules are:
 
 - A **coincidence window** τ: two singles are candidates if their times differ by at most τ. MiniDAQ
-  uses 4 ns, inclusive: exactly 4,000 ps apart is a pair, 4,001 is not. (assumption: confirm with
-  team the window your scanner uses; with a coincidence time resolution of a few hundred
+  uses 4 ns, inclusive: exactly 4,000 ps apart is a pair, 4,001 is not. (ask your team the window your scanner uses; with a coincidence time resolution of a few hundred
   picoseconds, a few nanoseconds is typical.)
 - An **energy window**, applied to each single first: 435 to 585 keV in MiniDAQ's default
-  (assumption: confirm with team), 76 and 74 keV either side of the photopeak, which removes many
+  (ask your team), 76 and 74 keV either side of the photopeak, which removes many
   scatters. Chapter 8's counter used 435 to 650 keV; the tighter upper edge also rejects pile-up
   (Chapter 11).
 - A **geometry gate** on the pair: two crystals in one module, or in neighboring sectors, cannot see
@@ -143,7 +140,7 @@ around, rejects such pairs.
 MiniDAQ's model scanner has 24 blocks of 16 crystals (384 crystals), and the sectors are the blocks.
 A minimum of 1 rejects pairs within one block; 2 also rejects neighbors. The distance is min(|s~a~ −
 s~b~|, 24 − |s~a~ − s~b~|), so blocks 0 and 23 are neighbors; the configuration accepts at most 12.
-(assumption: confirm with team how your scanner's sectors are defined; the axial direction can have
+(ask your team how your scanner's sectors are defined; the axial direction can have
 its own rule.) Figure [](#fig-ch10-geometry) shows both gates on the model scanner.
 
 ```{.figure #fig-ch10-geometry src="book/figures/tikz/ch10/geometry.tex" caption="The two geometry gates on MiniDAQ's ring of 24 blocks. Left: with a minimum sector difference of 2, a pair of block 0 with block 1 or 23 is rejected. Right: a 120 mm field of view accepts two crystals 96 apart (the chord passes 106 mm from the axis) and rejects two crystals 60 apart." alt="Two rings of 24 blocks. In the left ring, block 0 on the right side is highlighted, its two neighbors are marked as rejected partners, and a line to a block on the far side is accepted. In the right ring, a shaded circle of radius 120 mm marks the field of view; a solid line between crystals a quarter ring apart crosses the circle 106 mm from the center, and a dashed line between crystals 60 apart stays outside the circle near the edge of the ring." width="90%"}
@@ -289,7 +286,7 @@ al., the Dataflow Model). Two refinements make it work for a DAQ.
 
 **Time markers.** A board that sees no photons sends nothing, and the watermark stops. Readout
 firmware therefore sends periodic time markers, which MiniDAQ's merger accepts with
-`advance(board, t)`: a promise that nothing earlier than t will follow. (assumption: confirm with team whether your
+`advance(board, t)`: a promise that nothing earlier than t will follow. (ask your team whether your
 scanner's readout sends time markers, and how often.)
 
 **A bound on the wait.** So that a failed link cannot hold the scanner back forever, the watermark
@@ -515,8 +512,7 @@ failure; coverage grew from 282 to 313 edges, with nothing new after 846,000 inp
 
 ### The target
 
-A clinical PET scanner can produce tens of millions of singles per second (assumption: confirm with
-team your scanner's peak). The target here is 30 M singles per second on one core; Chapter 11
+A clinical PET scanner can produce tens of millions of singles per second (ask your team your scanner's peak). The target here is 30 M singles per second on one core; Chapter 11
 derives the real number.
 
 ### The measurements
@@ -584,7 +580,7 @@ the sorter can be answered from the data.
 
 **Sorting in software** needs a link that carries all singles: 14.8 M per second per Gigabit link in
 MDQ-R1 packets (Chapter 9). In exchange, the sorter is ordinary C++, testable against a simulator,
-and recorded singles can be sorted again with other rules (assumption: confirm with team where your
+and recorded singles can be sorted again with other rules (ask your team where your
 scanner sorts).
 
 **Hybrid designs** are common: a coarse hardware trigger reduces the rate, and software does the

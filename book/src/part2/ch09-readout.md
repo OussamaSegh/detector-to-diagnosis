@@ -16,8 +16,6 @@ Reading: about 3 hours. Exercises: 6 to 8 hours. Milestone: 5 hours.
 
 ## From a pulse to a time stamp and an energy
 
-### The intuition
-
 Chapter 8 ended at the photodetector's pulse: its *start* is the interaction's time, its *size* the
 energy deposited. A front-end circuit reduces each pulse to these two numbers, at tens of thousands
 of pulses per second per channel; how decides which errors your software must correct.
@@ -67,8 +65,6 @@ FPGA packs many ASICs' events into words and packets.
 :::
 
 ## Time stamps: coarse, fine and clocks
-
-### The intuition
 
 A time stamp's coarse part counts clock ticks of a few nanoseconds; a *fine* part interpolates
 within a tick. Counters wrap, and every board has its own oscillator: each fact causes bugs that
@@ -223,8 +219,6 @@ bytes as fields.
 :::
 
 ## Data links
-
-### The intuition
 
 The link's bandwidth, whether it loses or reorders data, and what happens when the receiver is slow
 shape your software. Gigabit and 10-Gigabit Ethernet carrying UDP are common (an FPGA sends UDP

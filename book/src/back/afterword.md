@@ -21,7 +21,7 @@ None of this depends on who, or what, typed the code.
 the book as a whole, and they are where to study next.
 
 - *Real hardware.* Every detector in this book is simulated, and every hardware number is marked
-  *assumption: confirm with team*. A real front end has noise, drift, firmware errata and
+  "ask your team". A real front end has noise, drift, firmware errata and
   cables. Chapters 9, 22, 24 and 38 give you the questions; the answers are in your scanner's
   interface documents and with the people who built it.
 - *AI inside the device.* Chapter 37 puts an assistant in the development process and Chapter 49

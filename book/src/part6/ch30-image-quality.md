@@ -138,7 +138,7 @@ OSEM's widths are not FBP's: narrower tangentially and radially at 50 mm, wider 
 100 mm. A hot point converges in one or two iterations, in air or on the water's background
 (section 2b, within 0.25 mm); iterations show on small objects in a warm background. So an OSEM
 resolution describes that reconstruction and can beat the scanner by choice of object; NEMA's FBP
-number compares across scanners (assumption: confirm with team which reconstruction your scanner's
+number compares across scanners (ask your team which reconstruction your scanner's
 specification uses for resolution).
 
 ## Contrast and noise
@@ -199,7 +199,7 @@ mm rod 0.17 of contrast and saves 4.7 points of variability.
 
 There is no best image, only a choice. MiniDAQ's protocol is OSEM with 4 iterations of 8 subsets
 and a 4 mm Gaussian: the 12 mm rod at about 1, the 8 mm rod above 0.9, variability of a few percent.
-A clinical protocol is chosen by the image readers (assumption: confirm with team who decides a
+A clinical protocol is chosen by the image readers (ask your team who decides a
 reconstruction protocol and on what evidence). Figure [](#fig-ch30-tradeoff) plots the choices.
 
 ```{.figure #fig-ch30-tradeoff src="book/figures/plots/ch30/tradeoff.py" caption="Contrast against background variability for each rod, at 2, 4, 8 and 16 iterations, without a filter and with Gaussian filters of 4 and 6 mm. More iterations move an image up and to the right; a filter moves it down and to the left." alt="Three panels for the 12, 8 and 5 mm rods. Each shows contrast recovery against variability in percent for three series: no filter, 4 mm filter and 6 mm filter, each through iterations 2, 4, 8 and 16. The 5 mm rod's unfiltered series rises from 0.43 at 4.5% to 0.87 at 16.9%; the filtered series lie lower and further left." width="100%" inputs="measurements/ch30/quality.txt"}
@@ -266,7 +266,7 @@ SRS-IQ-004 states MiniDAQ's: with the protocol, the 12 mm rod's CRC between 0.90
 rod's at least 0.75, the 12 mm regions' variability at most 6%. The six realizations pass with
 room (lowest CRCs 0.951 and 0.809, highest variability 4.1%), by about three standard deviations.
 The limits are a design input, not a fit. The evidence is section 4, re-run after every change to
-the reconstruction, its corrections or the protocol (assumption: confirm with team the acceptance
+the reconstruction, its corrections or the protocol (ask your team the acceptance
 values of your scanner's image quality specification).
 
 A weekly check compares each result with the acceptance baseline's mean plus and minus three
@@ -290,7 +290,7 @@ standard deviations. Two rules (Exercise 30.3):
 - **The tool.** `quality.py` and `fbp.py` are part of tool TL-31; its use and its evidence now
   include them (tool list).
 - **The protocol is configuration.** A change to a default is controlled and verified like a code
-  change (assumption: confirm with team how reconstruction protocols are controlled at your
+  change (ask your team how reconstruction protocols are controlled at your
   organization and at the sites).
 - **The standard's text.** A test report that claims NEMA NU 2 follows the edition's own text and
   states every deviation from it; this chapter's 2D adaptation is not a NEMA measurement.
@@ -372,7 +372,7 @@ realization; every starter of the chapter fails. Tag `ch30`.
 - A weekly check compares with a fixed baseline and looks for runs. MiniDAQ's measurements are 2D
   and simulated; NEMA NU 2 also covers axial resolution, sensitivity, count rate performance and
   scatter fraction (Chapter 11), correction accuracy and timing resolution, and a clinical
-  evaluation adds observer studies (assumption: confirm with team which of these your scanner's
+  evaluation adds observer studies (ask your team which of these your scanner's
   design verification includes).
 
 ## Further reading {.unnumbered}

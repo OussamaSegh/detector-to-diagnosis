@@ -22,8 +22,6 @@ acquisition PC.
 
 ## Scheduling: who runs, and when
 
-### The intuition
-
 The scheduler picks who runs whenever a thread blocks or wakes. A DAQ stage needs *this* thread to
 run *now* when data arrives, delayed by at most a small, known amount. Normal threads share the CPU
 fairly; real-time threads preempt every normal thread whenever they are runnable.
@@ -105,7 +103,7 @@ for a little throughput.
 
 `uname -v` prints `PREEMPT_RT` on a real-time kernel. Whether your acquisition PC needs one is a
 measurement question: with isolated CPUs, a stock kernel may meet the front-end's budget
-(assumption: confirm with team what kernel and budget the product uses).
+(ask your team what kernel and budget the product uses).
 
 ::: box-mistakes
 - **"Real-time means fast."** It means bounded: `SCHED_FIFO` does not speed your code up.
@@ -117,8 +115,6 @@ measurement question: with isolated CPUs, a stock kernel may meet the front-end'
 :::
 
 ## Isolation: giving the hot path its own CPUs
-
-### The intuition
 
 A real-time priority keeps out other *threads*, not interrupts, kernel housekeeping (timer ticks,
 read-copy-update callbacks, per-CPU workers) or a neighboring core's cache traffic. Isolation gets
@@ -199,7 +195,7 @@ acquisition PC goes further (check each setting against your kernel's parameter 
 units: disable it or leave each isolated CPU's sibling idle (`lscpu -e` shows the pairs). **NUMA**
 (non-uniform memory access): on two sockets, put the receiving stages and their buffers on the
 network card's socket (`numactl` or `mbind`). Find out whether your acquisition PC has one socket or
-two (assumption: confirm with team).
+two (ask your team).
 
 ::: box-mistakes
 - **Isolated CPUs with interrupts still on them.** `isolcpus` does not move interrupts. Check
@@ -209,8 +205,6 @@ two (assumption: confirm with team).
 :::
 
 ## Memory: keeping page faults off the hot path
-
-### The intuition
 
 The kernel maps memory one page (4 KiB on x86-64) at a time, lazily. A `mmap` of 32 MiB only
 reserves addresses; the first write to each page traps into the kernel, which zeroes a page and
@@ -293,8 +287,6 @@ nothing that may allocate (Chapter 2), and count page faults in the tests.
 
 ## Time: clocks, the TSC, PTP and timer slack
 
-### The intuition
-
 A DAQ uses three kinds of time. *Event time*, the picosecond timestamps of singles, comes from the
 detector electronics. *Interval time*, for latency and timeouts, must never jump. *Wall-clock time*,
 for logs and file metadata, must match the hospital.
@@ -340,7 +332,7 @@ counters.
 
 A coincidence window is a few nanoseconds and the detector resolves tens of picoseconds, far beyond
 a PC clock. So the front-end timestamps singles from a common clock distributed to all boards
-(assumption: confirm with team how the clock is distributed and how time markers relate board time
+(ask your team how the clock is distributed and how time markers relate board time
 to PC time), and the PC keeps board time and wall-clock time apart (Chapter 9).
 
 For wall-clock time, NTP holds a clock within about a millisecond on a local network; PTP (IEEE
@@ -377,8 +369,6 @@ switch.
 :::
 
 ## Measuring latency
-
-### The intuition
 
 Latency is a distribution, and the tail matters: one batch in a thousand at 50 ms overflows the
 buffers every few seconds at high rates while the mean stays near 1 ms. "Will we lose data?" is
