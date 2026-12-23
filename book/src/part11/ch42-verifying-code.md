@@ -220,9 +220,9 @@ first (Chapter 41). For the loss detection:
 - the loss declared once;
 - the oracle test of the complete-until time.
 
-Each matches one clause of the two requirements and is in the trace matrix with it.
+Each matches one clause of SRS-MRG-008 or SRS-MRG-009 and is in the trace matrix with it.
 
-This chapter's own rule finds one gap: the requirement does not say on which side of the boundary
+This chapter's own rule finds one gap: the node-loss requirement does not say on which side of the boundary
 exactly 200 ms falls. The code declares a loss at 200 ms (`>=`), and a `NodeMerge` unit test pins
 that, but it is the code's reading.
 
@@ -253,15 +253,15 @@ an agent's draft is a starting point, checked against the product. The hazard is
 - **Harm.** A wrong diagnosis: a defect of perfusion or metabolism that is not there, or one hidden
   by the artefact. Severity S3, serious.
 
-Each step of the sequence is a place where a control can act. The hazard's controls act at three
-(RC-59 to RC-61):
+Each step of the sequence is a place where a control can act. The hazard's controls act at three:
 
-- **Detection** acts on "holds the run without a word": the loss detection and the stop-and-keep
-  path, verified by the test of the whole path and by the oracle test.
-- **Reporting** acts on "reconstructed as if it were complete": the verdict, the run record, the
+- **Detection (RC-59)** acts on "holds the run without a word": the loss detection and the
+  stop-and-keep path, verified by the test of the whole path and by the oracle test of
+  SRS-MRG-009.
+- **Reporting (RC-60)** acts on "reconstructed as if it were complete": the verdict, the run record, the
   audit trail, the event and the tag say the run is incomplete. They name the node and give the
   complete-until time.
-- **QC** acts at the last step before a person: the QC report fails the run and names the node, so
+- **QC (RC-61)** acts at the last step before a person: the QC report fails the run and names the node, so
   a partial scan does not pass the daily QC.
 
 With them, the probability of harm is estimated down from P3 to P2. The **residual risk** is written
@@ -269,9 +269,9 @@ down too:
 
 - a node that slows down without stopping, such as a congested link, delays the run by up to the
   loss timeout and is not a loss;
-- a node whose clock drifts beyond its offset is another hazard's, controlled per block (Chapter 38);
-- a scan that lost a node must be repeated or used in part, and a repeated scan is an extra dose;
-  MiniDAQ does not cut the run itself;
+- a node whose clock drifts beyond its offset is a cause of wrong event times (H-02), controlled per block (Chapter 38);
+- a scan that lost a node must be repeated or used in part, and a repeated scan is an extra dose
+  (H-05); MiniDAQ does not cut the run itself;
 - a node that reconnects during a run stays lost until the next run.
 
 The bottom-up and top-down views check each other. The node merge's new FMEA
@@ -291,7 +291,7 @@ contribute to the partial-scan hazard, and they are class B: either that is wron
 reviewer and a check can see it.
 
 The first draft hid the question. It filed the hazard under the preliminary hazard for an image
-read with wrong values, which is serious but carried by no server item. It belonged under the
+read with wrong values (HZ-5), which is serious but carried by no server item. It belonged under the
 non-serious one for unreported losses (HZ-1). Every check passed, and the classification no longer
 followed from the risk file.
 
@@ -306,7 +306,7 @@ not class C. The partial scan's reasoning has three parts.
 2. **Why they apply to this failure.** A lost node takes whole detector blocks with it, so the
    missing sensitivity is a band that follows the detector's geometry, which no physiology makes. A
    node that stays down fails the next morning's QC. The same reasoning keeps unreported losses
-   non-serious.
+   (H-01) non-serious.
 3. **What would force class C.** Any of three facts would:
    - a use for quantitative decisions, where a lowered band changes a number without a visible
      pattern;
@@ -375,8 +375,8 @@ numbers contradict them, and the conditions that would reverse it are named.
 
 ## Exercises {.unnumbered}
 
-**Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection on its
-own, on the steady clock in nanoseconds. A node is lost after the timeout while another node
+**Exercise 42.1 (E): A loss detector with an idle rule.** *Goal:* write the loss detection of
+SRS-MRG-008 on its own, on the steady clock in nanoseconds. A node is lost after the timeout while another node
 delivers, never while every node is silent, and the silence counts from the end of an idle
 period. *Time:* 1 hour. Files:
 `exercises/ch42/e1_loss_detector/`.
