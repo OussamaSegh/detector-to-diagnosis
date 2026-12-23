@@ -16,7 +16,7 @@ Exercises 29.1 and 29.3.
 ## What moves, and what stays
 
 Measure first. Almost all of Chapter 28's time goes to projection: 57 ms forward and 49 ms back,
-with 89 MB of weights for a 128 x 128 image (`measurements/ch29/projector.txt`); in 3D the weights
+with 89 MB of weights for a 128 x 128 image (`measurements/ch29/projector.txt`). In 3D the weights
 would not fit in memory. So the projector moves, and only it. The algorithm stays in Python, and the
 numpy projector stays as the reference that a test compares on every build (ADR 0024). The ways to
 call C++ from Python:
@@ -29,6 +29,15 @@ call C++ from Python:
 
 MiniDAQ uses pybind11 3.1.0, pinned by commit, because the C++ side declares what it accepts and
 checks it for every caller.
+
+::: {.box-steps #steps-ch29 title="On the job: move a hot loop from Python to C++"}
+1. **Measure first**, and move only what costs.
+2. **Write a C++ library without Python**, tested under GoogleTest and the sanitizers.
+3. **Bind it with pybind11**, checking every array ("Arrays at the boundary").
+4. **Release the GIL** while computing ("Exceptions and the GIL").
+5. **Run the same tests on both sides**, against the reference ("One set of tests for both
+   sides").
+:::
 
 ## The C++ library
 
@@ -70,8 +79,8 @@ own image, summed in thread order at the end of `back` in `recon/src/joseph.cpp`
 It costs 0.5 MB for four threads; nothing waits, and the same thread count gives the same bits.
 `TheThreadsDoNotChangeTheResult` requires bit-for-bit equality forward and for repeated runs, and
 1e-12 between one thread and four back. Exercise 29.2's starter has chunks of `count / threads`,
-which lose the remainder and fail every time, and a shared output, which fails only on some runs but
-under ThreadSanitizer on every run; CI runs the `tsan` preset for this. Figure [](#fig-ch29-threads)
+which lose the remainder and fail every time. It also has a shared output, which fails only on some
+runs, but under ThreadSanitizer on every run. CI runs the `tsan` preset for this. Figure [](#fig-ch29-threads)
 shows both schemes.
 
 ```{.figure #fig-ch29-threads src="book/figures/tikz/ch29/threads.tex" caption="Threads in the projector. The forward projection gives each thread a contiguous chunk of lines; the backprojection gives each thread an image of its own and sums the images in thread order." alt="Left, a bar split into four chunks for threads 0 to 3, with the chunk bounds k times count over threads, so no remainder is lost and each output has one writer. Right, four small images for threads 0 to 3 summed into one, with no lock and the same bits for the same thread count." width="85%"}
@@ -355,9 +364,10 @@ numpy projector's tests, agrees with it line by line, refuses and converts array
 and is measured. **Start:** tag `ch28`. **End:** tag `ch29`.
 :::
 
-1. Write change request CR-0015 and ADR 0024; add SRS-REC-004 to SRS-REC-006 (SRS version 18),
-   RC-43 under H-13, pybind11 to the SOUP list (version 11), the SBOM's known dependencies and the
-   tool list (TL-32), and extend TL-31; update the architecture description (version 15).
+1. Write CR-0015 and ADR 0024. Add three requirements (SRS version
+   18) and a risk control under the reconstruction hazard. Add pybind11 to the SOUP list (version
+   11), the SBOM's known dependencies and the tool list, and extend the reconstruction tool's
+   entry. Update the architecture description (version 15).
 2. Add `recon/` with `recon::JosephProjector` and its GoogleTest tests; add it to the static
    analysis.
 3. Fetch pybind11, add the option `MINIDAQ_BUILD_RECON_PYTHON` and the module `recon_cpp`;
@@ -365,13 +375,14 @@ and is measured. **Start:** tag `ch28`. **End:** tag `ch29`.
 4. Add `project.CppProjector`, `tools/test_recon_cpp.py` and the test `tools.recon_cpp`.
 5. Add `measurements/ch29/projector.py` and Exercises 29.1 to 29.4, with the CMake function
    `minidaq_pybind_exercise`.
-6. Write CR-0034 and add `out` to `forward` and `back`, SRS-REC-009 (SRS version 38) and its two
-   tests; extend RC-43, TL-31 and TL-32; add `measurements/ch29/crossing.py`.
+6. Write the output-array change (CR-0034), add `out` to `forward` and `back`, its
+   requirement (SRS version 38) and its two tests. Extend the risk control and the two tool
+   entries, and add `measurements/ch29/crossing.py`.
 
 **Definition of done.** `ci/run_all.sh` is green on all six presets, the library's tests pass
-under ThreadSanitizer, and static analysis reports nothing; the trace matrix shows SRS-REC-004 to
-SRS-REC-006 verified; the C++ projector agrees with the numpy one to 1e-6 and is faster on four
-threads; every starter of the chapter fails. Tag `ch29`.
+under ThreadSanitizer, and static analysis reports nothing. The trace matrix shows SRS-REC-004 to
+SRS-REC-006 verified. The C++ projector agrees with the numpy one to 1e-6 and is faster on four
+threads, and every starter of the chapter fails. Tag `ch29`.
 
 ## Summary {.unnumbered}
 

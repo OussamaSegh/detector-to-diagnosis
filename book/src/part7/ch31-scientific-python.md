@@ -57,11 +57,12 @@ Three choices in that tree:
 `pyproject.toml` states ranges: `numpy>=1.26`, `scipy>=1.11`, `matplotlib>=3.6`. Ranges suit a
 library but are not an environment: two installs a month apart get different SciPy versions.
 
-`requirements.lock` is the environment: every package, direct and indirect, at one exact version
-(NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2 and the nine packages Matplotlib needs besides NumPy,
-pytest, mypy and ruff with theirs, Numba and llvmlite, scikit-build-core). CI's job `python`
-installs exactly that in a virtual environment, runs `pip check` and the three CTest tests with
-`MINIDAQ_ANALYSIS_REQUIRED=1`, so a missing package fails; elsewhere they skip with status 77.
+`requirements.lock` is the environment: every package, direct and indirect, at one exact version.
+It holds NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2 and the nine packages Matplotlib needs besides
+NumPy. It also holds pytest, mypy and ruff with theirs, Numba and llvmlite, and scikit-build-core.
+CI's job `python` installs exactly that in a virtual environment. It runs `pip check` and the three
+CTest tests with `MINIDAQ_ANALYSIS_REQUIRED=1`, so a missing package fails; elsewhere they skip with
+status 77.
 
 Every locked package is SOUP of a tool: none ships, but its results become evidence. The SOUP list's
 section 2 pins them by the lock file; the tool list records what each is trusted for, from the
@@ -161,8 +162,8 @@ the energy resolution means one thing for 13.9% ± 0.04% and another for 13.9% �
 ### A model of expected counts per bin
 
 A bin's model gives the expected number of events between its edges, not the density at its center
-times its width; for a Gaussian the error function gives the integral exactly (the models built on
-it follow in `analysis/src/minidaq_analysis/fitting.py`):
+times its width. For a Gaussian the error function gives the integral exactly. The models built on
+it follow in `analysis/src/minidaq_analysis/fitting.py`:
 
 ```{.python include="analysis/src/minidaq_analysis/fitting.py" from="def gaussian_counts(" to="dtype=np.float64)"}
 ```
@@ -178,7 +179,7 @@ writes the line by its values at the two ends, `b_low` and `b_high`, both bounde
 
 The usual histogram fit is `curve_fit(model, x, n, sigma=np.sqrt(n))`, which minimizes Neyman's
 chi-square, the sum of `(n - mu)^2 / n`. Each bin's variance comes from the very count being fitted,
-so a bin that fluctuated low gets a large weight and pulls the fit down; empty bins need a fudge
+so a bin that fluctuated low gets a large weight and pulls the fit down. Empty bins need a fudge
 (MiniDAQ's code uses one count) and still pull. The result is biased low, more so as counts per bin
 fall.
 
@@ -221,8 +222,8 @@ of `_fisher_scoring` in `fitting.py`, before the step halving that follows it:
 
 With `J` the derivative of the expected counts with respect to the parameters, the score
 `U = J^T (n / mu - 1)` is the log likelihood's gradient and `I = J^T diag(1 / mu) J` the Fisher
-information. A step solves `I step = U`. A step that does not lower the deviance is halved; a
-parameter on a bound whose score pushes outward is held there, so a zero background is valid; and
+information. A step solves `I step = U`. A step that does not lower the deviance is halved. A
+parameter on a bound whose score pushes outward is held there, so a zero background is valid. And
 the fit starts from the least squares solution when that is valid.
 
 That start came from a failure: SciPy's L-BFGS-B from a guessed start stopped on one histogram at a
@@ -232,8 +233,8 @@ step predicts, `U . step`.
 
 A second failure: on seed 2 of the five QC runs below, the timing fit stopped with "fit cannot lower
 the deviance" at a predicted fall of 8e-8. `J` comes from central differences, with a step of 1e-6
-of the parameter's value, or 1e-3 for a smaller one; the timing mean was 0.016 ps, so its step of
-1.6e-8 ps was lost in rounding and the Newton step pointed uphill. A floor of 1e-5 of a unit
+of the parameter's value, or 1e-3 for a smaller one. The timing mean was 0.016 ps, so its step of
+1.6e-8 ps was lost in rounding, and the Newton step pointed uphill. A floor of 1e-5 of a unit
 (`_step` in `fitting.py`) fixed it: the fit converges with a predicted fall of 7e-12. A fit no step
 can improve is accepted once its predicted fall is below 5e-5; one stuck far from its minimum still
 raises.
@@ -243,7 +244,7 @@ synthetic one of the same size did not fail, its mean not close enough to zero.
 
 Better derivatives broke another test, rightly:
 `test_a_fit_that_cannot_work_raises_instead_of_returning_a_number` fits a Gaussian to a flat
-histogram, and with the new step it returned a mean of 511 ± 5e12 keV instead of raising; it had
+histogram. With the new step it returned a mean of 511 ± 5e12 keV instead of raising: it had
 passed by accident. The fit now raises when a parameter's error exceeds everything its bounds allow.
 
 ### Errors from the Fisher information
@@ -301,8 +302,8 @@ block stopped sending, data were lost, or the source moved. Two tests look for d
 ```{.python include="analysis/src/minidaq_analysis/rates.py" snippet="rate_check"}
 ```
 
-The dispersion test asks whether the counts per bin vary more than Poisson counts would: the sum of
-`(n - mean)^2 / mean` is chi-square with one fewer degree of freedom than bins, so `p_constant` is
+The dispersion test asks whether the counts per bin vary more than Poisson counts would. The sum of
+`(n - mean)^2 / mean` is chi-square with one fewer degree of freedom than bins. So `p_constant` is
 uniform for a constant rate, and at a limit of 0.001 one good run in a thousand fails.
 `test_a_constant_rate_is_rejected_at_the_stated_rate` checks over 2,000 synthetic runs that 5% fall
 below 0.05.
@@ -339,10 +340,17 @@ Two checks are not about the detector: the prompts in the files must equal the r
 and no coincidence may be out of time order. A deviance per degree of freedom above 2 also fails:
 the width is then not a resolution.
 
-`minidaq-qc RUN.run.json OUT_DIR` writes `report.json`, `report.md`, `provenance.json` and three
-figures with residuals. The exit status is `0` when every check passes, `1` when one fails, and `2`
-when the run cannot be analyzed, with no report, since a report with a missing number reads like a
-pass. Scripts branch on the status.
+The box gives the steps of a QC run.
+
+::: {.box-steps #steps-ch31 title="On the job: run the QC on an acquisition"}
+1. **Choose the protocol file** whose limits apply, as above.
+2. **Run `minidaq-qc RUN.run.json OUT_DIR`.** It writes `report.json`, `report.md`,
+   `provenance.json` and three figures with residuals.
+3. **Branch on the exit status.** It is `0` when every check passes and `1` when one fails. It is
+   `2` when the run cannot be analyzed, with no report, since a report with a missing number reads
+   like a pass.
+4. **Keep `provenance.json` with the report** ("Provenance").
+:::
 
 ### Five runs of the simulator
 
@@ -363,9 +371,9 @@ values spread by 0.020% against a reported error of 0.037%, too few draws to cal
 (their standard deviation is below 0.55 of the true one about one time in eight).
 
 The CTR comes back as 303.4 ps ± 0.6: the 3 ps are the depth of interaction. With `--ctr 0` the
-simulator's time differences have a standard deviation of 101 ps, mostly in long tails (quartiles at
--14 and +14 ps) that a fit of the core barely weighs, so it adds 3 ps, not the 83 ps that adding
-variances suggests.
+simulator's time differences have a standard deviation of 101 ps. Most of it is in long tails
+(quartiles at -14 and +14 ps) that a fit of the core barely weighs. So it adds 3 ps, not the 83 ps
+that adding variances suggests.
 
 The timing centers average +0.46 ps, about three standard errors from zero and fifty times below the
 25 ps limit; the cause was not investigated, and the measurement says so instead of rounding it
@@ -413,8 +421,8 @@ implementations on 10 million entries, one thread:
 
 All four give the same counts. NumPy makes four temporary arrays of 10 million entries, each a full
 pass through memory, so the compiled loops beat it four to nine times. The C++ is twice as slow as
-Numba for reasons outside the language: built outside the project it took 32 to 34 ms with GCC and
-28 ms with Clang; with a 32-bit division instead of a 64-bit one, as LLVM emits when the operands
+Numba for reasons outside the language. Built outside the project it took 32 to 34 ms with GCC and
+28 ms with Clang. With a 32-bit division instead of a 64-bit one, as LLVM emits when the operands
 fit, GCC took 26 ms against 22 ms for Numba. A loop is not faster for being in C++.
 
 This package needs none of them: 0.2 s of NumPy per 10 million coincidences is small next to reading
@@ -487,16 +495,16 @@ accepts each one it should. *Time:* 45 minutes. Files: `exercises/ch31/audit-out
 ## MiniDAQ milestone: the analysis package {.unnumbered}
 
 ::: box-milestone
-**Goal.** An analysis package that reads runs of any size, fits by Poisson maximum likelihood with
-tested errors, writes a QC report checked against a protocol with the provenance of every input, and
-runs its tests, type checks and lint in CTest and CI from a pinned environment. **Start:** tag
+**Goal.** An analysis package reads runs of any size and fits by Poisson maximum likelihood with
+tested errors. It writes a QC report checked against a protocol, with the provenance of every
+input. It runs its tests, type checks and lint in CTest and CI from a pinned environment. **Start:** tag
 `ch30`. **End:** tag `ch31`.
 :::
 
-1. Write change request CR-0017 and ADR 0026; add SRS-ANA-001 to SRS-ANA-006 (SRS version 20),
-   hazard H-14 with RC-45 and RC-46, the lock file's packages to section 2 of the SOUP list (version
-   14) and TL-33 to TL-36 to the tool list; update the architecture description (version 17) and
-   review the threat model (version 5).
+1. Write change request CR-0017 and ADR 0026. Add SRS-ANA-001 to SRS-ANA-006 (SRS version 20), and
+   the QC-report hazard (H-14) with its two risk controls. Add the lock file's packages to section 2
+   of the SOUP list (version 14) and TL-33 to TL-36 to the tool list. Update the architecture
+   description (version 17) and review the threat model (version 5).
 2. Add `analysis/` with its `pyproject.toml`, `requirements.lock`, the modules and their tests, each
    test tagged with its requirement; add `analysis/CMakeLists.txt` and `run_checks.py`, and the CI
    job `python`.
@@ -504,10 +512,10 @@ runs its tests, type checks and lint in CTest and CI from a pinned environment. 
    time blur) and `measurements/ch31/histogram_speed.py`.
 4. Add Exercises 31.1 to 31.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and the CI job `python` passes
-with every package required; mypy in strict mode and ruff report nothing; the trace matrix shows
-SRS-ANA-001 to SRS-ANA-006 tested; five simulated runs pass the QC with the simulator's resolutions;
-every starter of the chapter fails. Tag `ch31`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and the CI job `python` passes
+with every package required. Mypy in strict mode and ruff report nothing. The trace matrix shows
+SRS-ANA-001 to SRS-ANA-006 tested, and five simulated runs pass the QC with the simulator's
+resolutions. Every starter of the chapter fails. Tag `ch31`.
 
 ## Summary {.unnumbered}
 

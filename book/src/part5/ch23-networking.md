@@ -39,8 +39,8 @@ Figure [](#fig-ch23-path) draws the table as the row of queues a datagram passes
 ### The card and its ring
 
 The driver gives the card a *ring* of receive descriptors, each pointing to a buffer. The card
-writes each frame into the next free buffer by DMA and interrupts at most as often as its *interrupt
-coalescing* allows (`ethtool -c`); the handler only schedules the *NAPI* poll, which empties the
+writes each frame into the next free buffer by DMA. It interrupts at most as often as its *interrupt
+coalescing* allows (`ethtool -c`). The handler only schedules the *NAPI* poll, which empties the
 ring in a softirq until it is empty or its budget is spent. A full ring drops frames and counts
 them. Rings hold a few hundred to a few thousand descriptors (`ethtool -g`): at a million frames per
 second, a ring of 1,024 is one millisecond of traffic.
@@ -135,6 +135,8 @@ attaches the socket's drop count to every queued datagram as a control message:
 ```{.cpp include="minidaq/src/control/udp_detector.cpp" snippet="rxq-ovfl"}
 ```
 
+The adapter keeps the largest count it has seen:
+
 ```{.cpp include="minidaq/src/control/udp_detector.cpp" snippet="dropped-so-far"}
 ```
 
@@ -183,7 +185,7 @@ datagram. A run whose drops were *all* at the end, as a flush at the stop produc
 been judged complete.
 
 *A buffer does not make a burst safe.* The 4 MiB buffer that kept all 12,291 datagrams in runs 2 and
-3 dropped 180 in run 1 (82 in gaps, 98 in the tail); the 1 MiB buffer kept everything in run 1 and
+3 dropped 180 in run 1 (82 in gaps, 98 in the tail). The 1 MiB buffer kept everything in run 1 and
 dropped 5,109 in run 3. What varies is how long the receiving thread was not reading, on four
 virtual CPUs shared with the sender, the pipeline and the softirq. Figure [](#fig-ch23-drops) shows
 all twelve burst runs.
@@ -207,9 +209,9 @@ at the rate *during* the pause:
 
 At the measured 2,305 bytes per datagram, a 4 MiB buffer holds 3,639 datagrams:
 
-- For Chapter 9's real-time link at 2 MBq, 4,923 datagrams per second, that is 0.74 s of stall,
-  far above Chapter 4's worst wake-up of 8.4 ms under load on the book's virtual machine (bare
-  metal with `PREEMPT_RT` reaches tens of microseconds).
+- For Chapter 9's real-time link at 2 MBq, 4,923 datagrams per second, that is 0.74 s of stall.
+  That is far above Chapter 4's worst wake-up of 8.4 ms under load on the book's virtual machine
+  (bare metal with `PREEMPT_RT` reaches tens of microseconds).
 - For a burst at 470,000 datagrams per second, it is 7.7 ms, less than that worst case. That is why
   the bursts dropped data on some runs and not on others.
 
@@ -271,20 +273,22 @@ spread behind the medians.
 ## Tuning a receive host
 
 Tuning is a loop: run the highest rate, read the counters in path order, change the first queue
-that drops, run again. The settings, in that order:
+that drops, and run again. The box gives the settings in that order.
 
-- **The card's ring** (`ethtool -G IF rx N`): raise it when `rx_missed_errors` or
-  `rx_fifo_errors` grow.
-- **Interrupt coalescing** (`ethtool -C`): less CPU for more latency. A millisecond budget
-  (Chapter 4) affords tens of microseconds; measure end-to-end latency after a change.
-- **Interrupt affinity** (`/proc/irq/N/smp_affinity_list`, with `irqbalance` kept away): the softirq
-  runs on that CPU. Measure the receiving thread on it and beside it, both off the CPUs Chapter 4
-  isolated.
-- **The softirq's budget** (`netdev_budget`, `netdev_budget_usecs`): raise it when `time_squeeze`
-  grows and the CPU has room.
-- **The socket buffer** (`SO_RCVBUF`, `rmem_max`): sized as in the previous section.
-- **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the thread polls the card's queue itself,
-  trading a spinning core for jitter; rarely worth it in a PET DAQ.
+::: {.box-steps #steps-ch23 title="On the job: tune a receive host"}
+1. **The card's ring** (`ethtool -G IF rx N`): raise it when `rx_missed_errors` or
+   `rx_fifo_errors` grow.
+2. **Interrupt coalescing** (`ethtool -C`): trade less CPU for more latency. A millisecond budget
+   (Chapter 4) affords tens of microseconds; measure end-to-end latency after a change.
+3. **Interrupt affinity** (`/proc/irq/N/smp_affinity_list`, with `irqbalance` kept away): the
+   softirq runs on that CPU. Measure the receiving thread on it and beside it, both off the CPUs
+   Chapter 4 isolated.
+4. **The softirq's budget** (`netdev_budget`, `netdev_budget_usecs`): raise it when `time_squeeze`
+   grows and the CPU has room.
+5. **The socket buffer** (`SO_RCVBUF`, `rmem_max`): size it as in "Sizing the socket buffer".
+6. **Busy polling** (`SO_BUSY_POLL`, `net.core.busy_read`): the thread polls the card's queue
+   itself, trading a spinning core for jitter. It is rarely worth it in a PET DAQ.
+:::
 
 Every setting belongs to the platform configuration, applied by the image (Chapter 25) and
 checked at start. A tuning in an engineer's shell history is lost at the first reinstallation.
@@ -313,8 +317,8 @@ patches. In a regulated product they move the receive path into code and SOUP yo
 product's lifetime (Chapters 7 and 17).
 
 MiniDAQ's decision is ADR 0018: no kernel bypass now. The receive cost is under 2% of a core, and
-every drop was at the socket buffer. The ADR names what would reopen it: on the target PC at the
-highest rate, more than a quarter of a core spent receiving, or drops at the card or backlog that
+every drop was at the socket buffer. The ADR names what would reopen it, on the target PC at the
+highest rate: more than a quarter of a core spent receiving, or drops at the card or backlog that
 tuning does not remove. Figure [](#fig-ch23-bypass) compares the three paths.
 
 ```{.figure #fig-ch23-bypass src="book/figures/tikz/ch23/bypass.tex" caption="The kernel's receive path against AF_XDP and DPDK. Bypass trades the kernel's layers, counters and maintenance for packet rate." alt="Three stacks side by side above a card. Kernel stack: application, socket with recvmmsg copy, IP and UDP, softirq, driver. AF_XDP: application, shared memory without copy, an XDP program that redirects, driver with XDP support. DPDK: application over a user-space driver with polling cores and hugepages, the kernel not involved. Notes below compare counters and tools, other traffic, and maintenance." width="75%"}
@@ -384,8 +388,8 @@ for everything a network and a link do to datagrams. *Time:* 1 hour. Files:
 
 ::: box-milestone
 **Goal.** MiniDAQ counts the datagrams dropped at its socket, including those after the last
-datagram of a run, and its integrity verdict counts them as a loss; its status reports the host's
-and the network card's drop counters since the run began; the receive buffer's size and the
+datagram of a run, and its integrity verdict counts them as a loss. Its status reports the host's
+and the network card's drop counters since the run began. The receive buffer's size and the
 receive cost are measured, and the decision about kernel bypass is recorded with its evidence.
 **Start:** tag `ch22`. **End:** tag `ch23`.
 :::
@@ -403,9 +407,9 @@ receive cost are measured, and the decision about kernel bypass is recorded with
    drop accounting, receive cost).
 6. Add Exercises 23.1 to 23.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-RDO-013 to SRS-RDO-015 tested; the drop accounting shows every
-datagram delivered or counted in every run; every starter of the chapter fails. Tag `ch23`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-RDO-013 to SRS-RDO-015 tested, and the drop accounting shows
+every datagram delivered or counted in every run. Every starter of the chapter fails. Tag `ch23`.
 
 ## Summary {.unnumbered}
 

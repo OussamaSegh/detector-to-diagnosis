@@ -10,8 +10,8 @@ privilege, and a signed two-slot updater.
 :::
 
 **Before you start.** Chapter 4 (real-time profiles and their privileges), Chapter 7 (SBOM and
-SOUP), Chapter 14 (maintenance and configuration management in IEC 62304), Chapter 17 (threat model,
-TLS, tokens), Chapter 21 (crash reports) and Chapter 22 (device permissions). The units need a
+SOUP) and Chapter 14 (maintenance and configuration management in IEC 62304). Chapter 17 (threat
+model, TLS, tokens), Chapter 21 (crash reports) and Chapter 22 (device permissions). The units need a
 machine with systemd; a container runs only the tests. Reading: about 3 hours. Exercises: 3 to 4
 hours. Milestone: 5 hours. If time is short, do Exercises 25.1 and 25.3.
 
@@ -337,14 +337,17 @@ confirmation 4 ms. Figure [](#fig-ch25-measured) shows them next to the exposure
 ### Surviving a power cut
 
 The order of the writes is the design. After every write a checked version must start, and the
-next start must know what was interrupted:
+next start must know what was interrupted. The box gives the order for each command.
 
-- **Install: verify, extract, check, record, switch.** A cut before the record leaves a slot that
-  nothing points to. A cut between the record and the switch leaves a recorded trial that is not
-  current; the next start discards it, and the old version runs.
-- **Rollback: switch, then record.** A cut between leaves a trial that is not current, which the
-  next start discards. The other order could leave the failed version running, unmarked.
-- **Confirm: one atomic write** of the state file, written to a temporary name, synced and renamed.
+::: {.box-steps #steps-ch25 title="On the job: order the writes of an update"}
+1. **Install: verify, extract, check, record, switch.** A cut before the record leaves a slot that
+   nothing points to. A cut between the record and the switch leaves a recorded trial that is not
+   current; the next start discards it, and the old version runs.
+2. **Roll back: switch, then record.** A cut between leaves a trial that is not current, which the
+   next start discards. The other order could leave the failed version running, unmarked.
+3. **Confirm with one atomic write** of the state file: write it to a temporary name, sync it and
+   rename it.
+:::
 
 `open()`, which every command runs first, does that repair:
 
@@ -374,10 +377,10 @@ Exercise 25.4).
 
 ### Image updates and their frameworks
 
-Updating the platform is the same problem at scale: RAUC, SWUpdate and Mender install root file
-systems into A/B partitions with bootloader fallback, OSTree switches versioned trees at boot, all
-signing bundles and all platform SOUP, and secure boot moves the check into the hardware's root of
-trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
+Updating the platform is the same problem at scale. RAUC, SWUpdate and Mender install root file
+systems into A/B partitions with bootloader fallback, and OSTree switches versioned trees at boot.
+All of them sign bundles, and all of them are platform SOUP. Secure boot moves the check into the
+hardware's root of trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
 touches `/opt/minidaq`. Figure [](#fig-ch25-images) shows both kinds of update.
 
 ```{.figure #fig-ch25-images src="book/figures/tikz/ch25/images.tex" caption="Updating the platform and updating MiniDAQ. A secure-boot chain verifies each stage before it runs the next; an image framework writes the root file system that is not running and the bootloader falls back if it fails. MiniDAQ's updater touches only its own two slots under /opt/minidaq. A generic drawing, not any framework's layout." alt="Left: four stacked boxes, firmware as the root of trust, bootloader, kernel and root file system, each verifying the next. Right: a disk with a boot partition holding the bootloader and its state, two root file systems, root A running and root B holding the update, with arrows from the boot partition: boot the update to root B and, dashed, fall back if it fails to root A. Below them, /opt/minidaq with MiniDAQ's own slots a and b. A note says an image framework such as RAUC, SWUpdate, Mender or OSTree writes root A or B, while MiniDAQ's updater writes only its slots." width="95%"}
@@ -488,15 +491,15 @@ leave the tree. *Time:* 60 minutes. Files:
 
 ::: box-milestone
 **Goal.** MiniDAQ runs on a defined platform as a hardened systemd service whose watchdog sees a
-hung loop, and new versions arrive as signed bundles that install into a second slot as a trial,
+hung loop. New versions arrive as signed bundles that install into a second slot as a trial. They
 roll back by themselves when they do not start, and survive a power cut at any step. **Start:** tag
 `ch24`. **End:** tag `ch25`.
 :::
 
-1. Write change request CR-0011 and ADR 0020; add SRS-PLT-001 to SRS-PLT-011 (SRS version 14), risk
-   controls RC-32 and RC-33 (H-05) and RC-34 (H-08), and the update elements and threats T-39 to
-   T-53 to the threat model (version 3); update the architecture description (version 11), the SOUP
-   list (version 8) and the tool list.
+1. Write the change request (CR-0011) and its design record. Add eleven platform requirements (SRS
+   version 14), and three risk controls for an interrupted acquisition and an unauthorized party.
+   Add the update elements and threats T-39 to T-53 to the threat model (version 3). Update the
+   architecture description (version 11), the SOUP list (version 8) and the tool list.
 2. Add `rt::Heartbeat` and `rt::HealthMonitor`, beat in the acquisition service's monitor, the
    control server and the slow control, and give `FakeBoard` the fault `hung_bus`.
 3. Add `control::ServiceManagerLink` and `control::Watchdog`, and in `minidaq_server` the watch
@@ -507,10 +510,10 @@ roll back by themselves when they do not start, and survive a power cut at any s
    check `tools/check_units.py`, and the installation document `docs/platform/installation.md`.
 6. Add the measurement `measurements/ch25/service_and_update.py` and Exercises 25.1 to 25.4.
 
-**Definition of done.** `ci/run_all.sh` is green on all six presets and static analysis reports
-nothing; the trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified;
-`systemd-analyze security --offline=true` rates the unit "OK"; the system-call filter refuses
-nothing the measurement's run made; every starter of the chapter fails. Tag `ch25`.
+**Definition of done.** `ci/run_all.sh` is green on all six presets, and static analysis reports
+nothing. The trace matrix shows SRS-PLT-001 to SRS-PLT-011 verified, and
+`systemd-analyze security --offline=true` rates the unit "OK". The system-call filter refuses
+nothing the measurement's run made, and every starter of the chapter fails. Tag `ch25`.
 
 ## Summary {.unnumbered}
 
