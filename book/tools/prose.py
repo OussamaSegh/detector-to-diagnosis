@@ -149,7 +149,10 @@ def measure(path):
 
 
 def name(path):
-    return str(path.relative_to(BOOK))
+    try:
+        return str(path.relative_to(BOOK))
+    except ValueError:
+        return str(path)
 
 
 def main(argv):
@@ -163,7 +166,7 @@ def main(argv):
             if len(s.split()) > limit:
                 print(f"{len(s.split()):3}  {s}")
         return 0
-    files = [Path(a) for a in argv[2:]] or default_files()
+    files = [Path(a).resolve() for a in argv[2:]] or default_files()
     failures = 0
     for path in files:
         m = measure(path)
