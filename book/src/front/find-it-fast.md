@@ -123,6 +123,7 @@ Four habits make the book useful on the job:
 
 ## A requirement, a change request or a design note to write {.unnumbered}
 
+- **Steps:** [On the job: change a verified requirement](#steps-ch33), in Chapter 33.
 - **Start with** Chapter 41,
   ["What makes a requirement hard to misread"](#what-makes-a-requirement-hard-to-misread).
 - **Then** Chapter 16, ["Change control and impact analysis"](#change-control-and-impact-analysis);
@@ -132,6 +133,8 @@ Four habits make the book useful on the job:
 
 ## A change that touches safety or risk {.unnumbered}
 
+- **Steps:** [On the job: classify a software item](#steps-ch14), in Chapter 14, and
+  [On the job: take a design choice through the risk file](#steps-ch15), in Chapter 15.
 - **Start with** Chapter 15, ["From hazard to harm"](#from-hazard-to-harm) and
   ["Risk control"](#risk-control).
 - **Then** Chapter 14, ["Software safety classification"](#software-safety-classification),
@@ -139,6 +142,7 @@ Four habits make the book useful on the job:
 
 ## Anything about security {.unnumbered}
 
+- **Steps:** [On the job: decide on a vulnerability finding](#steps-ch17), in Chapter 17.
 - **Start with** Chapter 17, ["Threat modeling"](#threat-modeling) and
   ["The SBOM and vulnerability management"](#the-sbom-and-vulnerability-management).
 - **Then** Chapter 7, Chapter 20 for the dependency checks of the pipeline, and Chapter 14,
@@ -150,10 +154,14 @@ Four habits make the book useful on the job:
 - **Then** Chapter 51, ["Giving and receiving review"](#giving-and-receiving-review), and
   Chapter 20, ["Can each gate fail?"](#can-each-gate-fail).
 - **If an AI assistant wrote the change:** Chapter 37,
-  ["Reviewing an assistant's change"](#reviewing-an-assistants-change), and Chapter 45.
+  ["Reviewing an assistant's change"](#reviewing-an-assistants-change), and Chapter 45. The steps
+  are [On the job: review an agent's change](#steps-ch42), in Chapter 42.
 
 ## An audit, a release or a problem report {.unnumbered}
 
+- **Steps:** [On the job: decide what a field report triggers](#steps-ch13), in Chapter 13;
+  [On the job: write a CAPA](#steps-ch16), in Chapter 16; and
+  [On the job: patch an older release](#steps-ch40), in Chapter 40.
 - **Start with** Chapter 16, ["Problem reports and CAPA"](#problem-reports-and-capa) and
   ["Audits"](#audits).
 - **Then** Chapter 20,
