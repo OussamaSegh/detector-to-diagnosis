@@ -54,7 +54,7 @@ Figure [](#fig-ch35-flow) shows the path this chapter builds.
 A **data element** is a tag, a value representation, a length and a value. The tag is two 16-bit
 numbers, written (0010,0020) for Patient ID. The VR says what kind of value it is. PN is a person's
 name, LO a long string, UI a unique identifier and DS a decimal as text. US is an unsigned 16-bit
-integer, SQ a sequence and OW 16-bit words, and there are about thirty more. The package's dictionary holds its tags:
+integer, SQ a sequence and OW 16-bit words, and there are 27 more. The package's dictionary holds its tags:
 
 ```{.python include="tools/dicom/dictionary.py" snippet="dictionary"}
 ```
@@ -93,8 +93,9 @@ your program:
 ```{.python include="tools/dicom/encode.py" snippet="format_ds"}
 ```
 
-It tries `%.16g`, then fewer digits until the text fits: 15 or 16 significant digits for a plain
-decimal, at least 10 with an exponent (`-1.234567890e-09` is 16 characters). Quick exporters write
+It tries `%.16g`, then fewer digits until the text fits: 15 significant digits for a number such as
+3.14159265358979, and at least 10 when leading zeros, a sign or a two-digit exponent take room
+(`-1.234567891e-09` is 16 characters). Quick exporters write
 `f"{x:.6f}"`. The phantom image of Chapter 33 has a rescale slope of 1.43e-7; six decimals write
 `0.000000`, and a viewer shows every pixel as zero (Exercise 35.1).
 
@@ -128,11 +129,12 @@ A few attributes carry the image's meaning. Each is a decision to make with the 
 
 - **Units** (0054,1001). `BQML` (Bq/mL) for an image calibrated to activity concentration. MiniDAQ
   has no dose calibration, so it writes `PROPCNTS`, a defined term of the PET Series module. A
-  viewer computes a standardized uptake value only from `BQML`; writing it for an uncalibrated image
-  would give a wrong one.
+  viewer computes a standardized uptake value from `BQML`, the injected dose and the patient's
+  weight; writing `BQML` for an uncalibrated image would give a wrong one.
 - **Corrected Image** (0028,0051). `NORM`, `ATTN`, `SCAT`, `RAN`, `DECY` and others; Chapter 33's
   phantom has no scatter correction, and the attribute says so.
-- **Decay Correction** (0054,1102). `START` or `NONE`. The export refuses `START` without `DECY`
+- **Decay Correction** (0054,1102). The export writes `START` or `NONE`; the standard also defines
+  `ADMIN`, for a correction to the injection time. The export refuses `START` without `DECY`
   among the corrections, and the reverse.
 - **Series Type** (0054,1000). `STATIC\IMAGE` here: one reconstructed frame.
 - **Frame Reference Time** (0054,1300) and the **decay factor**. The frame reference time is an

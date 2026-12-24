@@ -112,7 +112,7 @@ np.frombuffer(self._map, dtype=RECORD, count=count, offset=offset)
 ```
 
 The view is valid because each block's records follow its 32-byte header at an offset that is a
-multiple of 8.
+multiple of 4, the alignment of the widest field.
 
 `chunks()` gives the coincidences of consecutive whole blocks, about a million records at a time,
 decoded:
@@ -233,11 +233,11 @@ step predicts, `U . step`.
 
 A second failure: on seed 2 of the five QC runs below, the timing fit stopped with "fit cannot lower
 the deviance" at a predicted fall of 8e-8. `J` comes from central differences, with a step of 1e-6
-of the parameter's value, or 1e-3 for a smaller one. The timing mean was 0.016 ps, so its step of
-1.6e-8 ps was lost in rounding, and the Newton step pointed uphill. A floor of 1e-5 of a unit
-(`_step` in `fitting.py`) fixed it: the fit converges with a predicted fall of 7e-12. A fit no step
-can improve is accepted once its predicted fall is below 5e-5; one stuck far from its minimum still
-raises.
+of the parameter's value, that value taken as at least 1e-3. The timing mean was 0.016 ps, so its
+step of 1.6e-8 ps was lost in rounding, and the Newton step pointed uphill. A floor of 1e-5 of a
+unit (`_step` in `fitting.py`) fixed it: the fit converges with a predicted fall of 7e-12. A fit no
+step can improve is accepted once its predicted fall is below 5e-5; one stuck far from its minimum
+still raises.
 
 The regression test is that run's real timing histogram, `analysis/tests/data/timing-seed2.json`; a
 synthetic one of the same size did not fail, because its mean was not close enough to zero.

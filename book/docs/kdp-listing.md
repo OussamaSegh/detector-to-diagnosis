@@ -6,8 +6,8 @@ at most 4000 characters, tags included, and only `<p> <br> <b> <i> <em> <u> <h4>
 <ol> <li>`; seven keyword slots of at most 50 characters; up to three categories; title and
 subtitle together under 200 characters. Every description below is under 4,000 characters; the eBook's, the longest, lists every Part.
 
-The paperback and the hardcover split the book differently (KDP binds at most 828 pages in a
-paperback and 550 in a hardcover, `book/build.sh`), so a hardcover volume is not the same book as
+The paperback and the hardcover split the book differently (KDP binds at most 590 pages in an
+8.5 x 11 in paperback on white paper and 550 in a hardcover), so a hardcover volume is not the same book as
 the paperback volume of the same number. Their subtitles differ, so KDP does not link them as two
 formats of one book. Give each its own ISBN (KDP's free ISBN is per format).
 
@@ -27,7 +27,7 @@ Fields common to every book:
 
 - Subtitle: `The On-the-Job Guide to Medical Imaging Software in Modern C++. Volume 1: The System and the Process`
 - Series: `Detector to Diagnosis (Paperback)`, number 1
-- Contents: front matter, Parts 0 to V (Chapters F1 to F7 and 1 to 25)
+- Contents: front matter, Parts 0 to IV (Chapters F1 to F7 and 1 to 21)
 
 Description:
 
@@ -41,10 +41,9 @@ Description:
 <li><b>PET physics and acquisition:</b> the physics a software engineer needs, readout electronics, coincidence sorting, count-rate performance and dead time, list-mode data and sinograms.</li>
 <li><b>Medical device standards:</b> the regulatory landscape, IEC 62304, ISO 14971, ISO 13485 and cybersecurity under IEC 81001-5-1 and the FDA, applied to real code.</li>
 <li><b>Testing and quality:</b> unit, system and hardware-in-the-loop tests, continuous integration whose results are verification records, code review, debugging and incident analysis.</li>
-<li><b>Hardware and embedded Linux:</b> talking to hardware from Linux, high-throughput networking, the FPGA interface contract, and an embedded platform with services, watchdogs and updates.</li>
 </ul>
 <p>Every chapter has graded exercises with acceptance tests and a milestone, and every listing is compiled and tested in the companion repository. A "Find it fast" guide at the front takes you from a task at work to the pages that help with it.</p>
-<p>Volume 2, <i>From Data to Diagnosis</i>, follows the data to the image, the hospital and the team.</p>
+<p>Volume 2, <i>From Data to Diagnosis</i>, follows the data from the hardware to the image, the hospital and the team.</p>
 ```
 
 Keywords:
@@ -54,8 +53,8 @@ Keywords:
 3. `IEC 62304 medical device software`
 4. `low latency C++ lock free real time Linux`
 5. `ISO 14971 risk management software`
-6. `embedded Linux FPGA hardware interface`
-7. `software testing verification regulated`
+6. `software testing verification regulated`
+7. `list mode coincidence sorting PET detector`
 
 Categories:
 
@@ -67,15 +66,16 @@ Categories:
 
 - Subtitle: `The On-the-Job Guide to Medical Imaging Software in Modern C++. Volume 2: From Data to Diagnosis`
 - Series: `Detector to Diagnosis (Paperback)`, number 2
-- Contents: Parts VI to XIII and the appendices (Chapters 26 to 51)
+- Contents: Parts V to XIII and the appendices (Chapters 22 to 51)
 
 Description:
 
 ```html
-<p><b>The coincidences are on disk. Now they have to become an image a physician can trust, reach the hospital, and stay safe for the years the scanner is in use.</b></p>
-<p>Volume 2 of <i>Detector to Diagnosis</i> follows the data past the acquisition. You calibrate the detector, correct the data, reconstruct the image with OSEM and measure its quality, then take MiniDAQ to its first release and through the work that comes after it: the hospital, the team, the clock, the agents and the GPU.</p>
+<p><b>The data comes off the detector. It has to become an image a physician can trust, reach the hospital, and stay safe for the years the scanner is in use.</b></p>
+<p>Volume 2 of <i>Detector to Diagnosis</i> starts at the hardware: the boards, the network and the embedded Linux that carry the data. You then calibrate the detector, correct the data, reconstruct the image with OSEM and measure its quality, then take MiniDAQ to its first release and through the work that comes after it: the hospital, the team, the clock, the agents and the GPU.</p>
 <h4>In this volume</h4>
 <ul>
+<li><b>Hardware and embedded Linux:</b> talking to hardware from Linux, high-throughput networking, the FPGA interface contract, and an embedded platform with services, watchdogs and updates.</li>
 <li><b>Calibration, corrections and reconstruction:</b> energy and timing calibration, normalization, randoms, scatter, attenuation, dead time and decay, OSEM, a C++ projector behind a Python binding, and image quality.</li>
 <li><b>Scientific Python and the build:</b> an analysis package you can defend, and CMake and dependency management treated as an interface.</li>
 <li><b>MiniDAQ 1.0 and after:</b> the capstone, end to end, and the first 90 days of taking over an acquisition codebase.</li>
@@ -86,7 +86,7 @@ Description:
 <li><b>The engineer among people:</b> writing and speaking across disciplines, and working in a small regulated team.</li>
 </ul>
 <p>Every chapter has graded exercises with acceptance tests, and every listing is compiled and tested in the companion repository. Appendices cover software architecture, a skills map and patterns for working with agents.</p>
-<p>Volume 1, <i>The System and the Process</i>, covers C++, PET physics, the standards, testing and the hardware.</p>
+<p>Volume 1, <i>The System and the Process</i>, covers C++, PET physics, the standards and testing.</p>
 ```
 
 Keywords:
@@ -97,7 +97,7 @@ Keywords:
 4. `CUDA GPU reconstruction deep learning PET`
 5. `DICOM PACS for software engineers`
 6. `AI coding agents regulated software QMS`
-7. `scientific Python CMake for physicists`
+7. `embedded Linux FPGA hardware interface`
 
 Categories:
 
@@ -188,9 +188,9 @@ Categories:
 
 - Subtitle: `The On-the-Job Guide to Medical Imaging Software in Modern C++. Volume 3: From Data to Diagnosis`
 - Series: `Detector to Diagnosis (Hardcover)`, number 3
-- Contents: Parts VI to XIII and the appendices (Chapters 26 to 51), the same pages as paperback Volume 2
+- Contents: Parts VI to XIII and the appendices (Chapters 26 to 51): paperback Volume 2 without Part V
 
-Description (the paperback Volume 2 description, as Volume 3 of the hardcover):
+Description:
 
 ```html
 <p><b>The coincidences are on disk. Now they have to become an image a physician can trust, reach the hospital, and stay safe for the years the scanner is in use.</b></p>
@@ -210,7 +210,7 @@ Description (the paperback Volume 2 description, as Volume 3 of the hardcover):
 <p>The hardcover edition has three volumes: <i>Foundations and Modern C++</i>, <i>The Detector and the Process</i>, and <i>From Data to Diagnosis</i>.</p>
 ```
 
-- Keywords and categories: those of paperback Volume 2.
+- Keywords and categories: those of paperback Volume 2, with `scientific Python CMake for physicists` as the seventh keyword.
 
 ## Solutions Manual (paperback and hardcover)
 
@@ -221,7 +221,7 @@ Description (the paperback Volume 2 description, as Volume 3 of the hardcover):
 Description:
 
 ```html
-<p><b>A worked solution to every exercise in <i>Detector to Diagnosis</i>, and a model answer to every Check yourself question.</b></p>
+<p><b>A worked solution to every exercise in <i>Detector to Diagnosis</i>, and every chapter's Check yourself questions, with model answers for Part 0 and Chapters 1 to 17, 50 and 51.</b></p>
 <p>Each solution walks through the reasoning, shows the key code and names the mistakes the acceptance tests are built to catch. The code comes from the companion repository, where every solution is compiled and passes its tests.</p>
 <p>Use it the way a senior colleague's review is used: try each exercise against its acceptance tests first, then read the solution and compare your design with the one in the repository.</p>
 <p>The manual serves every volume of the book, in paperback, hardcover and eBook.</p>
@@ -290,5 +290,6 @@ Description:
 | Kindle eBook | `detector-to-diagnosis-v3.0.0.epub` | `detector-to-diagnosis-v3.0.0-cover.jpg` | | |
 
 Print options for every printed book: black and white interior, white paper (the spines are sized
-for white paper; cream needs a rebuild with `BOOK_PAPER=cream`). Hardcover cover finish: matte or
+for white paper; cream needs a rebuild with `BOOK_PAPER=cream`, and an 8.5 x 11 in paperback on cream
+holds at most 550 pages). Hardcover cover finish: matte or
 glossy, either fits. Leave "Barcode" to KDP: the back cover keeps its area empty.

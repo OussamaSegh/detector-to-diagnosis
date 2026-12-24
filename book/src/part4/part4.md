@@ -1,6 +1,6 @@
 # Part IV: Testing, verification and quality engineering {.part}
 
-Part IV (four chapters, about 10% of the reading and exercise time) is about the evidence that the
+Part IV (four chapters, about 8% of the reading and exercise time) is about the evidence that the
 software does what its requirements say. A DAQ engineer writes component and system tests and
 collects test data. As the lead of the DAQ system, you will also review other people's tests and
 diagnose what fails in the field. In an IEC 62304 project, tests are not the developer's private

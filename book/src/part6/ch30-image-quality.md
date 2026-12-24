@@ -41,12 +41,12 @@ side's crossing by linear interpolation (`parabolic_peak`, the parabola, is abov
 ```{.python include="tools/recon/quality.py" from="def width(profile" to="return float((right - left) * step_mm)"}
 ```
 
-Counting samples above half the maximum makes a Gaussian of 3.5 samples FWHM 15% too narrow when
-centered on a sample and 13% too wide when not. Interpolation still overestimates a curved side by
-up to 2.7% (FWHM) and 3.5% (FWTM) at 3.5 samples, under half that at 7: hence pixels of at most a
-third of the FWHM. And a peak centered between samples has its highest sample 5.5% below the
-maximum, widening the FWHM by about 4%; the parabola's vertex is within 1.2%. Exercise 30.1 writes
-both. Figure [](#fig-ch30-width) shows them on a sampled peak.
+Counting samples above half the maximum makes a Gaussian of 3.5 samples FWHM 14% too narrow when
+centered on a sample and 14% too wide when centered between two. Interpolation still overestimates a
+curved side by up to 2.7% (FWHM) and 3.5% (FWTM) at 3.5 samples, under half that at 7: hence pixels
+of at most a third of the FWHM. And a peak centered between samples has its highest sample 5.5%
+below the maximum, widening the FWHM by about 4%; the parabola's vertex is within 1.2%. Exercise
+30.1 writes both. Figure [](#fig-ch30-width) shows them on a sampled peak.
 
 ```{.figure #fig-ch30-width src="book/figures/plots/ch30/width.py" caption="Measuring a width the way NEMA NU 2 does, with the chapter's own functions, on a Gaussian of 3.5 samples FWHM centered between two samples. The parabola recovers the maximum the samples miss; the interpolated crossings give a FWHM of 3.60 samples for a true 3.5." alt="Samples of a Gaussian profile as stems, the true profile dotted, and a parabola through the three highest samples whose vertex at 0.988 is above the highest sample at 0.945. Horizontal lines mark the FWHM at half the maximum, 3.60 samples, and the FWTM at a tenth, 6.60 samples." width="75%" inputs="tools/recon/quality.py"}
 ```
@@ -86,7 +86,7 @@ At the pixel the rule allows:
 
 The tangential width grows from 1.65 to 2.31 mm; the radial from under 1.4 to 5 mm at 100 mm: the
 parallax error. In 15 mm deep crystals an oblique photon crosses into the next crystals before it
-interacts. The point at 100 mm also comes out about 1 mm too far out (100.9 to 101.2 mm). Its
+interacts. The point at 100 mm also comes out about 1 mm too far out (100.8 to 101.2 mm). Its
 oblique photons interact inside the 156 mm radius that Chapter 28 measured with a point 47 mm from the axis.
 Depth-of-interaction measurement would reduce both; MiniDAQ has none.
 
@@ -145,10 +145,11 @@ specification uses for resolution).
 
 ### Regions of interest
 
-NEMA NU 2's image quality phantom has six spheres of 10 to 37 mm in a warm background, four times
-as hot (editions differ on a second ratio). It measures each sphere's percent contrast, and for
-each size the background variability: the standard deviation over the mean of sixty regions'
-means, twelve on each of five slices. Figure [](#fig-ch30-phantoms) draws it beside MiniDAQ's.
+NEMA NU 2's image quality phantom has six spheres of 10 to 37 mm in a warm background. Since
+the 2018 edition all are four times as hot; before it, the two largest were cold, and a ratio of eight
+was also used. It measures each sphere's percent contrast, and for each size the background
+variability: the standard deviation over the mean of sixty regions' means, twelve on each of five
+slices. Figure [](#fig-ch30-phantoms) draws it beside MiniDAQ's.
 
 ```{.figure #fig-ch30-phantoms src="book/figures/tikz/ch30/phantoms.tex" caption="The two phantoms of this chapter, each as a slice and a side view, not to scale. Left: a body-shaped image-quality phantom as NEMA NU 2 describes it, drawn from that description. Right: MiniDAQ's 2D phantom of Chapter 28." alt="Left: a slice shaped like a half circle on a rectangle, with six hot spheres of growing size on a ring around a gray cold cylinder in the middle, labeled six spheres, 10 to 37 mm, four times as hot as the background; a cold cylinder along the axis; warm background, water with activity. Below it, a side view with the spheres' slice as a solid line and slices either side as dashed lines. Right: a circular slice with three hot rods of different sizes and a dashed circle for the active region, and a side view with the three rods running along the axis." width="100%"}
 ```
@@ -197,10 +198,10 @@ quadruples, 4.5% to 16.9%. The 12 mm rod slightly exceeds 1 after iteration 4, b
 (about +0.08) and one realization's spread (Chapter 28). At iteration 16 a 4 mm filter costs the 5
 mm rod 0.17 of contrast and saves 4.7 points of variability.
 
-There is no best image, only a choice. MiniDAQ's protocol is OSEM with 4 iterations of 8 subsets
-and a 4 mm Gaussian: the 12 mm rod at about 1, the 8 mm rod above 0.9, variability of a few percent.
-A clinical protocol is chosen by the image readers (ask your team who decides a
-reconstruction protocol and on what evidence). Figure [](#fig-ch30-tradeoff) plots the choices.
+There is no best image, only a choice. MiniDAQ's protocol is OSEM with 4 iterations of 8 subsets and
+a 4 mm Gaussian: the 12 mm rod at about 1, the 8 mm rod at about 0.9, variability of a few percent.
+A clinical protocol is chosen by the image readers (ask your team who decides a reconstruction
+protocol and on what evidence). Figure [](#fig-ch30-tradeoff) plots the choices.
 
 ```{.figure #fig-ch30-tradeoff src="book/figures/plots/ch30/tradeoff.py" caption="Contrast against background variability for each rod, at 2, 4, 8 and 16 iterations, without a filter and with Gaussian filters of 4 and 6 mm. More iterations move an image up and to the right; a filter moves it down and to the left." alt="Three panels for the 12, 8 and 5 mm rods. Each shows contrast recovery against variability in percent for three series: no filter, 4 mm filter and 6 mm filter, each through iterations 2, 4, 8 and 16. The 5 mm rod's unfiltered series rises from 0.43 at 4.5% to 0.87 at 16.9%; the filtered series lie lower and further left." width="100%" inputs="measurements/ch30/quality.txt"}
 ```
@@ -267,11 +268,11 @@ order to write them.
 :::
 
 SRS-IQ-004 states MiniDAQ's: with the protocol, the 12 mm rod's CRC between 0.90 and 1.10, the 8 mm
-rod's at least 0.75, the 12 mm regions' variability at most 6%. The six realizations pass with
-room (lowest CRCs 0.951 and 0.809, highest variability 4.1%), by about three standard deviations.
-The limits are a design input, not a fit. The evidence is section 4, re-run after every change to
-the reconstruction, its corrections or the protocol (ask your team for the acceptance
-values of your scanner's image quality specification).
+rod's at least 0.75, the 12 mm regions' variability at most 6%. The six realizations pass with room
+(lowest CRCs 0.951 and 0.809, highest variability 4.1%); the means are about three standard
+deviations inside the limits. The limits are a design input, not a fit. The evidence is section 4,
+re-run after every change to the reconstruction, its corrections or the protocol (ask your team for
+the acceptance values of your scanner's image quality specification).
 
 A weekly check compares each result with the acceptance baseline's mean plus and minus three
 standard deviations. Two rules (Exercise 30.3):

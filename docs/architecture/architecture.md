@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 34 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-04, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-04 at 13:48 UTC; written for CR-0055. Version 33 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 36 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:48 UTC; written for CR-0058. Version 35 was approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 34 was approved as a correction after release 3.0.0, 2026-12-04, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-04 at 13:48 UTC; written for CR-0055. Version 33 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -14,7 +14,7 @@ in [`docs/adr/`](../adr/README.md).
 
 MiniDAQ receives a stream of detector singles, decodes and time-sorts them, pairs them into
 coincidences and hands the coincidences to a sink, while an operator configures, starts, stops
-and monitors the acquisition over a control API. Version 0.5.0-dev covers:
+and monitors the acquisition over a control API. It covers:
 
 - the acquisition pipeline (Chapters 2 to 5),
 - the control plane: configuration, state machine, service, audit trail and TCP control API
@@ -123,7 +123,7 @@ processes or machines (roadmap 3.0.0, Chapters 41 and 42). The control API's sec
 | Data consumer | Batches of `Coincidence` through `CoincidenceSinkPort`: MDQ-L2 list-mode files and a run record (`ListModeSink`, [specification](../formats/mdq-l2.md)), MDQ-L1 files read, or a counting sink | out | `output.type` selects the sink; files carry no patient identity; the run record's `corrections` object is what `tools/recon` (tool TL-30) reads with the files |
 | Front-end boards | 32-bit registers through `RegisterBus`: `MmioBus` over a UIO device or a PCI resource file, or `FakeBoard`; described by a hardware description, schema 1.1 ([register map](../hw/feb-register-map.md) 1.3, the contract [ICD-FEB](../hw/icd-feb.md)) | both | The slow control owns the bias; the board's own protection switches it off above 60 C ([ADR 0017](../adr/0017-register-map-and-slow-control.md)) |
 | Operator, scripts, test harness | Control protocol 4.0 (major version 4: every request names its version, ADR 0036; a subscribed client is also sent events, ADR 0047): newline-delimited JSON over TCP, 127.0.0.1:7700 by default ([ADR 0003](../adr/0003-control-protocol.md)), with token authentication and optional TLS 1.3 ([ADR 0014](../adr/0014-control-api-authentication-and-tls.md)) | in/out | `minidaq_ctl` is the reference client; binding beyond loopback needs TLS and tokens |
-| Configuration files | JSON, schema version 2.2 ([schema](acquisition-config.schema.json); 1.x files refused, converted by `tools/migrate_config.py`) | in | Comments allowed; validated before use |
+| Configuration files | JSON, schema version 3.0 ([schema](acquisition-config.schema.json); files of earlier major versions refused, 2.x converted by `tools/migrate_config.py`) | in | Comments allowed; validated before use |
 | Calibration table | JSON, schema version 1.0 ([format](../formats/calibration.md)), written by `tools/calib` and named by the configuration | in | Checked against its CRC-32, the scanner serial, its expiry and the limits of a working detector before use |
 | Audit trail | JSON Lines file, one record per control action | out | Appended and flushed per record; optional fsync |
 | Operating system | Linux: threads, CPU affinity, `SCHED_FIFO`, `mlockall`, sockets; the receive path's counters in `/proc/net` and `/sys/class/net` | both | Real-time settings from an `rt_profile_file` (Chapter 4); the platform is defined in `platform/platform.json` and checked at installation (Chapter 25) |
@@ -169,6 +169,9 @@ The product build (preset `product`, CMake option `MINIDAQ_WITH_SIMULATOR` off, 
 link `minidaq_simulation` into the server: `SimulatedDetector` and the simulated boards of
 `SlowControlHardware` are compiled out, and the service refuses the synthetic source at
 `configure` (SRS-PLT-012). The development programs, the tests and the benchmarks link it.
+The product also refuses the fsync policy `none` at `configure` (SRS-PLT-013, CR-0058): with it a
+power loss can leave a short file under its final name. Development builds keep it for
+measurements.
 
 ### Software items and safety classes
 
@@ -350,7 +353,7 @@ pair stage did not have. Schema 1.3 (Chapter 12) adds the `output` section: the 
 (`none` or `listmode`), directory, file prefix and size, fsync policy, block size, buffers and
 the maximum block delay. Schema 1.4 (Chapter 26) adds the `calibration` section.
 
-Schema 2.0 (CR-0030) is the one major change so far. It requires `source.type`, which 1.x
+Schema 2.0 (CR-0030) is the first major change. It requires `source.type`, which 1.x
 took to be `"synthetic"` when a file left it out (hazard H-06); moves `stop_after_s` into
 `source` and `pipeline.coincidence_window_ps` to `sorter.window_ps`; and renames
 `output.max_file_mb` to `max_file_mib` and `rt_profile` to `rt_profile_file`. No default
@@ -495,3 +498,5 @@ Open issues:
 | 32 | The classification review for release 3.0.0, after the controls outside the software (CR-0050). |
 | 33 | The classification review rests on the intended use's exclusion of quantitative decisions and says that the external controls act on detectability, including for a node that drops out and recovers (CR-0051). |
 | 34 | Correction after release 3.0.0, from its independent review: the classification review says that its argument for H-18 answers the standard's question of risk after the external controls, not the question of severity, and what a manufacturer should expect (CR-0055, MDQ-PR-133). No class changes. |
+| 35 | Correction after release 3.0.0: section 1 no longer names a development version, and section 2 names configuration schema 3.0 (CR-0057). |
+| 36 | Correction after release 3.0.0: the product build refuses the fsync policy `none` (CR-0058, MDQ-PR-144). |

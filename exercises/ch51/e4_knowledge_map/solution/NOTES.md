@@ -1,6 +1,6 @@
 # Exercise 51.4: notes
 
-The starter fails seven of the nine tests: three files of one commit count three times, the
+The starter fails all seven tests: three files of one commit count three times, the
 first matching prefix gives `src/link/crc.cpp` to `link`, aliases and mass commits are ignored,
 and a share of exactly one half makes an item "at risk" while two people share it equally.
 

@@ -2,7 +2,8 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/minidaq/acquisition-config-3.0.schema.json",
   "title": "MiniDAQ acquisition configuration, schema version 3.0",
-  "description": "Documents the format that minidaq::config::parse_config reads (Chapter 6). Version 3.0 (CR-0045, Chapter 41) makes topology required: the readout nodes, the blocks each reads, their clocks and, for the UDP source, their endpoints; source.nodes and source.udp.address and port moved into it. tools/migrate_config.py converts a 2.x file and docs/migration-3.0.md lists every change. Version 2.1 (CR-0031) added timing_monitor; 2.0 (CR-0030) renamed and moved fields of 1.4 and made the source required. The C++ reader is the authority; test_config.cpp checks that this schema and the reader agree on keys, enums and ranges. Comments are allowed in configuration files but not by strict JSON tools.",
+  "description":
+      "Documents the format that minidaq::config::parse_config reads (Chapter 6). Version 3.0 (CR-0045, Chapter 41) makes topology required: the readout nodes, the blocks each reads, their clocks and, for the UDP source, their endpoints; source.nodes and source.udp.address and port moved into it. tools/migrate_config.py converts a 2.x file and docs/migration-3.0.md lists every change. Version 2.1 (CR-0031) added timing_monitor; 2.0 (CR-0030) renamed and moved fields of 1.4 and made the source required. The C++ reader is the authority; test_config.cpp checks that this schema and the reader agree on keys, enums and ranges. Comments are allowed in configuration files but not by strict JSON tools.",
   "type": "object",
   "required": [
     "schema_version",
@@ -12,7 +13,8 @@
   "additionalProperties": false,
   "properties": {
     "schema_version": {
-      "description": "MAJOR.MINOR. A reader accepts its own major version and minor versions up to its own.",
+      "description":
+          "MAJOR.MINOR. A reader accepts its own major version and minor versions up to its own.",
       "type": "string",
       "pattern": "^[0-9]+\\.[0-9]+$"
     },
@@ -20,7 +22,8 @@
       "type": "string"
     },
     "rt_profile_file": {
-      "description": "Path of a real-time profile (Chapter 4); empty for none. Read when the configuration is applied, relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
+      "description":
+          "Path of a real-time profile (Chapter 4); empty for none. Read when the configuration is applied, relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
       "type": "string"
     },
     "source": {
@@ -38,7 +41,8 @@
           ]
         },
         "stop_after_s": {
-          "description": "Stop after this many seconds of data at rate_hz; 0 runs until stopped. Synthetic source only.",
+          "description":
+              "Stop after this many seconds of data at rate_hz; 0 runs until stopped. Synthetic source only.",
           "type": "number",
           "minimum": 0,
           "maximum": 604800
@@ -62,7 +66,8 @@
           "maximum": 18446744073709551615
         },
         "udp": {
-          "description": "udp only: the MDQ-R1 readout link of Chapter 9, the settings every node's link shares; each node's address and port are in topology",
+          "description":
+              "udp only: the MDQ-R1 readout link of Chapter 9, the settings every node's link shares; each node's address and port are in topology",
           "type": "object",
           "additionalProperties": false,
           "properties": {
@@ -98,7 +103,8 @@
       }
     },
     "topology": {
-      "description": "The scanner as readout nodes (schema 3.0, CR-0045): 1 to 8 uniquely named nodes that together read every block exactly once. A 2.x configuration for one PC is one node that reads blocks 0 to 71.",
+      "description":
+          "The scanner as readout nodes (schema 3.0, CR-0045): 1 to 8 uniquely named nodes that together read every block exactly once. A 2.x configuration for one PC is one node that reads blocks 0 to 71.",
       "type": "object",
       "required": [
         "nodes"
@@ -106,7 +112,8 @@
       "additionalProperties": false,
       "properties": {
         "loss_timeout_ms": {
-          "description": "A node from which nothing has arrived this long while another node delivers is lost (CR-0047).",
+          "description":
+              "A node from which nothing has arrived this long while another node delivers is lost (CR-0047).",
           "type": "integer",
           "minimum": 20,
           "maximum": 10000
@@ -129,7 +136,8 @@
                 "pattern": "^[a-z0-9-]{1,32}$"
               },
               "blocks": {
-                "description": "The blocks the node reads: block numbers and [first, last] ranges, both ends included. No block may be listed twice or by two nodes, and every block must be read.",
+                "description":
+                    "The blocks the node reads: block numbers and [first, last] ranges, both ends included. No block may be listed twice or by two nodes, and every block must be read.",
                 "type": "array",
                 "minItems": 1,
                 "items": {
@@ -159,7 +167,8 @@
                 "maximum": 1000000
               },
               "udp": {
-                "description": "udp source only: where the node's stream arrives; no two nodes on the same address and port",
+                "description":
+                    "udp source only: where the node's stream arrives; no two nodes on the same address and port",
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
@@ -208,7 +217,8 @@
       }
     },
     "sorter": {
-      "description": "The coincidence sorter (Chapter 10). delay_ps must be 0 or more than window_ps; energy_low_kev must not exceed energy_high_kev.",
+      "description":
+          "The coincidence sorter (Chapter 10). delay_ps must be 0 or more than window_ps; energy_low_kev must not exceed energy_high_kev.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -260,7 +270,8 @@
       }
     },
     "output": {
-      "description": "Where the coincidences go (Chapter 12). type none counts and discards them; listmode writes MDQ-L1 files <directory>/<prefix>-<UTC start>-<NNNN>.mdql (docs/formats/mdq-l1.md). directory must not be empty; prefix must be non-empty and contain no '/'.",
+      "description":
+          "Where the coincidences go (Chapter 12). type none counts and discards them; listmode writes MDQ-L1 files <directory>/<prefix>-<UTC start>-<NNNN>.mdql (docs/formats/mdq-l1.md). directory must not be empty; prefix must be non-empty and contain no '/'.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -271,7 +282,8 @@
           ]
         },
         "directory": {
-          "description": "Where the run's list-mode files are written: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
+          "description":
+              "Where the run's list-mode files are written: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
           "type": "string"
         },
         "prefix": {
@@ -284,7 +296,8 @@
           "maximum": 1048576
         },
         "fsync": {
-          "description": "none: never; close: once per file, before the rename; interval: also every fsync_every_blocks blocks",
+          "description":
+              "none: never, and a product build refuses it (CR-0058); close: once per file, before the rename; interval: also every fsync_every_blocks blocks",
           "enum": [
             "none",
             "close",
@@ -316,19 +329,22 @@
       }
     },
     "calibration": {
-      "description": "The calibration table the run applies (Chapter 26; docs/formats/calibration.md). file empty: the identity table. scanner_serial is required with a file and must match the table's.",
+      "description":
+          "The calibration table the run applies (Chapter 26; docs/formats/calibration.md). file empty: the identity table. scanner_serial is required with a file and must match the table's.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
         "file": {
-          "description": "The calibration table (docs/formats/calibration.md), and its signature beside it: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
+          "description":
+              "The calibration table (docs/formats/calibration.md), and its signature beside it: relative to the server's data root, or an absolute path below it; '..' and links that leave the root are refused (CR-0048).",
           "type": "string"
         },
         "scanner_serial": {
           "type": "string"
         },
         "drift_tolerance_percent": {
-          "description": "a block whose photopeak mean is further from 511 keV is named in the status",
+          "description":
+              "a block whose photopeak mean is further from 511 keV is named in the status",
           "type": "number",
           "minimum": 0.1,
           "maximum": 50
@@ -336,7 +352,8 @@
       }
     },
     "timing_monitor": {
-      "description": "The monitor of the detector blocks' clocks (Chapter 38): per interval of acquisition time, each block's clock offset from the coincidences, against the pairs' reference of the first baseline_intervals intervals. A block is at warning or alarm when its offset is above the limit and above significance standard deviations. alarm_ps must not be below warning_ps.",
+      "description":
+          "The monitor of the detector blocks' clocks (Chapter 38): per interval of acquisition time, each block's clock offset from the coincidences, against the pairs' reference of the first baseline_intervals intervals. A block is at warning or alarm when its offset is above the limit and above significance standard deviations. alarm_ps must not be below warning_ps.",
       "type": "object",
       "additionalProperties": false,
       "properties": {

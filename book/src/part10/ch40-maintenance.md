@@ -12,7 +12,7 @@ questions.
 **Before you start.** Chapter 13 (post-market surveillance), Chapter 14 (problem reports and the
 SOUP list), Chapter 16 (CAPA and internal audits), Chapter 21 (root cause analysis) and Chapter 36
 (git and the team workflow). Reading: about
-3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
+3 hours. Exercises: 8 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
 
 ## A release is a promise
 
@@ -86,8 +86,8 @@ problem that reveals an unlisted hazard is the most valuable feedback a product 
 easily lost when the fix is quick.
 
 **What is decided?** Fix it, in which kind of release, or keep it as a known anomaly with a reason.
-MDQ-PR-006, a port fault noticed up to 20 ms late, has been open since Chapter 6 on purpose, decided
-for 0.3.0 and again for 1.3.0. An open report without a recorded decision is the failure.
+MDQ-PR-006, a port fault noticed up to 20 ms late, stayed open on purpose from Chapter 6 until
+Chapter 43 closed it, decided for 0.3.0 and again for 1.3.0. An open report without a recorded decision is the failure.
 
 The quality system's deadlines after that are measured in days (ask your team how
 your company's complaint handling reaches the software team, and how fast).
@@ -166,8 +166,8 @@ A patch to an older line cannot come from main. The plan uses Chapter 36's relea
 Every supported line multiplies the cost of every fix. Three lines at once is common; ten is not
 sustainable. The period is a business decision with a safety argument in it.
 
-Would MDQ-PR-073 get a patch? Line 1.3 is supported until 2028-11-15, but the plan promises patches
-only for safety-relevant problems. So the engineer's answer is: no 1.3.1, a documented workaround,
+Would MDQ-PR-073 get a patch? By version 1 of the plan, line 1.3 is supported until 2028-11-15, but
+the plan promises patches only for safety-relevant problems. So the engineer's answer is: no 1.3.1, a documented workaround,
 and the fix in 2.0.0. The workaround stores the key unencrypted, protected by its file's
 permissions, which changes the threat model: the site confirms who can read the file, and the
 security risk assessment (Chapter 17) records it. A different evaluation would give a different
@@ -207,8 +207,8 @@ the check raises the question at every review.
 ## Reading the problem reports together
 
 ISO 13485's analysis of data (clause 8.4) asks what the reports say together, so that CAPAs come
-from patterns, not from the last memorable incident. MiniDAQ has 73 problem reports, 54 with a root
-cause analysis, and `tools/pr_trends.py` reads them together.
+from patterns, not from the last memorable incident. At this chapter's tag MiniDAQ had 73 problem
+reports, 54 with a root cause analysis, and `tools/pr_trends.py` reads them together.
 
 Which release does a report belong to? Not by date: 1.2.0 and 1.3.0 were both made on 2026-11-15. A
 report counts in the first release whose tag contains the commit that added it to
@@ -242,7 +242,7 @@ rules) say more about the process than the code. Of the 73 reports:
 - By root cause, process (16) and test (13) outnumber code (12) and tool (12). Most problems were
   in how the work was checked, not in what it did.
 - Nine of the eleven reports with `affects` reached at least one release. The seven closed ones
-  name in their escape fields the check that would have caught each. The other two are open known
+  name in their escape fields the check that would have caught each. The other two were open known
   anomalies with recorded decisions.
 
 The release checks, run a dozen times, found a third of everything: the soak, the regression gate
@@ -265,7 +265,7 @@ the tool lists them where they can be read and argued with:
 ## MiniDAQ from 1.0 to 2.0
 
 **Release 1.0.0** (2026-11-08) shipped with its latency criterion failed in 2 of 180 intervals, a
-recorded deviation, and with one problem report open with a decision. A known anomaly with a decision is a legitimate state
+recorded deviation, and with four problem reports open, each with a decision. A known anomaly with a decision is a legitimate state
 of a release.
 
 **The independent review of 1.0.0** found two problems. A CAPA's effectiveness check, due at 0.4.0,
@@ -308,7 +308,7 @@ whether the product collects data from installed devices, and how it reaches the
 
 ::: box-regulated
 - **Maintenance.** IEC 62304 clause 6.1: the maintenance plan; 6.2.1: feedback documented and
-  evaluated, with its relevance to safety; 6.2.2 to 6.2.5: the problem reports, the analysis of a
+  evaluated, with its relevance to safety; 6.2.2 to 6.2.4: the problem reports, the analysis of a
   modification and its approval through CR-0033's process; 6.3: modifications made with the
   development process (SDP sections 3 to 8). Clause 9: problem resolution, where `affects` belongs.
 - **SOUP.** IEC 62304 clauses 6.1 and 7.1.3: SOUP evaluated after release; the SOUP list's `Support

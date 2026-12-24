@@ -241,6 +241,12 @@ CommandResult AcquisitionService::configure(const config::AcquisitionConfig& req
     return result(false, "config_error",
                   std::string{"/source/type: \"synthetic\": "} + no_simulator_in_product);
   }
+  // Nor does it write files that a power loss can leave short under their final name (CR-0058).
+  if (!accepts_fsync_policy(cfg.output.fsync)) {
+    note(who, "configure", std::string{"rejected: "} + no_fsync_in_product, false);
+    return result(false, "config_error",
+                  std::string{"/output/fsync: \"none\": "} + no_fsync_in_product);
+  }
   std::optional<rt::RtProfile> profile;
   if (!cfg.rt_profile_file.empty()) {
     std::string text;

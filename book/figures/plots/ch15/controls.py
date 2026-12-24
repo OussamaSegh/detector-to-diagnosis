@@ -11,7 +11,7 @@ import sys
 import d2d
 
 SRC = pathlib.Path(__file__).resolve().parents[4] / "docs/regulatory/risk/hazards.json"
-KINDS = [("inherent", "inherent safety by design", d2d.PART, None), ("protective", "protective measure", d2d.CAT[0], "///"),
+KINDS = [("inherent", "inherently safe design", d2d.PART, None), ("protective", "protective measure", d2d.CAT[0], "///"),
          ("information", "information for safety", d2d.CAT[1], "...")]
 
 

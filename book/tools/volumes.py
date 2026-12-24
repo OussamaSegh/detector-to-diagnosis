@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: MIT
 """The printed book's volumes (roadmap 3.0.0, Theme K).
 
-The book is printed in two volumes, because one paperback holds at most 828 pages. The
+The book is printed in two volumes, because one 8.5 x 11 in paperback on
+white paper holds at most 590 pages. The
 EPUB, the screen PDF, the Boox PDF, the web edition and the solutions manual stay single. The
 list of the book's files (book/book.txt) marks where each volume starts with a comment line
 
@@ -24,8 +25,8 @@ top in the same way. This tool reads that list for book/build.sh:
   volumes.py check LIST                 every file in exactly one volume, every volume titled
                                         and not empty
 
-The hardcover has its own volumes, because KDP binds at most 550 pages in a hardcover (828 in a
-paperback): its markers are "#hardcover N: Title" lines in the same list, and each command reads
+The hardcover has its own volumes, because KDP binds at most 550 pages in a hardcover (590 in
+the paperback): its markers are "#hardcover N: Title" lines in the same list, and each command reads
 them instead of the "#volume" markers when it is given --hardcover (before or after LIST):
 
   volumes.py --hardcover count LIST     the number of hardcover volumes, and so on

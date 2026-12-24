@@ -91,10 +91,11 @@ rule:
 real-time threads use at most `sched_rt_runtime_us` = 950,000 µs of every `sched_rt_period_us` =
 1,000,000 µs (in `/proc/sys/kernel/`). A `SCHED_FIFO` source busy over 95% of the time is stopped
 for up to 50 ms each second, logged once as `sched: RT throttling activated`. In Section 4.5 it
-shows as a p99 of 44 ms. Recent kernels implement the reserve with a "deadline server"
-(`sched-rt-group.rst`,
-`sched-deadline.rst`). Turn it off (`sched_rt_runtime_us = -1`) only with isolated CPUs. On a shared
-CPU that turns a latency problem into a hung machine.
+shows as a p99 of 44 ms. Since Linux 6.12 only kernels built with `CONFIG_RT_GROUP_SCHED`, like the
+book's, throttle this way. The others keep the same 50 ms for normal threads with a "deadline
+server", which logs nothing and has its settings in `/sys/kernel/debug/sched/fair_server/`
+(`sched-rt-group.rst`). Turn the reserve off (`sched_rt_runtime_us = -1` for the throttle) only with
+isolated CPUs. On a shared CPU that turns a latency problem into a hung machine.
 
 ### PREEMPT_RT
 
@@ -283,8 +284,8 @@ blocking lock. So: count instead of logging on the hot path (a monitor thread lo
 nothing that may allocate (Chapter 2), and count page faults in the tests.
 
 ::: box-mistakes
-- **`mlockall` and nothing else.** A file a library maps later is still read on first touch: check
-  the return value, prefault, and count the faults.
+- **`mlockall` and nothing else.** It can be refused, and a file a library maps later is read from
+  disk inside that `mmap` call: check the return value, prefault, and count the faults.
 - **Forgetting the limit.** Without `CAP_IPC_LOCK`, `mlockall` fails past `RLIMIT_MEMLOCK`
   (8 MiB by default on many distributions). MiniDAQ reports it in `memory_locked()`.
 :::
@@ -312,7 +313,7 @@ book's VM (`BM_MonotonicClock` in `bm_histogram`), and about 20 ns on bare metal
 per second
 you timestamp batches, not singles. Figure [](#fig-ch04-clocks) shows the clocks.
 
-```{.figure #fig-ch04-clocks src="book/figures/tikz/ch04/clocks.tex" caption="Which clock for what. CLOCK_REALTIME steps when it is set or corrected; the monotonic clocks never jump, and only MONOTONIC is slewed by NTP." alt="Clock reading against true time. MONOTONIC is a straight line that never jumps and whose rate NTP adjusts. MONOTONIC_RAW is a dashed line with a slightly different slope, not adjusted. REALTIME runs parallel above them and then steps back at one point when it is corrected. A note: use MONOTONIC (steady_clock) for intervals and latency, REALTIME (system_clock) for log time stamps; one read costs 28 ns here through the vDSO and the TSC." width="80%"}
+```{.figure #fig-ch04-clocks src="book/figures/tikz/ch04/clocks.tex" caption="Which clock for what. CLOCK_REALTIME steps when it is set or corrected; the monotonic clocks never jump, and NTP slews MONOTONIC but not MONOTONIC_RAW." alt="Clock reading against true time. MONOTONIC is a straight line that never jumps and whose rate NTP adjusts. MONOTONIC_RAW is a dashed line with a slightly different slope, not adjusted. REALTIME runs parallel above them and then steps back at one point when it is corrected. A note: use MONOTONIC (steady_clock) for intervals and latency, REALTIME (system_clock) for log time stamps; one read costs 28 ns here through the vDSO and the TSC." width="80%"}
 ```
 
 ### The time-stamp counter
@@ -377,7 +378,7 @@ switch.
 ## Measuring latency
 
 Latency is a distribution, and the tail matters. One batch in a thousand at 50 ms overflows the
-buffers every few seconds at high rates, while the mean stays near 1 ms. "Will we lose data?" is
+buffers several times a second at high rates, while the mean stays near 1 ms. "Will we lose data?" is
 answered by p99.9, p99.99 and the maximum over a long run at the real load, with the sample count
 and the drops.
 
@@ -414,7 +415,7 @@ A load generator that waits for each response "coordinates" with the system: a 2
 one slow sample instead of 200. Gil Tene named this [coordinated omission]{.idx key="coordinated
 omission"}. Exercise 4.6 sends 10,000 requests every 1 ms, each served in 100 µs except one that
 stalls for 200 ms. The naive p99 = p99.99 = 100 µs. Measured from each request's intended start, p99
-is 110 ms. The k-th queued request waits about 200 − 0.9k ms, so the 100th worst (k = 99) waits 110
+is 110 ms. The k-th queued request waits about 200 − 0.9k ms, so the 101st worst (k = 100) waits 110
 ms (Figure [](#fig-ch04-omission)). With a known interval, the standard correction adds back the
 omitted samples:
 
@@ -457,7 +458,7 @@ Under load `SCHED_FIFO` keeps p99.9 at a quarter of a millisecond where the norm
 metal, published maxima are tens of microseconds. For parsers: `# Total:` counts only samples inside
 the histogram range. Figure [](#fig-ch04-cyclictest) shows the whole distributions.
 
-```{.figure #fig-ch04-cyclictest src="book/figures/plots/ch04/cyclictest.py" caption="cyclictest on the book's VM: the share of wake-ups later than each latency, for the normal and the real-time policy, idle and under load. The real-time curves fall off ten times earlier; every curve keeps a tail into the milliseconds, the hypervisor." alt="Four falling step curves on log-log axes: the share of wake-ups later than a latency from 5 to 20,000 microseconds. The SCHED_FIFO curves drop steeply between 10 and 30 microseconds; the normal-policy curves drop near 60 microseconds, the timer slack. Under load the normal policy keeps about 1 percent of wake-ups beyond 1 ms. All four curves have thin tails reaching several milliseconds." width="85%" inputs="measurements/ch04/cyclictest"}
+```{.figure #fig-ch04-cyclictest src="book/figures/plots/ch04/cyclictest.py" caption="cyclictest on the book's VM: the share of wake-ups later than each latency, for the normal and the real-time policy, idle and under load. The real-time curves fall off several times earlier; every curve keeps a tail into the milliseconds, the hypervisor." alt="Four falling step curves on log-log axes: the share of wake-ups later than a latency from 5 to 20,000 microseconds. The SCHED_FIFO curves drop steeply between 10 and 30 microseconds; the normal-policy curves drop near 60 microseconds, the timer slack. Under load the normal policy keeps about 0.4 percent of wake-ups beyond 1 ms. All four curves have thin tails reaching several milliseconds." width="85%" inputs="measurements/ch04/cyclictest"}
 ```
 
 ### MiniDAQ's end-to-end latency
@@ -468,9 +469,9 @@ end-to-end latency. The runs below are 10 M words/s for 20 s, in batches of 4,09
 49,000 batches). There are three profiles, idle and under the same `stress-ng` load, with three runs
 each (median, range in brackets).
 
-First, what was delivered. "Dropped" is the share of the 200 M words that the source read and
-discarded because the pipeline was full; "Behind" is the share due but never read
-(`behind schedule`):
+First, what was delivered. "Dropped" is the share of the words read that the source
+discarded because the pipeline was full; "Behind" is the share of the 200 M words that were due but
+never read (`behind schedule`):
 
 | Load | Profile | Dropped | Behind at stop |
 |---|---|---|---|
@@ -494,12 +495,12 @@ Five lessons come out of these tables.
 
 **Idle, the profiles barely matter, except one that hurts.** All three deliver everything at a
 median of about 0.75 ms. Filling a 4,096-word batch at 10 M words/s takes 0.41 ms, and the synthetic
-source costs about 87 ns per word, 356 µs per batch. rt-fifo's source is busy about 90% of the time
-at `SCHED_FIFO`, so the throttle stops it every second (p99 44 ms). Without isolated CPUs, a busy
-real-time thread is worse than none.
+source costs about 87 ns per word, 356 µs per batch. rt-fifo's source reads about 90% of the time
+and polls for the rest, at `SCHED_FIFO`, so the throttle stops it every second (p99 44 ms). Without
+isolated CPUs, a busy real-time thread is worse than none.
 
 **Under load, normal threads cannot keep up.** The default profile's source gets only its fair share
-of a CPU: a quarter of the input is never read, another 12% is dropped, and latency grows to
+of a CPU: a quarter of the input is never read, 12% of the rest is dropped, and latency grows to
 seconds. A real scanner's buffers would overflow within milliseconds.
 
 **Pinning without priority makes it worse.** rt-pin pins the source to CPU 1, where a load process

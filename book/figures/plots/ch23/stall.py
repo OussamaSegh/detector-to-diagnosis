@@ -21,7 +21,7 @@ def main(dst):
         ax.plot(sizes, ys, color=d2d.PART if k == 0 else d2d.CAT[0], linestyle=ls, marker=d2d.MARKERS[k], markersize=3.5,
                 linewidth=d2d.LINE_PT, label=label)
     ax.axhline(8.4, color=d2d.SEM["mistakes"], linewidth=0.9, linestyle=":")
-    ax.text(2 ** 16 * 1.1, 8.4 / 1.2, "worst wake-up under load, Chapter 4: 8.4 ms", fontsize=d2d.FONT_PT - 1, va="top")
+    ax.text(2 ** 16 * 1.1, 8.4 / 1.2, "worst SCHED_FIFO wake-up, Chapter 4: 8.4 ms", fontsize=d2d.FONT_PT - 1, va="top")
     ax.axvline(4 * 2 ** 20, color=d2d.MUTED, linewidth=0.8)
     ax.text(4 * 2 ** 20 * 0.92, 0.15, "rmem_max here: 4 MiB", rotation=90, ha="right", va="bottom", fontsize=d2d.FONT_PT - 1.2, color=d2d.MUTED)
     ax.set_xscale("log", base=2)

@@ -130,7 +130,8 @@ if (fd < 0) {
 ```
 
 MiniDAQ wraps each call in a function that returns `Expected<T, int>`, or in a class that owns the
-descriptor (like Chapter F1's `File`). Nothing above that layer sees an `errno`.
+descriptor (like Chapter F1's `File`). Code above that layer never
+reads `errno`: the result carries its value.
 
 ### What a descriptor refers to
 
@@ -368,9 +369,8 @@ for (;;) {
 }
 ```
 
-The order matters. The client is served first, while its `revents` still belong to it. Accepting
-first would overwrite the connected client's descriptor, leak it, and read stale `revents` for
-the new one.
+The order matters. The client is served first, so one that has just closed frees its slot before the
+next is accepted. Accepting first would find the slot still taken and turn the new client away.
 
 `events` is what you ask about, and `revents` is the kernel's answer. `POLLIN` means `accept` or
 `read` will not block, including when the peer has closed and `read` returns 0. `POLLHUP` and
@@ -549,7 +549,7 @@ Then read Chapter 4's section on threads and their priorities, and Chapter 12's 
 ## Further reading {.unnumbered}
 
 - Michael Kerrisk, *The Linux Programming Interface*, No Starch Press, 2010. The reference for
-  everything in this chapter, with the reasons behind each rule.
+  almost everything in this chapter, with the reasons behind each rule.
 - W. Richard Stevens and Stephen A. Rago, *Advanced Programming in the UNIX Environment*, 3rd
   edition, Addison-Wesley, 2013.
 - The manual pages: `fork(2)`, `execve(2)`, `waitpid(2)`, `write(2)`, `fsync(2)`, `signal(7)`,

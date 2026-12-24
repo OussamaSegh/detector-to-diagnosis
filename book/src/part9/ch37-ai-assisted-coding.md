@@ -17,7 +17,7 @@ Exercise 37.3.
 
 A coding assistant is a large language model with tools. It reads and searches files, edits them,
 runs commands (the build, the tests, git) and reads their output, in a loop until the task is done
-or it stops to ask. It remembers nothing between sessions beyond what is written down for it, and
+or it stops to ask. It remembers nothing between sessions beyond what is written down, by you or by itself, and
 within a session only what fits its context window. Claude Code, which wrote most of MiniDAQ with
 its author, works this way. Its output has a characteristic shape:
 
@@ -60,8 +60,9 @@ a way only a test from the requirement shows. Figure [](#fig-ch37-map) maps the 
 
 ## Context: what the assistant knows
 
-An assistant starts each session knowing only what the repository tells it, usually through a file
-of instructions at the root (`CLAUDE.md`, `AGENTS.md`). MiniDAQ's context had four layers:
+An assistant starts each session knowing only what is written down for it, usually in a file of
+instructions at the repository's root (`CLAUDE.md`, `AGENTS.md`). Some also keep notes of their own
+outside the repository, where no review sees them. MiniDAQ's context had four layers:
 
 - **A handoff file**, `HANDOFF.md`: the rules, the layout, how to build and release, the state and
   what is left, kept current with every milestone.
@@ -347,7 +348,7 @@ requirements named by CR-0024) pass, and every starter of the chapter fails. Tag
   guidance, revised 3 February 2026 for the Quality Management System Regulation. It supersedes
   the final version of September 2025. It covers assurance proportionate to risk for software used
   in the quality system, and names AI tools among that software.
-- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on prompt injection and
+- OWASP, *Top 10 for Large Language Model Applications*, <https://genai.owasp.org>, on prompt injection and
   excessive agency.
 - N. Perry, M. Srivastava, D. Kumar and D. Boneh, "Do Users Write More Insecure Code with AI
   Assistants?", ACM CCS 2023.

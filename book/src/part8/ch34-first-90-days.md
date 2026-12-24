@@ -28,7 +28,7 @@ Reading: about 3 hours. Exercises: 6 hours. Milestone: 3 hours. If time is short
 You inherit four things, each needing a different kind of attention:
 
 - **The product**: programs, firmware interface, configuration, data formats. In MiniDAQ, it is
-  about 130 source files in 22 software items.
+  about 145 source files in 22 software items.
 - **The evidence**: requirements, classification, risk file, tests, problem reports, release
   records. A code change that leaves the evidence behind is incomplete.
 - **The environment**: the build, the SOUP, the CI, the test benches with real hardware.
@@ -61,7 +61,7 @@ tell your change's effect from your setup's. Four steps get you there.
 2. **Run the tests, all of them.** Run every configuration that CI runs, and the system tests. Note
    which tests are skipped, and why: a test skipped on your machine is a test you are not running.
 3. **Run the chain end to end.** Watch data pass through the system. Chapter 33's `tools/e2e.py`
-   does it for MiniDAQ in a minute. Without such a tool, replay data by hand, look at every file
+   does it for MiniDAQ in under a minute. Without such a tool, replay data by hand, look at every file
    written, and compare the counts. Where the counts go teaches more than the architecture diagram.
 4. **Reproduce the last release's evidence.** Run what the release record says was run and compare.
    For MiniDAQ that is `tools/release_checks.sh` in five parts and `tools/acceptance.py` (Chapter
@@ -71,9 +71,9 @@ tell your change's effect from your setup's. Four steps get you there.
 
 To explain a difference, separate the machine from the code: run the last release and the current
 commit side by side on one machine, twice, alternating. If both are equally far from the record,
-the machine moved; if they differ from each other, the code did. MiniDAQ's releases 0.8.0 and 0.9.0
-needed a deviation because 0.7.0's programs failed the same way that day, so CR-0025 made the
-side-by-side comparison the gate (Chapter 33). The method costs an afternoon and turns "it is slower
+the machine moved; if they differ from each other, the code did. On the days of MiniDAQ's
+releases 0.8.0 and 0.9.0, the previous release's programs failed the same checks as the candidate's.
+Both releases needed a deviation, so CR-0025 made the side-by-side comparison the gate (Chapter 33). The method costs an afternoon and turns "it is slower
 on my machine" into a statement someone can act on.
 
 ## Reading the documents in an order that pays
@@ -94,7 +94,7 @@ Read a regulated project's documents in the order of the questions you will be a
 An item's safety class decides how much rigor a change needs, so learn the classes early. The open
 problem reports are the team's memory of what is fragile. MiniDAQ left several open deliberately:
 
-- A port fault was noticed up to 20 ms late (MDQ-PR-006).
+- A port fault was noticed up to 20 ms late until release 3.0.0 closed it (MDQ-PR-006).
 - The sorter held its last 104 ns of singles until release 1.3.0 closed it (MDQ-PR-007).
 - Simulation code sat in the shipped server until release 2.0 closed it (MDQ-PR-009).
 
@@ -179,7 +179,7 @@ before you draw an arrow in the architecture.
 
 Figure [](#fig-ch34-coupling) shows the twenty pairs as a matrix.
 
-```{.figure #fig-ch34-coupling src="book/figures/plots/ch34/coupling.py" caption="Files that change together: the twenty most coupled pairs of MiniDAQ's history, with the number of shared commits in each cell and the coupling as its color." alt="A symmetric grid of 17 files with labelled rows and columns. The darkest cell joins the two CMakeLists files with 20 shared commits. Other marked cells join headers with their sources, sources with their tests, and the configuration's header and source with acquisition_service.cpp, four shared commits each." width="60%" inputs="measurements/ch34/coupling.txt"}
+```{.figure #fig-ch34-coupling src="book/figures/plots/ch34/coupling.py" caption="Files that change together: the twenty most coupled pairs of MiniDAQ's history, with the number of shared commits in each cell and the coupling as its color." alt="A symmetric grid of 15 files with labelled rows and columns. The darkest cell joins the two CMakeLists files with 20 shared commits. Other marked cells join headers with their sources, sources with their tests, and the configuration's header and source with acquisition_service.cpp, four shared commits each." width="60%" inputs="measurements/ch34/coupling.txt"}
 ```
 
 ## Before the first change: characterization tests

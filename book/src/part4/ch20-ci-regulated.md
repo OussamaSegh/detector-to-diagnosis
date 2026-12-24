@@ -65,7 +65,7 @@ Figure [](#fig-ch20-gates) lays the table out by rate.
 
 ### The environment is part of the test
 
-On the Saturday before the 0.4 review, CI was red in two of six presets, though the test passed
+On the Sunday before the 0.4 review, CI was red in two of six presets, though the test passed
 twenty times on the developer's machine. The problem report is the receive-buffer one
 (MDQ-PR-020). Two readout system tests send as fast as the
 sender can (`minidaq_send --speed 0`), and the server asks for an 8 MiB receive buffer. The kernel
@@ -246,8 +246,8 @@ and the debug information at once:
 ```
 
 With both maps the two servers are identical again. The order matters: GCC uses the last matching
-map and Clang the longest prefix. That held for GCC 13 and Clang 18, and still holds for GCC 15.2
-and Clang 21.1 on the platform of release 3.0. With the build directory's map second, both choose
+map. So does Clang for debug information, but it takes the longest prefix for `__FILE__`. That held
+for GCC 13 and Clang 18, and still holds for GCC 15.2 and Clang 21.1 on the platform of release 3.0. With the build directory's map second, both choose
 it.
 
 `MINIDAQ_REPRODUCIBLE` is on in the `hardened` preset, which now has `-g`. So it is also on in the
@@ -342,8 +342,8 @@ debuggable:
 ```
 
 `--only-keep-debug` writes the debug sections to their own file; `--strip-debug` removes them from
-the program, keeps the symbol table for stack traces, and adds a debug link (the debug file's name
-with its CRC-32). A debugger finds the debug file by that link or by the build ID they share. The
+the program and keeps the symbol table for stack traces. `--add-gnu-debuglink` adds a debug link (the
+debug file's name with its CRC-32). A debugger finds the debug file by that link or by the build ID they share. The
 server is 834 KB plus an 18.2 MB debug file, the client 275 KB and 4.9 MB; the product archive of
 commit `447cc4a` is 24.2 MB uncompressed, 23.1 MB of it debug files
 (`measurements/ch20/package-contents.txt`).
@@ -473,8 +473,9 @@ Chapter 5's gate compares a run with a baseline from the reference machine, and 
 GitHub runner is a virtual machine on hardware you do not choose, which is why the old `perf.yml`
 asked for a dedicated self-hosted runner that never existed (MDQ-PR-014).
 
-A single runner can compare two things on itself. `tools/perf_ab.sh` builds the change and its
-parent in the same job and runs the gated benchmarks of both, interleaved round by round:
+A single runner can compare two things on itself. The `perf` workflow builds the change and its
+parent in the same job, and `tools/perf_ab.sh` runs the gated benchmarks of both, interleaved round by
+round:
 
 ```{.bash include="tools/perf_ab.sh" snippet="interleave"}
 ```
@@ -625,4 +626,4 @@ identical. MDQ-PR-020 to MDQ-PR-023 are closed, and every starter of the chapter
   device quality systems*.
 - FDA, *Computer Software Assurance for Production and Quality Management System Software*,
   guidance, revised 3 February 2026 for the QMSR (it supersedes the final version of 24 September
-  2025; the draft of 2022 said "Quality System").
+  2025, whose title said "Quality System").

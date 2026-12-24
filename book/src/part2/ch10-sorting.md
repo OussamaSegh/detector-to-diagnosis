@@ -95,8 +95,8 @@ sees. 6 is alone, 12 and 14.5 are a pair again, 14.5 is alone. Two pairs and two
 
 The per-single sorter found an extra pair. But the single at 3.5 ns was also in a multiple with 0
 and 2.5, so (3.5, 6) is at least as likely a random as a true. Per-single windows find more pairs at
-high rates, more of them randoms. With fixed windows, the counts of windows with one, two and three
-or more singles add up to the number of singles. MiniDAQ uses fixed windows by default, and
+high rates, more of them randoms. With fixed windows, the singles in windows of one, two and three
+or more add up to the number of singles. MiniDAQ uses fixed windows by default, and
 per-single windows as an option.
 
 Per-single windows are easy to get wrong: (3.5, 6) lies in the windows opened at 2.5 and at 3.5, so

@@ -105,7 +105,7 @@ TEST(ReadoutPacket, RejectsEveryMalformedField) {
 
 // [snippet:table]
 // Table-driven: one row per malformed header, each run and reported as a test
-// of its own (ReadoutPacketHeaders/MalformedHeader.IsRejected/bad_flags_0x80).
+// of its own (ReadoutPacketHeaders/MalformedHeader.IsRejected/flags_0x80).
 struct HeaderCase {
   const char* name;
   std::size_t offset;  // byte of the header to overwrite

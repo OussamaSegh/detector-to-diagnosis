@@ -159,7 +159,7 @@ it, and most often misread, because it was opened with another build.
 
 The kernel writes a core where `kernel.core_pattern` says, if `RLIMIT_CORE` allows it (Chapter F3):
 a file name, or a pipe to a program (`|/usr/lib/systemd/systemd-coredump ...` with systemd's
-collector, apport on Ubuntu desktops). On the reference machine it is the plain name `core`. An
+collector, Apport by default on Ubuntu). On the reference machine it is the plain name `core`. An
 acquisition PC's setting is part of its installation, like Chapter 20's receive buffer: check it
 now, not after the first crash. Under systemd, `LimitCORE=` in the unit file sets the limit.
 
@@ -331,7 +331,7 @@ ns with one thread and 213 ns with four. Summing the rings' own `next` counters 
 `alignas(64)` on each ring, brought four threads to 40.9 ns: a counter every thread writes is a lock
 in disguise (Chapter 3). Figure [](#fig-ch21-recorder) shows the two versions.
 
-```{.figure #fig-ch21-recorder src="book/figures/plots/ch21/recorder.py" caption="Cost per recorded event before and after removing the shared counter. With four threads, one shared cache line cost five times the whole budget of the clock read." alt="Grouped bar chart of nanoseconds per event for one thread, four threads, and one thread while another reads. With one shared counter: 38.1, 213 and 63 ns. With per-ring counters and aligned rings: 32.7, 40.9 and 32.5 ns. A dashed line marks the 100 ns requirement and a dotted line the 27.8 ns clock read." width="70%" inputs="measurements/ch21/bm_flight_recorder.txt"}
+```{.figure #fig-ch21-recorder src="book/figures/plots/ch21/recorder.py" caption="Cost per recorded event before and after removing the shared counter. With four threads, the shared counter made each event five times as slow." alt="Grouped bar chart of nanoseconds per event for one thread, four threads, and one thread while another reads. With one shared counter: 38.1, 213 and 63 ns. With per-ring counters and aligned rings: 32.7, 40.9 and 32.5 ns. A dashed line marks the 100 ns requirement and a dotted line the 27.8 ns clock read." width="70%" inputs="measurements/ch21/bm_flight_recorder.txt"}
 ```
 
 ### What it records, and what not
@@ -452,7 +452,7 @@ with a known build ID. Then the story:
    (`command 1`) is recorded after the change it made.
 3. The second starts: run 1 begins, the state goes to running (2), and `start` (`command 2`)
    succeeds.
-4. The third is `minidaq_ctl wait`, which polls `status` (`command 5`) every 100 ms.
+4. The third is `minidaq_ctl wait`, which in this build polled `status` (`command 5`) every 100 ms.
 5. Run 1 ends complete (`run_end 1 1`) 511 ms after it began, recorded on ring 1 by its thread, and
    the state returns to configured.
 6. A fourth client asks for the status, and then comes the signal.

@@ -43,7 +43,7 @@ reads only the fields it needs, and a change to a field it relies on is a change
 ## A context file that stays true
 
 The context file is always loaded, so a mistake in it costs the most; Chapter 37 gave its layers.
-MiniDAQ's `CLAUDE.md` is short and points to the plans ("where the plan differs, the plan wins and
+MiniDAQ's `CLAUDE.md` is short and points to the plans ("where they differ, the plan wins and
 this file is wrong"). It is checked: every path, command and test it names exists
 (`docs.agent_files`), and a change must raise its version. A rule is changed or dropped in the commit that makes it wrong.
 
@@ -55,7 +55,7 @@ reasoning does not reach.
 **Permissions.** `.claude/settings.json` lists what an agent may run without asking: the build, the
 tests, the project's tools, read-only git, a commit. It lists what the agent must ask for (a push),
 and what is refused: a forced push, `sudo`, downloads, installs, `.env` files and `~/.ssh`. The policy forbids
-allowing a bare shell, a push, a write outside the repository or any MCP tool.
+allowing a bare shell, a push, a write outside the repository or any MCP tool it does not name.
 
 **Hooks.** A hook runs before or after a tool call, with the call as JSON on standard input. Exit
 status 2 blocks the call and shows standard error to the agent. MiniDAQ's hook before each shell
@@ -72,7 +72,7 @@ A guardrail has three properties:
    switched off; one without a reason teaches the agent to rephrase.
 2. **Read the command as the shell does.** Substrings miss `git push -f` and `git -C ../x push`, and
    refuse a commit message that mentions `--force` (Exercise 44.1).
-3. **Fail closed.** Any status other than 2, such as a crash's 1, lets the call run, so the hook
+3. **Fail closed.** By default any status other than 2, such as a crash's 1, lets the call run, so the hook
    catches its own failures and refuses what it cannot read.
 :::
 
@@ -81,7 +81,8 @@ Permissions, isolation (Chapter 37) and review remain the controls.
 
 ## A subagent with one job
 
-A subagent starts with an empty context and its own instructions, and returns only its report. That
+A subagent starts without the conversation, with its own instructions and the project's context file,
+and returns only its report. That
 is the right shape for a review done the same way each time, by an agent that did not write the
 change.
 MiniDAQ's traceability reviewer:
@@ -112,7 +113,8 @@ applies the rerun rule of SDP section 8, and drafts the record. Its three rules:
 - **It ends at the hand-over.** It does not tag, push or package.
 
 `allowed-tools` lists what it may run without asking, and a permission no step uses is a privilege
-nobody reviews: Exercise 44.3 checks both directions, and finds `Bash(tail *)` allowed and unused.
+nobody reviews: Exercise 44.3 checks both directions, and finds `Bash(tail *)` allowed and unused in the skill's
+version 2.
 
 ## Commands: thin wrappers over tested tools
 
@@ -145,8 +147,9 @@ and reviewed once, and can do nothing else.
 messages, one per line on standard input and output, with logs on standard error. A client lists the
 tools (`tools/list`), each with a JSON Schema of its arguments, and calls one (`tools/call`). An
 unknown method or tool is a JSON-RPC error for the client program (-32601, -32602). A call the tool
-cannot satisfy is a result with `isError`, for the agent to read. The revision of 2026-07-28 uses
-`server/discover` instead of the older `initialize` handshake; MiniDAQ's server speaks both.
+cannot satisfy is a result with `isError`, for the agent to read. The revision of 2026-07-28 drops
+the older `initialize` handshake: each request carries its version, and `server/discover` tells what the
+server supports. MiniDAQ's server speaks both.
 
 **MiniDAQ's server.** `tools/run_records_server.py`, an MCP server, uses the standard library only and offers six
 read tools: `list_runs`, `get_run`, `run_integrity`, `list_problem_reports`, `get_problem_report`
@@ -196,9 +199,9 @@ repeatable and its method visible, without interpreting the question.
 }
 ```
 
-Claude Code asks a person before using a server a project names. Allowing its tools
+In an interactive session, Claude Code asks a person before using a server a project names. Allowing its tools
 (`mcp__minidaq-run-records__list_runs` and so on) without asking changes the agent files and the
-policy. The official MCP SDKs write the protocol for you (the Python SDK's `FastMCP`). The design
+policy. The official MCP SDKs write the protocol for you (the Python SDK's `MCPServer`, called `FastMCP` before version 2). The design
 stays: read-only tools, ids that are keys, and tests that run the server as an agent does.
 Figure [](#fig-ch44-server) shows the server's boundary.
 
@@ -235,7 +238,7 @@ An agent earns its cost where the work is reading and judging text.
 :::
 
 ::: box-regulated
-- **Tools.** The tool server, `tools/new_record.py` and the commands' check are proposed for the
+- **Tools.** The tool server, `tools/new_record.py` and the commands' check are in the
   tool list as TL-65 to TL-67, with their tests as the reasons for confidence.
 - **Document control.** Every agent file is in `.claude/README.md`, checked by `docs.agent_files` in
   CI (CR-0036).
@@ -317,6 +320,6 @@ eval's scores and a person's reading of every report are recorded, and the gate 
 - JSON-RPC Working Group, *JSON-RPC 2.0 Specification*, <https://www.jsonrpc.org/specification>.
 - The Claude Code documentation, <https://code.claude.com/docs>, on skills (which now include
   commands), subagents, hooks, settings and MCP.
-- OWASP, *Top 10 for Large Language Model Applications*, <https://owasp.org>, on excessive agency
-  and insecure plugin design.
+- OWASP, *Top 10 for Large Language Model Applications*, <https://genai.owasp.org>, on prompt
+  injection and excessive agency.
 

@@ -37,6 +37,6 @@ this measurement: a single Gigabit link (14.8 M singles/s, Chapter 9) saturates 
 89 MBq, well before the software.
 
 **What to change first.** Nothing, for this scanner: the front end's dead time puts the
-NECR peak near 100 MBq (`countrate.txt`), and the software has about four times that in
+NECR peak near 70 MBq (`countrate.txt`), and the software has about six times that in
 reserve. If a target needs more, split the pair stage by time slices (Exercise 10.3) before
 optimizing it, since it scales across cores and the window search does not get much faster.

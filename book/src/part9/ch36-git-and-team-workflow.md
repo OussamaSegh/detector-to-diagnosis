@@ -10,7 +10,7 @@ and finds that a line written in 191 commits as the record of review was never r
 
 **Before you start.** Chapter 16 (change control), Chapter 20 (CI and the release procedure),
 Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through its history).
-Daily use of Git. Reading: about 3 hours. Exercises: 7
+Daily use of Git. Reading: about 3 hours. Exercises: 8
 hours. Milestone: 2 hours. If time is short, do Exercise 36.3.
 
 ## What a commit is
@@ -70,8 +70,8 @@ prove. For MiniDAQ that is in four places:
   `book-v0.8.0` names the same one. Every chapter and release tag in MiniDAQ's repository is an
   annotated tag (43 of 43 when measured), with its own message and tagger; a lightweight tag is
   only a name.
-- **The review record.** Every change is reviewed against the change control checklist. Every
-  commit message has carried the line `Review: change control checklist, items 1 to 6.` as the
+- **The review record.** Every change is reviewed against the change control checklist. Since
+  change control began, commit messages have carried the line `Review: change control checklist, items 1 to 6.` as the
   record. It names items 1 to 7 since the checklist gained an item for agent changes in Chapter 45.
 - **Problem reports** (`docs/regulatory/problem-reports.json`) name the commits that fixed them.
 
@@ -232,8 +232,8 @@ rule is:
 - **reference:** the trace to a change request or problem report (next section).
 - **merge:** a merge has two parents and a subject that says what it merges.
 
-Two rules came later in the same policy. Under **assisted**, an assisted commit names its assistant
-(Chapter 37). Under **gate**, an assisted commit's `Gate:` trailer names the commit the agent gate
+Two rules came later in the same policy. Under **assisted**, an assisted change of product code
+changes a test or names the tests that cover it (Chapter 37). Under **gate**, an assisted commit's `Gate:` trailer names the commit the agent gate
 judged against (Chapter 45).
 
 The first decision is **where the policy begins.** Over the whole history, commits breaking each
@@ -288,8 +288,8 @@ do something else. That is what the review is for.
 ## Identity, signatures and who may push
 
 The rule **identity** found three web merges authored under the account's personal address, which no
-hook could see. The owner left them in the history; MiniDAQ's pull requests have been merged locally
-since, and the policy now fails such a merge in CI.
+hook could see. The owner left them in the history, and the policy now fails such a merge in CI. Five
+later pull requests were merged on the web all the same; the list `accepted` names their commits.
 
 The author field is text that any script or assistant can set. To make authorship more than a
 claim, sign the commit: Git signs with GPG, X.509 or, since version 2.34, SSH keys
@@ -332,7 +332,7 @@ the team changes services. So the review's outcome goes where the history goes:
 - A finding the change does not fix becomes a numbered problem report.
 - A merge commit says what it merged (`Merge the Part VIII review (PR #6, branch ...)`), so the pull
   request can still be found.
-- A pull request template (`.github/pull_request_template.md` on GitHub) asks for the change
+- A pull request template (`.github/pull_request_template.md` on GitHub) can ask for the change
   request, the items and classes touched, and the checklist, while the author still knows.
 
 Each Part's independent review found defects the author's checks had passed, such as an acceptance
@@ -352,12 +352,12 @@ details make the tag trustworthy:
 - **It can be checked against the record.** `git rev-parse book-v0.8.0^{commit}` must print the name
   the release record gives.
 
-`git describe --match 'book-v*' 34cf130` prints `book-v0.8.0-7-g34cf130`, 7 commits after the tag.
+`git describe --abbrev=7 --match 'book-v*' 34cf130` prints `book-v0.8.0-7-g34cf130`, 7 commits after the tag.
 MiniDAQ takes its version from `VERSION` instead, so a build from a source archive still knows it.
 
 Figure [](#fig-ch36-releases) draws the releases from the CHANGELOG itself.
 
-```{.figure #fig-ch36-releases src="book/figures/plots/ch36/releases.py" caption="The project's releases, read from its CHANGELOG: when each was made and how long its entry is. Releases came fast and their entries shrank as the work moved from building to fixing." alt="A stem plot with release dates on the horizontal axis from 24 October and the number of non-blank lines in each CHANGELOG entry on the vertical axis. 0.1.0 has 105 lines, 0.2.0 113, 0.3.0 127, 0.4.0 152, then 0.5.0 79, 0.6.0 82, 0.7.0 62, 0.8.0 65, 0.9.0 58 and 1.0.0 34, with the major release in the Part color." width="90%" inputs="CHANGELOG.md"}
+```{.figure #fig-ch36-releases src="book/figures/plots/ch36/releases.py" caption="The project's releases, read from its CHANGELOG: when each was made and how long its entry is. Releases came fast; the longest entries are those of the major releases 2.0.0 and 3.0.0." alt="A stem plot with release dates on the horizontal axis from 24 October and the number of non-blank lines in each CHANGELOG entry on the vertical axis. 0.1.0 has 105 lines, 0.2.0 113, 0.3.0 127, 0.4.0 152, then 0.5.0 79, 0.6.0 82, 0.7.0 62, 0.8.0 65, 0.9.0 58, 1.0.0 34, 1.1.0 57, 1.2.0 88, 1.3.0 45, 2.0.0 164, 2.0.1 24, 2.1.0 74, 2.2.0 101, 2.3.0 43 and 3.0.0 163, with the major releases in the Part color." width="90%" inputs="CHANGELOG.md"}
 ```
 
 ::: box-mistakes

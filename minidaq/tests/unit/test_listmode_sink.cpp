@@ -228,7 +228,7 @@ TEST(ListModeSink, RotatesFilesAndEndsEachWithAClosingBlock) {
 
 TEST(ListModeSink, MakesEachFileDurableBeforeItsFinalName) {
   // REQ: SRS-OUT-003
-  for (const auto policy : {FsyncPolicy::none, FsyncPolicy::close, FsyncPolicy::interval}) {
+  for (const auto policy : {FsyncPolicy::close, FsyncPolicy::interval}) {
     Disk disk;
     auto cfg = small_config();
     cfg.fsync = policy;
@@ -245,10 +245,6 @@ TEST(ListModeSink, MakesEachFileDurableBeforeItsFinalName) {
       const auto renamed = index_of(log, "rename " + part + " " + f);
       ASSERT_LT(renamed, log.size());
       EXPECT_LT(index_of(log, "close " + part), renamed);
-      if (policy == FsyncPolicy::none) {
-        EXPECT_EQ(index_of(log, "sync " + part), log.size());
-        continue;
-      }
       // Data on disk, then the name, then the name on disk.
       EXPECT_LT(index_of(log, "sync " + part), index_of(log, "close " + part));
       EXPECT_LT(renamed, static_cast<std::size_t>(std::find(log.begin() + static_cast<std::ptrdiff_t>(renamed),
@@ -258,18 +254,42 @@ TEST(ListModeSink, MakesEachFileDurableBeforeItsFinalName) {
     const auto syncs = static_cast<std::uint64_t>(std::count_if(log.begin(), log.end(), [](const std::string& e) {
       return e.rfind("sync /", 0) == 0 && e.ends_with(".mdql.part");
     }));
-    EXPECT_EQ((*s)->stats().fsyncs, syncs + (policy == FsyncPolicy::none ? 0 : 1)) << "and one for the run record";
+    EXPECT_EQ((*s)->stats().fsyncs, syncs + 1) << "and one for the run record";
     const auto blocks = (*s)->stats().blocks;
     const auto files = (*s)->files().size();
     if (policy == FsyncPolicy::close) {
       EXPECT_EQ(syncs, files);
-    } else if (policy == FsyncPolicy::interval) {
+    } else {
       // One per file, plus one per 10 blocks within each file (the count restarts in a new file).
       EXPECT_GT(syncs, files);
       EXPECT_LE(syncs, files + blocks / 10);
       EXPECT_GE(syncs, files + (blocks - 9 * files) / 10);
     }
   }
+}
+
+TEST(ListModeSink, CallsNoFsyncWithThePolicyNone) {
+  // REQ: SRS-OUT-003
+  // Only a development build accepts this policy (SRS-PLT-013); the rename still comes last.
+  Disk disk;
+  auto cfg = small_config();
+  cfg.fsync = FsyncPolicy::none;
+  cfg.max_file_bytes = 40'000;
+  auto s = ListModeSink::open(cfg, std::make_unique<FakeOps>(disk));
+  ASSERT_TRUE(s) << s.error();
+  write_in_batches(**s, stream(5'000));
+  ASSERT_EQ((*s)->close(""), std::nullopt);
+  const auto& log = disk.log;
+  ASSERT_FALSE((*s)->files().empty());
+  for (const auto& f : (*s)->files()) {
+    const auto part = f + ".part";
+    SCOPED_TRACE(f);
+    const auto renamed = index_of(log, "rename " + part + " " + f);
+    ASSERT_LT(renamed, log.size());
+    EXPECT_LT(index_of(log, "close " + part), renamed);
+    EXPECT_EQ(index_of(log, "sync " + part), log.size());
+  }
+  EXPECT_EQ((*s)->stats().fsyncs, 0U);
 }
 
 TEST(ListModeSink, ShortWritesAreCompleted) {

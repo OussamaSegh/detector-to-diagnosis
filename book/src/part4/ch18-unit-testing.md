@@ -21,8 +21,8 @@ specification. Its value is the failure it would report, so ask: "what mistake w
 and "will the message say what broke?"
 
 A unit test is also evidence. IEC 62304 clause 5.5 asks, for class B and C software, for a unit
-verification process, acceptance criteria, and verification against them (clauses 5.5.2 and 5.5.3;
-5.5.4 adds criteria for class C). MiniDAQ's plan (`docs/regulatory/sdp.md`, section 6) sets them:
+verification process, acceptance criteria, and verification against them (clauses 5.5.2, 5.5.3 and
+5.5.5; 5.5.4 adds criteria for class C). MiniDAQ's plan (`docs/regulatory/sdp.md`, section 6) sets them:
 tests pass under every preset, static analysis reports nothing, the header documents the interface,
 every implemented requirement is traced.
 
@@ -191,7 +191,7 @@ The hard part is the property. Four kinds cover most of MiniDAQ's code:
    unwrapping the codes of a stream gives back its times.
 3. **A reference model**: a second, simpler implementation of the specification, which may be slow
    because it sees the whole input at once. `TheSorterFindsWhatTheReferenceFinds` compares the
-   streaming sorter with a forty-line reference written from the comments of
+   streaming sorter with a seventy-line reference written from the comments of
    `coincidence_sorter.hpp`.
 4. **Metamorphic relations**: two runs whose results must relate in a known way. Cutting the input
    into batches must not change the coincidences (the test `BatchSizesDoNotMatter`), which is SRS-SRT-008
@@ -220,7 +220,7 @@ it. Behavior outside those limits needs its own properties.
 
 ### What the properties found
 
-All ten properties pass, at 200 cases each on every run and at 20,000 in a longer search: no defect,
+All ten properties pass, most at 200 cases on every run and at 20,000 in a longer search: no defect,
 as is typical for code with careful example tests. They are a net for the next change.
 
 They also make claims cheap to check. Can a lossy link make the tracker drop a packet that did

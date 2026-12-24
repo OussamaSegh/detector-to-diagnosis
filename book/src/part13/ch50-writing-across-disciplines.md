@@ -383,5 +383,5 @@ of the chapter fails its tests. Tag `ch50`.
   2009: the conclusion first, and the structure under it.
 - Google, *Technical Writing* courses, <https://developers.google.com/tech-writing> (free).
 - Particle Data Group, *Review of Particle Physics*, the introduction's section on rounding, at
-  <https://pdg.lbl.gov>; J. R. Taylor, *An Introduction to Error Analysis*, 2nd edition, University
-  Science Books, 1997.
+  <https://pdg.lbl.gov>; J. R. Taylor, *An Introduction to Error Analysis*, 3rd edition, University
+  Science Books, 2022.

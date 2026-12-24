@@ -81,14 +81,15 @@ class Volumes(unittest.TestCase):
         v = volumes.read(lst)
         self.assertEqual(volumes.problems(v), [])
         self.assertEqual(len(v), 2)
-        self.assertEqual(v[1][2][0], "src/part6/part6.md")  # Volume 2 opens with Part VI
+        self.assertEqual(v[1][2][0], "src/part5/part5.md")  # Volume 2 opens with Part V
         h = volumes.read(lst, "hardcover")
         self.assertEqual(volumes.problems(h), [])
         self.assertEqual([f[0] for _, _, f in h][1:], ["src/part2/part2.md", "src/part6/part6.md"])
         # The hardcover holds the same files in the same order as the paperback.
         self.assertEqual([x for _, _, f in h for x in f], [x for _, _, f in v for x in f])
-        # Hardcover 3 is paperback Volume 2, under the same title.
-        self.assertEqual(h[2][1:], v[1][1:])
+        # Hardcover 3 is paperback Volume 2 without Part V, under the same title.
+        self.assertEqual(h[2][1], v[1][1])
+        self.assertEqual(h[2][2], [f for f in v[1][2] if not f.startswith("src/part5/")])
 
     def test_hardcover_markers_are_their_own_set(self):
         with tempfile.TemporaryDirectory() as d:

@@ -136,8 +136,9 @@ from single-thread backprojections added in order:
 ```{.cpp include="recon/tests/test_joseph.cpp" from="for (const unsigned threads : {1U" to="EXPECT_EQ(got, expected)"}
 ```
 
-The test runs in the default build and in an OpenMP build that `cuda.yml` makes on every push. Both
-builds give identical backprojection hashes on 1 to 4 threads, at the same speed within the noise.
+The test runs in the default build and in an OpenMP build that `cuda.yml` makes on every pull
+request and push to `main`. Both builds give identical backprojection hashes on 1 to 4 threads, at the
+same speed within the noise.
 The whole file is `recon/tests/test_joseph.cpp`. The build option links OpenMP only when it is
 asked for:
 

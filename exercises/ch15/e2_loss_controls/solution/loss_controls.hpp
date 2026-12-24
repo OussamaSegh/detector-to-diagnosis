@@ -43,7 +43,7 @@ struct Verdict {
 
 // [snippet:alarm]
 // Raised when, between two updates, more than max_fraction of the packets
-// received were lost. Latched: it stays raised, even once the loss stops,
+// sent (lost plus received) were lost. Latched: it stays raised, even once the loss stops,
 // until the operator acknowledges it. A counter that goes backward means a new
 // run: the alarm starts afresh from it.
 class LossAlarm {

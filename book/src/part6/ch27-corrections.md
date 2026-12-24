@@ -115,7 +115,7 @@ radial bin holds exactly one transaxial crystal pair:
 ```
 
 The test `EndToEnd` requires the Python binning to equal `minidaq_listmode sino` (the C++
-histogrammer) in every bin, and the five truth sinograms to add up to the prompts. Comparing two
+histogrammer) in every bin, and the true trues, scatters and randoms to add up to the prompts. Comparing two
 implementations finds a rounded radial coordinate, a wrapped view or a ring pair in the wrong
 slice.
 
@@ -158,9 +158,10 @@ Taking each crystal's prompts off its singles first leaves -1.8%. The body of
 ```{.python include="tools/recon/corrections.py" from="mrd = header.max_ring_difference if" to="return 2.0 * window_ps"}
 ```
 
-The literature calls this correcting for singles in coincidence (Stearns and others, 2003, in
-Further reading). A textbook estimator is wrong for a sorter whose rules it ignores, by an amount
-that depends on the rate. The delayed window is 7.1% high: the kill-all bias Chapter 10 measured.
+Oliver and Rafecas (2016, in Further reading) subtract each detector's prompts in the same way, with
+a factor for pile-up as well. A textbook estimator is wrong for a sorter whose rules it ignores, by
+an amount that depends on the rate. The delayed window is 7.1% high: the kill-all bias Chapter 10
+measured.
 Figure [](#fig-ch27-randoms) compares the three.
 
 ```{.figure #fig-ch27-randoms src="book/figures/plots/ch27/randoms.py" caption="Three randoms estimates against the simulator's truth in the patient-like scan. The textbook singles formula is 31% high for a sorter with the kill-all rule; taking the paired singles off first brings it to within 2%." alt="Horizontal bars of the error against the true randoms: delayed window plus 7.1%, singles estimate with all singles plus 31.1%, singles estimate with the paired singles subtracted minus 1.8%, with the counts of each estimate in parentheses." width="75%" inputs="measurements/ch27/corrections.txt"}
@@ -327,7 +328,8 @@ the digits for short frames.
 
 ## Everything together
 
-The box gives the corrections in the order the measurement applies them.
+The box gives the corrections in order. The measurement applies the first four: its run
+has no dead time, and its activity is not decay-corrected.
 
 ::: {.box-steps #steps-ch27 title="On the job: correct a run's counts"}
 1. **Subtract the randoms**, estimated from the singles or the delayed window ("Randoms").
@@ -478,6 +480,9 @@ fails. Tag `ch27`.
   how each is measured.
 - C. W. Stearns, D. L. McDaniel, S. G. Kohlmyer, P. R. Arul, B. P. Geiser and V. Shanmugam, "Random
   coincidence estimation from single event rates on the Discovery ST PET/CT scanner", IEEE Nuclear
-  Science Symposium Conference Record, 2003, vol. 5, 3067–3069: a singles estimate corrected for the
-  singles in coincidence.
+  Science Symposium Conference Record, 2003, vol. 5, 3067–3069: a singles estimate on a clinical
+  scanner, with its corrections for the system clock and for events lost at high rates.
+- J. F. Oliver and M. Rafecas, "Modelling random coincidences in positron emission tomography by
+  using singles and prompts: a comparison study", *PLoS ONE* 11(9), 2016, e0162096: a singles
+  estimate that takes each detector's prompts off its singles.
 

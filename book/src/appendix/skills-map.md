@@ -34,8 +34,8 @@ purpose.
 Exercises marked A are audits: you receive an agent's change to the chapter's code, with its
 specification and session, and write the tests that reject it and accept the corrected change. The
 sessions were written for the book and frozen in the repository. The audits of Parts I to X hold
-defects MiniDAQ really had, from its problem reports; those of Parts 0, XI and XII hold the defects
-their chapters teach.
+defects MiniDAQ really had, from its problem reports, except 37.5. That one, like those of Parts 0,
+XI and XII, holds the defects its chapter teaches.
 
 | Skill | Chapters that teach it | Exercises that practice it | Records that show it |
 |---|---|---|---|
@@ -54,8 +54,9 @@ their chapters ends with an audit.
 
 ## The audit exercises {.unnumbered}
 
-The audits of every Part, with the skills each trains most. For Parts I to X the solutions manual
-names the problem reports behind the defects; the exercise does not, to keep the answer hidden:
+The audits of every Part, with the skills each trains most. For Parts I to X, except 37.5, the
+solutions manual or the audit's report names the problem reports behind the defects; the exercise
+does not, to keep the answer hidden:
 
 | Exercise | Part | The change under audit | Skill |
 |---|---|---|---|
@@ -68,6 +69,7 @@ names the problem reports behind the defects; the exercise does not, to keep the
 | 31.5 | VII | The check of a NumPy output array | 8, 2 |
 | 33.5 | VIII | The count checks of the end-to-end run | 6, 1 |
 | 36.5 | IX | The guard against a push that rewrites history | 7, 3 |
+| 37.5 | IX | A fix of a test's fixture that does more than it says | 2, 7 |
 | 40.5 | X | The reader of an update store's state | 4, 2 |
 | F1.4 | 0 | A class that leaks on an exception | 2, 6 |
 | F2.4 | 0 | A view that dangles | 2, 3 |

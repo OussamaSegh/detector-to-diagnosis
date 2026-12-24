@@ -12,7 +12,7 @@ state.
 **Before you start.** Chapter 3 (threads, atomics and the memory model) and Chapter 6 (ports and
 adapters). Chapter 8 (SiPMs, energy resolution and the energy window) and Chapter 9 (the readout
 link). Chapter 15 (the hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises:
-6 to 8 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
+4 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
 later.
 
 ## How Linux gives a program its hardware
@@ -79,8 +79,8 @@ and checks size and offset before it maps:
 ```{.cpp include="minidaq/include/minidaq/hw/mmio_bus.hpp" snippet="mmio"}
 ```
 
-None of this needs root: a udev rule gives the acquisition service's user access to exactly one
-device (Chapter 25).
+Apart from `/dev/mem`, none of this needs root: a udev rule gives the acquisition service's user
+access to exactly one device (Chapter 25).
 
 ## Memory-mapped I/O
 
@@ -99,8 +99,8 @@ registers need, and all that `volatile` does:
 ```{.cpp include="minidaq/src/hw/mmio_bus.cpp" snippet="mmio-access"}
 ```
 
-The value is read into a local `const std::uint32_t` before it goes into the `Expected`, whose
-constructor takes a reference that cannot bind to a volatile object.
+The value is read into a local `const std::uint32_t` before it goes into the `Expected`, so the one
+volatile load has a line of its own.
 
 ### Why not atomics
 
@@ -329,7 +329,8 @@ The cycle for one board is short enough to read whole:
   that refuses every write cannot sit unbiased forever.
 - **The identity is checked before any other register is believed**, and the temperature before
   it is used.
-- **The board's own findings come first** (overtemperature trip, overcurrent flag, supply fault).
+- **The board's own findings come before the software's current limit** (overtemperature trip,
+  overcurrent flag).
 - **The supply is enabled last**, after the ramp rate and setpoint, so it never drives a stale
   setpoint.
 

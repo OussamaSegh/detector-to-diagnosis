@@ -1,6 +1,6 @@
 # Exercise 49.2: notes
 
-- 15 epochs of Adam took 6.5 s on the book's machine; the training loss fell from 0.0704 to
+- 15 epochs of Adam took 7.0 s on the book's machine; the training loss fell from 0.0704 to
   0.0229 and the validation error from 0.0831 (the noisy input) to 0.0226, 0.27 of the input
   (`measurements/part12/ch49/results.txt`). The network has 737 parameters.
 - Plain gradient descent at the same learning rate reaches 0.0675 in the same time: Adam's step

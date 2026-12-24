@@ -1,6 +1,6 @@
 # Exercise 51.1: notes
 
-The starter fails seven of the eleven tests: the mean ratio is neither the median nor a high
+The starter fails seven of the nine tests: the mean ratio is neither the median nor a high
 quantile, the same number comes back for every `p`, nothing is refused, and the total adds the
 worst cases.
 
@@ -8,8 +8,8 @@ Design choices:
 
 - Nearest rank, not interpolation: the quantile is a ratio that really happened, which is easier
   to defend in a planning meeting ("one task in five ran over by this much or more").
-- `ceil(p n - 1e-9)`: `0.8 * 10` is `8.000000000000002` in binary floating point, and the
-  ceiling of that is 9.
+- `ceil(p n - 1e-9)`: `0.55 * 100` is `55.00000000000001` in binary floating point, and the
+  ceiling of that is 56.
 - `random.Random(seed)` rather than the module's functions, so that the total is the same on every
   run and in the test, and no other code's use of `random` moves it.
 - Rounding up to the half day: an estimate is a commitment, and a committed day is rarely a

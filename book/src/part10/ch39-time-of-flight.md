@@ -189,7 +189,7 @@ trailing axis (`mult[..., None]`), and randoms, flat in τ, are split over the b
 ## What time of flight gives
 
 `measurements/ch39/tof.py` reconstructs with Chapter 28's OSEM, 8 subsets and 21 TOF bins of 100 ps
-(2.1 ns, 315 mm along a line, the ring's diameter), on the machine named in
+(2.1 ns, 315 mm along a line, just over the ring's diameter), on the machine named in
 `measurements/ch39/tof.txt`.
 
 ### The timing resolution
@@ -203,8 +203,9 @@ A point source at the center, in air, for three settings of `--ctr`:
 | 500 | 497 | 67,292 |
 
 The widths, from 20 ps bins, are within a few percent of the set values. In this measurement the depth of
-interaction adds about 65 ps in quadrature, 4 ps at 500 ps. A real scanner's CTR is measured this
-way (NEMA NU 2), and the timing calibration should report it (ask your team where
+interaction adds about 65 ps in quadrature, 4 ps at 500 ps. A real scanner's CTR is measured with
+the line source in the scatter phantom of Chapter 11, after subtracting scatters and randoms (NEMA
+NU 2, since 2018). The timing calibration should report it too (ask your team where
 the product's CTR comes from and how it is kept current).
 
 ### Noise at equal counts

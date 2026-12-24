@@ -9,7 +9,7 @@ Design choices:
 - **Strictly earlier.** The specification's one hard sentence. A node whose watermark is `t` has
   promised nothing earlier than `t`; it has not promised nothing *at* `t`. A merge that releases
   `t` when every node is at `t` is right for every input without equal times, and wrong for the
-  first run with two singles in the same picosecond on one node, which a 38-bit counter of 1 ps
+  first run with two singles at the same time on one node, which a 38-bit counter of 5 ps units
   produces at high rates. Exercise 41.4 is that mistake, made by an agent from a draft that did
   not say it.
 - **No time before a node has said anything.** A node that has delivered nothing has no

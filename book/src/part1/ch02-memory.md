@@ -184,8 +184,9 @@ real-time pipeline allocates everything at start-up and recycles it.
 **Pre-allocate and reuse.** `std::vector::clear()` keeps the capacity, so with the maximum
 reserved at start-up, `push_back` never allocates.
 
-**Object pools.** A fixed array of objects plus a free list; stages pass indices into the pool.
-Chapter 3's pipeline cycles a pool of batches from receiver to writer and back.
+**Object pools.** A fixed array of objects plus a free list; stages pass indices or pointers
+into the pool. In Chapter 3's pipeline, each pair of neighboring stages cycles its own pool of
+batches.
 
 **Arenas with `std::pmr`.** The polymorphic memory resources in `<memory_resource>` (C++17)
 let standard containers allocate from a resource you choose:
@@ -240,7 +241,7 @@ The test is not built under AddressSanitizer, which installs its own allocator.
   batch.
 - **Hidden allocations.** `std::string` concatenation, `std::function` holding a large
   lambda, `std::to_string`, exceptions, `std::vector` copies passed by value, and the first
-  `push_back` after `shrink_to_fit` all allocate. The counting test finds them; reading the
+  `push_back` after `shrink_to_fit` can all allocate. The counting test finds them; reading the
   code often does not.
 :::
 
@@ -297,8 +298,8 @@ and of ARM as usually configured. So the conversion is a no-op, but it stays cor
 host (`std::byteswap`, `std::endian::native`).
 
 To reinterpret a `float`'s bits as a `uint32_t`, use `std::bit_cast<std::uint32_t>(f)`:
-well-defined, and it compiles to nothing. `reinterpret_cast` between unrelated types and type
-punning through a `union` are undefined behavior in C++.
+well-defined, and it compiles to nothing. Reading an object through a `reinterpret_cast` to an
+unrelated type and type punning through a `union` are undefined behavior in C++.
 
 ### Rollover: getting absolute time back
 

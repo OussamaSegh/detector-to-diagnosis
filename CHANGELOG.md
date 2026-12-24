@@ -9,10 +9,23 @@ the patch version.
 ## [Unreleased]
 
 Corrections after release 3.0.0, from its independent review (2026-12-04). 3.0.0 stays the final
-version: no release follows, and no shipped code changes.
+version: no release follows. One change reaches shipped code, MDQ-PR-144 below; the 3.0.0
+package does not have it.
 
 ### Fixed
 
+- MDQ-PR-144: with `output.fsync` set to `none`, a list-mode file got its final name before it
+  was durable, against SRS-OUT-003 and risk control RC-09. **Breaking for a site that set it:**
+  the product build now refuses that setting at `configure`. The default, `close`, was never
+  affected (CR-0058).
+- MDQ-PR-142 (the fact check of 2026-12-23, asked for by the author): about 200 corrections in
+  the book, the solutions manual, the figures and the store text, each against the code, a
+  measurement file or an outside source; the same errors in comments, exercise notes and six
+  controlled documents (CR-0057).
+- MDQ-PR-143: the run-records tool server sends the two caching fields that MCP 2026-07-28
+  requires.
+- MDQ-PR-145: KDP prints at most 590 pages of 8.5 x 11 in on white paper, and Volume 1 had 597.
+  Volume 2 of the paperback now starts at Part V, and the build checks the right limit.
 - MDQ-PR-136 (the review of 2026-12-14): Chapters 50 and 51 had no tag, although "About this
   edition" and both milestones name `ch50` and `ch51`. Two lines in `.github/tags.txt`.
 - Chapter 13: the index filed the second edition of IEC 81001-5-1 under IEC 62304.

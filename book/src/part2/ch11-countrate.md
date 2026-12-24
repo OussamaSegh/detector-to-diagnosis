@@ -18,7 +18,7 @@ its multiples policies). Reading: about 3 hours. Exercises: 11 hours. Milestone:
 A detector channel is not always ready. After a photon arrives, it spends a while integrating the
 light, digitizing the pulse and handing the event on: its *dead time* τ. A second photon in that
 time is either lost, or its light adds to the first event's energy: *pile-up*. At 1,000 photons per
-second and τ = 1 µs, a channel is busy 0.1% of the time; at 500,000 per second, half the time.
+second and τ = 1 µs, a channel is busy 0.1% of the time; at 500,000 per second, at least a third of the time.
 
 Which part of the scanner shares one dead time matters as much as τ. MiniDAQ's 18,432 crystals each
 see about 900 singles per second at 100 MBq. But a block usually shares a light-sharing readout or
@@ -159,8 +159,8 @@ without signal. The noise-equivalent count rate puts that into one number:
 
   NECR = T² / (T + S + kR)
 
-It is the trues rate of a noise-free acquisition with the same signal-to-noise ratio (Strother,
-Casey and Hoffman, 1990). With Poisson counting, the variance of the trues estimate is the sum of
+It is the trues rate of an acquisition without scatters or randoms that has the same
+signal-to-noise ratio (Strother, Casey and Hoffman, 1990). With Poisson counting, the variance of the trues estimate is the sum of
 the counts that went into it. A delayed-window randoms estimate is as noisy as the randoms, so they
 count twice: k = 2; a smooth estimate (from the singles rates) adds almost no noise: k = 1. A
 count-rate curve without its k is meaningless.
@@ -172,7 +172,7 @@ A worked example at 100 MBq without dead time: T = 90,733, S = 45,080 and R = 66
 NECR (k = 1) = 90,733² / 202,046 = 40,745 per second, the harness's 40,746 within rounding. With k =
 2 the denominator is 268,279 and the NECR 30,686 (Figure [](#fig-ch11-necr)).
 
-```{.figure #fig-ch11-necr src="book/figures/plots/ch11/necr.py" caption="The NECR as a comparison at 100 MBq without dead time: about 202,000 prompts per second carry the statistical value of about 40,700 noise-free trues (k = 1), or 30,700 when the randoms are subtracted with a delayed window (k = 2)." alt="Three horizontal bars. The top bar, prompts, is split into trues 90.7 thousand, scatters 45.1 thousand and randoms 66.2 thousand per second, about 202 thousand in all. Below it, a bar for the NECR with k equal 1 reaches 40.7 thousand, and one for k equal 2 reaches 30.7 thousand, less than half the trues." width="100%" inputs="measurements/ch11/countrate.txt"}
+```{.figure #fig-ch11-necr src="book/figures/plots/ch11/necr.py" caption="The NECR as a comparison at 100 MBq without dead time: about 202,000 prompts per second carry the statistical value of about 40,700 trues without background (k = 1), or 30,700 when the randoms are subtracted with a delayed window (k = 2)." alt="Three horizontal bars. The top bar, prompts, is split into trues 90.7 thousand, scatters 45.1 thousand and randoms 66.2 thousand per second, about 202 thousand in all. Below it, a bar for the NECR with k equal 1 reaches 40.7 thousand, and one for k equal 2 reaches 30.7 thousand, less than half the trues." width="100%" inputs="measurements/ch11/countrate.txt"}
 ```
 
 ### The count-rate curve
@@ -188,7 +188,7 @@ Figure [](#fig-ch11-phantom) draws it to scale.
 ```{.figure #fig-ch11-phantom src="book/figures/tikz/ch11/phantom.tex" caption="The NEMA-style count-rate phantom of the harness, to scale: a 700 mm water cylinder, 203 mm across, with a line source 45 mm off the axis, in MiniDAQ's ring with its 118 mm axial field of view." alt="Left, a side view: a long rectangle, the water cylinder 700 mm long, with a line source drawn as a line parallel to the axis 45 mm above it, and the ring as a short band 118 mm wide around its middle, so most of the cylinder sticks out on both sides. Right, the view along the axis: a ring of 24 blocks around a circle of 203 mm, with the source a dot 45 mm above the center." width="100%"}
 ```
 
-```{.figure #fig-ch11-countrate src="book/figures/plots/ch11/countrate.py" caption="NEMA-style count-rate curves from MiniDAQ's simulator. Left: trues, scatters and randoms without dead time (solid) and with a 1 µs non-paralyzable dead time per block and pile-up (dashed). Right: NECR for the three front ends, k = 1 solid and k = 2 dashed." alt="Left panel, on log axes: trues, scatters and randoms against activity. Without dead time trues and scatters rise linearly and randoms as the square, overtaking the trues near 140 MBq. With dead time all three bend over and fall above about 100 to 300 MBq. Right panel: NECR against activity. Without dead time it peaks near 73 thousand per second around 560 MBq; with either dead-time model it peaks near 16 thousand around 70 MBq; the k equal 2 curves lie lower and peak earlier." width="100%" inputs="measurements/ch11/countrate.txt"}
+```{.figure #fig-ch11-countrate src="book/figures/plots/ch11/countrate.py" caption="NEMA-style count-rate curves from MiniDAQ's simulator. Left: trues, scatters and randoms without dead time (solid) and with a 1 µs non-paralyzable dead time per block and pile-up (dashed). Right: NECR for the three front ends, k = 1 solid and k = 2 dashed." alt="Left panel, on log axes: trues, scatters and randoms against activity. Without dead time trues and scatters rise linearly and randoms as the square, overtaking the trues near 140 MBq. With dead time all three bend over and fall above about 100 to 400 MBq. Right panel: NECR against activity. Without dead time it peaks near 73 thousand per second around 560 MBq; with either dead-time model it peaks near 16 thousand around 70 MBq; the k equal 2 curves lie lower and peak earlier." width="100%" inputs="measurements/ch11/countrate.txt"}
 ```
 
 | Front end | Peak, k = 1 | At | Peak, k = 2 | At |
@@ -197,9 +197,9 @@ Figure [](#fig-ch11-phantom) draws it to scale.
 | 1 µs non-paralyzable per block, pile-up | 16,100/s | 73 MBq | 12,700/s | 63 MBq |
 | 1 µs paralyzable per block, pile-up | 15,500/s | 67 MBq | 12,300/s | 58 MBq |
 
-: NECR peaks of the count-rate harness (`measurements/ch11/countrate.txt`), interpolated with
-a parabola in ln(activity) through the best point and its neighbors (Exercise 11.1), so the
-activities are approximate.
+: NECR peaks of the count-rate harness (`measurements/ch11/countrate.txt`): each peak is the highest
+simulated point. Its activity comes from a parabola in ln(activity) through that point and its
+neighbors (Exercise 11.1), so it is approximate.
 
 In Figure [](#fig-ch11-countrate), without dead time the randoms, growing as the square of the
 activity, overtake the trues near 140 MBq. The dead-time front end moves the peak from about 560 to
@@ -332,7 +332,7 @@ The text is copyrighted; below is each test's shape and what the DAQ must provid
 - **Accuracy of corrections.** How well the dead-time and randoms corrections recover the true rate,
   as a residual error per slice.
 - **Image quality and the accuracy of attenuation and scatter corrections.** A body-shaped phantom
-  with hot and cold spheres and a lung insert, imaged with the clinical protocol.
+  with hot spheres and a lung insert, imaged with the clinical protocol.
 - **Time-of-flight resolution.** The coincidence time resolution. The DAQ delivers each
   coincidence's time difference at full resolution.
 

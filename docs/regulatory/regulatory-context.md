@@ -1,6 +1,6 @@
 # MiniDAQ: regulatory context
 
-Version 5 (MiniDAQ 1.1.0). Status: approved by the software lead for release 1.1.0, 2026-11-10.
+Version 6 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 5 was approved by the software lead for release 1.1.0, 2026-11-10.
 
 This page places MiniDAQ, written as if it were the DAQ software of a dedicated brain PET
 scanner ([intended use](intended-use.md)), in the regulations of the three markets such a
@@ -59,7 +59,7 @@ source, so it stays in IIa.
 - **Software documentation.** FDA guidance "Content of Premarket Submissions for Device
   Software Functions" (June 2023), with a Basic or Enhanced documentation level.
 - **Cybersecurity.** Section 524B of the FD&C Act for "cyber devices", and FDA's premarket
-  cybersecurity guidance (final 2023, updated June 2025; verify). Chapter 17.
+  cybersecurity guidance (February 2026, which supersedes that of June 2025; verify). Chapter 17.
 - **After the market.** Medical device reports under 21 CFR 803: 30 calendar days, or 5 work
   days when remedial action is needed to prevent an unreasonable risk of substantial harm.
 - **Establishment.** A foreign manufacturer registers its establishment, lists its devices and
@@ -74,12 +74,12 @@ source, so it stays in IIa.
   bodies' certificates, while the EU treats Swiss manufacturers as third-country
   manufacturers: hence the EU authorized representative above. A non-Swiss manufacturer needs a
   Swiss authorized representative (CH-REP) on the label.
-- **Registration.** Devices are registered in swissdamed: mandatory for new devices from
-  1 July 2026, and for devices already on the market by 31 December 2026 (verify).
+- **Registration.** Devices are registered in swissdamed: mandatory for devices placed on
+  the market from 1 July 2026, to be completed by 31 December 2026 (MedDO, Article 108; verify).
 - **Coming change.** An updated MRA was signed in March 2026 and needs ratification on both
-  sides, not expected to apply before late 2027 (verify). Separately, the Federal Council
+  sides; the Swiss press expects the popular vote in 2028 at the earliest (verify). Separately, the Federal Council
   decided in April 2025 to prepare access for devices with FDA clearance (Motion 20.3211);
-  the ordinance changes are pending (verify).
+  the draft ordinance is in consultation from 11 December 2026 to 25 March 2027 (verify).
 
 ## 5. Standards applied
 
@@ -138,3 +138,4 @@ records would be a defect in a risk control, and is treated as one.
 | 3 | Chapter 17: the evidence of the threat model and the security requirements is linked. |
 | 4 | Editorial, recorded at the release checks of 0.4.0 (MDQ-PR-030): the text names no manufacturer (the book is generic, commit e50a79e); the content is unchanged. |
 | 5 | Approved by the software lead for release 1.1.0; the content is that of version 4 (MDQ-PR-066). |
+| 6 | Correction after release 3.0.0: the FDA cybersecurity guidance of February 2026, the swissdamed dates, the updated MRA and the consultation on the Motion 20.3211, as of December 2026 (CR-0057). |

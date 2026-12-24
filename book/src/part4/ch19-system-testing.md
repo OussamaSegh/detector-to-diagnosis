@@ -5,7 +5,7 @@ A scanner fails between the pieces. Two units together do what neither specifica
 client and a server disagree on an exit status, or a program leaks for eight hours at a site.
 IEC 62304 asks for integration and system testing with procedures, pass criteria and records, and
 this chapter builds them. The first system test, two seeded runs through the real server, finds
-equal counts and spectra, but 135,698 of 231,650 records differ: a pair with equal time stamps and
+equal counts and spectra, but record 135,698 of 231,650 differs: a pair with equal time stamps and
 swapped crystals.
 :::
 
@@ -105,7 +105,7 @@ Chapter 18's coverage report showed two class B items without an automated test:
   usage, token-file or connection error.
 - **SRS-CTL-041**: given a CA file, the client sends nothing, neither token nor command, to a
   server whose certificate that CA did not sign or that is not certified for the address.
-- **SRS-CTL-042**: `wait` polls the status until a state or a deadline, and exits with `1` at the
+- **SRS-CTL-042**: `wait` returns when the server reaches a given state, and exits with `1` at the
   deadline.
 - **SRS-CTL-043**: the server refuses contradicting options, and on `SIGINT` or `SIGTERM` stops and
   drains a running acquisition, audits the shutdown, removes its start-up token and exits with `0`.
@@ -172,8 +172,8 @@ coincidence sorter (Chapter 10) takes singles in time order, and its specificati
 about equal times; it took the first to arrive as single A. Both units met their specifications.
 Together, their output depended on where the batch boundaries fell.
 
-No unit test could find it: Chapter 18's properties fed the sorter without batches, and their
-reference model ordered equal times like the sorter. The swapped pair changes no count and no
+No unit test could find it: Chapter 18's properties cut one fixed order of singles into batches, and
+their reference model ordered equal times like the sorter. The swapped pair changes no count and no
 histogram, so only an exact comparison with real scheduling could see it.
 
 The fix makes the sorter's output a function of the singles alone. A single with the same time as
@@ -219,8 +219,8 @@ often as the significance level says.
 **Two histograms.** Two histograms come from the same distribution if each bin's counts are in
 proportion to the totals. The chi-square test of homogeneity measures the departure; its statistic
 follows a chi-square distribution with one degree of freedom less than the number of bins, if no bin
-expects too few counts. Sparse tail bins are merged until each expects at least five (Cochran's rule
-of thumb, Further reading):
+expects too few counts. Sparse tail bins are merged until each expects at least five (a common rule
+of thumb that Cochran examined, Further reading):
 
 ```{.python include="minidaq/tests/system/stats.py" snippet="homogeneity"}
 ```
@@ -575,5 +575,4 @@ closed with their evidence, and every starter of the chapter fails. Tag `ch19`.
   Addison-Wesley, 2009. End-to-end tests that start the real system, and how to keep them fast
   and reliable.
 - William G. Cochran, "Some Methods for Strengthening the Common χ² Tests", *Biometrics* 10(4),
-  1954. Where the rule of at least five expected counts per cell comes from, and when it can be
-  relaxed.
+  1954. The rule of at least five expected counts per cell, and when it can be relaxed.

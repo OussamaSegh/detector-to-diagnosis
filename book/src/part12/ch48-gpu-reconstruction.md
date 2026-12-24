@@ -104,17 +104,17 @@ The window is widened by a margin, and `crossing()` decides each line in it:
 ```{.cpp include="recon/include/recon/kernels.hpp" from="const Real center = (x * g.cos_phi[l0])" to="sum += sino["}
 ```
 
-Why the exact adjoint? OSEM's fixed point is the maximum-likelihood image only because the
-backprojection is the transpose of the projection it divides by. With another backprojector *B*,
-the iterations may not converge, and where they settle they solve *B*(*m* / *Ax*) = *B***1**, a
+Why the exact adjoint? The fixed point of MLEM, which OSEM approximates, is the maximum-likelihood
+image only because the backprojection is the transpose of the projection it divides by. With another
+backprojector *B*, the iterations may not converge, and where they settle they solve *B*(*m* / *Ax*) = *B***1**, a
 different equation. The difference shows first at edges and in small hot regions.
 The whole file is `recon/include/recon/kernels.hpp`.
 
 The check is the *dot-product test*: ⟨*Ax*, *y*⟩ = ⟨*x*, *A*^T^*y*⟩ for any *x* and *y*. For
 Exercise 48.2's geometry, the gather's two sides agreed to 1.4 × 10^−9^ relative in single
 precision. The starter's pixel-driven backprojector was off by 2.2 × 10^−4^
-(`measurements/part12/ch48/counts.txt`). A mutation tests the margin: with the margin halved, the projector fails both the
-backprojection test and the OSEM test.
+(`measurements/part12/ch48/counts.txt`). A mutation tests the search window: at half its
+width, the projector fails both the backprojection test and the OSEM test.
 
 ## Behind the projector's interface
 
@@ -205,8 +205,9 @@ On the book's machine, MiniDAQ's sinogram (`cpu_path.txt`, median of 7 runs, OSE
 On one CPU thread the gather is ten times slower than the scatter: a binary search per pixel costs
 more than walking each line once. On a CPU the scatter with an image per thread wins (Chapter 46).
 On a GPU an image per thread is impossible, and the gather's extra arithmetic buys the absence of
-atomics. To time the kernels on a GPU, run `recon_gpu_tests` with `MINIDAQ_RECON_CUDA_DEVICE=cuda`,
-check the results against the CPU path first, and record the device and driver with the times.
+atomics. Before timing the kernels on a GPU, run `recon_gpu_tests`, and the CTest test
+`recon.cuda_module` with `MINIDAQ_RECON_CUDA_DEVICE=cuda`, which check the results against the CPU
+projector. Record the device and driver with the times.
 
 ## When the GPU disagrees
 
@@ -224,8 +225,8 @@ Debug from the cheapest place outward:
 
 ## OSEM on the device
 
-Every call to the GPU projector copies its input in and its result out: 64 round trips for OSEM of 4
-× 8. Exercise 48.3 keeps the arrays on the device:
+Every call to the GPU projector copies its input in and its result out: 64 round trips in the iterations
+of OSEM 4 × 8. Exercise 48.3 keeps the arrays on the device:
 
 ```{.python include="exercises/ch48/e3_osem_on_device/solution/osem.py" snippet="osem"}
 ```

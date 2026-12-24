@@ -1,7 +1,7 @@
 # MDQ-L2: MiniDAQ list-mode file format, version 2.0
 
-Version 1 of this specification (MiniDAQ 3.0.0-dev), for format version 2.0.
-Status: Accepted (ADR 0012, ADR 0049, CR-0046). Implementation:
+Version 2 of this specification (MiniDAQ 3.0.0), for format version 2.0.
+Status: Accepted (ADR 0012, ADR 0049, CR-0046, CR-0057). Implementation:
 `minidaq/include/minidaq/format/list_mode.hpp` (C++), with independent readers in
 `measurements/ch12/crash.py`, `tools/recon/listmode.py` and the analysis package (Python).
 Requirements: SRS-LMF-001 to 011 (format) and SRS-OUT-001 to 012 (the writer).
@@ -58,7 +58,8 @@ file header | block 0 | block 1 | ... | block n-1 | closing block
 | 32 + pad8(m) | 4 | header_crc | CRC of bytes 0 to 31 + pad8(m) |
 | 36 + pad8(m) | 4 | reserved | 0 |
 
-pad8(m) is m rounded up to a multiple of 8, so blocks start 8-byte aligned. The magic
+pad8(m) is m rounded up to a multiple of 8, so the first block starts 8-byte
+aligned; with 20-byte records a later block is only guaranteed 4-byte alignment. The magic
 contains a carriage return, a line feed and Ctrl-Z, as PNG's does, so that a transfer that
 translates line endings or stops at end-of-text damages it visibly.
 
@@ -262,3 +263,4 @@ identifies calibration sets).
 | Version | Change |
 |---|---|
 | 1 | First version (CR-0046, ADR 0049), from version 4 of the MDQ-L1 specification: 20-byte records with the readout node of each single, the `node_lost` tag, the topology in the metadata, the node check of section 8, readers of both versions (format version 2.0). |
+| 2 | Correction: only the first block is guaranteed to start 8-byte aligned (section 3's note). The format is unchanged (CR-0057). |

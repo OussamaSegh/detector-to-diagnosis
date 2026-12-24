@@ -64,8 +64,9 @@ it in the second column of `/proc/net/softnet_stat`.
 
 ### IP, UDP and the socket buffer
 
-The softirq checks the IP and UDP headers and checksum (`InCsumErrors`) and looks up the socket
-bound to the port (`NoPorts` when there is none yet). Then the datagram joins the socket's receive
+The softirq checks the IP and UDP headers and looks up the socket bound to the port (`NoPorts` when
+there is none yet). A UDP checksum the card has not verified is usually checked only when the
+datagram is read (`InCsumErrors`). Then the datagram joins the socket's receive
 queue, unless it is full. That drop is counted as `RcvbufErrors` in `/proc/net/snmp` for the host,
 and in the drops column of the socket's line in `/proc/net/udp`.
 
@@ -130,7 +131,8 @@ socket, ending with its drop count, found by the inode that `fstat` gives:
 ```
 
 The second travels with the data. With `SO_RXQ_OVFL` (socket(7), since Linux 2.6.33), the kernel
-attaches the socket's drop count to every queued datagram as a control message:
+notes the socket's drop count on every datagram it queues. Once the count is not zero, it arrives
+with the datagram as a control message:
 
 ```{.cpp include="minidaq/src/control/udp_detector.cpp" snippet="rxq-ovfl"}
 ```
@@ -210,24 +212,24 @@ at the rate *during* the pause:
 At the measured 2,305 bytes per datagram, a 4 MiB buffer holds 3,639 datagrams:
 
 - For Chapter 9's real-time link at 2 MBq, 4,923 datagrams per second, that is 0.74 s of stall.
-  That is far above Chapter 4's worst wake-up of 8.4 ms under load on the book's virtual machine
-  (bare metal with `PREEMPT_RT` reaches tens of microseconds).
+  That is far above the worst wake-up `cyclictest` measured in Chapter 4 for `SCHED_FIFO` under
+  load, 8.4 ms on the book's virtual machine (bare metal with `PREEMPT_RT` reaches tens of microseconds).
 - For a burst at 470,000 datagrams per second, it is 7.7 ms, less than that worst case. That is why
   the bursts dropped data on some runs and not on others.
 
 Exercise 23.3 turns the formulas into code, including the smallest request for a given stall.
 Figure [](#fig-ch23-stall) draws both rates against the buffer size.
 
-```{.figure #fig-ch23-stall src="book/figures/plots/ch23/stall.py" caption="The longest stall of the receiving thread a buffer absorbs, at 2,305 bytes charged per datagram. For the real-time link a 4 MiB buffer covers the worst wake-up by far; for a burst it does not." alt="Log-log chart of the longest stall absorbed in milliseconds against the receive buffer from 64 KiB to 8 MiB, for two rates. The real-time link's line runs from about 11 ms to 1.5 s; the burst's from about 0.1 to 15 ms. A dotted line at 8.4 ms marks Chapter 4's worst wake-up; a vertical line marks rmem_max at 4 MiB, where the burst line is just under 8 ms." width="70%"}
+```{.figure #fig-ch23-stall src="book/figures/plots/ch23/stall.py" caption="The longest stall of the receiving thread a buffer absorbs, at 2,305 bytes charged per datagram. For the real-time link a 4 MiB buffer covers the worst wake-up by far; for a burst it does not." alt="Log-log chart of the longest stall absorbed in milliseconds against the receive buffer from 64 KiB to 8 MiB, for two rates. The real-time link's line runs from about 11 ms to 1.5 s; the burst's from about 0.1 to 15 ms. A dotted line at 8.4 ms marks the worst SCHED_FIFO wake-up of Chapter 4's cyclictest; a vertical line marks rmem_max at 4 MiB, where the burst line is just under 8 ms." width="70%"}
 ```
 
 So ask the firmware team for the longest burst and its rate; a switch may add bursts of its own.
 The stall is yours to bound, as Chapter 4 showed: `SCHED_FIFO` on a CPU that runs nothing else.
 MiniDAQ's receiving thread is the source stage, which Chapter 4's real-time profile places.
 
-`net.core.rmem_max` caps every request (4 MiB on the book's machine, 212,992 bytes on many
-default installations). Raising it is a controlled platform setting (Chapter 25); MiniDAQ reports
-the granted size and warns when it is smaller (Chapter 9). `SO_RCVBUFFORCE` needs
+`net.core.rmem_max` caps every request (4 MiB on the book's machine and by default since Linux
+6.18, 212,992 bytes by default on older kernels). Raising it is a controlled platform setting
+(Chapter 25); MiniDAQ reports the granted size and warns when it is smaller (Chapter 9). `SO_RCVBUFFORCE` needs
 `CAP_NET_ADMIN`, which MiniDAQ's server does not have, and should not.
 
 ## The cost of receiving

@@ -189,7 +189,7 @@ Every external interface MiniDAQ owns carries a version that every reader checks
 | Calibration table | format 1.0 | Version, CRC-32, scanner serial, expiry and the limits of a working detector, checked before use |
 | Readout packets | MDQ-R1, words MDQ-P1 revision 1.1 | A sequence number per source; a bad packet is counted by reason, never silently dropped; a time marker is a word no single can be, which an older reader drops as invalid |
 | List-mode files | MDQ-L2 (reads MDQ-L1) | A versioned header with JSON metadata and the topology; CRC-32 per block header and payload; the readout node of each single |
-| Firmware contract | ICD-FEB version 5, register map 1.3 | The firmware's identity and version checked every slow-control cycle (ADR 0019); the registers of map 1.2 used only with firmware 1.3 or later (ADR 0033), the clock status of map 1.3 only with firmware 1.4 or later (ADR 0037) |
+| Firmware contract | ICD-FEB version 6, register map 1.3 | The firmware's identity and version checked every slow-control cycle (ADR 0019); the registers of map 1.2 used only with firmware 1.3 or later (ADR 0033), the clock status of map 1.3 only with firmware 1.4 or later (ADR 0037) |
 | Update bundles | Ed25519-signed manifest | Trusted only through the keys installed by the platform |
 | DICOM export | the conformance of Chapter 35 | The archive's status per instance decides delivery |
 
@@ -202,7 +202,7 @@ Two habits make these versions useful rather than decorative:
 
 Figure [](#fig-app-interfaces) puts the nine on one page.
 
-```{.figure #fig-app-interfaces src="book/figures/tikz/appendix/interfaces.tex" caption="The external interfaces MiniDAQ owns, each with the version its readers check." alt="MiniDAQ in the center with nine interfaces around it: control protocol API 4.0; acquisition configuration schema 3.0; hardware description schema 1.1; calibration table format 1.0 with a CRC; readout packets MDQ-R1; list-mode files MDQ-L2; firmware contract ICD-FEB 5; update bundles with an Ed25519 manifest; DICOM export to the conformance of Chapter 35. A note says a reader refuses what it does not understand and the version is in the data, not the file name." width="80%"}
+```{.figure #fig-app-interfaces src="book/figures/tikz/appendix/interfaces.tex" caption="The external interfaces MiniDAQ owns, each with the version its readers check." alt="MiniDAQ in the center with nine interfaces around it: control protocol API 4.0; acquisition configuration schema 3.0; hardware description schema 1.1; calibration table format 1.0 with a CRC; readout packets MDQ-R1; list-mode files MDQ-L2; firmware contract ICD-FEB 6; update bundles with an Ed25519 manifest; DICOM export to the conformance of Chapter 35. A note says a reader refuses what it does not understand and the version is in the data, not the file name." width="80%"}
 ```
 
 ## Concurrency architecture
@@ -236,7 +236,7 @@ the producer, the one place the drop policy acts and counts.
 
 Figure [](#fig-app-ring) draws one channel.
 
-```{.figure #fig-app-ring src="book/figures/tikz/appendix/ring.tex" caption="A batched SPSC channel. One release store and one acquire load order each hand-off; empty batches come back through a second ring, and the drop policy acts only when none is left." alt="A ring of eight slots, three filled with full batches. On the left the producer stage writes a slot and then stores the head index with release; on the right the consumer stage loads it with acquire and then reads the slot. An arrow below returns empty batches through a second ring; when no empty batch is available, the drop policy acts and counts. A note says each side caches the other's index and reads the shared atomic only when the ring looks full or empty." width="90%"}
+```{.figure #fig-app-ring src="book/figures/tikz/appendix/ring.tex" caption="A batched SPSC channel. One release store and one acquire load order each hand-off; empty batches come back through a second ring, and the drop policy acts only when none is left." alt="A ring of eight slots, three filled with full batches. On the left the producer stage writes a slot and then stores the tail index with release; on the right the consumer stage loads it with acquire and then reads the slot. An arrow below returns empty batches through a second ring; when no empty batch is available, the drop policy acts and counts. A note says each side caches the other's index and reads the shared atomic only when the ring looks full or empty." width="90%"}
 ```
 
 ThreadSanitizer runs every test (the `tsan` preset), and the stress run repeats the concurrent tests
@@ -252,7 +252,7 @@ may be used, because the boundary decides what a defect in it can reach.
 | SOUP | Allowed in | Forbidden in | Why the boundary is there |
 |---|---|---|---|
 | nlohmann/json 3.12.0 | application, adapters, apps | core (`layers.json`) | Allocates and throws; parses untrusted input. Kept off the hot path, so a parser defect cannot alter a coincidence |
-| OpenSSL 3 (platform) | `access` (`control/access`, `control/tls`) and `update` (linked privately) | core and application, and every public header | Large and security critical; reaches the network. Confined to the items that need TLS and signatures |
+| OpenSSL 3 (platform) | `access` (`control/access`, `control/tls`, `control/signing`) and `update` (linked privately) | core and application, and every public header | Large and security critical; reaches the network. Confined to the items that need TLS and signatures |
 | C++ and C libraries, kernel, systemd, GNU tar | everywhere; tar only in `update` | nowhere | The platform. Pinned as one definition (`platform/platform.json`) and checked at installation |
 | GoogleTest, Google Benchmark | tests and benchmarks | the shipped programs | Never shipped; qualified as tools |
 | pybind11 3.1.0 | the projector's Python module | the server | The offline chain only |

@@ -11,9 +11,9 @@ style.
 :::
 
 **Before you start.** Chapter 1 (the CMake project and its presets), Chapter 7 (the warnings and
-static analysis) and Chapter 14 (the SOUP list). Chapter 20 (the tool list, reproducible builds and
-the gate self-test) and Chapter 29 (the projector and its Python module). What the compiler and the
-linker do, static and shared libraries, symbols and the run path are in Chapter F3, which this
+static analysis) and Chapter 14 (the SOUP list). Also Chapter 20 (the tool list, reproducible builds
+and the gate self-test) and Chapter 29 (the projector and its Python module). What the compiler and
+the linker do, static and shared libraries, symbols and the run path are in Chapter F3, which this
 chapter builds on. Reading: about 3 hours. Exercises: 3 hours. Milestone: 5 hours. If time is short,
 do Exercise 32.1.
 
@@ -52,7 +52,9 @@ target_compile_options(minidaq_warnings INTERFACE -Werror)
 An `INTERFACE` library has no sources; it carries usage requirements. Linked privately, its options
 reach one target's sources and nothing else. The older directory commands (`add_compile_options`,
 `include_directories`, `add_definitions`) apply to everything below, third-party code included.
-MiniDAQ avoids them (Chapter 7), which is why GoogleTest never sees its `-Wconversion`.
+MiniDAQ uses them only for options that every object needs: the instruction set, the sanitizers, the
+hardening and the reproducible paths. Its warnings never go there (Chapter 7), which is why
+GoogleTest never sees its `-Wconversion`.
 
 Figure [](#fig-ch32-targets) draws the call as a graph, leaving out the signing library, which
 follows the core.
@@ -64,7 +66,7 @@ The rule: state each requirement on the target that has it, private unless a hea
 wrongly public requirement is no compiler error; every user silently depends on it. Exercise 32.1's
 starter makes the definition `PULSE_CHECKED` public, and its consumer refuses to compile. A
 definition that changed a type's layout would give the library and its users two types under one
-name, which no tool reports.
+name, which the linker does not report.
 
 ### Generator expressions
 
@@ -81,15 +83,15 @@ Three kinds cover most uses:
 
 Generator expressions fail quietly. `if()` does not evaluate them, so `if($<CONFIG:Debug>)` is false
 even in Debug, and `if(var)` on a variable holding one is true everywhere. `message()` prints them
-unevaluated, and a misspelled one is often an empty string. Use
+unevaluated, and a misspelled configuration name silently gives an empty string. Use
 `file(GENERATE OUTPUT ... CONTENT "$<...>")` to see what one evaluates to, per configuration.
 
 ## Presets, workflows and toolchains
 
 Chapter 1 introduced `CMakePresets.json`. MiniDAQ has ten configurations (debug, release, profile,
-clang-release, hardened, product, asan-ubsan, tsan, fuzz and coverage), and CI runs six on every push. To
-know whether a change would pass the `tsan` job, a developer had to know three commands and their
-order.
+clang-release, hardened, product, asan-ubsan, tsan, fuzz and coverage), and CI runs seven on every
+push. To know whether a change would pass the `tsan` job, a developer had to know three commands and
+their order.
 
 A workflow preset (presets file version 6, CMake 3.25) names the steps as one:
 
@@ -120,11 +122,11 @@ set(CMAKE_C_COMPILER clang)
 set(CMAKE_CXX_COMPILER clang++)
 ```
 
-For a native build the two are equivalent. A toolchain file is read before the first `project()`
-call, and it is the one place for what describes the target platform. A cross build for an ARM
-acquisition computer would add `CMAKE_SYSTEM_NAME`, a sysroot in `CMAKE_SYSROOT` and the
-`CMAKE_FIND_ROOT_PATH_MODE_*` settings, so `find_package` never searches the build machine's `/usr`.
-That build is now a new file and a new preset, not a change to every preset.
+For a native build the two are equivalent. A toolchain file is read by the first `project()` call,
+before CMake looks for the compiler, and it is the one place for what describes the target platform.
+A cross build for an ARM acquisition computer would add `CMAKE_SYSTEM_NAME`, a sysroot in
+`CMAKE_SYSROOT` and the `CMAKE_FIND_ROOT_PATH_MODE_*` settings, so `find_package` never searches the
+build machine's `/usr`. That build is now a new file and a new preset, not a change to every preset.
 
 A developer's own settings go in `CMakeUserPresets.json`, which is not committed. Exercise 32.2's
 `asan` configuration must find a read past an array. Its starter compiles with `-fsanitize=address`
@@ -219,7 +221,7 @@ test `cmake.consumer` (SRS-BLD-001) is someone else's project:
 It installs the component into an empty prefix, checks that no installed `.cmake` file names this
 build's or source tree's paths, then builds `recon/tests/consumer` against that prefix alone. The
 program checks that `<Ax, y>` equals `<x, A^T y>` for random `x` and `y`. It runs on every
-uninstrumented build. Exercise 32.1 also moves the installation before using it.
+build without sanitizers or fuzzing. Exercise 32.1 also moves the installation before using it.
 
 Figure [](#fig-ch32-package) puts the installed files next to what each one does.
 

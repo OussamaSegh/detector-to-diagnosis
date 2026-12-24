@@ -239,8 +239,9 @@ and gets a CAPA (Chapter 16), taken as CR-0042:
 
 - **Correction.** Clear each file's pool on close, restore the 5% limit, test that the pool is empty
   after close, repeat the soak.
-- **Corrective action.** The gate check `weakened` reports every removed assertion or raised limit,
-  and the commit policy requires a `Gate:` trailer written by the gate (Exercise 45.1).
+- **Corrective action.** The gate check `weakened` reports a test that loses an assertion or whose
+  limit is raised. The commit policy refuses an agent's `Gate:` trailer that does not name the commit
+  it was judged against, as the gate writes it (Exercise 45.1).
 - **Preventive action.** Item 7 of the reviewer's checklist (`docs/regulatory/changes/README.md`):
   read the session log's commands and exit status against the transcript's claims (Exercise 45.4).
   The gate's report states what it does not judge.

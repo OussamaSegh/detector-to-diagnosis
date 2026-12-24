@@ -43,7 +43,7 @@ run went on for up to 20 ms after a fault: MDQ-PR-006, open since release 0.1.0.
 readout nodes (Chapter 42), a client must also learn at once that a node was lost. CR-0044 makes the
 control API push events and the ports signal their faults.
 
-ADR 0047 records four options; the two rejected ones are instructive:
+ADR 0047 records four options; two of the three rejected ones are instructive:
 
 - **Callbacks from the ports into the service.** The port's thread would take the service's mutex,
   so the lock order would run from the pipeline's threads up through the layers, and the sink's I/O
@@ -191,8 +191,9 @@ and the number `4.0` are not versions of API 4. Exercise 43.2 writes the check a
 The **migration note** is the refusal's other half, written for a client's maintainer: what changed,
 what to change and why, without reading the code. Its API 4.0 section is short by design. Every
 command, parameter, error code and status field of 3.1 keeps its name and meaning. So a 3.x client
-changes its version string and nothing else, and what is new is additive. The notes for Chapter 41's
-schema and list-mode format are in the same document.
+changes its version string, and what is new is additive. A client that sends a configuration must
+also convert it to schema 3.0. The notes for Chapter 41's schema and list-mode format are in the
+same document.
 
 Writing the note before the code tests the design: a long note means the change asks a lot of every
 client.
