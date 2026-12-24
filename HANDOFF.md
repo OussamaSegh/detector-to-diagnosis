@@ -16,7 +16,7 @@ the first edition. Where they differ from this section, this section is right.
 - **The book** is presented to readers as the **First Edition** (the author, 2026-12-06: no
   talk of intermediate versions in the book; internally the release is still 3.0.0): Part 0 (Chapters F1 to F7), Parts I to XIII (Chapters 1 to
   51), an afterword, Appendices A to C. `book/book.txt` gives the order and marks the two
-  paperback volumes (Volume 1: Part 0 and Parts I to V; Volume 2: the rest) and the three
+  paperback volumes (Volume 1: Part 0 and Parts I to IV; Volume 2: the rest, since 2026-12-24) and the three
   hardcover volumes. The EPUB, the screen PDF, the web edition and the solutions manual are
   single. The KDP files and the text of each store listing are prepared
   (`book/docs/kdp-listing.md`, 2026-12-07); nothing is uploaded and there is no ISBN yet.
@@ -48,6 +48,20 @@ the first edition. Where they differ from this section, this section is right.
   after a release with a Fable review, so the review of 3.0.0 runs on Fable.
 
 ## The log, newest first
+
+Added 2026-12-24 (PR #59, the author's request "verify the correctness of all informations"): every
+chapter, solution, figure and the store text was read against the code, the measurements and
+outside sources, with about 200 corrections (MDQ-PR-142). What no primary source settled is listed
+in the project files, `neurolf-book/fact-check/fact-check-report.md`; the notes with the source of
+each correction are beside it. CR-0057 corrects six controlled documents (SRS 50). **CR-0058
+changes the product**: a product build refuses `output.fsync` `none` (SRS-PLT-013, SRS 51,
+MDQ-PR-144), since a power loss could leave a short file under its final name; the 3.0.0 package of
+2026-12-04 does not have it, and there is no new release or tag. The run-records server sends two
+fields that MCP requires (MDQ-PR-143). KDP prints at most 590 pages of 8.5 x 11 in on white paper,
+not 828, so Volume 2 now starts at Part V and `book/build.sh` checks the limit (MDQ-PR-145). Pages
+on Ubuntu 26.04: paperback 514 + 436 = 950, solutions 403; hardcover 252, 351 and 351; screen PDF
+1,070; Boox 1,267 and 540. Nothing is open. CI's `python` job stays red on a Pillow advisory
+without a fix (GHSA-rr9w-vmjp-9cg9). Next free: MDQ-PR-146, CR-0059, E-043, ADR 0051.
 
 Added 2026-12-23 (PR #58, the author's request "go with all" on eight style ideas): the whole
 book was loosened, with no new content. `book/docs/STYLE.md` has the rules (sentences of 40
