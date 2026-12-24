@@ -55,8 +55,8 @@ class RunSummary {
 
 The **Rule of 5** (Chapter F1) applies only to a class that manages a raw resource directly: a file
 descriptor, an `mmap`ed region, a DMA buffer from a driver. Write one tiny move-only wrapper per raw
-resource. Build everything else from those wrappers with the Rule of 0. MiniDAQ's `MmioBus` does
-this for a mapped register window and its file descriptor (Chapter 22).
+resource. Build everything else from those wrappers with the Rule of 0. MiniDAQ's `MmioBus` wraps a
+mapped register window and its file descriptor, and does not even move (Chapter 22).
 
 ### Move semantics in one page
 
@@ -81,8 +81,8 @@ does not). Three rules cover almost every case:
 | Observe something that outlives you | `T&`, `T*`, `std::span`, `std::string_view` | free |
 
 In a DAQ hot path, `std::shared_ptr` deserves suspicion: every copy and destruction is an atomic
-operation on a shared cache line. Chapter 3 passes buffers by index into a pre-allocated pool
-instead.
+operation on a shared cache line. Chapter 3 passes plain pointers to batches of a pre-allocated
+pool instead.
 
 ### Views and how they dangle
 
@@ -294,9 +294,10 @@ that blocks the hot thread.
 
 ### Contracts and assertions
 
-A broken invariant is a bug: stop and make noise. C++26 adds contract assertions (`pre`, `post` and
-`contract_assert`, from proposal P2900); until then, use `assert` in debug and test builds, and an
-always-on check where a violation would corrupt data. A sorter that receives singles out of time
+A broken invariant is a bug: stop and make noise. The C++26 draft, not yet a published standard
+at the end of 2026, adds contract assertions (`pre`, `post` and `contract_assert`, from proposal
+P2900). Until your compilers support them, use `assert` in debug and test builds, and an always-on
+check where a violation would corrupt data. A sorter that receives singles out of time
 order raises a fault in MiniDAQ's acquisition state machine (Chapter 6).
 
 ::: box-mistakes
@@ -418,7 +419,8 @@ the address may be misaligned, and no `uint64_t` was ever created there (strict 
 **4. Arithmetic.** Signed integer overflow is UB. So is a shift by a negative amount or by at least
 the width of the promoted type. So is a floating-point conversion to an integer type that cannot
 hold the value. Unsigned arithmetic wraps modulo $2^N$ by definition. UBSan catches them
-(`signed-integer-overflow`, `shift`, `float-cast-overflow`).
+(`signed-integer-overflow`, `shift`, `float-cast-overflow`), but GCC runs the last check only when
+`-fsanitize=float-cast-overflow` is added to `-fsanitize=undefined`.
 
 Signed overflow stays UB although C++20 mandates two's complement, so compilers may assume
 `i + 1 > i` in loops. Use unsigned types for bit patterns and modular counters (hardware timestamps
@@ -474,10 +476,10 @@ $ ctest --preset asan-ubsan -R e4_ub_hunt/starter/UbHunt.CrystalLabel --output-o
 ==6619==ERROR: AddressSanitizer: heap-use-after-free on address 0x506000000560
 READ of size 2 at 0x506000000560 thread T0
     #0 ... in std::string::basic_string(const std::string&)
-    #1 ... in ex::label_and_extend(...) ub_snippet.cpp:34
+    #1 ... in ex::label_and_extend(...) ub_snippet.cpp:35
 freed by thread T0 here:
     #3 ... in std::vector<std::string>::_M_realloc_append ...
-    #4 ... in ex::label_and_extend(...) ub_snippet.cpp:32
+    #4 ... in ex::label_and_extend(...) ub_snippet.cpp:33
 ```
 
 Read the report in a fixed order, as the box says.
@@ -506,8 +508,8 @@ boundary conditions: the defect classes this chapter's tools find. The evidence:
   the software development plan and enforced by the build.
 - **Sanitizer runs in CI** leave logs in each release's test evidence. "All unit tests pass under
   ASan and UBSan with zero reports" is a verifiable acceptance criterion.
-- **Strong types and `[[nodiscard]]`** are risk control measures by design (ISO 14971's inherent
-  safety by design): mixing units or ignoring a write error fails to compile. Record them in the
+- **Strong types and `[[nodiscard]]`** are risk control measures by design (ISO 14971's inherently
+  safe design): mixing units or ignoring a write error fails to compile. Record them in the
   risk file with the test that proves it (a compile-fail or trait test).
 - **Toolchain versions** are part of the released configuration: a different compiler can turn
   latent UB into a visible failure. Chapter 20 records them in every release.

@@ -21,7 +21,7 @@ takes the Gaussian's density at each bin's center times the bin's width.
 - For a point well inside the bins, the probabilities add up to 1 to 1e-12, whatever the bins'
   width; a point at the middle gives symmetric probabilities.
 - With bins of 300 ps and a resolution of 100 ps (bins wider than the kernel), a point at the
-  middle of a bin puts 99.98% in it.
+  middle of a bin puts 99.96% in it.
 - 200,000 simulated timing errors fall in the bins as the probabilities say (chi2 per bin below 2).
 
 **Then, by hand.**

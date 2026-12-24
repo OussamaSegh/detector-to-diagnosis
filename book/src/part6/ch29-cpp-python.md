@@ -183,8 +183,8 @@ A third set proves them equal on a random image and sinogram, and on an OSEM ima
 
 The differences come from numpy's float32 weights. The tolerance, 1e-6 of the largest value, is 25
 times the largest difference and far below a real mistake: half a view off changes the projection
-by more than 10%. Random data matters as much: a centered disc cannot reveal a wrong angle or sign,
-and Exercise 29.3's starter accepts both.
+by about 10%. Random data matters as much: a centered disc cannot reveal a reversed sign and barely
+shows a wrong angle, and Exercise 29.3's starter accepts a reversed `s`.
 
 The boundary tests refuse wrong shapes and views, and require Fortran-ordered, transposed, strided
 and int32 arrays to give bit for bit what C-ordered float64 gives, with inputs unchanged.
@@ -202,7 +202,7 @@ and int32 arrays to give bit for bit what C-ordered float64 gives, with inputs u
 machine with 4 CPUs (`measurements/ch29/projector.txt`, section 2).
 
 Four iterations of 8 subsets take 0.18 s on 4 threads against 1.17 s with numpy, without the
-89 MB of weights or the 0.3 to 0.6 s to compute them.
+89 MB of weights or the 0.5 s to compute them.
 
 The first C++ version was not faster: 66 ms forward against numpy's 62
 (`measurements/ch29/first-version.txt`). NumPy's loop is already compiled, and the C++ computed each

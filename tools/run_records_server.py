@@ -39,6 +39,9 @@ NAME = "minidaq-run-records"
 VERSION = "1"
 LATEST = "2026-07-28"
 LEGACY = ("2025-11-25", "2025-06-18")
+# 2026-07-28 requires both on server/discover and tools/list: how long a client may keep the
+# answer, and who may share it. 0 and private: ask again, and share it with nobody.
+CACHE = {"ttlMs": 0, "cacheScope": "private"}
 META_VERSION = "io.modelcontextprotocol/protocolVersion"
 REPORTS = pathlib.Path("docs/regulatory/problem-reports.json")
 RECORDS = pathlib.Path("measurements")
@@ -325,11 +328,11 @@ def handle(records, msg, session):
         return error(rid, UNSUPPORTED_VERSION, "Unsupported protocol version",
                      {"supported": [LATEST, *LEGACY], "requested": asked})
     if method == "server/discover":
-        return result(rid, {"supportedVersions": [LATEST, *LEGACY], "capabilities": {"tools": {}},
+        return result(rid, {**CACHE, "supportedVersions": [LATEST, *LEGACY], "capabilities": {"tools": {}},
                             "_meta": {"io.modelcontextprotocol/serverInfo": server_info()},
                             "instructions": INSTRUCTIONS})
     if method == "tools/list":
-        return result(rid, {"tools": [{"name": n, "description": d, "inputSchema": s}
+        return result(rid, {**CACHE, "tools": [{"name": n, "description": d, "inputSchema": s}
                                       for n, (d, s, _) in TOOLS.items()]})
     if method == "tools/call":
         try:

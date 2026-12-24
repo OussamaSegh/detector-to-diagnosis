@@ -58,7 +58,7 @@ monitoring and the incident reports.
 
 Regulation (EU) 2017/745, the MDR, replaced the Medical Device Directive and has applied in every
 member state since 26 May 2021. Its articles say who must do what; its seventeen annexes give the
-details. Five annexes matter most to a software lead:
+details. Six annexes matter most to a software lead:
 
 | Annex | Content | Where you meet it |
 |---|---|---|
@@ -172,10 +172,10 @@ certificate limit, adjusted classification rules including Rule 11, changed noti
 procedures, and a longer deadline for serious-incident reports. Until it applies, plan to the
 regulation in force.
 
-| Dated fact (EU) | Status at the time of writing (start of December 2026) |
+| Dated fact (EU) | Status at the time of writing (23 December 2026) |
 |---|---|
 | EUDAMED, first four modules | Mandatory on 28 May 2026, six months after Commission Decision (EU) 2025/2371 of 26 November 2025 was published, under the gradual roll-out of Regulation (EU) 2024/1860. Devices already on the market registered by 28 November 2026; notified bodies enter earlier certificates by 28 May 2027. Check the Commission's EUDAMED pages. |
-| MDR reform, file 2025/0404(COD) | Parliament's public health committee adopted its report on 3 December (trade press); plenary vote pending; the Council settling its general approach (a Council document of 27 November 2026 carries member states' statements); negotiations not started, so adoption before 2027 is unlikely. Check the legislative file. |
+| MDR reform, file 2025/0404(COD) | The Council agreed its general approach on 8 December 2026, and Parliament adopted its position in plenary on 16 December. Negotiations between them are due to start on 13 January 2027 (trade press), so nothing applies yet. Check the legislative file. |
 
 ::: box-mistakes
 - **Confusing the MDR class with the IEC 62304 safety class.** The first belongs to the device and
@@ -194,7 +194,7 @@ whose class (I, II or III) decides the pathway:
 
 - **Premarket notification, 510(k).** This is the route for most class II devices. The device is
   *substantially equivalent* to a legally marketed *predicate*: it has the same intended use and
-  raises no new questions of safety and effectiveness. The FDA clears it; it does not "approve" it.
+  raises no different questions of safety and effectiveness. The FDA clears it; it does not "approve" it.
 - **De Novo.** For a novel device of low to moderate risk with no predicate; if granted, the type
   gets a new classification regulation.
 - **Premarket approval, PMA.** For class III devices, usually with clinical data. FDA approves it.
@@ -374,9 +374,9 @@ Three developments are worth following; each may have moved since.
 
 | Development | Status at the time of writing |
 |---|---|
-| swissdamed registration | Mandatory for new devices from 1 July 2026; for devices already on the market by 31 December 2026. |
-| Updated MRA | Signed on 2 March 2026 in the wider EU-Swiss package. Being ratified: in the EU by the Parliament and the Council, in Switzerland by Parliament and probably a referendum. No date of application; late 2027 is the earliest observers expect. |
-| Motion 20.3211 (FDA-cleared devices) | On 30 April 2025 the Federal Council decided that private bodies would check them in a simplified conformity assessment that takes account of the FDA's review. Ordinance changes still in preparation; until they apply, an FDA clearance gives no access to the Swiss market. |
+| swissdamed registration | Mandatory for devices placed on the market from 1 July 2026, to be completed by 31 December 2026. A device placed on it since 26 May 2021 is registered without delay once a serious incident, a corrective action or a trend must be reported (MedDO, Article 108). |
+| Updated MRA | Signed on 2 March 2026 in the wider EU-Swiss package. Being ratified: in the EU by the Parliament and the Council, in Switzerland by Parliament, whose two chambers still disagree on parts of it, and probably a referendum. No date of application; the Swiss press expects the popular vote in 2028 at the earliest. |
+| Motion 20.3211 (FDA-cleared devices) | On 30 April 2025 the Federal Council decided that private bodies would check them in a simplified conformity assessment that takes account of the FDA's review. The draft ordinance is in consultation from 11 December 2026 to 25 March 2027, with adoption planned for the second half of 2027. Until it applies, an FDA clearance gives no access to the Swiss market. |
 
 ## After the market
 
@@ -385,10 +385,10 @@ Three developments are worth following; each may have moved since.
 Under the MDR the manufacturer watches a device for its whole life. It has a post-market
 surveillance system and plan proportionate to the risk class (Articles 83 and 84). They collect
 complaints, service reports, the literature, registries and field data. For class IIa and above,
-the notified body reviews a periodic safety update report (PSUR, Article 86). The report comes at
-least every two years for class IIa and every year for IIb and III. Class I updates a report when
-necessary (Article 85). Findings flow back
-into the risk file, the clinical evaluation and the design.
+the manufacturer makes a periodic safety update report available to the notified body (PSUR,
+Article 86). It is updated at least every two years for class IIa and every year for IIb and III.
+Class I updates a report when necessary (Article 85). Findings flow back into the risk file,
+the clinical evaluation and the design.
 
 ### Vigilance
 

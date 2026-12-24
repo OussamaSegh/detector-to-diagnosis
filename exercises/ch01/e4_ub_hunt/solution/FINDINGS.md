@@ -14,4 +14,4 @@ Notes:
   not evidence of correct code when UB is involved.
 - The float-to-integer conversion in bug 2 is a sixth, latent UB (`-1.0F` or `1e30F`
   converted to `size_t`); UBSan reports it with `-fsanitize=float-cast-overflow`, which
-  is not part of `-fsanitize=undefined` by default in Clang. The solution guards it.
+  GCC leaves out of `-fsanitize=undefined` (Clang includes it). The solution guards it.

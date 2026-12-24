@@ -114,6 +114,14 @@ class ProtocolTest(unittest.TestCase):
         self.assertIn("tools", r["capabilities"])
         self.assertEqual(r["_meta"]["io.modelcontextprotocol/serverInfo"]["name"], "minidaq-run-records")
 
+    def test_what_a_client_may_cache_says_for_how_long_and_for_whom(self):
+
+        # REQ: SRS-AI-012
+        # Both fields are required by revision 2026-07-28 (MDQ-PR-143).
+        for method in ("server/discover", "tools/list"):
+            r = self.s.request(method)["result"]
+            self.assertEqual((r["ttlMs"], r["cacheScope"]), (0, "private"), method)
+
     def test_the_legacy_handshake_answers_with_the_asked_version(self):
 
         # REQ: SRS-AI-012

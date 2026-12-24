@@ -65,7 +65,8 @@ release 2.3.0 first, as [docs/migration-2.0.md](migration-2.0.md) says, then wit
 Every request names `"api": "4.0"` (any 4.x is accepted); a request with another major version
 is refused with the code `unsupported_api` and a message that names this document. Every
 command, parameter, error code and status field of 3.1 keeps its name and meaning, so a 3.x
-client needs its version string changed and nothing else.
+client needs its version string changed. A client that sends a configuration must also convert the
+document to schema 3.0.
 
 What is new, in [docs/formats/control-api.md](formats/control-api.md):
 

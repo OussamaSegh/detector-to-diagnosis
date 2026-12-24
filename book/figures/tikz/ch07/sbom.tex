@@ -2,7 +2,7 @@
 % two cannot drift; the SOUP list adds the reasons and requirements.
 \begin{tikzpicture}[x=1cm,y=1cm,node distance=0.6cm]
   \node[hot,minimum width=3.0cm,align=center] (dep) {\texttt{Dependencies.cmake}\\[-1pt]\scriptsize pinned by commit or SHA-256};
-  \node[box,right=1.3cm of dep,yshift=0.85cm,minimum width=2.6cm] (b) {build\\[-1pt]\scriptsize five shipped programs};
+  \node[box,right=1.3cm of dep,yshift=0.85cm,minimum width=2.6cm] (b) {build\\[-1pt]\scriptsize the shipped programs};
   \node[box,right=1.3cm of dep,yshift=-0.85cm,minimum width=2.6cm] (s) {\texttt{make\_sbom.py}\\[-1pt]\scriptsize + license, scope table};
   \node[box=d2dcat2,right=of s,minimum width=2.4cm] (cdx) {CycloneDX 1.5\\[-1pt]\scriptsize validated, reproducible};
   \node[box=d2dcat1,below=0.7cm of cdx,minimum width=2.4cm] (soup) {SOUP list\\[-1pt]\scriptsize why, requirements, anomalies};

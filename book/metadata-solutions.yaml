@@ -2,7 +2,7 @@ title: "Detector to Diagnosis: Solutions Manual"
 subtitle: "The On-the-Job Guide to Medical Imaging Software in Modern C++"
 lang: en-US
 d2d-volume: solutions
-description: "Worked solutions to every exercise and model answers to every Check yourself question in Detector to Diagnosis."
+description: "Worked solutions to every exercise in Detector to Diagnosis, and every chapter's Check yourself questions, with model answers for Part 0 and Chapters 1 to 17, 50 and 51."
 subject: "C++; PET; data acquisition; IEC 62304; ISO 14971"
 documentclass: book
 classoption:

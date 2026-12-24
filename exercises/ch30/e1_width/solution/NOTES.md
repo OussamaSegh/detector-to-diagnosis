@@ -1,7 +1,7 @@
 # Exercise 30.1: notes on the solution
 
 **Counting samples** (Then, by hand, 1). The starter's width is a whole number of samples. For
-the Gaussian of 3.5 samples FWHM it gave 3 samples when the center was on a sample (15% short)
+the Gaussian of 3.53 samples FWHM it gave 3 samples when the center was on a sample (15% short)
 and 4 when it was anywhere else (13% long): the count changes when a sample crosses the level,
 not when the width does. Interpolating each side gives a width that moves smoothly with the
 profile. Linear interpolation across a curved side still overestimates a little: up to 2.7% for

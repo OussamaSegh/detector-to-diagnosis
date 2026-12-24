@@ -52,7 +52,7 @@ std::uint64_t read_word(const std::byte* p) {
   return w;
 }
 
-// Bug 5 (invalid shift): `1` is an int; shifting it by >= 31 is UB.
+// Bug 5 (invalid shift): `1` is an int; shifting it by 32 or more is UB.
 // Fix: shift a 64-bit one.
 std::uint64_t channel_mask(unsigned channel) {
   return std::uint64_t{1} << channel;

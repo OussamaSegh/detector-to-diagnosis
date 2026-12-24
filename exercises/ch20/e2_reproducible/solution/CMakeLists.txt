@@ -5,7 +5,8 @@ project(reproducible_demo VERSION 1.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 23)
 # [snippet:maps]
 # Paths in __FILE__ and in the debug information, relative to the top of the sources (and of the
-# build directory, which may lie inside them: GCC takes the last matching map, Clang the longest).
+# build directory, which may lie inside them: GCC takes the last matching map,
+# and Clang too for debug information, but the longest for __FILE__).
 add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}/="
                     "-ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/")
 # [/snippet:maps]

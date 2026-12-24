@@ -188,9 +188,9 @@ limit: 15 s here. Where a restart ends the scan, 10 s is a reasonable start
 ### After the watchdog fires
 
 Then Chapter 21's crash path runs: `SIGABRT`, a crash report showing the slow-control thread in
-the register read, and a restart 2 s later. After the third failure within five minutes the unit
-stays failed: endless restarts would hide the problem and fill the disk with core dumps.
-Figure [](#fig-ch25-service) shows the whole life cycle.
+the register read, and a restart 2 s later. When the service fails three times within
+five minutes of its start, the unit stays failed: endless restarts would hide the problem and fill
+the disk with core dumps. Figure [](#fig-ch25-service) shows the whole life cycle.
 
 ```{.figure #fig-ch25-service src="book/figures/tikz/ch25/service.tex" caption="The service's life under systemd. READY=1 makes it active and the confirmation follows; a missed ping or a crash restarts it; the third failure in five minutes fails the unit and starts the rollback." alt="State diagram. Starting goes to active on READY=1, then to version confirmed by ExecStartPost. From active, no watchdog ping within 10 s or a crash leads to killed with a crash report, which restarts after 2 s. The third kill in five minutes leads to unit failed, OnFailure starts the rollback unit, which starts the good version, or exits with 3 and waits for a person." width="85%"}
 ```
@@ -379,8 +379,8 @@ Exercise 25.4).
 
 Updating the platform is the same problem at scale. RAUC, SWUpdate and Mender install root file
 systems into A/B partitions with bootloader fallback, and OSTree switches versioned trees at boot.
-All of them sign bundles, and all of them are platform SOUP. Secure boot moves the check into the
-hardware's root of trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
+All of them can verify signed updates, and all of them are platform SOUP. Secure boot moves the
+check into the hardware's root of trust. The choice is the platform team's (ask your team); MiniDAQ's updater only
 touches `/opt/minidaq`. Figure [](#fig-ch25-images) shows both kinds of update.
 
 ```{.figure #fig-ch25-images src="book/figures/tikz/ch25/images.tex" caption="Updating the platform and updating MiniDAQ. A secure-boot chain verifies each stage before it runs the next; an image framework writes the root file system that is not running and the bootloader falls back if it fails. MiniDAQ's updater touches only its own two slots under /opt/minidaq. A generic drawing, not any framework's layout." alt="Left: four stacked boxes, firmware as the root of trust, bootloader, kernel and root file system, each verifying the next. Right: a disk with a boot partition holding the bootloader and its state, two root file systems, root A running and root B holding the update, with arrows from the boot partition: boot the update to root B and, dashed, fall back if it fails to root A. Below them, /opt/minidaq with MiniDAQ's own slots a and b. A note says an image framework such as RAUC, SWUpdate, Mender or OSTree writes root A or B, while MiniDAQ's updater writes only its slots." width="95%"}

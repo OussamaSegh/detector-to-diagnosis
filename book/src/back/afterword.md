@@ -38,9 +38,9 @@ the book as a whole, and they are where to study next.
   quality on phantoms (Chapter 30). Whether the image answers a clinical question is shown in
   clinical evaluation, which is another profession's work and the reason for all of yours.
 
-**More audits.** One chapter of each Part from I to X and of Part XIII has an audit exercise,
-and every chapter of Parts 0, XI and XII has one. You can make your own for any chapter. Take a
-closed problem report from `docs/regulatory/problem-reports.json`, and put its defect back into the
+**More audits.** Each Part from I to X and Part XIII has an audit exercise in at least one
+chapter, and every chapter of Parts 0, XI and XII has one. You can make your own for any chapter.
+Take a closed problem report from `docs/regulatory/problem-reports.json`, and put its defect back into the
 code as it was. Then write the tests that reject that change and accept the fix. On a real project, do the same with
 the last defect that reached a release. It is the cheapest training a team has.
 

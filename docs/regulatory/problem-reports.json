@@ -3375,6 +3375,107 @@
         "category": "process",
         "escape": "The book checks cover anchors, the index, figures and boxes; meaning is checked only by a reading review, which this was."
       }
+    },
+    {
+      "id": "MDQ-PR-142",
+      "title": "Statements of the book that disagree with the code, the measurements, the standards or the sources they cite",
+      "found": "2026-12-23, the fact check of the whole book, asked for by the author: every chapter, appendix, solution, figure and the store text read against the repository and against outside sources",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "About 200 statements were wrong, imprecise or out of date. Outside facts: RT throttling since Linux 6.12, the default of net.core.rmem_max since 6.18, the MDR reform, the updated EU-Swiss MRA, swissdamed, the periodic safety update report, the AI omnibus, Ubuntu's core dump handler, editions and links of further reading (one link led to an unrelated site). Physics: the direction of a scatter bias, the share of photons that scatter at small angles, and the source of a randoms correction. Inside facts: text that contradicted its listing, a test's behavior or a measurement file. Figures: the mirrored radial axis of Chapter 12's sinogram, two versions and a thread arrow in Appendix A's figures, the parallax drawing. Commands of the \"On the job\" boxes: a bare NOLINTEND, and missing arguments of req_baseline.py and vuln_triage.py. The same errors stood in comments of four product headers, in exercise notes and in five controlled documents (CR-0057).",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "Text, figures and comments. No product behavior changes; the controlled documents are corrected under CR-0057."
+      },
+      "decision": "Correct each statement against its source. A statement that no primary source could settle is listed as unconfirmed in the review's report, not counted as checked. Decided 2026-12-23 in the review.",
+      "resolution": {
+        "change": "book/src, book/solutions, book/figures, the store text, comments of core/quantity.hpp, pipeline/mpmc_queue.hpp, control/ports.hpp and processing/count_rates.hpp, exercise notes, and the documents of CR-0057.",
+        "verification": "Each correction was checked against the file, the program's output or the source it cites, and a second pass read the corrections again; the unit suite and the book's checks pass."
+      },
+      "root_cause": {
+        "whys": [
+          "Earlier reviews compared the book with its own repository, and rarely with outside sources.",
+          "Dated facts age, and nothing says when a statement was last checked."
+        ],
+        "cause": "Outside facts were written from knowledge and checked only where a review happened to look.",
+        "category": "process",
+        "escape": "The book's checks cover anchors, the index, figures and prose limits; facts are checked only by a reading review, which this was."
+      }
+    },
+    {
+      "id": "MDQ-PR-143",
+      "title": "The run-records tool server leaves out two fields that MCP 2026-07-28 requires",
+      "found": "2026-12-23, the fact check of the whole book, asked for by the author, reading Chapter 44 against the protocol's schema",
+      "item": "tools",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "tools/run_records_server.py names revision 2026-07-28 of the Model Context Protocol, whose schema requires ttlMs and cacheScope in the results of server/discover and tools/list (CacheableResult). The server sent neither, so a strict client could refuse the answer.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "A development tool that only reads records; a client that refused its answer would fail visibly."
+      },
+      "decision": "Send both: a time of 0 and the scope private, so no client keeps an answer or shares it. Decided 2026-12-24 in the review.",
+      "resolution": {
+        "change": "tools/run_records_server.py: CACHE in both results.",
+        "verification": "tools.run_records_server: test_what_a_client_may_cache_says_for_how_long_and_for_whom, which fails without the change."
+      },
+      "root_cause": {
+        "whys": [
+          "The server was written from the revision's description of the messages, not checked against its schema.",
+          "Its tests check the fields the author knew of."
+        ],
+        "cause": "No test compared the server's results with the published schema.",
+        "category": "code",
+        "escape": "The tests were written from the same reading as the code."
+      }
+    },
+    {
+      "id": "MDQ-PR-144",
+      "title": "With the fsync policy none, a list-mode file gets its final name before it is durable, against SRS-OUT-003 and RC-09",
+      "found": "2026-12-23, the fact check of the whole book, asked for by the author, comparing SRS-OUT-003 with the code",
+      "item": "output",
+      "status": "open",
+      "affects": [
+        "3.0.0"
+      ],
+      "capa": "",
+      "description": "SRS-OUT-003 asks for the fsync of the file before its final name for every fsync policy, and risk control RC-09 relies on it. With output.fsync set to none, the sink calls no fsync of the file or of the directory; ListModeSink.MakesEachFileDurableBeforeItsFinalName expects this and names SRS-OUT-003. After a power loss a file whose name ends in .mdql can then be short. The default policy is close, and no configuration in the repository's packaging selects none; Chapter 12 describes the policy and its risk. Two smaller mismatches of wording: RC-22 says that an observer may read the status and nothing else, while the role may also read the diagnostics and subscribe to events.",
+      "evaluation": {
+        "safety_relevant": true,
+        "rationale": "RC-09 does not hold for a site that configures none: a short file could be taken for a complete one after a power loss. The reader still detects the missing closing block (SRS-LMF, RC-08), so the loss is visible when the file is read, and the default policy is not affected."
+      },
+      "decision": "Open. Options: refuse none in the product build, as CR-0029 does for simulated sources (preferred, since the risk control then holds); or limit SRS-OUT-003 and RC-09 to close and interval with a warning in the status. Until it is decided: do not configure none for clinical data (Chapter 12)."
+    },
+    {
+      "id": "MDQ-PR-145",
+      "title": "The print build allows a paperback of 828 pages, and KDP prints at most 590 at its size",
+      "found": "2026-12-23, the fact check of the whole book, asked for by the author, reading KDP's table of trim sizes",
+      "item": "book",
+      "status": "closed",
+      "affects": [],
+      "capa": "",
+      "description": "book/build.sh accepted 24 to 828 pages for every paperback. 828 is the limit of smaller trim sizes; for 8.5 x 11 in KDP prints at most 590 pages on white paper and 550 on cream. Volume 1 had 597 pages, so KDP would have refused it. The store text repeated the number.",
+      "evaluation": {
+        "safety_relevant": false,
+        "rationale": "The printed book."
+      },
+      "decision": "Check the limit of the size and the paper that are built, and start Volume 2 at Part V instead of Part VI. Decided 2026-12-24 by the coordinator.",
+      "resolution": {
+        "change": "book/build.sh (590, or 550 with BOOK_PAPER=cream), book/book.txt, book/tools/volumes.py, the store text.",
+        "verification": "book.volumes; book/build.sh kdp both builds both volumes within the limit."
+      },
+      "root_cause": {
+        "whys": [
+          "The limit was copied from KDP's general maximum.",
+          "The page counts were compared with the build's own limit, never with KDP's table for the size."
+        ],
+        "cause": "A limit that depends on the trim size was recorded as one number.",
+        "category": "design",
+        "escape": "The check enforced the wrong number."
+      }
     }
   ]
 }

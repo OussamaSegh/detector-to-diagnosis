@@ -450,7 +450,7 @@ them):
 | 0004 | nlohmann/json, in the control plane only | Accepted |
 | 0005 | A table-driven acquisition state machine | Accepted |
 | 0006 | C++20 with a `std::expected` shim (Chapter 1) | Accepted (superseded by 0035 in 2.0) |
-| 0007 | List-mode file format | Proposed |
+| 0007 | List-mode file format | Proposed (superseded by 0012 in Chapter 12) |
 
 The box gives the steps of writing one.
 
@@ -460,8 +460,8 @@ The box gives the steps of writing one.
 2. Fill in *Options* first. It is the most valuable section: a record with one option is a
    description, not a decision.
 3. Write the *Negative consequences*, the second most valuable section.
-4. Leave the record *Proposed* while the question is open. Record 0007 is *Proposed* on purpose,
-   so that whoever writes the first file writer does not decide an open question.
+4. Leave the record *Proposed* while the question is open. Record 0007 was *Proposed* on purpose,
+   so that whoever wrote the first file writer did not decide an open question.
 5. Never rewrite an accepted record. A changed decision gets a new record that supersedes it.
 :::
 
@@ -475,10 +475,10 @@ Figure [](#fig-ch06-adr) shows the life cycle.
 
 ### The architecture description
 
-`docs/architecture/architecture.md` is version 1 of MiniDAQ's architecture description. Its
-structure follows what an IEC 62304 process asks of an architecture (software items, interfaces,
-SOUP, segregation, verification), without reproducing the standard; read your organization's
-licensed copy. Its sections are:
+`docs/architecture/architecture.md` is MiniDAQ's architecture description; this chapter writes
+version 1. Its structure follows what an IEC 62304 process asks of an architecture (software items,
+interfaces, SOUP, segregation, verification), without reproducing the standard; read your
+organization's licensed copy. Its sections are:
 
 1. purpose and scope, and what is not yet covered;
 2. context: every external interface (detector, data consumer, control clients, configuration

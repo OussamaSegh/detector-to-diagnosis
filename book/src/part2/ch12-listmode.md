@@ -242,7 +242,7 @@ cylinder fills a band as wide as its diameter, with scatters and randoms outside
 is darker in two corners: the 100 mm source in the 118 mm scanner leaves the end rings' direct
 planes empty.
 
-```{.figure #fig-ch12-sinogram src="book/figures/plots/ch12/sinogram.py" caption="Sinograms histogrammed from MiniDAQ list-mode files (`measurements/ch12/sinogram.py`). Left: 1 s of a 2 MBq point source at (40, −25) mm in air, one sinusoid. Middle: 2 s of 20 MBq in a uniform cylinder of radius 80 mm inside a water cylinder of radius 100 mm. The radial axis is labeled in millimeters because the bins are not evenly spaced. Right: the cylinder's Michelogram, prompts by the rings of the two crystals, on a log scale." alt="Three panels. Left, the sinogram of a point source: a single thin sinusoid over view angles from 0 to 180 degrees, swinging between about minus 47 and plus 47 mm. Middle, the sinogram of the water cylinder: a bright vertical band about 160 mm wide, with a faint background of scatters and randoms outside it. Right, the cylinder's Michelogram, 48 by 48 ring pairs on a log color scale, nearly uniform except for two darker corners where both rings are at the same end of the scanner." width="100%" inputs="measurements/ch12/sino"}
+```{.figure #fig-ch12-sinogram src="book/figures/plots/ch12/sinogram.py" caption="Sinograms histogrammed from MiniDAQ list-mode files (`measurements/ch12/sinogram.py`). Left: 1 s of a 2 MBq point source at (40, −25) mm in air, one sinusoid. Middle: 2 s of 20 MBq in a uniform cylinder of radius 80 mm inside a water cylinder of radius 100 mm. The radial axis is labeled in millimeters because the bins are not evenly spaced. Right: the cylinder's Michelogram, prompts by the rings of the two crystals, on a log scale." alt="Three panels. Left, the sinogram of a point source: a single thin sinusoid over view angles from 0 to 180 degrees, running from about plus 40 mm at 0 degrees to minus 47 mm near 150 degrees. Middle, the sinogram of the water cylinder: a bright vertical band about 160 mm wide, with a faint background of scatters and randoms outside it. Right, the cylinder's Michelogram, 48 by 48 ring pairs on a log color scale, nearly uniform except for two darker corners where both rings are at the same end of the scanner." width="100%" inputs="measurements/ch12/sino"}
 ```
 
 Fitting a point source's sinusoid gives back its position, and that is how MiniDAQ found a bias in
@@ -302,7 +302,7 @@ documentation, versioning, tests and a reader for every language, for as long as
 
 HDF5 is a container for scientific data: *groups* (like directories), *datasets* (typed
 n-dimensional arrays, *chunked*, *extendable* and compressible) and *attributes* (small named
-values), read by h5py, MATLAB, ROOT and many tools. It is self-describing, with events,
+values), read by h5py, MATLAB and many tools. It is self-describing, with events,
 configuration and calibration tables in one file. For the raw stream, three properties need care:
 
 - **Crash behavior.** A file whose writer dies with its metadata cache unflushed may be unreadable;
@@ -472,6 +472,7 @@ did not reach stable storage ends in a fault (SRS-CTL-013).
 The fsync policy trades speed against what a power loss can take:
 
 - **`none`.** The page cache decides: up to 20% of RAM at risk on this VM (`dirty_ratio`).
+  After a power loss a file with its final name may then be short, so do not ship this policy.
 - **`close`** (the default). One fsync per file, before the rename. A power loss can take the
   current file, up to 1 GiB, but never a file with the `.mdql` name.
 - **`interval`.** Also an fsync every `fsync_every_blocks` blocks: 16 MiB at risk with the

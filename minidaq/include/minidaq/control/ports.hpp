@@ -174,7 +174,7 @@ class HardwarePort {
   [[nodiscard]] virtual std::shared_ptr<const rt::Heartbeat> heartbeat() const { return nullptr; }
 };
 
-// The service creates a fresh detector and sink for every configuration.
+// The service creates a fresh detector and sink for every start.
 using DetectorFactory =
     std::function<std::unique_ptr<DetectorPort>(const config::AcquisitionConfig&, std::string& error)>;
 using SinkFactory =

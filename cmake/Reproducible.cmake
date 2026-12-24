@@ -15,8 +15,8 @@ if(MINIDAQ_REPRODUCIBLE)
   message(STATUS "MiniDAQ: reproducible paths enabled")
   # [snippet:maps]
   # The build directory may be inside the source directory, so both maps can match a generated
-  # file. GCC 13 then uses the last map and Clang 18 the longest prefix: with the build
-  # directory's map second, both choose it.
+  # file. GCC 13 then uses the last map, and so does Clang 18 for debug information, but
+  # for __FILE__ it takes the longest prefix: with the build directory's map second, both choose it.
   add_compile_options(
     "-ffile-prefix-map=${CMAKE_SOURCE_DIR}/="
     "-ffile-prefix-map=${CMAKE_BINARY_DIR}/=build/")

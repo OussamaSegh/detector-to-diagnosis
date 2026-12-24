@@ -25,7 +25,7 @@ def quantile(values, p):
     of the values at or below it."""
     if not 0 < p <= 1:
         raise ValueError("p is a probability in (0, 1]")
-    rank = math.ceil(p * len(values) - 1e-9)  # 0.8 * 10 is 8, not 8.000000000000002
+    rank = math.ceil(p * len(values) - 1e-9)  # 0.55 * 100 is 55.00000000000001
     return values[max(rank, 1) - 1]
 # [/snippet:quantile]
 

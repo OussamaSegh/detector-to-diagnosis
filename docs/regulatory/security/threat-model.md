@@ -1,6 +1,6 @@
 # MiniDAQ threat model
 
-Version 22 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC. Version 19 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 18 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 23 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 22 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC. Version 19 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 18 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document records the security analysis of MiniDAQ: what is worth protecting, who could
 attack it and how, which threats the software counters and which it leaves to the site, and
@@ -98,7 +98,7 @@ statements and notes. A status is one of:
 | slots (store) | | T-50: environment | T-51: mitigated | T-52: n/a | T-53: mitigated | |
 | calibration (store) | | T-54: mitigated | T-55: mitigated | T-56: accepted | T-57: mitigated | |
 
-Of the 57 entries, 33 are mitigated, 8 rely on the environment, 9 are accepted and 7 are not
+Of the 58 entries, 34 are mitigated, 8 rely on the environment, 9 are accepted and 7 are not
 applicable. Four of the mitigated entries are mitigated only in part, and their remainder is a
 recorded gap of section 7: T-27 and T-54 (a CRC detects damage, not a deliberate change), T-06
 (on loopback without TLS) and T-03 (a shared token names a group, not a person).
@@ -315,3 +315,4 @@ IT security across the life cycle (Annex I, sections 17.2 and 17.4; guidance in 
 | 20 | Release 3.0.0 (CR-0041, CR-0042, Chapters 44 and 45): the run-records tool server, the commands and the evals reviewed against the diagram. They are development tools and add no element, flow or interface to the running MiniDAQ. The gap of the AI coding assistant records the review: the tool server's results and descriptions as untrusted input, commands started only by a person, and an agent's claims checked against its record. CR-0043 moves the platform to Ubuntu 26.04 and OpenSSL 3.5.5, with no new element, flow or interface: TLS and the update signatures use the same calls, the TLS tests pass against 3.5, and section 8's scan uses the 26.04 OpenSSL package as its control copy. |
 | 21 | Release 3.0.0 (CR-0044): control API 4.0 sends events over the same authenticated connection; no new element or flow. T-09 (information disclosure by the server) now names the event stream, whose audit entries an observer can read, and T-11 (denial of service) a subscriber that never reads, which the bounded queue and `events_lost` counter (SRS-CTL-026). |
 | 22 | Release 3.0.0 (CR-0048, MDQ-PR-118): T-58, a client's paths in `configure` confined to the server's data root (SRS-SEC-010, RC-62); the invariant behind CodeQL's path-injection filter (section 5). |
+| 23 | Correction after release 3.0.0: the counts of section 3 include T-58, added in version 22 (CR-0057). |

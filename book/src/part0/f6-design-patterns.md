@@ -161,7 +161,8 @@ at once, and a missing field's default is computed in one place.
 A singleton is a class with one instance, reached from anywhere: a global variable. Every caller of
 `Config::instance()` has a hidden input a test cannot change, and its construction order against
 other statics is undefined across translation units. Pass the object as a parameter instead.
-MiniDAQ has no singleton but Chapter 21's crash handler, forced by the signal interface:
+MiniDAQ has no singleton but Chapter 21's crash handler and the flight recorder it reads, forced by
+the signal interface. The two forms side by side:
 
 ```cpp
 bool in_window(const Single& a, const Single& b) {            // hidden input
@@ -179,10 +180,10 @@ restore a global configuration, and cannot run in parallel with a test that want
 
 ### Adapter: ports and adapters
 
-An *adapter* makes an existing thing fit an interface it was not written for. The UDP receiver,
-the simulator and a file replay adapt a socket, a generator and a file to MiniDAQ's
-`DetectorPort`, and `minidaq/src/control/adapters.cpp` picks one (Chapter 6). Ports and adapters
-let every MiniDAQ test run without hardware (Chapter 18).
+An *adapter* makes an existing thing fit an interface it was not written for. The UDP receiver and
+the simulator adapt a socket and a generator to MiniDAQ's `DetectorPort`, and
+`minidaq/src/control/adapters.cpp` picks one (Chapter 6). Ports and adapters let every MiniDAQ test
+run without hardware (Chapter 18).
 
 ### Decorator
 
@@ -368,9 +369,9 @@ class ReplaySource : public AnySource {
 ```
 
 In the first, the base keeps control of the order: `run` is not virtual and the steps are private.
-In the second and third, `read_block` can be inlined, but a `FileSource` and a `ReplaySource` have
-no common base type to share a container. Use the virtual form when the type is chosen at run
-time, and CRTP for a hot loop with a known type.
+In the second and third, `read_block` can be inlined, but sources of different types cannot be
+called through a common base, so they cannot share a container. Use the virtual form when the type
+is chosen at run time, and CRTP for a hot loop with a known type.
 
 ### Visitor with `std::variant`
 
@@ -497,12 +498,13 @@ The previous chapters built each of these; here they are by name, with where Min
 - **Pipeline**: a chain of producer-consumer stages, one thread each (the acquisition pipeline:
   source, decode, sort, pair, write).
 - **Monitor**: a class whose every function takes its one private mutex (the state machine, the
-  sink's counters).
+  audit log).
 - **Active object**: an object with its own thread and a queue of requests; callers post work and
   go on, and may get a future for the result (the list-mode sink, seen from the pipeline).
 - **Reactor**: one thread waits for many descriptors and dispatches to handlers (Chapter F4's
   event loop; the control server's `poll` loop).
-- **Thread pool**: fixed workers and a task queue (Chapter F5; reconstruction, not acquisition).
+- **Thread pool**: fixed workers and a task queue (Chapter F5; it suits reconstruction, not
+  acquisition).
 - **Double buffering**: one buffer is filled while the other is read, and they swap (the classic
   form is a display). MiniDAQ's service keeps a previous and a latest latency snapshot, and
   reports the interval between them.
@@ -600,7 +602,7 @@ state machine.
 ## Further reading {.unnumbered}
 
 - Erich Gamma, Richard Helm, Ralph Johnson and John Vlissides, *Design Patterns*,
-  Addison-Wesley, 1994. The catalogue, in C++98 and Smalltalk.
+  Addison-Wesley, 1994. The catalogue, in pre-standard C++ and Smalltalk.
 - Klaus Iglberger, *C++ Software Design*, O'Reilly, 2022. The same patterns in modern C++, with
   type erasure and value semantics.
 - Fedor G. Pikus, *Hands-On Design Patterns with C++*, 2nd edition, Packt, 2023. The C++ idioms:

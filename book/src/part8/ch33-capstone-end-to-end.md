@@ -18,8 +18,9 @@ Milestone: 6 hours. If time is short, do Exercise 33.2.
 ## What the stages' tests leave between them
 
 Each stage's tests feed it made-up input. The link's tests encode and decode singles. The sorter's
-tests (Chapter 10) push made-up singles. The system tests (Chapter 19) acquire from the server's
-synthetic source, which has no link. The reconstruction (Chapter 28) reads files that `minidaq_sim`
+tests (Chapter 10) push made-up singles. Most system tests (Chapter 19) acquire from the
+server's synthetic source, which has no link, and the readout tests check the link's counters, not
+the records. The reconstruction (Chapter 28) reads files that `minidaq_sim`
 writes directly. Each stops where one stage hands over to the next:
 
 - **Units and quantization.** The simulator computes in double precision; the link carries time in
@@ -179,8 +180,8 @@ in the code. Figure [](#fig-ch33-flatness) shows the populations and the limits.
 
 ### Two speeds
 
-The whole run takes about a minute on the release build: 15 s for the phantom's reference, 15 s for
-its acquisition, about 2 s each for the QC report and the reconstruction. The release checks run it
+The whole run takes about 40 s on the release build: 15 s for the phantom's reference, 15 s for
+its acquisition, about 2 s for the QC report and 1 s for the reconstruction. The release checks run it
 in part 3 and keep `e2e/e2e.json`. On every change, `system.e2e` runs 0.5 s acquisitions at 2 MBq on
 both links, without the image, in about 35 s in the debug build.
 
@@ -292,7 +293,7 @@ was verified makes the verification refer to text that no longer exists, and fai
 
 A freeze is the rule that a requirement changes only through change control. MiniDAQ's is a baseline
 of digests, `docs/regulatory/srs-baseline.json`, taken from SRS version 21 at release 0.7.0 (retaken
-from version 23 at 0.8.0), checked against the SRS on every change:
+at 0.8.0, 0.9.0 and 1.0.0, the last from version 27), checked against the SRS on every change:
 
 ```{.python include="tools/req_baseline.py" snippet="digest"}
 ```
@@ -325,7 +326,7 @@ on failure would freeze nothing. The box puts the whole path of a change in orde
    approved or implemented request names.
 3. **Change the text, the item or the method**, and the tests that verify it.
 4. **At the release, review every difference** from the baseline, then retake it with
-   `tools/req_baseline.py --write NAME`.
+   `tools/req_baseline.py . --write NAME`.
 :::
 
 ## The release record gains a report
@@ -450,7 +451,7 @@ Tag `ch33`.
   software system testing, software release and configuration management.
 - U.S. Food and Drug Administration, *General Principles of Software Validation; Final Guidance
   for Industry and FDA Staff*, 2002, on verification, validation and the evidence a release needs.
-- NEMA NU 2-2018, *Performance Measurements of Positron Emission Tomographs*, for the phantoms and
+- NEMA NU 2-2024, *Performance Measurements of Positron Emission Tomographs*, for the phantoms and
   procedures a real PET system verification uses.
 - T. Winters, T. Manshreck and H. Wright, *Software Engineering at Google*, O'Reilly, 2020, the
   chapters on test sizes and on larger tests.

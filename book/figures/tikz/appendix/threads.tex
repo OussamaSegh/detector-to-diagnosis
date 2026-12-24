@@ -9,7 +9,7 @@
     \draw[flow] (\a) -- (c\a); \draw[flow] (c\a) -- (\b);}
   \node[th=d2dcat0] (io) at (10.4,-1.6) {list-mode I/O\\(fsync by policy)};
   \draw[flow] (write) -- (io);
-  \draw[flow,d2dmuted] (io.west) -- ++(-1.2,0) |- node[pos=0.25,left,note,text=d2dmuted]{buffers back} (pair.south east);
+  \draw[flow,d2dmuted] ([xshift=-0.55cm]io.north) -- node[left,note,text=d2dmuted]{buffers back} ([xshift=-0.55cm]write.south);
   \node[note,text=d2dink,anchor=south] at (5.2,0.55) {the hot path: no lock, no allocation after start, no system call per batch};
   \draw[d2drule,dashed,line width=0.6pt] (-1,-2.6) -- (11.5,-2.6);
   \node[note,text=d2dmuted,anchor=west] at (-1,-2.45) {atomics only: counters, histograms, stop request, heartbeats};

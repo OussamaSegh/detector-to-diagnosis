@@ -17,7 +17,7 @@ it with less code.
 
 **Before you start.** You can write a loop, a function and a data structure in some programming
 language. You have a Linux machine set up as *How to use this book* describes, with GCC 15, CMake
-and Ninja. No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 4 to 5
+and Ninja. No C++ beyond "hello, world" is assumed. Reading: about 3 hours. Exercises: 3 to 4
 hours. Reading MiniDAQ: 1 hour.
 
 ## The compilation model
@@ -110,7 +110,7 @@ energy.cpp:(.text+0x0): multiple definition of `gain()'; main.o:main.cpp:(.text+
 The fix is `inline double gain()`: the identical copies are then one definition. Functions that
 are `constexpr` or defined inside a class body are inline already, and templates are exempt.
 Two *different* definitions of one inline function are not diagnosed at all: the linker keeps
-one and uses it everywhere (Chapter 32).
+one and uses it everywhere.
 
 When the build stops at the link step, work through the box.
 
@@ -380,8 +380,8 @@ promises one.
 
 ### The rule of zero, three and five
 
-The five **special member functions** are the destructor, the copy constructor, the copy
-assignment, the move constructor and the move assignment. The compiler writes all of them, and
+The five **special member functions** of these rules are the destructor, the copy constructor, the copy
+assignment, the move constructor and the move assignment. The compiler writes them if you do not, and
 its versions copy, move and destroy each member in turn. Whether that is right depends on the
 members:
 
@@ -439,8 +439,8 @@ std::size_t n = src->read(buffer);              // calls ReplaySource::read
 `= 0` makes `Source` abstract. `override` makes the compiler check that the function overrides a
 virtual one, so a typo cannot silently declare a new function. `final` says nothing derives from
 `ReplaySource`. The **virtual destructor** matters most: without it, deleting a `ReplaySource`
-through a `Source*` runs only the base destructor, and the vector leaks (`-Wnon-virtual-dtor`
-warns).
+through a `Source*` is undefined behavior: in practice only the base destructor runs, and the
+vector leaks (`-Wnon-virtual-dtor` warns).
 
 A virtual call costs a few nanoseconds and prevents inlining: nothing per batch, too much per
 event (Chapter F6 measures it). Handle a derived object through a reference or pointer; copying it
@@ -489,7 +489,7 @@ History<float, 64> recent_rates;
 
 A template's definition must be visible where it is used, so templates live in headers. In a long
 template error, the first "required from here" line names your call. C++20's **concepts** shorten
-such errors to one line (Chapters 1 and F2).
+such errors to a few lines (Chapters 1 and F2).
 
 ### The containers you will use
 
@@ -737,5 +737,5 @@ ends.
   Addison-Wesley, 2024. A full introduction for a reader new to programming in C++.
 - The C++ Core Guidelines, <https://isocpp.github.io/CppCoreGuidelines/>, sections C (classes,
   in particular C.20 and C.21 on the special members), R (resource management) and E (errors).
-- cppreference, <https://en.cppreference.com>: "Translation phases", "Definitions and ODR",
+- cppreference, <https://en.cppreference.com>: "Phases of translation", "Definitions and ODR",
   "Lifetime", "The rule of three/five/zero", "Exceptions".

@@ -3,7 +3,7 @@
 //
 // A Quantity<Tag, Rep> is a number that carries its unit in the type system.
 // Picoseconds + KeV does not compile; Picoseconds + Picoseconds does.
-// The wrapper is a trivially copyable aggregate of one Rep, so it costs
+// The wrapper is a trivially copyable class around one Rep, so it costs
 // nothing at run time (check with Compiler Explorer: same assembly as Rep).
 #pragma once
 

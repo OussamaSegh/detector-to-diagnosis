@@ -1,6 +1,6 @@
 # MiniDAQ coding standard
 
-Version 12 (MiniDAQ 3.0.0-dev). Status: approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0043. Version 11 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 10 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 13 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 12 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0043. Version 11 was approved for release 2.1.0, 2026-11-23, given by the author (software lead) in writing on 2026-11-23 at 00:25 UTC. Version 10 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 A coding standard is useful when each rule has a reason and a machine checks
 it wherever a machine can. Every rule below says why it exists and what
@@ -154,7 +154,7 @@ A finding of a tool is fixed, or suppressed at the narrowest scope with a
 reason a reviewer can check:
 
 - one line: `// NOLINT(check-name): reason` or `NOLINTNEXTLINE`,
-- a region: `NOLINTBEGIN(check-name)` / `NOLINTEND`, with the reason above it,
+- a region: `NOLINTBEGIN(check-name)` / `NOLINTEND(check-name)`, with the reason above it,
 - a whole check: disabled in `.clang-tidy` with the reason in the comment
   block there; for cppcheck, an entry in `tools/cppcheck-suppressions.txt`.
 
@@ -177,3 +177,4 @@ must report nothing before a change is merged.
 | 10 | Approved for release 2.0.0, given by the coordinator under the software lead's standing delegation of 2026-11-15; the content is that of version 9. |
 | 11 | Rule 3.6: a value is validated whole, with `fullmatch` (MDQ-PR-084, internal audit before release 2.1.0). Approved for release 2.1.0 by the author (software lead), in writing on 2026-11-23. |
 | 12 | Rule 1: C++23 as GCC 15 and Clang 21 accept it; rule 1.5: `std::print` in the programs (CR-0043, ADR 0046). |
+| 13 | Section 7: `NOLINTEND` names the check; clang-tidy rejects the bare form after a named `NOLINTBEGIN` (CR-0057). |

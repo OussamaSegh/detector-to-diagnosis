@@ -237,7 +237,7 @@ Figure [](#fig-ch09-hardware) shows where the link sits.
 
 ### Why UDP
 
-UDP (RFC 768) does not retransmit, reorder, slow the sender or guarantee delivery. TCP's guarantees
+UDP (RFC 768) does not retransmit, restore order, slow the sender or guarantee delivery. TCP's guarantees
 cost what a DAQ cannot pay: a retransmission stalls all data behind the lost segment (head-of-line
 blocking), and the FPGA would buffer every unacknowledged byte while photons keep arriving. Readout
 links use UDP and make loss *visible* with sequence numbers.
@@ -268,7 +268,7 @@ MDQ-R1's limit of 1,024. Figure [](#fig-ch09-wire) shows where the 1,538 bytes g
 
 ### Sequence numbers and serial arithmetic
 
-A 32-bit sequence number at 55,000 packets per second wraps after 21 hours, a 16-bit one after 1.2
+A 32-bit sequence number at 55,000 packets per second wraps after almost 22 hours, a 16-bit one after 1.2
 seconds. *Serial number arithmetic* (RFC 1982) subtracts modulo 2^32^ and reads the result as
 signed:
 
@@ -285,7 +285,7 @@ The late, duplicate and reordered cases follow in
 `exercises/ch09/e2_link_monitor/solution/link_monitor.cpp`.
 
 ::: box-mistakes
-- **Unsigned gap arithmetic.** `uint16_t(seq - expected)` for a packet one behind is 65,535, and a
+- **Unsigned gap arithmetic.** `uint16_t(seq - highest)` for a packet one behind is 65,535, and a
   naive monitor counts 65,534 lost packets. Convert to signed first.
 - **Choosing TCP "to be safe".** When the receiver falls behind, the detector's buffers overflow
   instead, uncounted.
@@ -476,8 +476,8 @@ Measuring the real path found three problems no unit test had (the fuzzer found 
 
 ::: box-regulated
 - **Data integrity is a requirement, with tests.** "Every packet is delivered, counted as lost,
-  counted as stale or rejected with a reason" is a software requirement (SRS-RDO-007 in MiniDAQ's
-  tests); the counters are its evidence. Whether lost data can affect a clinical result is a hazard
+  counted as stale or rejected with a reason" is a set of software requirements (SRS-RDO-002, 005 and
+  007 in MiniDAQ); the counters are their evidence. Whether lost data can affect a clinical result is a hazard
   for the risk analysis (ISO 14971, Chapter 15), with the loss counters and faulting thresholds as
   risk controls.
 - **The list-mode file must carry the link counters** (Chapter 12), so an analysis or complaint

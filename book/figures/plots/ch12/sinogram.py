@@ -34,9 +34,10 @@ def plane(values, rows, cols):
 def main(dst):
     fig, axes = plt.subplots(1, 3, figsize=(6.4, 2.6),
                              gridspec_kw={"width_ratios": [1, 1, 0.95]})
-    # Radial bins are not evenly spaced: label the axis with positions in mm.
+    # Radial bins are not evenly spaced: label the axis with positions in mm, s = -R sin(pi r / N).
+    # s falls as the bin number rises, so the axis is inverted to read from left to right.
     ticks_mm = [-100, -50, 0, 50, 100]
-    ticks_bin = [-N / math.pi * math.asin(-s / R_MM) + MAX_R for s in ticks_mm]
+    ticks_bin = [-N / math.pi * math.asin(s / R_MM) + MAX_R for s in ticks_mm]
     for ax, name, title in ((axes[0], "point", "point source"), (axes[1], "cylinder", "water cylinder")):
         img = plane(load(name, "prompts2d.u32", "I"), VIEWS, RADIAL)
         ax.imshow(img, aspect="auto", cmap=d2d.CMAP, interpolation="nearest",
@@ -45,6 +46,7 @@ def main(dst):
         ax.set_xticklabels([str(t) for t in ticks_mm])
         ax.set_yticks([0, 48, 96, 144, 191])
         ax.set_yticklabels(["0", "45", "90", "135", "180"])
+        ax.invert_xaxis()
         ax.set_xlabel("radial position s (mm)")
         ax.set_title(title)
     axes[0].set_ylabel("view angle (degrees)")

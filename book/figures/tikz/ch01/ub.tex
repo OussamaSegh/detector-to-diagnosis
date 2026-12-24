@@ -2,7 +2,7 @@
 \begin{tikzpicture}[x=1cm,y=1cm]
   \def\cols{{"warnings","ASan","UBSan","TSan"}}
   \foreach \c/\n in {0/warnings,1/ASan,2/UBSan,3/TSan} {\node[lab,font=\sffamily\footnotesize\bfseries] at (5.2+\c*1.9,0.55) {\n};}
-  \foreach \r/\n/\cells in {0/lifetime: use after free/{1,2,0,0}, 1/bounds: past the end/{0,2,0,0}, 2/aliasing and alignment/{0,0,2,0}, 3/arithmetic: overflow\comma\ shifts/{1,0,2,0}, 4/data races/{0,0,0,2}} {
+  \foreach \r/\n/\cells in {0/lifetime: use after free/{1,2,0,0}, 1/bounds: past the end/{0,2,0,0}, 2/alignment: cast pointer/{0,0,2,0}, 3/arithmetic: overflow\comma\ shifts/{1,0,2,0}, 4/data races/{0,0,0,2}} {
     \def\comma{,}
     \node[lab,anchor=west] at (0,-\r*0.62) {\n};
     \foreach \v [count=\c from 0] in \cells {

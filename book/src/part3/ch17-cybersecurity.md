@@ -127,7 +127,8 @@ to acquisition PC; threats live mostly there, where untrusted input enters and t
 ```{.dot include="docs/regulatory/security/dataflow.dot" caption="MiniDAQ's data flow diagram for the threat model. Dashed: the boundary of the operator's account on the acquisition PC." width="100%"}
 ```
 
-MiniDAQ's diagram has:
+The figure shows the model at the end of the book, which later chapters extended. At the end of this
+chapter, MiniDAQ's diagram has:
 
 - two external entities: control clients and readout boards;
 - one process, `minidaq_server`;
@@ -157,12 +158,13 @@ Not every category applies to every kind of element:
 
 - An external entity can be spoofed and can repudiate.
 - A process can suffer all six.
-- A data store can be tampered with, disclosed or made unavailable.
+- A data store can be tampered with, disclosed or made unavailable, and as a record it can fail to
+  show who did what (repudiation).
 - A data flow can be tampered with, read or interrupted.
 
 STRIDE per element asks, for each element and applicable category, whether the threat exists.
-MiniDAQ's result, `docs/regulatory/security/threats.json`, has 9 elements and 34 threats. Each has
-a status and a reason:
+MiniDAQ's result, `docs/regulatory/security/threats.json`, has 9 elements and 34 threats at the end
+of this chapter. Each has a status and a reason:
 
 - 20 are mitigated: SRS requirements counter them, and their tests pass.
 - 6 are left to the environment: the site counters them, under a stated assumption.
@@ -206,7 +208,7 @@ chapter's design:
 - **T-12, elevation through a later command.** Whoever adds `calibrate` next year will not think
   about roles, so an unknown command needs the strictest role.
 
-Three threats are mitigated only in part, and each remainder is recorded as a gap: evidence that the
+Three threats are countered only in part, and each remainder is recorded as a gap: evidence that the
 residual risk was considered, and input to the next change request.
 
 - list-mode files carry a CRC that detects damage, not a deliberate change with a recomputed CRC
@@ -296,7 +298,8 @@ writable by others (SRS-SEC-008). A client authenticates once per connection wit
 ### Authorization: roles that fail closed
 
 Two roles suffice: an observer reads the status; an operator may also configure, start, stop and
-reset. The function mapping a command to its role is three lines, and the third matters:
+reset. The function mapping a command to its role has three cases, and the third matters (later chapters
+gave the observer the other read-only commands in the listing):
 
 ```{.cpp include="minidaq/src/control/access.cpp" snippet="roles"}
 ```
@@ -546,8 +549,8 @@ CycloneDX's vulnerability exploitability exchange (VEX), in the order the box gi
 2. **Can it be exploited?** Record `exploitable` with a response (an update or a workaround) and,
    for a high or critical finding, a fix date.
 3. **Otherwise**, record `in_triage`, `resolved` or `false_positive`.
-4. **Run `tools/vuln_triage.py`.** It applies the decisions to the scan and fails on what is still
-   open.
+4. **Run `python3 tools/vuln_triage.py SCAN.json TRIAGE.json`** on Grype's JSON output and the
+   decisions file. It applies the decisions to the scan and fails on what is still open.
 :::
 
 `tools/vuln_triage.py` holds the rules:
@@ -560,7 +563,8 @@ without a fix date or past it, and a high or critical finding left in triage. It
 decisions. It also
 writes a CycloneDX VEX document that tells a hospital which vulnerabilities affect the device.
 MiniDAQ writes CycloneDX 1.5, checked against a vendored schema. (The specification is at 1.7,
-October 2025; 1.6 is ECMA-424.) Changing versions changes a format that hospitals read, so it needs
+October 2025, published as the second edition of ECMA-424.) Changing versions changes a format that
+hospitals read, so it needs
 a change request.
 
 Figure [](#fig-ch17-vuln) shows the whole job, including the control described next.

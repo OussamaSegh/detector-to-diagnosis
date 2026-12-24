@@ -6,8 +6,9 @@
 // them. Producers claim a position with a CAS on enqueue_pos_, consumers with
 // a CAS on dequeue_pos_. It is lock-free in practice but not wait-free: a
 // producer preempted between claiming a slot and publishing it blocks the
-// consumer of that slot. MiniDAQ uses it where several boards' receiver
-// threads feed one merger (Chapter 9); SPSC rings everywhere else.
+// consumer of that slot. It suits a boundary where several receiver threads
+// feed one merger. No product item has one yet: every boundary of the pipeline
+// is an SPSC ring, and only the tests and the benchmark use this queue.
 #pragma once
 
 #include <atomic>

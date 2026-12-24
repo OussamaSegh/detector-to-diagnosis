@@ -25,7 +25,7 @@ struct CountRates {
   }
 
   // Noise-equivalent count rate, NECR = T^2 / (T + S + k R): the rate of a
-  // noise-free (trues only) acquisition that would give the same signal to
+  // background-free (trues only) acquisition that would give the same signal to
   // noise ratio. k = 2 when randoms are subtracted with a delayed window,
   // whose counts are as noisy as the randoms themselves; k = 1 when the
   // randoms estimate is smooth (from the singles, or a variance-reduced

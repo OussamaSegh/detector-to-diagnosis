@@ -93,7 +93,7 @@ accident nor leaks its names into the surrounding scope. Chapter 1 uses all thre
 C++17 added the vocabulary types that let an interface say what it means:
 
 ```cpp
-std::optional<std::size_t> find_crystal(std::span<const Single> s, std::uint32_t crystal);
+std::optional<std::size_t> find_crystal(const std::vector<Single>& s, std::uint32_t crystal);
 
 std::map<std::uint32_t, std::size_t> counts = count_per_crystal(batch);
 for (const auto& [crystal, n] : counts) {          // structured bindings: name the parts
@@ -139,7 +139,7 @@ std::size_t run(P& p, std::span<const Single> batch) {
 }
 ```
 
-A type without a `process` member now fails with one line that names `SingleProcessor`. The
+A type without a `process` member now fails at the call, with an error that names `SingleProcessor`. The
 library defines the common concepts (`std::integral`, `std::invocable`, `std::ranges::range`),
 and `void f(std::integral auto x)` constrains an `auto` parameter. Chapter 1 constrains MiniDAQ's
 event processors this way.
@@ -231,12 +231,13 @@ an event loop, not coroutines (Chapters F4 and 6).
 A **module** replaces the text pasting of `#include` with a compiled interface, read once instead
 of re-parsed in every translation unit: faster builds and no macro leakage. But the compiler, the
 build system and every dependency must agree on how interfaces are built. CMake 3.28 with Ninja,
-GCC 15 and Clang 21 compile named modules, yet `import std;` is still experimental. So ADR 0046
-keeps modules out of MiniDAQ; revisit it with each change of compiler.
+GCC 15 and Clang 21 compile named modules, yet `import std;` is still experimental in GCC 15 and in
+Ubuntu 26.04's CMake 4.2. So ADR 0046 keeps modules out of MiniDAQ; revisit it with each change of
+compiler.
 
 ## C++23: finishing C++20
 
-C++23 is smaller and completes C++20. Most of its library features arrived in GCC 14 or later.
+C++23 is smaller and completes C++20. About a third of its library features arrived in GCC 14 or later.
 The book's compilers, GCC 15 and Clang 21 with libstdc++ 15 on Ubuntu 26.04, have all of what
 follows except `std::mdspan`. The last section says how to check.
 
@@ -291,7 +292,7 @@ it where it removes a twin, in `Batch<T>::view()`, not as a style rule.
 ### `std::print` and `std::ranges::to`
 
 `std::print` and `std::println` (GCC 14) write `std::format` output straight to standard output
-or a `FILE*`, with no intermediate string:
+or a `FILE*`, without a string of your own in between:
 
 ```cpp
 std::println("run {}: {} singles, {:.1f}% in the photopeak", run, n, 100.0 * fraction);
@@ -372,7 +373,7 @@ MiniDAQ's older (GCC 13) and current (Ubuntu 26.04) platforms report:
 | Feature | Standard | First GCC (libstdc++) | First Clang (libc++) | GCC 13 | Ubuntu 26.04 |
 |---------------------------------|-------|-----------|------------------|-------|-------|
 | `std::format` | C++20 | 13 | libc++ 17 | yes | yes |
-| Coroutines (language) | C++20 | 10 | partial | yes | yes |
+| Coroutines (language) | C++20 | 10 | all but Windows | yes | yes |
 | Modules | C++20 | partial | partial | partial | partial |
 | `std::expected` | C++23 | 12 | libc++ 16 | yes | yes |
 | Monadic `std::expected` | C++23 | 13 | libc++ 17 | yes | yes |
@@ -385,7 +386,7 @@ MiniDAQ's older (GCC 13) and current (Ubuntu 26.04) platforms report:
 | `std::ranges::to` | C++23 | 14 | libc++ 17 | no | yes |
 | `std::generator` | C++23 | 14 | not yet | no | yes |
 | `std::flat_map` | C++23 | 15 | libc++ 20 | no | yes |
-| `std::mdspan` | C++23 | after 15 | libc++ 17 (partial) | no | no |
+| `std::mdspan` | C++23 | 16 | libc++ 18 | no | no |
 
 The last two columns were checked with the feature-test macros of the next section (GCC 15.2
 and Clang 21.1 gave the same answers).

@@ -24,8 +24,8 @@ end-to-end latency in milliseconds, measured from when the data was due):
 | load      | rt-pin  | 4.9%    | 37%            | 3,221 | 7,315 | 7,416 |
 | load      | rt-fifo | 0       | 0              | 5.6   | 51.6  | 61.1  |
 
-Idle, pinning changes little and `SCHED_FIFO` hurts: the source is busy about 90% of the time,
-hits the real-time throttle, and stalls for tens of milliseconds every second. Under load, a
+Idle, pinning changes little and `SCHED_FIFO` hurts: the source reads about 90% of the time
+and polls for the rest, so it hits the real-time throttle, and stalls for tens of milliseconds every second. Under load, a
 pinned `SCHED_OTHER` source is *worse* than an unpinned one, because it cannot escape the load on
 its CPU; `SCHED_FIFO` on the pinned busy stages is the only profile that keeps up. On the
 acquisition PC you would isolate the busy CPUs instead of fighting for them (verify there).

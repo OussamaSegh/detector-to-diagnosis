@@ -194,14 +194,14 @@ split by patient. These rules change often; check each date before you rely on i
 |---|---|---|
 | Good Machine Learning Practice (FDA, Health Canada, MHRA) | ten guiding principles, among them independent training and test sets and evaluation in clinically relevant conditions | October 2021 |
 | IMDRF N88 | adopts them as its ten principles | January 2025 |
-| FDA final guidance, predetermined change control plan | how a network that changes after release plans its changes | December 2024 |
+| FDA final guidance, predetermined change control plan | how a network that changes after release plans its changes | December 2024, reissued August 2025 |
 | FDA draft guidance, AI-enabled device software functions | what a submission says about the model, its data and its life-cycle performance | January 2025, still a draft at the time of writing |
-| EU AI Act, Regulation (EU) 2024/1689 | high-risk when a safety component of a product under Annex I (the MDR included) that needs third-party assessment | in force 1 August 2024 |
-| Digital Omnibus on AI, Regulation (EU) 2026/1744 | moves the high-risk obligations from 2 August 2027 to 2 August 2028; the MDR is unchanged | in force 27 July 2026 |
+| EU AI Act, Regulation (EU) 2024/1689 | high-risk when it is, or is a safety component of, a product under Annex I (the MDR included) that needs third-party assessment | in force 1 August 2024 |
+| Digital Omnibus on AI, Regulation (EU) 2026/1744 | moves the high-risk obligations for such products from 2 August 2027 to 2 August 2028; the MDR stays in Annex I, Section A | in force 27 July 2026 |
 
 A network fixed at release is a *locked* algorithm, verified like other software. A learned
-reconstruction in a scanner assessed by a notified body is high-risk under the AI Act, unlike the
-same network in a research tool. The training framework, its version and seeds belong to the
+reconstruction in a scanner assessed by a notified body is high-risk under the AI Act when its
+failure would endanger health, as a wrong image can. The same network in a research tool is not. The training framework, its version and seeds belong to the
 released network's configuration, as the compiler to a binary's.
 :::
 

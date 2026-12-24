@@ -78,8 +78,9 @@ and 43 and Appendix A; tools under the quality system (5), Chapters 16, 20 and 4
 measure (6), Chapters 5, 21 and 23; agent workflows (7), Chapters 37, 36, 44 and 45 and Appendix
 C; communicate and work in a team (9), Chapters 50 and 51, then 34 and 21 again. On that path, do the audit exercises (marked A) even when
 time is short. Each gives you a change as an agent proposed it, with its specification and frozen
-session, and asks for the tests that reject it; in Parts I to X each defect comes from MiniDAQ's
-own problem reports. An hour each, they train the judgment the rest of the work depends on.
+session, and asks for the tests that reject it; in Parts I to X, except
+Exercise 37.5, each defect comes from MiniDAQ's own problem reports. An hour each, they train the
+judgment the rest of the work depends on.
 
 ## The companion repository {.unnumbered}
 
@@ -108,7 +109,7 @@ at native speed. Two free ways to get one:
 - **OrbStack** (<https://orbstack.dev>, free for personal use at the time of writing): install it,
   then in the macOS terminal run `orb create ubuntu:resolute minidaq` once, and `orb -m minidaq`
   each time to open a shell in the machine.
-- **UTM** (<https://mac.getutm.app>): create a virtual machine with "Virtualize", Linux, and the
+- **UTM** (<https://getutm.app>): create a virtual machine with "Virtualize", Linux, and the
   Ubuntu 26.04 Server image for ARM64 from <https://ubuntu.com/download/server/arm>.
 
 Give the machine at least 4 CPUs and 8 GB of memory if your Mac has it to spare, keep the
@@ -200,8 +201,9 @@ and in the companion zip is the code this book describes.
 
 ### Do the exercises {.unnumbered}
 
-Every exercise lives in `exercises/chNN/eM_name/` (`exercises/fN/eM_name/` for Part 0) with
-four parts: `README.md` states the goal and the acceptance criteria, `starter/` is where you
+Every exercise lives in `exercises/chNN/eM_name/` (`exercises/fN/eM_name/` for Part 0; the audits
+of Parts I to X, except 37.5, are in `exercises/chNN/audit-NAME/`) with four parts:
+`README.md` states the goal and the acceptance criteria, `starter/` is where you
 work, `tests/` holds the acceptance tests, and `solution/` holds a solution that passes them. The starters are not built by default, because
 their tests fail until you have done the work. Build them in a directory of their own:
 

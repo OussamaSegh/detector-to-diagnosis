@@ -33,7 +33,7 @@ directory with the details:
 ```text
 $ ls -l build/debug/minidaq/apps/minidaq_server packaging/minidaq.env
 -rwxr-xr-x 1 dev dev 5309400 Nov 27 15:02 build/debug/minidaq/apps/minidaq_server
--rw-r--r-- 1 dev dev     608 Nov 24 09:12 packaging/minidaq.env
+-rw-r--r-- 1 dev dev     249 Nov 24 09:12 packaging/minidaq.env
 ```
 
 The first column is the type (`-` a file, `d` a directory, `l` a link) and the permissions, read
@@ -198,7 +198,7 @@ form of a destructor:
 
 ```bash
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT              # runs when the script ends, for any reason
+trap 'rm -rf "$work"' EXIT              # runs when the script ends, except by SIGKILL
 ```
 
 A function, `check_record() { local path="$1"; ...; }`, declares its variables `local`, because
@@ -421,7 +421,7 @@ $ nm -DC --defined-only libcalib.so
 ```
 
 MiniDAQ links its own code statically and uses shared libraries only for the system's (the C and
-C++ runtimes, OpenSSL). Chapter 32 explains why.
+C++ runtimes, OpenSSL).
 
 ### Sanitizers and warnings are compiler options
 
@@ -490,9 +490,9 @@ to an acquisition.
 ### Core dumps
 
 When a program dies of a fatal signal, the kernel can write a **core dump**, an image of its memory,
-for a debugger. On Ubuntu `systemd-coredump` collects them: `coredumpctl list` shows the crashes and
-`coredumpctl gdb <pid>` opens one in `gdb`. Chapter 21 uses core dumps to find where the server
-crashed.
+for a debugger. Ubuntu's default collector is Apport. With the `systemd-coredump` package installed
+instead, `coredumpctl list` shows the crashes and `coredumpctl gdb <pid>` opens one in `gdb`.
+Chapter 21 uses core dumps to find where the server crashed.
 
 ### Working on a machine that is somewhere else
 
@@ -521,7 +521,7 @@ in order.
 
 ::: {.box-steps #steps-f3 title="On the job: find why a service does not start"}
 1. *Did it start at all, and how did it end?* Run `systemctl status minidaq`. It shows `failed`,
-   the exit status `1/FAILURE` and the last log lines.
+   the exit status 127 and the last log lines.
 2. *What did it say?* `journalctl -u minidaq -b -n 50` shows
    `minidaq_server: error while loading shared libraries: libssl.so.3: cannot open shared object file`.
    The program never ran: the loader failed.
@@ -591,8 +591,8 @@ Then read Chapter 4's introduction on scheduling, and Chapter 21's section on co
 
 ## Further reading {.unnumbered}
 
-- William Shotts, *The Linux Command Line*, 2nd edition, No Starch Press, 2019, and free at
-  <https://linuxcommand.org/tlcl.php>. The shell from the beginning.
+- William Shotts, *The Linux Command Line*, 3rd edition, No Starch Press, 2026, with a free
+  edition at <https://linuxcommand.org/tlcl.php>. The shell from the beginning.
 - The GNU Bash manual, "Shell Expansions",
   <https://www.gnu.org/software/bash/manual/bash.html#Shell-Expansions>, and ShellCheck,
   <https://www.shellcheck.net>.

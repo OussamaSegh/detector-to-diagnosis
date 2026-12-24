@@ -151,9 +151,9 @@ Figure [](#fig-ch03-storebuffer) shows the store-buffering case.
 
 ### Fences, briefly
 
-`std::atomic_thread_fence(order)` orders without an atomic variable of its own. MiniDAQ uses none:
-an explicit order on the variable that carries the information is easier to review, and
-reviewability is a safety property.
+`std::atomic_thread_fence(order)` orders without an atomic variable of its own. MiniDAQ uses fences
+only in the flight recorder's seqlock (Chapter 21). Elsewhere, an explicit order on the variable
+that carries the information is easier to review, and reviewability is a safety property.
 
 ### The ABA problem
 
@@ -270,11 +270,11 @@ Figure [](#fig-ch03-spsc) shows the table on a log scale, with the spread of eve
 
 ### Multiple producers: Vyukov's bounded queue
 
-When several receiver threads must feed one merger (Chapter 10), MiniDAQ
-uses Dmitry Vyukov's [bounded MPMC queue]{.idx key="MPMC queue"} (multi-producer multi-consumer).
-Each slot carries a sequence number that says whose turn it is. A producer claims a position with a
-CAS on `enqueue_pos_`, writes the value, then releases the slot by storing `pos + 1` into its
-sequence:
+When several receiver threads must feed one merger (Chapter 10), MiniDAQ offers Dmitry Vyukov's
+[bounded MPMC queue]{.idx key="MPMC queue"} (multi-producer multi-consumer). The product has no such
+boundary yet, so only the tests and the benchmark use it. Each slot carries a sequence number that
+says whose turn it is. A producer claims a position with a CAS on `enqueue_pos_`, writes the value,
+then releases the slot by storing `pos + 1` into its sequence:
 
 ```{.cpp include="minidaq/include/minidaq/pipeline/mpmc_queue.hpp" snippet="push"}
 ```
@@ -387,7 +387,8 @@ API reads without stopping the pipeline (Chapter 6). Keep two counters apart:
 
 The test `Pipeline.MatchesSingleThreadedReference` checks the books at every boundary. Source
 `in == out + dropped`. Decode `in == out + dropped + filtered`. Sort `in == out`. Pair
-`in == 2 * out + filtered`, since two singles make one coincidence. A first draft of Exercise 3.3
+`in == 2 * out + filtered` at tag `ch03`, since two singles make one coincidence; Chapter 10's
+sorter keeps a finer account. A first draft of Exercise 3.3
 stated `in == out + dropped` for every stage, and the reference solution failed at once: an equation
 finds a wrong specification as fast as a wrong implementation.
 
@@ -640,5 +641,5 @@ on your machine. Tag `ch03`.
 - Jeff Preshing, "Acquire and Release Semantics", 2012,
   <https://preshing.com/20120913/acquire-and-release-semantics/>, and the rest of his series on
   lock-free programming.
-- Dmitry Vyukov, "Bounded MPMC queue",
-  <https://www.1024cores.net/home/lock-free-algorithms/queues/bounded-mpmc-queue>.
+- Dmitry Vyukov, "Simple and efficient bounded MPMC queue",
+  <https://groups.google.com/g/lock-free/c/-bqYlfbQmH0>.

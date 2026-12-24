@@ -190,7 +190,8 @@ pdf_pages() { pdfinfo "$1" | awk '/^Pages:/{print $2}'; }
 # Checks a KDP interior: every page of the trim size (no bleed), every font embedded, a page count KDP
 # prints, and images of at least 300 ppi (a warning). $1 = PDF.
 check_kdp_interior() {
-  local pdf="$1" n w h lo=24 hi=828
+  local pdf="$1" n w h lo=24 hi=590
+  [[ "${BOOK_PAPER:-white}" == cream ]] && hi=550
   [[ "$binding" == hardcover ]] && lo=75 hi=550
   n="$(pdf_pages "$pdf")"
   w="$(awk -v x="$trim_w" 'BEGIN { print x * 72 }')" h="$(awk -v x="$trim_h" 'BEGIN { print x * 72 }')"
@@ -339,7 +340,7 @@ volume_count() {   # $1 = list file, $2 = book or solutions
 kdp_paperback() {
   local stem="$1" meta="$2" vol="$3"
   shift 3
-  # The calm column's 5.9 in measure: 1.35 in inside (more than KDP's gutter up to 828 pages)
+  # The calm column's 5.9 in measure: 1.35 in inside (more than KDP's gutter up to 590 pages)
   # and 1.25 in outside; on the hardcover's 8.25 in page, 1.25 in inside (more than KDP's
   # gutter up to 550 pages) and 1.1 in outside.
   local margin_inner=1.35 margin_outer=1.25

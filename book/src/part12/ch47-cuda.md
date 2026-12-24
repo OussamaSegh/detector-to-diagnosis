@@ -89,7 +89,8 @@ A kernel is a lambda that receives the thread's view of itself and reaches memor
 ```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Thread {" to="++epoch_;"}
 ```
 
-`Global<T>` checks every index and records every access, so a race or a bad index shows:
+`Global<T>` checks every index and counts every access. `Shared<T>` also records which thread
+touched what, so a race shows. Here is `Global<T>`:
 
 ```{.cpp include="exercises/ch47/simt/simt.hpp" from="class Global {" to="return std::atomic_ref<T>(data_[i]).load"}
 ```
@@ -235,7 +236,7 @@ option that is off by default:
 The `.cu` file has its own object library, so the warnings `nvcc` rejects stay on the C++ files, and
 the option refuses the sanitizer presets. Compiling needs the toolkit, not a GPU.
 `.github/workflows/cuda.yml` builds the projector, its device tests (skipped) and the exercises'
-kernels on every push. It runs on Ubuntu 24.04, since CUDA 12.8 accepts host compilers up to GCC 14
+kernels on every pull request and push to `main`. It runs on Ubuntu 24.04, since CUDA 12.8 accepts host compilers up to GCC 14
 (CR-0043). CUDA code never compiled rots.
 The whole file is `recon/CMakeLists.txt`.
 
@@ -333,11 +334,11 @@ option. The exercise solutions pass and every starter fails. Tag `ch47`.
 
 ## Further reading {.unnumbered}
 
-- NVIDIA, *CUDA C++ Programming Guide*, at docs.nvidia.com: the programming model, the memory, and
+- NVIDIA, *CUDA Programming Guide* (before CUDA 13.1, *CUDA C++ Programming Guide*), at docs.nvidia.com: the programming model, the memory, and
   independent thread scheduling.
 - NVIDIA, *CUDA C++ Best Practices Guide*, at docs.nvidia.com: coalescing, occupancy, streams.
 - NVIDIA, *Compute Sanitizer User Manual*, at docs.nvidia.com: memcheck, racecheck, synccheck and
   initcheck.
 - W. W. Hwu, D. B. Kirk and I. El Hajj, *Programming Massively Parallel Processors: A Hands-on
-  Approach*, 4th edition, Morgan Kaufmann, 2022.
+  Approach*, 5th edition, Morgan Kaufmann, 2026.
 

@@ -140,7 +140,7 @@ The first run over `minidaq/src` and `minidaq/apps` (18 translation units, about
 
 Figure [](#fig-ch07-triage) shows the same table by outcome.
 
-```{.figure #fig-ch07-triage src="book/figures/plots/ch07/triage.py" caption="The first static analysis run by check and by outcome: most findings were fixed in the code, and every suppression or disabled check carries a written reason." alt="Horizontal stacked bars for twelve clang-tidy checks. The largest, pro-type-vararg with 32 findings, was disabled; union access, 26, was suppressed; cert-err33-c, 25, and most smaller checks were fixed in the code." width="88%"}
+```{.figure #fig-ch07-triage src="book/figures/plots/ch07/triage.py" caption="The first static analysis run by check and by outcome: about half of the findings were fixed in the code, and every suppression or disabled check carries a written reason." alt="Horizontal stacked bars for eleven clang-tidy checks and the 12 others together. The largest, pro-type-vararg with 32 findings, was disabled; union access, 26, was suppressed; cert-err33-c, 25, and most smaller checks were fixed in the code." width="88%"}
 ```
 
 The second run reported five new findings. One was an ownership report on a deleter written during
@@ -191,7 +191,7 @@ forms, and the box takes them narrowest first.
 
 ::: {.box-steps #steps-ch07 title="On the job: suppress a static-analysis finding"}
 1. For one line, write `NOLINT(check): reason` on it.
-2. For a region, use `NOLINTBEGIN(check)` / `NOLINTEND`, with the reason above it.
+2. For a region, use `NOLINTBEGIN(check)` / `NOLINTEND(check)`, with the reason above it.
 3. Disable a check in `.clang-tidy` only with the reason in the comment block.
 4. Never write a bare `NOLINT`: it also hides checks added next year.
 5. For cppcheck, add one commented entry to `tools/cppcheck-suppressions.txt`.
@@ -238,7 +238,7 @@ comes before it in `fuzz/fuzz_decoder.cpp`.
 The first byte chooses a chunk size, so the fuzzer also explores how bytes arrive. Every word must
 be accounted for: decoded, an invalid crystal, or a time marker. Every single must encode back to
 its word. Decoding in chunks must equal decoding in one call. A difference is a bug even without a
-crash. The other targets:
+crash. This chapter's other targets:
 
 - `fuzz_raw16` checks the serialize round trip.
 - `fuzz_config` checks that a rejected configuration says why, and that an accepted one survives
@@ -437,9 +437,9 @@ The platform (runtime, C library, kernel) is not in this SBOM; Chapter 25 adds i
 ### The SOUP list
 
 The SBOM says *what* is in the product; `docs/regulatory/soup-list.md` says *why* and *with which
-requirements*. For nlohmann/json, the only shipped SOUP item, it records identification, license,
-users, the reason (ADR 0004), requirements, verification, the anomaly fuzzing found and the
-known-anomaly review. Development tools get lighter records.
+requirements*. For nlohmann/json, the only shipped SOUP item until Chapter 17 adds OpenSSL, it
+records identification, license, users, the reason (ADR 0004), requirements, verification, the
+anomaly fuzzing found and the known-anomaly review. Development tools get lighter records.
 
 ::: box-mistakes
 - **Pinning by tag or branch.** Pin commits or archive hashes.
@@ -567,7 +567,7 @@ ran without a crash, and their numbers are recorded in `fuzz/README.md`. Tag `ch
 ## Further reading {.unnumbered}
 
 - SEI CERT C++ Coding Standard and SEI CERT C Coding Standard, Software Engineering Institute,
-  Carnegie Mellon University, <https://wiki.sei.cmu.edu/confluence/display/seccode>.
+  Carnegie Mellon University, <https://cmu-sei.github.io/secure-coding-standards/>.
 - MISRA C++:2023, *Guidelines for the use of C++17 in critical systems*, MISRA, 2023
   (licensed; <https://misra.org.uk/>).
 - Bjarne Stroustrup and Herb Sutter (editors), *C++ Core Guidelines*,

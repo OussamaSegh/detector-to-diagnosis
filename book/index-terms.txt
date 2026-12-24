@@ -1312,8 +1312,6 @@ mispredict | branch prediction!misprediction
 branch miss | branch prediction!misprediction
 conditional move | branchless code!conditional move
 `cmov` | branchless code!conditional move
-loop unrolling | loop unrolling
-unrolling | loop unrolling
 vectorize | vectorization
 intrinsics | SIMD!intrinsics
 SSE | SSE
@@ -1870,7 +1868,6 @@ image quality | image quality
 lesion | lesion
 hot sphere | phantoms!spheres
 sphere | phantoms!spheres
-cold sphere | phantoms!spheres
 profile through | profile (image)
 fitting | curve fitting
 `curve_fit` | curve fitting!curve\_fit
@@ -2091,7 +2088,7 @@ risk matrix | risk matrix
 risk management plan | risk management!plan
 risk management report | risk management!report
 risk control measure | risk control
-inherent safety | risk control!inherent safety by design
+inherently safe design | risk control!inherently safe design
 protective measure | risk control!protective measures
 information for safety | risk control!information for safety
 overall residual risk | residual risk!overall
@@ -2297,7 +2294,6 @@ factory | factory
 decorator | decorator pattern
 visitor | visitor
 event bus | event bus
-plugin | plugins
 plug-in | plugins
 registry | registry
 global variable | global state

@@ -11,8 +11,8 @@ A data acquisition system is a few data structures under heavy load: a ring betw
 heap that merges the boards' streams, a pool of batches that never touches the allocator. The
 textbook's O(log n) loses to an O(n) scan that stays in the cache. A colleague's lock-free queue
 from a well-known paper passed its stress test fifty times, then crashed once inside `pop`, on freed
-memory: the paper assumed a garbage collector, and C++ has none. You will audit that change in
-Exercise F7.4.
+memory: the paper kept its nodes in a free list of its own, and the code freed them. You will audit
+that change in Exercise F7.4.
 :::
 
 **Before you start.** Chapters F1, F2 and F5: templates, containers, threads, mutexes and atomics.
@@ -185,9 +185,9 @@ and fixes only half the problem.
 
 ### Memory reclamation
 
-The other half is freeing. A `pop` that unlinks a node would like to `delete` it, but another
-thread may be about to read its `next`. With a garbage collector the node lives as long as anyone
-holds it, which is why the papers look simple. In C++ the program must know when nobody can:
+The other half is freeing. A `pop` that unlinks a node would like to `delete` it, but another thread
+may be about to read its `next`. With a garbage collector the node lives as long as anyone holds it,
+which is why the versions in Java look simple. In C++ the program must know when nobody can:
 
 - **Hazard pointers** (Maged Michael, 2004). A thread publishes the address it is about to read
   in a slot of its own, then checks that the node is still reachable. An unlinked node is
@@ -203,8 +203,8 @@ The hazard pointer protocol of Exercise F7.4:
 ```{.cpp include="exercises/f7/e4_audit_reclamation/solution/ms_queue.hpp" snippet="hazard"}
 ```
 
-C++26 adds `std::hazard_pointer` and `std::rcu_domain` (proposals P2530 and P2545). Neither ships
-with GCC 15 or Clang 21, so use a library (Folly, libcds) or your own.
+The C++26 draft adds `std::hazard_pointer` and `std::rcu_domain` (proposals P2530 and P2545).
+Neither ships with GCC 15 or Clang 21, so use a library (Folly, libcds) or your own.
 
 ### The Michael-Scott queue
 

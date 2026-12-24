@@ -7,12 +7,12 @@
 # Concurrency from zero: threads, locks and waiting {#chf5}
 
 ::: box-why
-MiniDAQ runs five threads in its pipeline, one in its control server and one in its list-mode sink,
-each sharing something with another. Concurrency bugs are right on almost every run and wrong on the
-one that matters. A bench reported 4,999,812 coincidences for a source known to give 5,000,000; the
-next run gave 5,000,000 exactly. Four worker threads each added to one shared integer, unread for a
-year because "it works". Under ThreadSanitizer the counter's first unit test fails, naming the two
-lines. You fix it in Exercise F5.1.
+MiniDAQ runs five threads in its pipeline, and one each in its control server, its monitor and its
+list-mode sink, each sharing something with another. Concurrency bugs are right on almost every run
+and wrong on the one that matters. A bench reported 4,999,812 coincidences for a source known to
+give 5,000,000; the next run gave 5,000,000 exactly. Four worker threads each added to one shared
+integer, unread for a year because "it works". Under ThreadSanitizer the counter's first unit test
+fails, naming the two lines. You fix it in Exercise F5.1.
 :::
 
 **Before you start.** Chapter F1 (classes, RAII, lambdas) and Chapter F2 (`std::optional`, move
@@ -131,7 +131,7 @@ Exercise F5.1 widens it with a `yield`, so the loss shows on every run:
 
 Two increments ran and the value rose by one. The order 1, 3, 5, 2, 4, 6 gives 43 and is far more
 common, which is why the bug hides. Every fix makes the three steps indivisible: a mutex lets one
-thread at a time between load and store, and an atomic makes them one instruction.
+thread at a time between load and store, and an atomic makes them one operation.
 
 ### A race condition is not always a data race
 
@@ -420,7 +420,7 @@ Each worker loops, taking the next task from the queue:
 ```{.cpp include="exercises/f5/e3_thread_pool/solution/thread_pool.hpp" snippet="work"}
 ```
 
-MiniDAQ's acquisition runs a fixed thread per stage instead, and reconstruction uses a pool;
+MiniDAQ's acquisition runs a fixed thread per stage instead, and a pool suits reconstruction;
 Chapter 3 explains why.
 
 ## The parallel algorithms
@@ -432,18 +432,20 @@ may also vectorize. The function you pass must be safe to call concurrently, and
 
 libstdc++ runs the parallel policies on Intel's Threading Building Blocks (TBB) when its headers
 are installed, and on a *serial* backend when not (`_GLIBCXX_USE_TBB_PAR_BACKEND`). TBB is not an
-approved MiniDAQ dependency, so parallel reconstruction uses OpenMP. If a `par` algorithm is no
+approved MiniDAQ dependency, so parallel reconstruction uses `std::jthread`s, or OpenMP as a build
+option (Chapter 46). If a `par` algorithm is no
 faster, check the backend first.
 
 ## A first atomic
 
-The first section's counter needs no mutex. `std::atomic<T>` makes each operation indivisible,
+The counter that lost increments needs no mutex. `std::atomic<T>` makes each operation indivisible,
 and `fetch_add` is one read-modify-write no other thread can split:
 
 ```{.cpp include="exercises/f5/e1_race_counter/solution/counter.hpp" snippet="atomic"}
 ```
 
-On x86 that is one `lock xadd` instruction, much cheaper than a contended mutex. An atomic
+On x86 that is one `lock add` instruction (`lock xadd` when the old value is used), much cheaper
+than a contended mutex. An atomic
 protects one value; when two values change together, use a mutex. `std::memory_order_relaxed`
 says this counter orders nothing else. A flag that *publishes* data needs release and acquire
 ordering: Chapter 3's memory model.
@@ -540,8 +542,8 @@ findings in `REVIEW.md` and fix it. *Time:* 45 minutes. Files: `exercises/f5/e4_
 
 1. **`minidaq/include/minidaq/pipeline/acquisition_pipeline.hpp`.** How many threads does the
    pipeline start, of which type, and where are they joined? Find the `std::latch` and say what
-   `start()` would return too early without it. Find the `std::stop_token` that each stage
-   receives.
+   `start()` would return too early without it. Find the `std::stop_token` and say which
+   stage receives it.
 2. **`minidaq/include/minidaq/pipeline/channel.hpp`.** Compare the `Channel` with your
    `BoundedQueue`: how many producers and consumers may it have, what does it allocate after
    construction, and what does a full channel do? Note the questions it raises about memory
@@ -568,10 +570,10 @@ Then read Chapter 3's introduction and its section on the memory model.
 
 - Anthony Williams, *C++ Concurrency in Action*, 2nd edition, Manning, 2019. Everything in this
   chapter, and Chapter 3's memory model, in depth.
-- Herb Sutter, "Effective Concurrency" columns, collected at <https://herbsutter.com>. Short
+- Herb Sutter, "Effective Concurrency" columns, listed on his blog, <https://herbsutter.com>. Short
   essays on locks, queues and the cost of sharing.
 - The ThreadSanitizer manual, <https://clang.llvm.org/docs/ThreadSanitizer.html>.
-- Cppreference, "Thread support library",
+- Cppreference, "Concurrency support library",
   <https://en.cppreference.com/w/cpp/thread>.
 
 ```{=latex}

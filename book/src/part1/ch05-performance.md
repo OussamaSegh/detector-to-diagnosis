@@ -2,9 +2,9 @@
 
 ::: box-why
 In a product team, *optimize* means improving a measured number by an amount you can state with
-confidence, on the product's machine, without breaking anything. An AVX-512 energy window benchmarks
-four times faster than a plain loop with an `if` only because the benchmark reuses one batch and the
-branch predictor learned it. "The sort stage went from 37 to 130 M singles/s on the reference PC (10
+confidence, on the product's machine, without breaking anything. A plain loop with an `if`
+benchmarks five times faster than it runs on real data only because the benchmark reuses one batch
+and the branch predictor learned it. "The sort stage went from 37 to 130 M singles/s on the reference PC (10
 repetitions each, 95% interval for the speedup 3.4x to 3.6x)" is engineering. This chapter teaches
 that kind.
 :::
@@ -238,14 +238,14 @@ Batches of 4,096 are 2.5 times faster, and the bottleneck moved: after the fix
 (Figure [](#fig-ch05-flame-after)) the sort stage is 11.4% inclusive, and batches of 512 are
 fastest. Fix the top item, profile again.
 
-```{.figure #fig-ch05-flame-after src="book/figures/plots/ch05/flame_after.py" caption="The same run after the fix. `time_order` is gone as a separate frame (inlined); the sort stage shrank from 18% to 11% of samples." alt="The same flame graph after the fix. The highlighted sort path under the sort thread is narrower, about 11 percent of the samples instead of 18, and time_order no longer appears as a frame of its own because the comparison is inlined. The source thread is now the widest part." width="100%" inputs="measurements/ch05/flame book/figures/plots/ch05/flamelib.py"}
+```{.figure #fig-ch05-flame-after src="book/figures/plots/ch05/flame_after.py" caption="The same run after the fix. `time_order` is gone as a separate frame (inlined); the sort stage shrank from 18% to 11% of samples." alt="The same flame graph after the fix. The highlighted sort path under the sort thread is narrower, about 11 percent of the samples instead of 18, and time_order no longer appears as a frame of its own because the comparison is inlined. The source thread is still the widest part." width="100%" inputs="measurements/ch05/flame book/figures/plots/ch05/flamelib.py"}
 ```
 
 ### VTune and uProf
 
 `perf` is scriptable, so it serves CI and remote machines. Intel VTune and AMD uProf, free graphical
 profilers, add guided top-down analysis, memory-access analysis by source line and lock-wait
-timelines; both need hardware counters.
+timelines; the first two need hardware counters.
 
 ::: box-mistakes
 - **Profiling a debug build.** Profile the optimized build, with frame pointers and debug
@@ -258,10 +258,10 @@ timelines; both need hardware counters.
 
 Compiler options are measurable inputs. `-O2`, this book's release default, does nearly every
 optimization that does not trade size for speed, and since GCC 12 vectorizes loops whose gain is
-certain. `-O3` adds aggressive inlining, loop unrolling and vectorization. `-march=<cpu>` allows
-every instruction of that CPU. Link-time optimization (LTO) works across translation units.
-Profile-guided optimization (PGO) recompiles with a representative run's branch and call
-frequencies.
+certain. `-O3` adds more aggressive inlining, function cloning, loop transformations and bolder
+vectorization. `-march=<cpu>` allows every instruction of that CPU. Link-time optimization (LTO)
+works across translation units. Profile-guided optimization (PGO) recompiles with a representative
+run's branch and call frequencies.
 
 ### Measured: five builds of the same code
 
@@ -404,8 +404,9 @@ instruction set, and the library picks the kernel at run time:
 ```
 
 The unit test requires identical output from all four kernels: sizes 0 to 37, inclusive bounds, NaN
-and infinities, in-place use, a short output. `std::experimental::simd` (libstdc++ since GCC 11) and
-C++26's `std::simd` (P1928) have no portable compress operation.
+and infinities, in-place use, a short output. `std::experimental::simd` (libstdc++ since GCC 11)
+has no compress operation. C++26's `std::simd` has one (`compress`, P2664), but GCC 13 and Clang 18
+do not ship it.
 
 ### When SIMD does not help
 
@@ -443,9 +444,9 @@ one long dependency chain. Four sub-histograms used in turn make four independen
 ```{.cpp include="exercises/ch05/e4_energy_spectrum/solution/spectrum.cpp" snippet="split"}
 ```
 
-A real photopeak spreads over about 50 codes, so both run near 2 G codes/s, two hundred times the
-scanner's rate. The constant code matters anyway: a stuck channel or test pulser produces it,
-exactly when monitoring must keep up.
+A real photopeak spreads over more than 100 codes of 0.5 keV, so both run near 2 G codes/s, two
+hundred times the scanner's rate. The constant code matters anyway: a stuck channel or test pulser
+produces it, exactly when monitoring must keep up.
 
 ::: box-mistakes
 - **Compiling the whole program with `-mavx512f`** to use one kernel. Use the `target`
@@ -514,9 +515,10 @@ differences of 0.5%. The exact test is cheap for 5 to 20 repetitions:
 
 The rest of the function counts the exact distribution of U, in `tools/perf_gate.py`.
 
-The CI job, `.github/workflows/perf.yml`, runs only on a dedicated runner labelled `perf`, with its
-own baseline (`benchmarks/baseline/<runner>.json`), since shared cloud runners vary. Re-record the
-baseline in the merge request of an intentional slowdown.
+This chapter's CI job, `.github/workflows/perf.yml` at tag `ch05`, runs only on a dedicated runner
+labelled `perf`, with its own baseline (`benchmarks/baseline/<runner>.json`), since shared cloud
+runners vary. Chapter 20 replaces it with an A/B comparison on one runner. Re-record the baseline in
+the merge request of an intentional slowdown.
 
 A gate is a control only when it runs. MiniDAQ's had no `perf` runner for twelve chapters, so it
 never ran while Chapter 10 cut throughput by more than half and the budget kept quoting 86 M

@@ -27,7 +27,7 @@ Chapter 12 measurements), killed after 0.1 to 1.3 s. In six, the last segment wa
 between the closing block of a segment and its rename, and `recover` only renamed it.
 In these seven the `.part` happened to end at a block boundary, but a kill can also
 leave half a block: Linux lets a fatal signal end a large write(2) part of the way
-through, and 7 of the 20 trials of `measurements/ch12/crash.txt` ended in a truncated
+through, and 6 of the 20 trials of `measurements/ch12/crash.txt` ended in a truncated
 block. A block whose length is on the disk and whose contents are not (the case of the
 third test) needs a power loss or a kernel crash, which a kill cannot produce (verify:
 with a fault injector such as dm-log-writes, as `measurements/ch12/crash.py` notes).

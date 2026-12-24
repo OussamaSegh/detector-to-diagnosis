@@ -21,7 +21,7 @@ digraph boundaries {
     }
     subgraph cluster_core {
       label="core: no JSON, no sockets,\nno allocation after start"; style=dashed; penwidth=1;
-      core [label="core, format, pipeline, rt,\nmetrics, processing, sorter,\nmerger, sim, registers (hw)"];
+      core [label="core, format, pipeline, rt,\nmetrics, processing, sorter,\nmerger, registers (hw)"];
     }
     server -> adapters; server -> service; adapters -> service; adapters -> core; service -> core;
   }
@@ -32,11 +32,11 @@ digraph boundaries {
 
   json [label="nlohmann/json", shape=component];
   ssl [label="OpenSSL 3 (platform)", shape=component];
-  platform [label="C++ and C libraries, kernel,\nsystemd, tar (platform-1)", shape=component];
+  platform [label="C++ and C libraries, kernel,\nsystemd, tar (platform-2)", shape=component];
 
-  ctl -> adapters [style=dashed, label="control API 2.5\nTLS 1.3, tokens", lhead=cluster_adapters];
+  ctl -> adapters [style=dashed, label="control API 4.0\nTLS 1.3, tokens", lhead=cluster_adapters];
   update -> server [style=dashed, label="signed bundle,\nA/B slots", lhead=cluster_apps];
-  adapters -> offline [style=dashed, label="MDQ-L1 files,\nrun record"];
+  adapters -> offline [style=dashed, label="MDQ-L2 files,\nrun record"];
   adapters -> json; service -> json; adapters -> ssl; update -> ssl;
   core -> platform; update -> platform;
 }
