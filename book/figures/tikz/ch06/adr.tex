@@ -3,7 +3,7 @@
 \begin{tikzpicture}[x=1cm,y=1cm,node distance=1.7cm]
   \node[box=d2dcat1,minimum width=1.9cm] (pr) {Proposed};
   \node[hot,right=of pr,minimum width=1.9cm] (ac) {Accepted};
-  \node[dim,right=of ac,minimum width=2.2cm] (su) {Superseded\\[-1pt]\scriptsize by ADR n+k};
+  \node[dim,right=2.4cm of ac,minimum width=2.2cm] (su) {Superseded\\[-1pt]\scriptsize by ADR n+k};
   \node[dim,below=0.9cm of pr,minimum width=1.9cm] (re) {Rejected};
   \draw[flow] (pr) -- node[above,note,text=d2dink] {review} (ac);
   \draw[flow] (ac) -- node[above,note,text=d2dink] {context changed} (su);

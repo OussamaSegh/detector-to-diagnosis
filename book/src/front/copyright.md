@@ -33,5 +33,5 @@ countries. Other product and company names in this book may be trademarks of the
 are used for identification only, and their use implies no endorsement.
 
 This book was written with the help of AI tools. Every code listing in it is compiled and tested
-from the companion repository, and every number is checked against that code or a recorded
-measurement.
+from the companion repository, and its numbers are checked against that code or a recorded
+measurement, except for a few early timings whose raw records were not kept.
