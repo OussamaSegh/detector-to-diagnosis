@@ -1,6 +1,6 @@
 # MiniDAQ software architecture description
 
-Version 35 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 34 was approved as a correction after release 3.0.0, 2026-12-04, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-04 at 13:48 UTC; written for CR-0055. Version 33 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
+Version 36 (MiniDAQ 3.0.0). Status: approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:48 UTC; written for CR-0058. Version 35 was approved as a correction after release 3.0.0, 2026-12-24, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-24 at 00:25 UTC; written for CR-0057. Version 34 was approved as a correction after release 3.0.0, 2026-12-04, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-12-04 at 13:48 UTC; written for CR-0055. Version 33 was approved for release 3.0.0, 2026-11-30, given by the coordinator under the software lead's standing delegation (2026-11-15 and 2026-11-23), in writing on 2026-11-30 at 07:00 UTC; written for CR-0051. Versions 32 (written for CR-0050), 31 (for CR-0044 to CR-0047) and 30 (for CR-0043) are not approved separately. Version 29 was approved for release 2.2.0, 2026-11-24, given by the author (software lead) in writing on 2026-11-24 at 08:25 UTC. Version 28 was approved for release 2.0.0, 2026-11-16, given by the coordinator under the software lead's standing delegation of 2026-11-15.
 
 This document describes the current architecture of MiniDAQ. It follows the structure that an
 architecture description in an IEC 62304 software development process is expected to cover
@@ -169,6 +169,9 @@ The product build (preset `product`, CMake option `MINIDAQ_WITH_SIMULATOR` off, 
 link `minidaq_simulation` into the server: `SimulatedDetector` and the simulated boards of
 `SlowControlHardware` are compiled out, and the service refuses the synthetic source at
 `configure` (SRS-PLT-012). The development programs, the tests and the benchmarks link it.
+The product also refuses the fsync policy `none` at `configure` (SRS-PLT-013, CR-0058): with it a
+power loss can leave a short file under its final name. Development builds keep it for
+measurements.
 
 ### Software items and safety classes
 
@@ -350,7 +353,7 @@ pair stage did not have. Schema 1.3 (Chapter 12) adds the `output` section: the 
 (`none` or `listmode`), directory, file prefix and size, fsync policy, block size, buffers and
 the maximum block delay. Schema 1.4 (Chapter 26) adds the `calibration` section.
 
-Schema 2.0 (CR-0030) is the one major change so far. It requires `source.type`, which 1.x
+Schema 2.0 (CR-0030) is the first major change. It requires `source.type`, which 1.x
 took to be `"synthetic"` when a file left it out (hazard H-06); moves `stop_after_s` into
 `source` and `pipeline.coincidence_window_ps` to `sorter.window_ps`; and renames
 `output.max_file_mb` to `max_file_mib` and `rt_profile` to `rt_profile_file`. No default
@@ -496,3 +499,4 @@ Open issues:
 | 33 | The classification review rests on the intended use's exclusion of quantitative decisions and says that the external controls act on detectability, including for a node that drops out and recovers (CR-0051). |
 | 34 | Correction after release 3.0.0, from its independent review: the classification review says that its argument for H-18 answers the standard's question of risk after the external controls, not the question of severity, and what a manufacturer should expect (CR-0055, MDQ-PR-133). No class changes. |
 | 35 | Correction after release 3.0.0: section 1 no longer names a development version, and section 2 names configuration schema 3.0 (CR-0057). |
+| 36 | Correction after release 3.0.0: the product build refuses the fsync policy `none` (CR-0058, MDQ-PR-144). |

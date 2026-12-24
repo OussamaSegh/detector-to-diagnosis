@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""System tests of the product build (CR-0029): the shipped server has no simulator.
+"""System tests of the product build (CR-0029, CR-0058): what the shipped server leaves out or refuses.
 
 A product build (preset product, CMake option MINIDAQ_WITH_SIMULATOR off) leaves the synthetic
 source and the simulated boards out of minidaq_server, and refuses a configuration that asks for
-them. The same tests run in a development build, where they check the opposite, so that a check
+them. It also refuses the fsync policy "none", with which a power loss can leave a short file
+under its final name. The same tests run in a development build, where they check the opposite, so that a check
 that could never fail is noticed. CTest sets MINIDAQ_PRODUCT to 1 in a product build.
 """
 import os
@@ -13,10 +14,11 @@ import shutil
 import subprocess
 import unittest
 
-from systest import Ctl, Server, SystemTest, app, run_config, write_json
+from systest import Ctl, Server, SystemTest, app, one_node, run_config, write_json
 
 PRODUCT = os.environ.get("MINIDAQ_PRODUCT", "0") == "1"
 REFUSAL = "this is a product build: the simulator is not part of it"
+FSYNC_REFUSAL = "this is a product build: a list-mode file must be on the disk before it has its final name"
 # Code of the simulator: its namespace and the simulated board.
 SIMULATOR_SYMBOL = re.compile(r"minidaq::sim::|minidaq::hw::FakeBoard")
 
@@ -50,6 +52,30 @@ class Product(SystemTest):
         else:
             with Server(self.tmp, "--hardware", str(description)) as server:
                 self.assertIn("simulated", Ctl(server).status()["hardware"]["description"])
+
+    def test_the_product_refuses_the_fsync_policy_none(self):
+        # REQ: SRS-PLT-013
+        def udp_config(fsync):
+            return write_json(self.tmp / f"{fsync}.json", {
+                "schema_version": "3.0", "source": {"type": "udp"},
+                "topology": one_node(address="127.0.0.1", port=0),
+                "output": {"type": "listmode", "directory": str(self.tmp), "prefix": fsync, "fsync": fsync}})
+
+        with Server(self.tmp) as server:
+            ctl = Ctl(server)
+            code, response, _ = ctl("configure", str(udp_config("none")))
+            if PRODUCT:
+                self.assertEqual(code, 1)
+                self.assertEqual(response["error"]["code"], "config_error")
+                self.assertIn(f'/output/fsync: "none": {FSYNC_REFUSAL}', response["error"]["message"])
+                self.assertEqual(ctl.status()["state"], "idle")
+            else:
+                self.assertEqual(code, 0, response)
+                ctl.ok("reset")
+            for policy in ("close", "interval"):
+                with self.subTest(policy=policy):
+                    ctl.ok("configure", str(udp_config(policy)))
+                    ctl.ok("reset")
 
     @unittest.skipUnless(shutil.which("nm"), "needs nm (GNU binutils)")
     def test_the_product_server_contains_no_code_of_the_simulator(self):

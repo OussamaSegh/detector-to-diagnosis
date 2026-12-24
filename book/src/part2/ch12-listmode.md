@@ -435,7 +435,7 @@ the whole function is in `minidaq/src/control/listmode_sink.cpp`.
 
 `rename_no_replace` uses `renameat2` with `RENAME_NOREPLACE`, or `link` then `unlink`, so a complete
 file is never overwritten. `MakesEachFileDurableBeforeItsFinalName` checks the order of the calls
-for each fsync policy (SRS-OUT-003). Figure [](#fig-ch12-durable) shows what a crash at each step
+for the fsync policies `close` and `interval` (SRS-OUT-003). Figure [](#fig-ch12-durable) shows what a crash at each step
 leaves behind.
 
 ```{.figure #fig-ch12-durable src="book/figures/tikz/ch12/durable.tex" caption="The sink's write path and what a power loss at each step leaves: a .part file before the file's fsync, durable data under either name between the fsync and the directory's fsync, and a complete .mdql file after it." alt="A row of steps joined by arrows: write blocks to run.mdql.part, closing block, fsync of the file, close, rename without replacing, fsync of the directory, next file. Braces under the row say what a power loss leaves: before the file's fsync, a .part file whose last blocks may be missing or damaged; between that fsync and the directory's, durable data whose name may still be .part; after, a complete run.mdql. Above: the rule, a file whose name ends in .mdql is complete." width="100%"}
@@ -472,7 +472,8 @@ did not reach stable storage ends in a fault (SRS-CTL-013).
 The fsync policy trades speed against what a power loss can take:
 
 - **`none`.** The page cache decides: up to 20% of RAM at risk on this VM (`dirty_ratio`).
-  After a power loss a file with its final name may then be short, so do not ship this policy.
+  After a power loss a file with its final name may then be short. So the policy is for
+  measurements only: the product build refuses a configuration that asks for it (SRS-PLT-013).
 - **`close`** (the default). One fsync per file, before the rename. A power loss can take the
   current file, up to 1 GiB, but never a file with the `.mdql` name.
 - **`interval`.** Also an fsync every `fsync_every_blocks` blocks: 16 MiB at risk with the

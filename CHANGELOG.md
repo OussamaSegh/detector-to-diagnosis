@@ -9,15 +9,15 @@ the patch version.
 ## [Unreleased]
 
 Corrections after release 3.0.0, from its independent review (2026-12-04). 3.0.0 stays the final
-version: no release follows, and no shipped code changes.
-
-### Known problems
-
-- MDQ-PR-144 (open): with `output.fsync` set to `none`, a list-mode file gets its final name
-  before it is durable, against SRS-OUT-003. The default, `close`, is not affected.
+version: no release follows. One change reaches shipped code, MDQ-PR-144 below; the 3.0.0
+package does not have it.
 
 ### Fixed
 
+- MDQ-PR-144: with `output.fsync` set to `none`, a list-mode file got its final name before it
+  was durable, against SRS-OUT-003 and risk control RC-09. **Breaking for a site that set it:**
+  the product build now refuses that setting at `configure`. The default, `close`, was never
+  affected (CR-0058).
 - MDQ-PR-142 (the fact check of 2026-12-23, asked for by the author): about 200 corrections in
   the book, the solutions manual, the figures and the store text, each against the code, a
   measurement file or an outside source; the same errors in comments, exercise notes and six

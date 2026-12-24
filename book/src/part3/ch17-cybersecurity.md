@@ -253,7 +253,7 @@ how. MiniDAQ's are in a new section of the SRS:
 |---|---|---|
 | SRS-SEC-001 | Commands other than `hello` and `auth` need an authenticated connection. | T-01 |
 | SRS-SEC-002 | An unknown token closes the connection and is recorded, without the token. | T-01, T-03, T-25, T-33 |
-| SRS-SEC-003 | An observer may only read the status; refusals are recorded. | T-02, T-12 |
+| SRS-SEC-003 | An observer may only read (status, diagnostics, events); refusals are recorded. | T-02, T-12 |
 | SRS-SEC-004 | A connection that does not authenticate within 10 s is closed. | T-10 |
 | SRS-SEC-005 | No start without tokens unless explicit; beyond loopback, TLS and tokens. | T-01, T-14 |
 | SRS-SEC-006 | With TLS, only TLS 1.3, and no answer without a completed handshake. | T-13, T-14 |

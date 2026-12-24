@@ -18,6 +18,7 @@
 #include "eventually.hpp"
 #include "minidaq/control/acquisition_service.hpp"
 #include "minidaq/control/adapters.hpp"
+#include "minidaq/control/build.hpp"
 #include "minidaq/core/geometry.hpp"
 #include "minidaq/format/packed_single.hpp"
 #include "minidaq/sim/synthetic_source.hpp"
@@ -364,6 +365,15 @@ TEST(AcquisitionService, MissingRealTimeProfileIsAConfigurationError) {
   EXPECT_EQ(svc.state(), AcqState::idle);
   c.rt_profile_file = MINIDAQ_SOURCE_DIR "/minidaq/profiles/default.conf";
   EXPECT_TRUE(svc.configure(c, "test").ok);
+}
+
+TEST(AcquisitionService, OnlyTheProductRefusesTheFsyncPolicyNone) {
+  // REQ: SRS-PLT-013
+  // The refusal at configure needs a product build: test_product_system.py runs it there.
+  EXPECT_FALSE(accepts_fsync_policy("none", true));
+  EXPECT_TRUE(accepts_fsync_policy("close", true));
+  EXPECT_TRUE(accepts_fsync_policy("interval", true));
+  EXPECT_TRUE(accepts_fsync_policy("none", false)) << "a development build measures with it";
 }
 
 TEST(AcquisitionService, DestructionStopsARunningAcquisition) {
