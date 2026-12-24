@@ -12,7 +12,7 @@ state.
 **Before you start.** Chapter 3 (threads, atomics and the memory model) and Chapter 6 (ports and
 adapters). Chapter 8 (SiPMs, energy resolution and the energy window) and Chapter 9 (the readout
 link). Chapter 15 (the hazard analysis) and Chapter 18 (test doubles). Reading: about 3.5 hours. Exercises:
-6 to 8 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
+4 hours. Milestone: 6 hours. If time is short, do Exercises 22.2 and 22.3 and leave 22.4 for
 later.
 
 ## How Linux gives a program its hardware

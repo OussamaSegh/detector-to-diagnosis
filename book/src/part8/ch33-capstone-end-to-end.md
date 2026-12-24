@@ -12,7 +12,7 @@ before 1.0.
 **Before you start.** This chapter uses most of the book. Read Chapters 9, 10 and 12 for the link,
 the sorter and the list mode, and Chapters 19 and 20 for the system tests, the soak and the release
 checks. Chapters 26 to 28 give calibration, corrections and reconstruction, and Chapter 31 the QC
-report. Reading: about 3 hours. Exercises: 6 hours.
+report. Reading: about 3 hours. Exercises: 7 hours.
 Milestone: 6 hours. If time is short, do Exercise 33.2.
 
 ## What the stages' tests leave between them

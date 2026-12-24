@@ -12,7 +12,7 @@ questions.
 **Before you start.** Chapter 13 (post-market surveillance), Chapter 14 (problem reports and the
 SOUP list), Chapter 16 (CAPA and internal audits), Chapter 21 (root cause analysis) and Chapter 36
 (git and the team workflow). Reading: about
-3 hours. Exercises: 7 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
+3 hours. Exercises: 8 hours. Milestone: 3 hours. If time is short, do Exercise 40.3.
 
 ## A release is a promise
 

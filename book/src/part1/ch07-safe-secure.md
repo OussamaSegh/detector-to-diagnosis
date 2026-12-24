@@ -347,8 +347,8 @@ removes CET from the whole program. `tools/check_hardening.py` reads the ELF fil
 ```
 
 `build.hardening` requires PIE, RELRO, immediate binding, a non-executable stack and, on x86-64,
-both CET properties, on the five shipped programs. It reports a missing canary without failing,
-since a program without stack arrays has none.
+both CET properties, on the shipped programs and two measuring tools. It reports a missing canary
+without failing, since a program without stack arrays has none.
 
 On Ubuntu 26.04 (and 24.04), plain `release` already passes: Ubuntu's GCC enables the stack
 protector and the rest by default. `clang-release` fails: Ubuntu's Clang enables PIE and RELRO but
@@ -412,7 +412,7 @@ of materials (SBOM) is their machine-readable list.
 nlohmann/json by the SHA-256 of its archive, so an upgrade shows in review.
 Figure [](#fig-ch07-sbom) shows the pins feeding both the build and the SBOM.
 
-```{.figure #fig-ch07-sbom src="book/figures/tikz/ch07/sbom.tex" caption="Dependency hygiene. One pinned file feeds both the build and the SBOM, so the two cannot drift; the SOUP list adds the reasons." alt="Flow from Dependencies.cmake, pinned by commit or hash, to two branches: the build of five shipped programs, and make_sbom.py producing a validated CycloneDX 1.5 document, which feeds the SOUP list. A side note names nlohmann/json as shipped and the test frameworks as excluded." width="88%"}
+```{.figure #fig-ch07-sbom src="book/figures/tikz/ch07/sbom.tex" caption="Dependency hygiene. One pinned file feeds both the build and the SBOM, so the two cannot drift; the SOUP list adds the reasons." alt="Flow from Dependencies.cmake, pinned by commit or hash, to two branches: the build of the programs, and make_sbom.py producing a validated CycloneDX 1.5 document, which feeds the SOUP list. A side note names nlohmann/json as shipped and the test frameworks as excluded." width="88%"}
 ```
 
 ### Generating the SBOM

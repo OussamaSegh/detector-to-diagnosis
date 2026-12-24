@@ -10,7 +10,7 @@ and finds that a line written in 191 commits as the record of review was never r
 
 **Before you start.** Chapter 16 (change control), Chapter 20 (CI and the release procedure),
 Chapter 21 (code review and bisecting) and Chapter 34 (reading a codebase through its history).
-Daily use of Git. Reading: about 3 hours. Exercises: 7
+Daily use of Git. Reading: about 3 hours. Exercises: 8
 hours. Milestone: 2 hours. If time is short, do Exercise 36.3.
 
 ## What a commit is
